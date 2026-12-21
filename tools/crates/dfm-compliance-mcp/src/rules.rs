@@ -50,6 +50,7 @@ pub struct FabRulepack {
     pub min_space_mm: f64,
     pub min_microvia_drill_mm: f64,
     pub min_annular_ring_mm: f64,
+    pub min_microvia_annular_ring_mm: f64,
     pub vippo_allowed: bool,
 }
 
@@ -70,6 +71,7 @@ pub const FAB_RULEPACKS: [FabRulepack; 3] = [
         min_space_mm: 0.075,
         min_microvia_drill_mm: 0.10,
         min_annular_ring_mm: 0.075,
+        min_microvia_annular_ring_mm: 0.050,
         vippo_allowed: true,
     },
     FabRulepack {
@@ -83,6 +85,7 @@ pub const FAB_RULEPACKS: [FabRulepack; 3] = [
         min_space_mm: 0.10,
         min_microvia_drill_mm: 0.20,
         min_annular_ring_mm: 0.125,
+        min_microvia_annular_ring_mm: 0.125,
         vippo_allowed: false,
     },
     FabRulepack {
@@ -100,7 +103,8 @@ pub const FAB_RULEPACKS: [FabRulepack; 3] = [
         min_trace_mm: 0.05,
         min_space_mm: 0.05,
         min_microvia_drill_mm: 0.075,
-        min_annular_ring_mm: 0.05,
+        min_annular_ring_mm: 0.050,
+        min_microvia_annular_ring_mm: 0.040,
         vippo_allowed: true,
     },
 ];
@@ -123,6 +127,8 @@ pub struct PcbDfmMetrics {
     pub min_microvia_drill_mm: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_annular_ring_mm: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_microvia_annular_ring_mm: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub microvia_depth_mm: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -225,6 +231,8 @@ pub struct SourcingRiskEntry {
 pub struct DfmProofGraph {
     pub vendor_class: String,
     pub rulepack_known: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_microvia_annular_ring_mm: Option<f64>,
     pub source_sha256: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub assets_sha256: Option<String>,
@@ -400,6 +408,7 @@ pub fn evaluate_dfm(bundle: &DfmBundle, strict: bool) -> (VerifierReport, DfmPro
     let proof = DfmProofGraph {
         vendor_class: vendor_class.to_string(),
         rulepack_known: rulepack.is_some(),
+        min_microvia_annular_ring_mm: rulepack.map(|rp| rp.min_microvia_annular_ring_mm),
         source_sha256: source_sha256.clone(),
         assets_sha256: assets_sha256.clone(),
         lock_version,
@@ -675,9 +684,11 @@ fn check_hdi_fab_capability(
     let eff_min_drill = fp.map_or(default_rp.min_microvia_drill_mm, |f| {
         f.min_microvia_drill_mm
     });
+    let eff_rp = rulepack.unwrap_or(default_rp);
     let eff_min_ring = fp
         .and_then(|f| f.min_annular_ring_mm)
-        .unwrap_or(default_rp.min_annular_ring_mm);
+        .unwrap_or(eff_rp.min_annular_ring_mm);
+    let eff_min_microvia_ring = eff_rp.min_microvia_annular_ring_mm;
     let eff_vippo = fp.map_or(default_rp.vippo_allowed, |f| f.vippo_allowed);
 
     if let Some(m) = &bundle.pcb_metrics {
@@ -730,6 +741,28 @@ fn check_hdi_fab_capability(
                 format!("min_annular_ring_mm {ring} below fab limit {eff_min_ring} mm"),
                 Some(ring),
                 Some(eff_min_ring),
+                None,
+            ));
+        }
+        if let Some(microvia_ring) = m.min_microvia_annular_ring_mm
+            && (!microvia_ring.is_finite() || microvia_ring < eff_min_microvia_ring - EPS)
+        {
+            out.push(diag_error(
+                DiagnosticCode::DrcError,
+                "HDI_FAB_CAPABILITY",
+                "pcb_metrics.min_microvia_annular_ring_mm",
+                if !microvia_ring.is_finite() {
+                    format!(
+                        "min_microvia_annular_ring_mm {microvia_ring} must be a finite number (limit {eff_min_microvia_ring} mm)"
+                    )
+                } else {
+                    format!(
+                        "min_microvia_annular_ring_mm {microvia_ring} below rulepack `{}` floor {eff_min_microvia_ring} mm",
+                        eff_rp.id
+                    )
+                },
+                microvia_ring.is_finite().then_some(microvia_ring),
+                Some(eff_min_microvia_ring),
                 None,
             ));
         }

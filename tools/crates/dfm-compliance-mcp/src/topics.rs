@@ -15,9 +15,9 @@ pub fn lookup_topic(topic: &str) -> Option<&'static str> {
         ),
         "fab_rulepacks" => Some(
             "Built-in HDI fab rulepacks:\n\
-             - jlcpcb_pcbway_eurocircuits_hdi (default): 4..=12L, through_hole|1+N+1|2+N+2, 0.6..=2.0 mm, trace/space >= 0.075 mm, drill >= 0.10 mm, ring >= 0.075 mm, VIPPO allowed.\n\
-             - standard_4l_6l: 2..=6L, through_hole, 0.8..=2.0 mm, trace/space >= 0.10 mm, drill >= 0.20 mm, ring >= 0.125 mm, VIPPO disallowed.\n\
-             - any_layer_hdi_tier1: 4..=16L, through_hole|1+N+1|2+N+2|any_layer_hdi, 0.4..=2.0 mm, trace/space >= 0.05 mm, drill >= 0.075 mm, ring >= 0.05 mm, VIPPO allowed.",
+             - jlcpcb_pcbway_eurocircuits_hdi (default): 4..=12L, through_hole|1+N+1|2+N+2, 0.6..=2.0 mm, trace/space >= 0.075 mm, drill >= 0.10 mm, ring >= 0.075 mm (mechanical), microvia_ring >= 0.050 mm (laser VIPPO), VIPPO allowed.\n\
+             - standard_4l_6l: 2..=6L, through_hole, 0.8..=2.0 mm, trace/space >= 0.10 mm, drill >= 0.20 mm, ring >= 0.125 mm, microvia_ring >= 0.125 mm, VIPPO disallowed.\n\
+             - any_layer_hdi_tier1: 4..=16L, through_hole|1+N+1|2+N+2|any_layer_hdi, 0.4..=2.0 mm, trace/space >= 0.05 mm, drill >= 0.075 mm, ring >= 0.050 mm (mechanical), microvia_ring >= 0.040 mm (laser), VIPPO allowed.",
         ),
         "input_schema" => Some(
             "Accepted JSON input for eval/inspect/export:\n\

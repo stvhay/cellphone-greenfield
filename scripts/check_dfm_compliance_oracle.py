@@ -79,7 +79,39 @@ def main() -> int:
             print(f"ERROR: clean report must omit `{omitted}` per silent-when-clean", file=sys.stderr)
             return 1
 
-    # 2. Mutated failing bundle emitting all 6 subcodes (4 errors + 2 warnings) -> exit 3
+    # 2. Separate laser microvia vs mechanical annular-ring limit -> exit 0
+    hdi_microvia_bundle = {
+        "budget": budget,
+        "intent": intent,
+        "mechanical": mech,
+        "part_records": [part],
+        "pcb_metrics": {
+            "min_annular_ring_mm": 0.10,
+            "min_microvia_annular_ring_mm": 0.050,
+        },
+    }
+    mv_proc = subprocess.run(
+        [str(BIN_PATH), "eval", "-"],
+        input=json.dumps(hdi_microvia_bundle),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        check=False,
+    )
+    if mv_proc.returncode != 0:
+        print(
+            f"ERROR: HDI microvia bundle exited {mv_proc.returncode}: {mv_proc.stdout} {mv_proc.stderr}",
+            file=sys.stderr,
+        )
+        return 1
+    mv_report = json.loads(mv_proc.stdout)
+    mv_errs = validate_schemas.validate_instance(mv_report, schema, schema)
+    mv_errs.extend(validate_schemas.check_report_subcodes(mv_report, subcodes))
+    if mv_errs:
+        print(f"ERROR: HDI microvia report failed oracle: {mv_errs}", file=sys.stderr)
+        return 1
+
+    # 3. Mutated failing bundle emitting all 6 subcodes (4 errors + 2 warnings) -> exit 3
     fail_budget = json.loads(json.dumps(budget))
     fail_budget["fab_profile"]["vendor_class"] = "standard_4l_6l"
     fail_budget["fab_profile"]["vippo_allowed"] = True

@@ -121,6 +121,7 @@ fn rulepack_and_pcb_metrics_violations_emit_hdi_fab_capability() {
         min_space_mm: Some(0.06),
         min_microvia_drill_mm: Some(0.08),
         min_annular_ring_mm: Some(0.05),
+        min_microvia_annular_ring_mm: None,
         microvia_depth_mm: Some(0.12),
         microvia_aspect_ratio_max: Some(1.3),
         has_vippo: Some(true),
@@ -174,6 +175,7 @@ fn any_layer_hdi_tier1_accepts_aggressive_geometry() {
         min_space_mm: Some(0.05),
         min_microvia_drill_mm: Some(0.075),
         min_annular_ring_mm: Some(0.05),
+        min_microvia_annular_ring_mm: None,
         microvia_depth_mm: Some(0.075),
         microvia_aspect_ratio_max: Some(1.0),
         has_vippo: Some(true),
@@ -596,7 +598,103 @@ fn mcp_4verb_surface_fits_token_budget_and_handles_jsonrpc() {
         .as_str()
         .expect("text");
     let parsed: Value = serde_json::from_str(text).expect("parse topic payload");
+    assert!(
+        parsed["content"]
+            .as_str()
+            .expect("content")
+            .contains("microvia_ring >= 0.050 mm")
+    );
     assert_eq!(parsed["topic"], "fab_rulepacks");
+}
+
+#[test]
+fn microvia_annular_ring_is_separated_from_mechanical_ring_limit() {
+    // 1. Mechanical min_annular_ring_mm = 0.050 still fails HDI_FAB_CAPABILITY under default HDI rulepack.
+    let mut mech_fail = baseline_bundle();
+    mech_fail.pcb_metrics = Some(PcbDfmMetrics {
+        min_annular_ring_mm: Some(0.050),
+        ..Default::default()
+    });
+    let (r_mech, p_mech) = evaluate_dfm(&mech_fail, true);
+    assert!(!r_mech.ok);
+    assert_eq!(p_mech.min_microvia_annular_ring_mm, Some(0.050));
+    assert!(r_mech.errors.iter().any(|d| {
+        d.code == DiagnosticCode::DrcError
+            && d.subcode.as_deref() == Some("HDI_FAB_CAPABILITY")
+            && d.target.as_deref() == Some("pcb_metrics.min_annular_ring_mm")
+    }));
+
+    // 2. Mechanical 0.10 + laser microvia 0.050 passes under jlcpcb_pcbway_eurocircuits_hdi.
+    let mut hdi_pass = baseline_bundle();
+    hdi_pass.pcb_metrics = Some(PcbDfmMetrics {
+        min_annular_ring_mm: Some(0.10),
+        min_microvia_annular_ring_mm: Some(0.050),
+        ..Default::default()
+    });
+    let (r_pass, p_pass) = evaluate_dfm(&hdi_pass, true);
+    assert!(r_pass.is_clean(), "errors: {:?}", r_pass.errors);
+    assert_eq!(p_pass.min_microvia_annular_ring_mm, Some(0.050));
+
+    // 3. Laser microvia 0.040 fails under jlcpcb_pcbway_eurocircuits_hdi...
+    let mut laser_fail = baseline_bundle();
+    laser_fail.pcb_metrics = Some(PcbDfmMetrics {
+        min_annular_ring_mm: Some(0.10),
+        min_microvia_annular_ring_mm: Some(0.040),
+        ..Default::default()
+    });
+    let (r_lfail, _) = evaluate_dfm(&laser_fail, true);
+    assert!(!r_lfail.ok);
+    assert!(r_lfail.errors.iter().any(|d| {
+        d.code == DiagnosticCode::DrcError
+            && d.subcode.as_deref() == Some("HDI_FAB_CAPABILITY")
+            && d.target.as_deref() == Some("pcb_metrics.min_microvia_annular_ring_mm")
+    }));
+
+    // ...and passes under any_layer_hdi_tier1.
+    let mut tier1_pass = laser_fail;
+    if let Some(budget) = tier1_pass.budget.as_mut() {
+        budget.fab_profile.vendor_class = String::from("any_layer_hdi_tier1");
+    }
+    let (r_tier1, p_tier1) = evaluate_dfm(&tier1_pass, true);
+    assert!(r_tier1.is_clean(), "errors: {:?}", r_tier1.errors);
+    assert_eq!(p_tier1.min_microvia_annular_ring_mm, Some(0.040));
+
+    // 4. Omitting min_microvia_annular_ring_mm in JSON remains backwards-compatible.
+    let legacy_json = json!({
+        "budget": load_budget(),
+        "intent": load_intent(),
+        "mechanical": load_mech(),
+        "part_records": [load_part()],
+        "pcb_metrics": { "min_annular_ring_mm": 0.075 }
+    });
+    let legacy = parse_input_json(&legacy_json.to_string()).expect("legacy bundle parses");
+    assert_eq!(
+        legacy
+            .pcb_metrics
+            .as_ref()
+            .expect("metrics")
+            .min_microvia_annular_ring_mm,
+        None
+    );
+    let (r_legacy, _) = evaluate_dfm(&legacy, true);
+    assert!(r_legacy.is_clean(), "errors: {:?}", r_legacy.errors);
+
+    // 5. Non-finite min_microvia_annular_ring_mm fails with HDI_FAB_CAPABILITY and null measured.
+    let mut nan_case = baseline_bundle();
+    nan_case.pcb_metrics = Some(PcbDfmMetrics {
+        min_microvia_annular_ring_mm: Some(f64::NAN),
+        ..Default::default()
+    });
+    let (r_nan, _) = evaluate_dfm(&nan_case, true);
+    assert!(!r_nan.ok);
+    let nan_diag = r_nan
+        .errors
+        .iter()
+        .find(|d| d.target.as_deref() == Some("pcb_metrics.min_microvia_annular_ring_mm"))
+        .expect("nan diag");
+    assert_eq!(nan_diag.subcode.as_deref(), Some("HDI_FAB_CAPABILITY"));
+    assert_eq!(nan_diag.measured, None);
+    assert_eq!(nan_diag.limit, Some(0.050));
 }
 
 #[test]
