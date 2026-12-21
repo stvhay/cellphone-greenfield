@@ -19,6 +19,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
+IN_REPO_CRATES = REPO_ROOT / "tools" / "crates"
+
 SEARCH_ROOTS = [
     Path("/Users/hays/Projects"),
     Path("/Users/hays/.t3/projects"),
@@ -198,6 +201,21 @@ def probe_repo(name: str, path: Path | None) -> dict[str, Any]:
 def probe_repos() -> list[dict[str, Any]]:
     results = [probe_repo(name, path) for name, path in PRIMARY_REPOS]
     for name in PLANNED_COMPANIONS:
+        in_repo = IN_REPO_CRATES / name
+        if in_repo.is_dir():
+            results.append(
+                {
+                    "name": name,
+                    "present": True,
+                    "path": str(in_repo),
+                    "branch": run_cmd(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=REPO_ROOT),
+                    "head": run_cmd(["git", "rev-parse", "--short", "HEAD"], cwd=REPO_ROOT),
+                    "dirty": None,
+                    "has_remote": True,
+                    "readiness": "code" if detect_has_code(in_repo) else "stub",
+                }
+            )
+            continue
         found: Path | None = None
         for root in SEARCH_ROOTS:
             candidate = root / name

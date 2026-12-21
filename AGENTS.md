@@ -6,12 +6,13 @@ Canonical cross-tool interface contract, Draft 2020-12 JSON Schemas, v1 referenc
 
 - **Phase 0 contract spine:** Complete in this repository (`6/6` Draft 2020-12 schemas, `6/6` example fixtures, pure-stdlib validator, `25/25` `sculta-lint::DiagnosticCode` parity, `52/52` `CONTRACT.md` subcodes incl. `LOCKFILE_DRIFT`, `7/7` negative self-tests).
 - **3D MCAD enclosure prototype (`#2`):** Complete in [`cad/phone-v1-enclosure.sculta`](cad/phone-v1-enclosure.sculta) + [scripts/build_mcad_proof.py](scripts/build_mcad_proof.py) (`make cad`: 15 watertight manifold parts in ~17 ms, `boolean_approximate=false`, `73.0 × 152.0 × 9.05 mm` body, `25.84 cm³` / ~4,530 mAh split-cavity battery bay, 9/9 clearances `>= 0.15 mm`, synced to [examples/sample-mechanical-contract.json](examples/sample-mechanical-contract.json)).
+- **Apache-2.0 Rust tools workspace (`#1`):** [`tools/`](tools/) houses `phone-contract` (serde structs for all 6 schemas + `sculta-core` wire-compatible `DiagnosticCode`/CoW `TxStack`/4-verb MCP/`ExitCode` `0/1/2/3`) and `sec-arch-mcp` (all 8 security subcodes + `SILICON_NDA_LOCKED`, CLI + stdio MCP, Nix devShell in `flake.nix` + `make test-tools`). Smartphone-specific verifiers live here rather than inside `sculta-variants`.
 - **Live sibling status:**
   - `sculta` (`0.4.8-dev`) and `sculta-mcp` installed at `/Users/hays/.local/bin/`. `solidcraft-cli` (`0.68.0`) available as auxiliary CAD.
   - `/Users/hays/Projects/sculta-variants` (`3c692f6`): `sculta-core @ 5d025df`, `sculta-doc @ 80eb661`, `sculta-2d @ 60fd8b4` (Phase 2.1 submodule attached, 4-tool MCP server + CLI `0/1/2/3` live; Gate 2 open — `Sculta-EDA` Stage 3A is queued behind Gate 2).
   - `/Users/hays/.t3/projects/electronics-part-finder` (`53e60ac`, **`epf` / `epf-mcp`**): unified sourcing + datasheet/pinmap truth + silicon openness repo (retires separate `datasheet-mcp`, [ADR 0004](docs/adr/0004-epf-unification-and-contract-bridge.md)); DigiKey v4 credentials live in `dev-pass`; swarm `20261220-spikes-m0` active.
   - Heavy `x86_64` physics/emulation solvers (`openEMS`, `Palace`, `ElmerSolver`, `ccx`, `Xyce`, `Renode`, `Freerouting`) target a digest-pinned Docker image on `knuth` via ephemeral `ssh knuth docker run --rm` (no web UI / no Caddy proxy, [ADR 0005](docs/adr/0005-knuth-remote-solver-execution.md)).
-  - Planned companion repos (`ee-verify-mcp`, `sec-arch-mcp`, `fw-hil-mcp`, `rf-mcp`, `thermal-mec-mcp`, `dfm-compliance-mcp`, `phone-orch`, `lab-mcp`): not yet created.
+  - Remaining planned companion crates/repos (`ee-verify-mcp`, `fw-hil-mcp`, `rf-mcp`, `thermal-mec-mcp`, `dfm-compliance-mcp`, `phone-orch`, `lab-mcp`): not yet created (pure-domain smartphone verifiers belong in `tools/crates/`, not `sculta-variants`).
 - **Run `make audit` (or `make audit-knuth`) at every check-in** to refresh live binary, repo SHA, Python package, credential-name, and remote solver-host readiness.
 
 ## Canonical Document Map
@@ -44,6 +45,7 @@ Canonical cross-tool interface contract, Draft 2020-12 JSON Schemas, v1 referenc
 make check       # validate_schemas.py + concise tooling summary (CI-safe)
 make validate    # pure-stdlib JSON Schema, fixture, physics/policy, diff-pair, and parity checks
 make cad         # build & verify 3D phone enclosure via sculta (writes gitignored cad/out/)
+make test-tools  # cargo fmt/clippy/test over tools/ (phone-contract + sec-arch-mcp) + Python oracle
 make audit       # read-only live Markdown report of host, sibling repos, binaries, and dev-pass key names
 make audit-knuth # opt-in read-only SSH probe of remote x86_64 solver host knuth
 make audit-json  # structured JSON output from audit_tooling.py

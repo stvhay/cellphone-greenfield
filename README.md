@@ -16,7 +16,7 @@ Every tool exchanging artifacts in this loop adheres to `sculta-core` protocol c
 | **`sculta-variants`** (`sculta-core`, `Sculta-2D`, `Sculta-EDA`) | Active (`sculta-variants @ 3c692f6`, `sculta-core @ 5d025df`, `sculta-doc @ 80eb661`, `sculta-2d @ 60fd8b4` Phase 2.1; `Sculta-EDA` queued behind Gate 2) | `/Users/hays/Projects/sculta-variants` | Shared `sculta-core` protocol (`sculta-lint`, `sculta-meta` v1.0, `sculta-tx`, `sculta-mcp`, `sculta-proof`); `Sculta-EDA` semantic netlist, placement, KiCad/Specctra bridge, physics-proxy audit |
 | **`electronics-part-finder`** (`epf` / `epf-mcp`, formerly `digikey-mcp` / `partkb`) | Active (`53e60ac`, swarm `20261220-spikes-m0`, DigiKey keys in `dev-pass`) — unifies sourcing, datasheet/pinmap truth, and silicon openness ([ADR 0004](docs/adr/0004-epf-unification-and-contract-bridge.md)) | `/Users/hays/.t3/projects/electronics-part-finder` | Multi-distributor search, BOM, citation-backed pinouts/power sequencing/errata, openness/driver gating (`part-record.json` + `component-truth.json`) |
 | **`ee-verify-mcp`** | Planned (Phase 2) | Companion repo (Rust + `ngspice`/`Xyce`) | Power-tree DAG, sequencing, Li-Ion safety, transient SPICE, HDI stackup impedance, DC IR-drop/PDN impedance |
-| **`sec-arch-mcp`** | Planned (Phase 2) | Companion repo (Rust graph solver) | Trust-domain/DMA isolation, anti-back-powering kill-switch proofs, RoT boot-chain audit, tamper/debug/BadUSB PCB lints |
+| **`sec-arch-mcp`** | Built (Phase 2, `tools/crates/sec-arch-mcp`, Apache-2.0) | `tools/crates/sec-arch-mcp` (in-repo workspace) | Trust-domain/DMA isolation, anti-back-powering kill-switch proofs, RoT boot-chain audit, tamper/debug/BadUSB lints, `O0–O4` policy |
 | **`fw-hil-mcp`** | Planned (Phase 2) | Companion repo (Rust + `Renode`/`QEMU`) | SoC pinmux/clock solver, netlist-to-`.dts`/EC codegen, I2C/SPI address collision checks, pre-silicon virtual boot |
 | **`rf-mcp`** | Planned (Phase 3) | Companion repo (`openEMS`/`Palace` + `scikit-rf`) | 3D full-wave EM antenna $S_{11}$/efficiency/isolation/SAR over `sculta` meshes, pi/T matching, harmonic desense matrix |
 | **`thermal-mec-mcp`** | Planned (Phase 3) | Companion repo (`Elmer`/`CalculiX` + Rust stackup) | Skin/junction/battery passive thermal simulation, RSS tolerance stackup, FPC bend-radius and acoustic sealing checks |
@@ -36,6 +36,7 @@ No third-party Python packages are required (`scripts/validate_schemas.py` and `
 make check       # schema/fixture/parity validation + concise tooling summary (CI-safe)
 make validate    # python3 scripts/validate_schemas.py
 make cad         # build & verify 3D phone enclosure in sculta (writes gitignored cad/out/)
+make test-tools  # cargo fmt/clippy/test over tools/ (phone-contract + sec-arch-mcp) + Python oracle
 make audit       # live read-only readiness probe across host, sibling repos, and binaries
 make audit-knuth # opt-in read-only SSH probe of remote x86_64 solver host knuth
 make audit-json  # structured JSON readiness snapshot
@@ -64,5 +65,7 @@ The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates a
 | [`examples/`](examples/) | Six validated conformance fixtures (`phone-v1.budget`, `sample-part-record`, `sample-component-truth`, `sample-mechanical-contract`, `sample-electrical-intent`, `sample-verifier-report`) |
 | [scripts/validate_schemas.py](scripts/validate_schemas.py) | Pure-stdlib schema validator, physics/policy/diff-pair checker, `sculta-lint` + `CONTRACT.md` parity checks, and 7/7 negative self-tests |
 | [scripts/audit_tooling.py](scripts/audit_tooling.py) | Pure-stdlib read-only readiness probe across host runtime, sibling repos, binaries, Python packages, `dev-pass` key names, and opt-in `--knuth` |
+| [`tools/`](tools/) | Apache-2.0 Rust workspace (`phone-contract` shared schema/MCP/CoW crate + `sec-arch-mcp` hardware-security verifier) |
 | [`cad/phone-v1-enclosure.sculta`](cad/phone-v1-enclosure.sculta) | Parametric `sculta` 3D enclosure & split-cavity internal packaging model (`73.0 × 152.0 × 9.05 mm`, `4,530 mAh` battery bay, 5 kill switches, 4 RF slits) |
+| [scripts/check_sec_arch_oracle.py](scripts/check_sec_arch_oracle.py) | Cross-language oracle validating live `sec-arch-mcp` stdout JSON (exit `0` & exit `3`) against `verifier-report.schema.json` + 52-subcode registry |
 | [scripts/build_mcad_proof.py](scripts/build_mcad_proof.py) | Runs `sculta` strict mechanical critique, exports `.glb`/`.step`/`.svg`/PNG proofs, strict `.sculta-meta.json` v1.0 sidecar, and validated `mechanical-contract.json` (`--sync-example`) |

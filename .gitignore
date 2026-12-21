@@ -5,3 +5,4 @@ __pycache__/
 .t3/
 reports/*.tmp
 cad/out/
+tools/target/

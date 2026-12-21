@@ -22,3 +22,34 @@ jobs:
 
       - name: Smoke-test tooling readiness probe
         run: python3 scripts/audit_tooling.py --json > /dev/null
+
+  rust-tools:
+    name: Rust Tools Workspace (ubuntu-latest)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tools
+
+      - name: Check formatting
+        run: cargo fmt --manifest-path tools/Cargo.toml --all -- --check
+
+      - name: Run clippy
+        run: cargo clippy --manifest-path tools/Cargo.toml --workspace --all-targets -- -D warnings
+
+      - name: Run workspace tests
+        run: cargo test --manifest-path tools/Cargo.toml --workspace
+
+      - name: Cross-check sec-arch-mcp outputs against JSON Schema oracle
+        run: python3 scripts/check_sec_arch_oracle.py
