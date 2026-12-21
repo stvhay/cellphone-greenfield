@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::rules::{
-    DEFAULT_LOCK_DATE, DfmBundle, TOOL_NAME, canonical_json_sha256, compute_assets_sha256,
-    compute_source_sha256, resolve_lock_version,
+    DfmBundle, TOOL_NAME, canonical_json_sha256, compute_assets_sha256, compute_source_sha256,
+    resolve_lock_version,
 };
 
 /// Single fabrication package entry inside [`FabBundleManifest`].
@@ -76,7 +76,7 @@ pub fn build_fab_manifest(bundle: &DfmBundle) -> FabBundleManifest {
     let lock_date = bundle
         .lock_date
         .as_deref()
-        .unwrap_or(DEFAULT_LOCK_DATE)
+        .unwrap_or("unfinalized")
         .to_string();
     let device_id = bundle
         .budget
@@ -170,12 +170,27 @@ fn build_bom_rows(bundle: &DfmBundle) -> Vec<BomRow> {
     let mut rows_by_mpn: BTreeMap<String, BomRow> = BTreeMap::new();
 
     for part in &bundle.part_records {
-        let mut refs = refdes_by_mpn.remove(&part.mpn).unwrap_or_default();
-        refs.sort();
-        let qty = refs.len().max(1);
         let lifecycle = serde_json::to_value(part.lifecycle)
             .ok()
             .and_then(|v| v.as_str().map(String::from));
+        if let Some(existing) = rows_by_mpn.get_mut(&part.mpn) {
+            if existing.manufacturer.is_none() {
+                existing.manufacturer = Some(part.manufacturer.clone());
+            }
+            if existing.package.is_none() {
+                existing.package = Some(part.package.name.clone());
+            }
+            if existing.lifecycle.is_none() {
+                existing.lifecycle = lifecycle;
+            }
+            if existing.snapshot_sha256.is_none() {
+                existing.snapshot_sha256 = Some(part.provenance.snapshot_sha256.clone());
+            }
+            continue;
+        }
+        let mut refs = refdes_by_mpn.remove(&part.mpn).unwrap_or_default();
+        refs.sort();
+        let qty = refs.len().max(1);
         rows_by_mpn.insert(
             part.mpn.clone(),
             BomRow {

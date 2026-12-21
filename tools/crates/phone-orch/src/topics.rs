@@ -31,7 +31,7 @@ pub fn lookup_topic(topic: &str) -> Option<&'static str> {
              - source_sha256: SHA-256 of canonical JSON for (budget, intent, mechanical, truths, part_records).\n\
              - assets_sha256: explicit bundle.assets_sha256 or SHA-256 of sorted truth/part/external_report hashes.\n\
              - Excludes lockfile metadata, only_verifiers, force_all, and cache state.\n\
-             - `export` emits <out>.sculta-lock.json (default date 2026-12-20) and <out>.sculta-meta.json v1.0.",
+             - `export` emits <out>.sculta-meta.json v1.0 and emits <out>.sculta-lock.json only when lock_status=\"final\", zero L1 errors exist, and an explicit valid ISO YYYY-MM-DD lock_date is provided.",
         ),
         _ => None,
     }

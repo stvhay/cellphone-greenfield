@@ -314,7 +314,9 @@ fn part_lifecycle_and_single_source_emit_l2_warnings_only() {
 #[test]
 fn cow_rollback_and_export_artifacts_work_end_to_end() {
     let mut session = DfmSession::new();
-    let clean = baseline_bundle();
+    let mut clean = baseline_bundle();
+    clean.lock_status = Some(String::from("final"));
+    clean.lock_date = Some(String::from("2026-12-20"));
     let clean_raw = serde_json::to_string(&clean).expect("serialize clean");
 
     let (code, _) = session.eval_json(&clean_raw, true);
@@ -385,12 +387,178 @@ fn cow_rollback_and_export_artifacts_work_end_to_end() {
     assert!(dir.join("fab-bundle-manifest.fab-manifest.json").is_file());
 
     // Determinism check for manifest
-    let m1 = build_fab_manifest(&clean);
-    let m2 = build_fab_manifest(&clean);
+    let mut unfinalized = baseline_bundle();
+    unfinalized.lock_date = None;
+    let m1 = build_fab_manifest(&unfinalized);
+    let m2 = build_fab_manifest(&unfinalized);
     assert_eq!(m1, m2);
-    assert_eq!(m1.lock_date, "2026-12-20");
+    assert_eq!(m1.lock_date, "unfinalized");
 
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn export_lockfile_policy_and_foreign_tool_isolation() {
+    let dir = temp_test_dir("lock-policy");
+
+    // 1. Draft export skips lockfile without locking revision.
+    let mut draft = baseline_bundle();
+    draft.lock_status = Some(String::from("draft"));
+    draft.lock_date = Some(String::from("2026-12-20"));
+    let mut s = DfmSession::new();
+    assert_eq!(
+        s.eval_json(&serde_json::to_string(&draft).expect("ser"), false)
+            .0,
+        0
+    );
+    let draft_out = dir.join("draft.json");
+    let draft_res = s.export_to_path(&draft_out, false, true).expect("draft ok");
+    assert!(draft_res["lockfile"].is_null());
+    assert!(draft_res["lockfile_skipped_reason"].is_string());
+    assert!(!dir.join("draft.json.sculta-lock.json").exists());
+
+    // 2. Final export with L1 errors fails atomically (zero files written).
+    let mut failing = baseline_bundle();
+    failing.lock_status = Some(String::from("final"));
+    failing.lock_date = Some(String::from("2026-12-20"));
+    if let Some(intent) = failing.intent.as_mut() {
+        intent.battery_protection.ovp = false;
+    }
+    let mut s_fail = DfmSession::new();
+    assert_eq!(
+        s_fail
+            .eval_json(&serde_json::to_string(&failing).expect("ser"), false)
+            .0,
+        3
+    );
+    let fail_dir = dir.join("must-not-exist-err");
+    let fail_out = fail_dir.join("r.json");
+    assert!(s_fail.export_to_path(&fail_out, true, true).is_err());
+    assert!(!fail_dir.exists());
+
+    // 3. Final export with missing/invalid ISO lock_date fails atomically.
+    let mut bad_date = baseline_bundle();
+    bad_date.lock_status = Some(String::from("final"));
+    bad_date.lock_date = Some(String::from("2026-02-29"));
+    let mut s_date = DfmSession::new();
+    assert_eq!(
+        s_date
+            .eval_json(&serde_json::to_string(&bad_date).expect("ser"), false)
+            .0,
+        0
+    );
+    let date_dir = dir.join("must-not-exist-date");
+    assert!(
+        s_date
+            .export_to_path(&date_dir.join("r.json"), true, true)
+            .is_err()
+    );
+    assert!(!date_dir.exists());
+
+    // 4. Foreign lockfile (`tool: "phone-orch"`) emits LOCKFILE_DRIFT and blocks export.
+    let mut foreign = baseline_bundle();
+    let mut foreign_lock = VersionLockFile::new("phone-orch");
+    let (_cr, cp) = evaluate_dfm(&foreign, true);
+    foreign_lock
+        .record_finalized(
+            &cp.lock_version,
+            VersionLockEntry {
+                date: String::from("2026-12-20"),
+                source_sha256: cp.source_sha256,
+                assets_sha256: cp.assets_sha256,
+            },
+        )
+        .expect("record foreign");
+    foreign.lockfile = Some(foreign_lock);
+    foreign.lock_status = Some(String::from("final"));
+    foreign.lock_date = Some(String::from("2026-12-20"));
+    let (fr, _) = evaluate_dfm(&foreign, true);
+    assert!(fr.errors.iter().any(|d| {
+        d.code == DiagnosticCode::Reproducibility && d.subcode.as_deref() == Some("LOCKFILE_DRIFT")
+    }));
+    let mut s_for = DfmSession::new();
+    assert_eq!(
+        s_for
+            .eval_json(&serde_json::to_string(&foreign).expect("ser"), false)
+            .0,
+        3
+    );
+    let for_dir = dir.join("must-not-exist-foreign");
+    assert!(
+        s_for
+            .export_to_path(&for_dir.join("r.json"), true, true)
+            .is_err()
+    );
+    assert!(!for_dir.exists());
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn p3_unplated_hole_unique_esd_port_match_and_duplicate_mpn_bom() {
+    let mut b = baseline_bundle();
+    // Unplated hole with tight keepout (>= drill_d_mm) must pass cleanly.
+    if let Some(mech) = b.mechanical.as_mut() {
+        mech.mounting_holes
+            .push(phone_contract::mech::MountingHole {
+                id: String::from("npth_align"),
+                center_mm: [0.0, 0.0],
+                drill_d_mm: 1.0,
+                keepout_d_mm: 1.02,
+                plated: false,
+            });
+    }
+    let (r_hole, _) = evaluate_dfm(&b, true);
+    assert!(r_hole.is_clean(), "unexpected errors: {:?}", r_hole.errors);
+
+    // One generic `kind: "kill_switch"` ESD port must NOT cover multiple kill-switch datums.
+    let mut esd_b = baseline_bundle();
+    esd_b.compliance = Some(ComplianceChecks {
+        esd_ports: Some(vec![EsdPort {
+            port_id: String::from("generic_kill"),
+            kind: Some(String::from("kill_switch")),
+            has_tvs: true,
+            contact_kv: 8.0,
+            air_kv: 15.0,
+        }]),
+        require_all_exposed_datums: Some(true),
+        ..Default::default()
+    });
+    let kill_count = esd_b
+        .mechanical
+        .as_ref()
+        .expect("mech")
+        .external_datums
+        .iter()
+        .filter(|d| d.kind == phone_contract::mech::DatumKind::KillSwitch)
+        .count();
+    let (r_esd, _) = evaluate_dfm(&esd_b, true);
+    if kill_count > 1 {
+        let missing_kills = r_esd
+            .errors
+            .iter()
+            .filter(|d| {
+                d.subcode.as_deref() == Some("PD_SINK_UNPROTECTED")
+                    && d.message.contains("kind `kill_switch`")
+            })
+            .count();
+        assert_eq!(missing_kills, kill_count - 1);
+    }
+
+    // Duplicate PartRecords for the same MPN must keep refdes_list and qty from intent.
+    let mut dup_b = baseline_bundle();
+    let part_raw =
+        std::fs::read_to_string(examples_dir().join("sample-part-record.json")).expect("read part");
+    let part: phone_contract::PartRecord = serde_json::from_str(&part_raw).expect("parse part");
+    dup_b.part_records = vec![part.clone(), part];
+    let manifest = build_fab_manifest(&dup_b);
+    let ec_row = manifest
+        .bom
+        .iter()
+        .find(|row| row.mpn == "STM32U575RIT6")
+        .expect("EC row");
+    assert_eq!(ec_row.refdes_list, vec!["U3"]);
+    assert_eq!(ec_row.qty, 1);
 }
 
 #[test]

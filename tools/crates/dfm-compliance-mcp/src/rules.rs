@@ -925,17 +925,32 @@ fn check_hdi_fab_capability(
                 ));
             }
             let annular_ring = (hole.keepout_d_mm - hole.drill_d_mm) / 2.0;
-            if annular_ring < eff_min_ring - EPS {
+            if hole.plated {
+                if annular_ring < eff_min_ring - EPS {
+                    out.push(diag_error(
+                        DiagnosticCode::DrcError,
+                        "HDI_FAB_CAPABILITY",
+                        format!("mechanical.mounting_holes.{}", hole.id),
+                        format!(
+                            "plated mounting hole `{}` annular ring {annular_ring:.4} mm below minimum {eff_min_ring} mm",
+                            hole.id
+                        ),
+                        Some(annular_ring),
+                        Some(eff_min_ring),
+                        None,
+                    ));
+                }
+            } else if hole.keepout_d_mm < hole.drill_d_mm - EPS {
                 out.push(diag_error(
                     DiagnosticCode::DrcError,
                     "HDI_FAB_CAPABILITY",
                     format!("mechanical.mounting_holes.{}", hole.id),
                     format!(
-                        "mounting hole `{}` annular ring {annular_ring:.4} mm below minimum {eff_min_ring} mm",
-                        hole.id
+                        "unplated mounting hole `{}` keepout_d_mm {} smaller than drill_d_mm {}",
+                        hole.id, hole.keepout_d_mm, hole.drill_d_mm
                     ),
-                    Some(annular_ring),
-                    Some(eff_min_ring),
+                    Some(hole.keepout_d_mm),
+                    Some(hole.drill_d_mm),
                     None,
                 ));
             }
@@ -1025,18 +1040,32 @@ fn check_pd_and_esd_protection(bundle: &DfmBundle, out: &mut Vec<Diagnostic>) ->
         if compliance.require_all_exposed_datums == Some(true)
             && let Some(mech) = &bundle.mechanical
         {
+            let mut used_ports = vec![false; ports.len()];
             for datum in &mech.external_datums {
                 let Some(kind_str) = exposed_datum_kind_str(datum.kind) else {
                     continue;
                 };
                 datums_checked += 1;
-                let covered = ports.iter().any(|p| {
-                    p.port_id.eq_ignore_ascii_case(&datum.id)
-                        || p.kind
-                            .as_deref()
-                            .is_some_and(|k| k.eq_ignore_ascii_case(kind_str))
+                let exact_match = ports
+                    .iter()
+                    .enumerate()
+                    .find(|(idx, p)| !used_ports[*idx] && p.port_id.eq_ignore_ascii_case(&datum.id))
+                    .map(|(idx, _)| idx);
+                let matched_idx = exact_match.or_else(|| {
+                    ports
+                        .iter()
+                        .enumerate()
+                        .find(|(idx, p)| {
+                            !used_ports[*idx]
+                                && p.kind
+                                    .as_deref()
+                                    .is_some_and(|k| k.eq_ignore_ascii_case(kind_str))
+                        })
+                        .map(|(idx, _)| idx)
                 });
-                if !covered {
+                if let Some(idx) = matched_idx {
+                    used_ports[idx] = true;
+                } else {
                     out.push(diag_error(
                         DiagnosticCode::ErcError,
                         "PD_SINK_UNPROTECTED",
@@ -1149,6 +1178,20 @@ fn check_lockfile_drift(
             None,
             Some(String::from(
                 "Regenerate lockfile with schema_version \"1.0\" and valid hashes.",
+            )),
+        ));
+        return false;
+    }
+    if lock.tool != TOOL_NAME {
+        out.push(diag_error(
+            DiagnosticCode::Reproducibility,
+            "LOCKFILE_DRIFT",
+            "lockfile.tool",
+            format!("lockfile tool `{}` does not match `{TOOL_NAME}`", lock.tool),
+            None,
+            None,
+            Some(format!(
+                "Pass a lockfile owned by `{TOOL_NAME}` or omit --lockfile."
             )),
         ));
         return false;

@@ -269,23 +269,256 @@ fn fingerprint_cache_selective_invalidation_and_force_all() {
     assert!(p2.verifiers_run.is_empty());
     assert_eq!(p2.verifiers_cached.len(), 6);
 
-    // Mutate only security_policy -> only sec-arch-mcp re-runs.
-    bundle.budget.security_policy.max_killswitch_leak_ua = Some(25.0);
+    // Mutate only part_records -> only dfm-compliance-mcp re-runs (other 5 stay cached).
+    bundle.part_records = vec![load_sample_part()];
     let (_r3, p3) = evaluate_orch_with_cache(&bundle, true, &mut cache, Some(&r1));
-    assert_eq!(p3.verifiers_run, vec!["sec-arch-mcp"]);
+    assert_eq!(p3.verifiers_run, vec!["dfm-compliance-mcp"]);
     assert_eq!(p3.verifiers_cached.len(), 5);
 
-    // Mutate only fab_profile -> only dfm-compliance-mcp re-runs.
-    bundle.budget.fab_profile.min_trace_mm = 0.08;
+    // Mutate security_policy -> sec-arch-mcp + full-budget verifiers re-run; fw-hil-mcp stays cached.
+    bundle.budget.security_policy.max_killswitch_leak_ua = Some(25.0);
     let (_r4, p4) = evaluate_orch_with_cache(&bundle, true, &mut cache, Some(&r1));
-    assert_eq!(p4.verifiers_run, vec!["dfm-compliance-mcp"]);
-    assert_eq!(p4.verifiers_cached.len(), 5);
+    assert!(p4.verifiers_run.iter().any(|v| v == "sec-arch-mcp"));
+    assert_eq!(p4.verifiers_cached, vec!["fw-hil-mcp"]);
+
+    // P1-1 regression: mutating budget.battery.max_charge_a MUST invalidate thermal-mec-mcp
+    // (and catch THERMAL_BATT_CHARGE_LIMIT) while keeping sec-arch-mcp and fw-hil-mcp cached.
+    bundle.budget.battery.max_charge_a = Some(12.0);
+    let (r5, p5) = evaluate_orch_with_cache(&bundle, false, &mut cache, Some(&r1));
+    assert!(
+        p5.verifiers_run.iter().any(|v| v == "thermal-mec-mcp"),
+        "expected thermal-mec-mcp to re-run, got run={:?} cached={:?}",
+        p5.verifiers_run,
+        p5.verifiers_cached
+    );
+    assert!(p5.verifiers_cached.iter().any(|v| v == "sec-arch-mcp"));
+    assert!(p5.verifiers_cached.iter().any(|v| v == "fw-hil-mcp"));
+    assert!(
+        r5.errors
+            .iter()
+            .any(|d| d.subcode.as_deref() == Some("THERMAL_BATT_CHARGE_LIMIT")),
+        "expected THERMAL_BATT_CHARGE_LIMIT, got {:?}",
+        r5.errors
+    );
 
     // force_all re-runs all 6 even without changes.
     bundle.force_all = true;
-    let (_r5, p5) = evaluate_orch_with_cache(&bundle, true, &mut cache, Some(&r1));
-    assert_eq!(p5.verifiers_run.len(), 6);
-    assert!(p5.verifiers_cached.is_empty());
+    let (_r6, p6) = evaluate_orch_with_cache(&bundle, false, &mut cache, Some(&r5));
+    assert_eq!(p6.verifiers_run.len(), 6);
+    assert!(p6.verifiers_cached.is_empty());
+}
+
+#[test]
+fn dfm_owned_lockfile_delegates_without_false_master_drift() {
+    let mut bundle = load_baseline_bundle();
+    bundle.part_records = vec![load_sample_part()];
+    bundle.lock_status = Some(String::from("final"));
+    bundle.lock_date = Some(String::from("2026-12-20"));
+
+    // Produce a genuine DFM-owned lockfile.
+    let mut dfm_sess = dfm_compliance_mcp::DfmSession::new();
+    let dfm_bundle = dfm_compliance_mcp::DfmBundle {
+        budget: Some(bundle.budget.clone()),
+        intent: bundle.intent.clone(),
+        mechanical: bundle.mechanical.clone(),
+        part_records: bundle.part_records.clone(),
+        lock_status: Some(String::from("final")),
+        lock_date: Some(String::from("2026-12-20")),
+        ..Default::default()
+    };
+    let (dc, _) = dfm_sess.eval_json(&serde_json::to_string(&dfm_bundle).expect("ser"), true);
+    assert_eq!(dc, 0);
+    let tmp_dir = std::env::temp_dir().join(format!("phone-orch-dfm-lock-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+    let dfm_out = tmp_dir.join("dfm.json");
+    dfm_sess
+        .export_to_path(&dfm_out, false, true)
+        .expect("dfm export");
+    let dfm_lock = VersionLockFile::from_json_str(
+        &std::fs::read_to_string(format!("{}.sculta-lock.json", dfm_out.display()))
+            .expect("read dfm lock"),
+    )
+    .expect("parse dfm lock");
+
+    // phone-orch delegates cleanly -> exit 0, no false LOCKFILE_DRIFT.
+    bundle.lockfile = Some(dfm_lock);
+    let (ok_rep, ok_proof) = evaluate_orch(&bundle, true);
+    assert!(ok_rep.is_clean(), "unexpected errors: {:?}", ok_rep.errors);
+    assert_eq!(ok_proof.lockfile_status, "delegated:dfm-compliance-mcp");
+
+    // Mutating fab_profile triggers real LOCKFILE_DRIFT via native DFM child.
+    let mut drifted = bundle.clone();
+    drifted.budget.fab_profile.min_trace_mm = 0.08;
+    let (drift_rep, _) = evaluate_orch(&drifted, true);
+    assert!(
+        drift_rep
+            .errors
+            .iter()
+            .any(|d| d.subcode.as_deref() == Some("LOCKFILE_DRIFT"))
+    );
+
+    // Exporting via phone-orch while holding a foreign DFM lockfile fails atomically.
+    let mut orch_sess = OrchSession::new();
+    let (ec, _) = orch_sess.eval_json(&serde_json::to_string(&bundle).expect("ser"), true);
+    assert_eq!(ec, 0);
+    let blocked_dir = tmp_dir.join("blocked");
+    assert!(
+        orch_sess
+            .export_to_path(&blocked_dir.join("o.json"), true, true)
+            .is_err()
+    );
+    assert!(!blocked_dir.exists());
+
+    // Unsupported foreign tool fails master rule with LOCKFILE_DRIFT.
+    let mut alien = load_baseline_bundle();
+    alien.lockfile = Some(VersionLockFile::new("unknown-tool"));
+    let (alien_rep, alien_proof) = evaluate_orch(&alien, true);
+    assert_eq!(alien_proof.lockfile_status, "foreign_tool");
+    assert!(
+        alien_rep
+            .errors
+            .iter()
+            .any(|d| d.subcode.as_deref() == Some("LOCKFILE_DRIFT"))
+    );
+
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+}
+
+#[test]
+fn export_lockfile_policy_rejects_draft_errors_and_bad_dates_atomically() {
+    let tmp_dir = std::env::temp_dir().join(format!("phone-orch-lockpol-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+
+    // Draft skips lockfile without locking revision.
+    let mut draft = load_baseline_bundle();
+    draft.lock_status = Some(String::from("draft"));
+    draft.lock_date = Some(String::from("2026-12-20"));
+    let mut s_draft = OrchSession::new();
+    assert_eq!(
+        s_draft
+            .eval_json(&serde_json::to_string(&draft).expect("ser"), false)
+            .0,
+        0
+    );
+    let draft_out = tmp_dir.join("draft.json");
+    let draft_res = s_draft
+        .export_to_path(&draft_out, false, true)
+        .expect("draft export");
+    assert!(draft_res["lockfile"].is_null());
+    assert!(!tmp_dir.join("draft.json.sculta-lock.json").exists());
+
+    // L1 errors block finalized lockfile atomically.
+    let mut bad = load_baseline_bundle();
+    bad.budget.envelope.z_max_mm = 7.0;
+    bad.lock_status = Some(String::from("final"));
+    bad.lock_date = Some(String::from("2026-12-20"));
+    let mut s_bad = OrchSession::new();
+    assert_eq!(
+        s_bad
+            .eval_json(&serde_json::to_string(&bad).expect("ser"), false)
+            .0,
+        3
+    );
+    let err_dir = tmp_dir.join("no-err");
+    assert!(
+        s_bad
+            .export_to_path(&err_dir.join("r.json"), true, true)
+            .is_err()
+    );
+    assert!(!err_dir.exists());
+
+    // Missing or invalid ISO date blocks finalized lockfile atomically.
+    let mut bad_date = load_baseline_bundle();
+    bad_date.lock_status = Some(String::from("final"));
+    bad_date.lock_date = Some(String::from("2026-13-01"));
+    let mut s_date = OrchSession::new();
+    assert_eq!(
+        s_date
+            .eval_json(&serde_json::to_string(&bad_date).expect("ser"), false)
+            .0,
+        0
+    );
+    let date_dir = tmp_dir.join("no-date");
+    assert!(
+        s_date
+            .export_to_path(&date_dir.join("r.json"), true, true)
+            .is_err()
+    );
+    assert!(!date_dir.exists());
+
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+}
+
+#[test]
+fn cross_verifier_dedup_prevents_double_counted_battery_and_pd_errors() {
+    let mut bundle = load_baseline_bundle();
+    let intent = bundle.intent.as_mut().expect("intent");
+    intent.battery_protection.ovp = false;
+    intent.battery_protection.usb_pd_ovp_clamp = false;
+
+    let (report, _) = evaluate_orch(&bundle, true);
+    assert_eq!(
+        report.summary.errors, 3,
+        "expected exactly 3 deduplicated errors, got {:?}",
+        report.errors
+    );
+    assert_eq!(
+        report
+            .errors
+            .iter()
+            .filter(|d| d.subcode.as_deref() == Some("BATT_SAFETY_MISSING"))
+            .count(),
+        1
+    );
+    assert_eq!(
+        report
+            .errors
+            .iter()
+            .filter(|d| d.subcode.as_deref() == Some("PD_SINK_UNPROTECTED"))
+            .count(),
+        1
+    );
+    assert_eq!(
+        report
+            .errors
+            .iter()
+            .filter(|d| d.subcode.as_deref() == Some("USB_BADUSB_UNPROTECTED"))
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn rejects_unknown_orch_bundle_fields_and_multiplies_bom_by_instance_qty() {
+    let mut val = serde_json::to_value(load_baseline_bundle()).expect("to value");
+    val["only_verifier"] = json!(["rf"]);
+    assert!(parse_input_json(&val.to_string()).is_err());
+
+    let mut bundle = load_baseline_bundle();
+    let ec_inst = bundle
+        .intent
+        .as_ref()
+        .expect("intent")
+        .instances
+        .iter()
+        .find(|i| i.mpn == "STM32U575RIT6")
+        .cloned()
+        .expect("U3");
+    let mut second = ec_inst;
+    second.hierarchical_id = String::from("ec.ctrl.U3B");
+    second.refdes = String::from("U3B");
+    second.uuid = String::from("00000000-0000-5000-8000-000000000099");
+    bundle
+        .intent
+        .as_mut()
+        .expect("intent")
+        .instances
+        .push(second);
+    let part = load_sample_part(); // $6.18 @ qty 100
+    bundle.part_records = vec![part.clone(), part];
+    bundle.budget.bom_budget.volume_tier = 100;
+    let (_rep, proof) = evaluate_orch(&bundle, false);
+    assert_eq!(proof.bom_est_usd, Some(12.36));
 }
 
 #[test]
@@ -462,7 +695,9 @@ fn mcp_four_verb_contract_token_budget_and_export_sidecars() {
     .expect("init response");
     assert_eq!(init["result"]["serverInfo"]["name"], json!(TOOL_NAME));
 
-    let bundle = load_baseline_bundle();
+    let mut bundle = load_baseline_bundle();
+    bundle.lock_status = Some(String::from("final"));
+    bundle.lock_date = Some(String::from("2026-12-20"));
     let eval_resp = handle_jsonrpc_value(
         &mut session,
         json!({

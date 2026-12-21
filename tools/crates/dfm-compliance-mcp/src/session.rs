@@ -4,14 +4,13 @@ use std::path::{Path, PathBuf};
 
 use phone_contract::{
     Keepout3D, SCULTA_META_SCHEMA_VERSION, ScultaMeta, TxAction, TxStack, TxStatus, VerifierReport,
-    VersionLockEntry, VersionLockFile, meta::ProducerMeta,
+    VersionLockEntry, VersionLockFile, is_valid_iso_date, meta::ProducerMeta,
 };
 use serde_json::{Value, json};
 
 use crate::manifest::build_fab_manifest;
 use crate::rules::{
-    DEFAULT_LOCK_DATE, DfmBundle, DfmProofGraph, TOOL_NAME, evaluate_dfm, parse_input_json,
-    resolve_lock_version,
+    DfmBundle, DfmProofGraph, TOOL_NAME, evaluate_dfm, parse_input_json, resolve_lock_version,
 };
 use crate::topics::{TOPICS, lookup_topic};
 
@@ -179,51 +178,30 @@ impl DfmSession {
             .as_ref()
             .ok_or_else(|| String::from("no proof graph to export; run `eval` first"))?;
 
-        let parent = out_path.parent().filter(|p| !p.as_os_str().is_empty());
-        if let Some(dir) = parent {
-            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        let out_str = out_path.display().to_string();
+        let lock_path = format!("{out_str}.sculta-lock.json");
+        let sidecar_path = format!("{out_str}.sculta-meta.json");
+        if (emit_meta && (out_str.ends_with(".sculta-meta.json") || sidecar_path == out_str))
+            || (emit_lock && (out_str.ends_with(".sculta-lock.json") || lock_path == out_str))
+        {
+            return Err(format!(
+                "refusing to export: output path `{out_str}` collides with sidecar extension"
+            ));
         }
 
+        // Pre-validate and serialize every output before creating directories or writing files.
         let payload = json!({
             "report": report.to_compact_json(),
             "proof": proof
         });
         let report_text = serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())? + "\n";
-        std::fs::write(out_path, &report_text).map_err(|e| e.to_string())?;
 
         let manifest = build_fab_manifest(bundle);
         let manifest_path = resolve_manifest_path(out_path);
         let manifest_text =
             serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n";
-        std::fs::write(&manifest_path, &manifest_text).map_err(|e| e.to_string())?;
 
-        let mut lock_written: Option<String> = None;
-        if emit_lock {
-            let mut lock = bundle
-                .lockfile
-                .clone()
-                .unwrap_or_else(|| VersionLockFile::new(TOOL_NAME));
-            let revision = resolve_lock_version(bundle);
-            let date = bundle
-                .lock_date
-                .as_deref()
-                .unwrap_or(DEFAULT_LOCK_DATE)
-                .to_string();
-            lock.record_finalized(
-                &revision,
-                VersionLockEntry {
-                    date,
-                    source_sha256: proof.source_sha256.clone(),
-                    assets_sha256: proof.assets_sha256.clone(),
-                },
-            )?;
-            let lock_path = format!("{}.sculta-lock.json", out_path.display());
-            std::fs::write(&lock_path, lock.to_json_string()?).map_err(|e| e.to_string())?;
-            lock_written = Some(lock_path);
-        }
-
-        let mut meta_written: Option<String> = None;
-        if emit_meta {
+        let meta_text: Option<String> = if emit_meta {
             let keepouts_3d: Vec<Keepout3D> = bundle
                 .mechanical
                 .as_ref()
@@ -250,17 +228,93 @@ impl DfmSession {
                 timing_cues: Vec::new(),
                 keepouts_3d,
             };
-            let sidecar_path = format!("{}.sculta-meta.json", out_path.display());
-            std::fs::write(&sidecar_path, meta.to_json_string()?).map_err(|e| e.to_string())?;
-            meta_written = Some(sidecar_path);
+            Some(meta.to_json_string()?)
+        } else {
+            None
+        };
+
+        let mut lock_text: Option<String> = None;
+        let mut lockfile_skipped_reason: Option<&'static str> = None;
+        if emit_lock {
+            match bundle.lock_status.as_deref() {
+                None | Some("draft") => {
+                    lockfile_skipped_reason = Some("lock_status is not \"final\"");
+                }
+                Some("final") => {
+                    if report.has_errors() {
+                        return Err(String::from(
+                            "cannot finalize .sculta-lock.json while L1 errors are present; fix errors or export with --no-lock / lock_status=\"draft\"",
+                        ));
+                    }
+                    let lock_date = bundle
+                        .lock_date
+                        .as_deref()
+                        .filter(|d| is_valid_iso_date(d))
+                        .ok_or_else(|| {
+                            String::from(
+                                "finalized lockfile export requires an explicit valid ISO-8601 lock_date (YYYY-MM-DD)",
+                            )
+                        })?
+                        .to_owned();
+                    let mut lock = match &bundle.lockfile {
+                        Some(existing) if existing.tool != TOOL_NAME => {
+                            return Err(format!(
+                                "refusing to finalize foreign lockfile owned by `{}` into `{TOOL_NAME}` lockfile; omit `--lockfile` or pass `--no-lock`",
+                                existing.tool
+                            ));
+                        }
+                        Some(existing) => existing.clone(),
+                        None => VersionLockFile::new(TOOL_NAME),
+                    };
+                    let revision = resolve_lock_version(bundle);
+                    lock.record_finalized(
+                        &revision,
+                        VersionLockEntry {
+                            date: lock_date,
+                            source_sha256: proof.source_sha256.clone(),
+                            assets_sha256: proof.assets_sha256.clone(),
+                        },
+                    )?;
+                    lock_text = Some(lock.to_json_string()?);
+                }
+                Some(other) => {
+                    return Err(format!(
+                        "unsupported lock_status `{other}`; expected \"draft\" or \"final\""
+                    ));
+                }
+            }
         }
 
-        Ok(json!({
-            "exported": out_path.display().to_string(),
+        let parent = out_path.parent().filter(|p| !p.as_os_str().is_empty());
+        if let Some(dir) = parent {
+            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        }
+        std::fs::write(out_path, &report_text).map_err(|e| e.to_string())?;
+        std::fs::write(&manifest_path, &manifest_text).map_err(|e| e.to_string())?;
+
+        let meta_written = if let Some(text) = meta_text {
+            std::fs::write(&sidecar_path, text).map_err(|e| e.to_string())?;
+            Some(sidecar_path)
+        } else {
+            None
+        };
+        let lock_written = if let Some(text) = lock_text {
+            std::fs::write(&lock_path, text).map_err(|e| e.to_string())?;
+            Some(lock_path)
+        } else {
+            None
+        };
+
+        let mut result = json!({
+            "exported": out_str,
             "manifest": manifest_path.display().to_string(),
             "lockfile": lock_written,
             "sidecar": meta_written
-        }))
+        });
+        if let Some(reason) = lockfile_skipped_reason {
+            result["lockfile_skipped_reason"] = json!(reason);
+        }
+        Ok(result)
     }
 }
 

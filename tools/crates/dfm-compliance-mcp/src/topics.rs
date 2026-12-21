@@ -9,7 +9,7 @@ pub fn lookup_topic(topic: &str) -> Option<&'static str> {
              - HDI_FAB_CAPABILITY (DRC_ERROR, L1): vendor rulepack bounds, trace/space/drill/annular ring, microvia aspect ratio <= 1.0, VIPPO, mechanical envelope/thickness/mounting holes.\n\
              - PD_SINK_UNPROTECTED (ERC_ERROR, L1): usb_pd_ovp_clamp=true, ESD TVS + contact>=8 kV / air>=15 kV, optional exposed datum coverage.\n\
              - BATT_SAFETY_MISSING (ERC_ERROR, L1): ovp/uvp/ocp/ntc_jeita/secondary_protector flags, IEC 62133-2, UN 38.3.\n\
-             - LOCKFILE_DRIFT (REPRODUCIBILITY, L1): .sculta-lock.json v1.0 schema and finalized source_sha256/assets_sha256 verification.\n\
+             - LOCKFILE_DRIFT (REPRODUCIBILITY, L1): .sculta-lock.json v1.0 schema, tool ownership, and finalized source_sha256/assets_sha256 verification (export finalizes only with lock_status=\"final\", zero L1 errors, and explicit ISO YYYY-MM-DD lock_date).\n\
              - PART_EOL_NRND (ASSET_INTEGRITY, L2 warning): PartRecord lifecycle in {nrnd, ltb, eol, obsolete}.\n\
              - SINGLE_SOURCE_CRITICAL (REPRODUCIBILITY, L2 warning): <2 distinct stocked distributors and 0 verified pin-compatible alternates.",
         ),

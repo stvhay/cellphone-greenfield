@@ -23,6 +23,43 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
     hex
 }
 
+/// Validates an ISO-8601 calendar date (`YYYY-MM-DD`, year >= 1970) with Gregorian leap years.
+#[must_use]
+pub fn is_valid_iso_date(date: &str) -> bool {
+    let bytes = date.as_bytes();
+    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
+        return false;
+    }
+    let year_s = &date[0..4];
+    let month_s = &date[5..7];
+    let day_s = &date[8..10];
+    if !(year_s.bytes().all(|b| b.is_ascii_digit())
+        && month_s.bytes().all(|b| b.is_ascii_digit())
+        && day_s.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return false;
+    }
+    let (Ok(year), Ok(month), Ok(day)) = (
+        year_s.parse::<u32>(),
+        month_s.parse::<u32>(),
+        day_s.parse::<u32>(),
+    ) else {
+        return false;
+    };
+    if year < 1970 || !(1..=12).contains(&month) || day == 0 {
+        return false;
+    }
+    let is_leap = (year.is_multiple_of(4) && !year.is_multiple_of(100)) || year.is_multiple_of(400);
+    let max_day = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if is_leap => 29,
+        2 => 28,
+        _ => return false,
+    };
+    day <= max_day
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProducerMeta {
     pub tool: String,

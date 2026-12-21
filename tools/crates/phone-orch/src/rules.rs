@@ -20,6 +20,7 @@ const EPS: f64 = 1e-9;
 
 /// Combined input bundle accepted by `phone-orch eval` / `inspect` / `export`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OrchBundle {
     pub budget: PhoneBudget,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -341,15 +342,33 @@ pub fn evaluate_master_rules(bundle: &OrchBundle) -> MasterCheckOutput {
     let bom_est_usd = if bundle.part_records.is_empty() {
         None
     } else {
-        let mut total = 0.0_f64;
-        let mut priced_any = false;
-        for part in &bundle.part_records {
-            if let Some(price) = best_offer_unit_price(part, budget.bom_budget.volume_tier) {
-                total += price;
-                priced_any = true;
+        let mut instance_qty_by_mpn: BTreeMap<&str, usize> = BTreeMap::new();
+        if let Some(intent) = &bundle.intent {
+            for inst in &intent.instances {
+                *instance_qty_by_mpn.entry(inst.mpn.as_str()).or_insert(0) += 1;
             }
         }
-        priced_any.then_some(total)
+        let mut unit_price_by_mpn: BTreeMap<&str, f64> = BTreeMap::new();
+        for part in &bundle.part_records {
+            if let Some(price) = best_offer_unit_price(part, budget.bom_budget.volume_tier) {
+                unit_price_by_mpn
+                    .entry(part.mpn.as_str())
+                    .and_modify(|existing| *existing = existing.min(price))
+                    .or_insert(price);
+            }
+        }
+        if unit_price_by_mpn.is_empty() {
+            None
+        } else {
+            let total: f64 = unit_price_by_mpn
+                .into_iter()
+                .map(|(mpn, price)| {
+                    let qty = instance_qty_by_mpn.get(mpn).copied().unwrap_or(1);
+                    price * qty as f64
+                })
+                .sum();
+            Some(total)
+        }
     };
     if let Some(est) = bom_est_usd {
         if est > budget.bom_budget.max_unit_usd + EPS {
@@ -434,6 +453,21 @@ pub fn evaluate_master_rules(bundle: &OrchBundle) -> MasterCheckOutput {
                     Some("Regenerate a valid v1.0 .sculta-lock.json via `phone-orch export`."),
                 ));
                 String::from("invalid")
+            } else if lock.tool == dfm_compliance_mcp::TOOL_NAME {
+                format!("delegated:{}", lock.tool)
+            } else if lock.tool != TOOL_NAME {
+                diagnostics.push(make_diag(
+                    DiagnosticCode::Reproducibility,
+                    Some("LOCKFILE_DRIFT"),
+                    Severity::Error,
+                    "lockfile.tool",
+                    format!(
+                        "lockfile is owned by `{}` which is not supported by `{TOOL_NAME}`",
+                        lock.tool
+                    ),
+                    Some("Pass a lockfile owned by `phone-orch` or `dfm-compliance-mcp`, or omit --lockfile."),
+                ));
+                String::from("foreign_tool")
             } else {
                 match lock.verify_against(
                     &lock_version_checked,

@@ -5,7 +5,7 @@ use std::path::Path;
 
 use phone_contract::{
     Keepout3D, SCULTA_META_SCHEMA_VERSION, ScultaMeta, TxAction, TxStack, TxStatus, VerifierReport,
-    VersionLockEntry, VersionLockFile, meta::ProducerMeta,
+    VersionLockEntry, VersionLockFile, is_valid_iso_date, meta::ProducerMeta,
 };
 use serde_json::{Value, json};
 
@@ -202,18 +202,14 @@ impl OrchSession {
             ));
         }
 
+        // Pre-validate and serialize every output before creating directories or writing files.
         let payload = json!({
             "report": report.to_compact_json(),
             "proof": proof
         });
         let text = serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())? + "\n";
-        if let Some(parent) = out_path.parent().filter(|p| !p.as_os_str().is_empty()) {
-            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-        std::fs::write(out_path, &text).map_err(|e| e.to_string())?;
 
-        let mut meta_written: Option<String> = None;
-        if emit_meta {
+        let meta_text: Option<String> = if emit_meta {
             let keepouts_3d: Vec<Keepout3D> = bundle
                 .mechanical
                 .as_ref()
@@ -240,37 +236,88 @@ impl OrchSession {
                 timing_cues: Vec::new(),
                 keepouts_3d,
             };
-            std::fs::write(&meta_path, meta.to_json_string()?).map_err(|e| e.to_string())?;
-            meta_written = Some(meta_path);
-        }
+            Some(meta.to_json_string()?)
+        } else {
+            None
+        };
 
-        let mut lock_written: Option<String> = None;
+        let mut lock_text: Option<String> = None;
+        let mut lockfile_skipped_reason: Option<&'static str> = None;
         if emit_lock {
-            let mut lock = match &bundle.lockfile {
-                Some(existing) => existing.clone(),
-                None => VersionLockFile::new(TOOL_NAME),
-            };
-            let lock_date = bundle
-                .lock_date
-                .as_deref()
-                .unwrap_or(DEFAULT_LOCK_DATE)
-                .to_owned();
-            lock.record_finalized(
-                &proof.lock_version_checked,
-                VersionLockEntry {
-                    date: lock_date,
-                    source_sha256: proof.source_sha256.clone(),
-                    assets_sha256: proof.assets_sha256.clone(),
-                },
-            )?;
-            std::fs::write(&lock_path, lock.to_json_string()?).map_err(|e| e.to_string())?;
-            lock_written = Some(lock_path);
+            match bundle.lock_status.as_deref() {
+                None | Some("draft") => {
+                    lockfile_skipped_reason = Some("lock_status is not \"final\"");
+                }
+                Some("final") => {
+                    if report.has_errors() {
+                        return Err(String::from(
+                            "cannot finalize .sculta-lock.json while L1 errors are present; fix errors or export with --no-lock / lock_status=\"draft\"",
+                        ));
+                    }
+                    let lock_date = bundle
+                        .lock_date
+                        .as_deref()
+                        .filter(|d| is_valid_iso_date(d))
+                        .ok_or_else(|| {
+                            String::from(
+                                "finalized lockfile export requires an explicit valid ISO-8601 lock_date (YYYY-MM-DD)",
+                            )
+                        })?
+                        .to_owned();
+                    let mut lock = match &bundle.lockfile {
+                        Some(existing) if existing.tool != TOOL_NAME => {
+                            return Err(format!(
+                                "refusing to finalize foreign lockfile owned by `{}` into `{TOOL_NAME}` lockfile; omit `--lockfile` or pass `--no-lock`",
+                                existing.tool
+                            ));
+                        }
+                        Some(existing) => existing.clone(),
+                        None => VersionLockFile::new(TOOL_NAME),
+                    };
+                    lock.record_finalized(
+                        &proof.lock_version_checked,
+                        VersionLockEntry {
+                            date: lock_date,
+                            source_sha256: proof.source_sha256.clone(),
+                            assets_sha256: proof.assets_sha256.clone(),
+                        },
+                    )?;
+                    lock_text = Some(lock.to_json_string()?);
+                }
+                Some(other) => {
+                    return Err(format!(
+                        "unsupported lock_status `{other}`; expected \"draft\" or \"final\""
+                    ));
+                }
+            }
         }
 
-        Ok(json!({
+        if let Some(parent) = out_path.parent().filter(|p| !p.as_os_str().is_empty()) {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        std::fs::write(out_path, &text).map_err(|e| e.to_string())?;
+
+        let meta_written = if let Some(m_text) = meta_text {
+            std::fs::write(&meta_path, m_text).map_err(|e| e.to_string())?;
+            Some(meta_path)
+        } else {
+            None
+        };
+        let lock_written = if let Some(l_text) = lock_text {
+            std::fs::write(&lock_path, l_text).map_err(|e| e.to_string())?;
+            Some(lock_path)
+        } else {
+            None
+        };
+
+        let mut result = json!({
             "exported": out_str,
             "sidecar": meta_written,
             "lockfile": lock_written
-        }))
+        });
+        if let Some(reason) = lockfile_skipped_reason {
+            result["lockfile_skipped_reason"] = json!(reason);
+        }
+        Ok(result)
     }
 }

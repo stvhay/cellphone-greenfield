@@ -7,7 +7,7 @@ use std::time::Instant;
 use dfm_compliance_mcp::{DfmBundle, evaluate_dfm};
 use ee_verify_mcp::{EeBundle, evaluate_ee};
 use fw_hil_mcp::{FwHilBundle, evaluate_fw_hil};
-use phone_contract::{Diagnostic, Severity, VerifierReport};
+use phone_contract::{Diagnostic, VerifierReport};
 use rf_mcp::{RfBundle, evaluate_rf};
 use sec_arch_mcp::{SecArchBundle, evaluate_security};
 use serde::{Deserialize, Serialize};
@@ -197,9 +197,7 @@ fn verifier_fingerprint(kind: VerifierKind, bundle: &OrchBundle) -> String {
             "truths": &bundle.truths,
         }),
         VerifierKind::EeVerify => json!({
-            "battery": &budget.battery,
-            "power_profiles": &budget.power_profiles,
-            "thermal_limits": &budget.thermal_limits,
+            "budget": budget,
             "intent": &bundle.intent,
             "truths": &bundle.truths,
         }),
@@ -208,14 +206,12 @@ fn verifier_fingerprint(kind: VerifierKind, bundle: &OrchBundle) -> String {
             "truths": &bundle.truths,
         }),
         VerifierKind::Rf => json!({
-            "rf_bands": &budget.rf_bands,
+            "budget": budget,
             "intent": &bundle.intent,
             "mechanical": &bundle.mechanical,
         }),
         VerifierKind::ThermalMec => json!({
-            "envelope": &budget.envelope,
-            "z_stackup": &budget.z_stackup,
-            "thermal_limits": &budget.thermal_limits,
+            "budget": budget,
             "intent": &bundle.intent,
             "mechanical": &bundle.mechanical,
             "truths": &bundle.truths,
@@ -226,9 +222,7 @@ fn verifier_fingerprint(kind: VerifierKind, bundle: &OrchBundle) -> String {
                 .as_ref()
                 .filter(|lf| lf.tool == dfm_compliance_mcp::TOOL_NAME);
             json!({
-                "envelope": &budget.envelope,
-                "fab_profile": &budget.fab_profile,
-                "revision": &budget.revision,
+                "budget": budget,
                 "intent": &bundle.intent,
                 "mechanical": &bundle.mechanical,
                 "part_records": &bundle.part_records,
@@ -368,24 +362,20 @@ fn append_dedup_diag(
     out: &mut Vec<Diagnostic>,
     seen: &mut BTreeSet<(String, String, String, String)>,
     diag: Diagnostic,
-    is_master_z_overflow_present: bool,
-    from_child: bool,
 ) {
-    // Avoid emitting duplicate Z_STACKUP_OVERFLOW on `envelope.z_max_mm` when both
-    // master rules and `thermal-mec-mcp` check the same `budget.z_stackup`.
-    if from_child
-        && is_master_z_overflow_present
-        && diag.subcode.as_deref() == Some("Z_STACKUP_OVERFLOW")
-        && diag.target.as_deref() == Some("envelope.z_max_mm")
-        && diag.severity == Severity::Error
-    {
-        return;
-    }
+    // Deduplicate cross-verifier findings that share `(code, subcode, target)` (e.g.,
+    // `Z_STACKUP_OVERFLOW`, `BATT_SAFETY_MISSING`, `PD_SINK_UNPROTECTED`), keeping the
+    // first message; fall back to including `message` when `subcode` or `target` is absent.
+    let msg_key = if diag.subcode.is_some() && diag.target.is_some() {
+        String::new()
+    } else {
+        diag.message.clone()
+    };
     let key = (
         String::from(diag.code.as_str()),
         diag.subcode.clone().unwrap_or_default(),
         diag.target.clone().unwrap_or_default(),
-        diag.message.clone(),
+        msg_key,
     );
     if seen.insert(key) {
         out.push(diag);
@@ -408,25 +398,16 @@ pub fn evaluate_orch_with_cache(
 ) -> (VerifierReport, OrchProofGraph) {
     let total_start = Instant::now();
     let master = evaluate_master_rules(bundle);
-    let only_filter = parse_only_filter(bundle.only_verifiers.as_deref())
-        .ok()
-        .flatten();
+    let only_filter = match parse_only_filter(bundle.only_verifiers.as_deref()) {
+        Ok(filter) => filter,
+        Err(_) => Some(BTreeSet::new()),
+    };
 
     let mut seen_diags = BTreeSet::new();
     let mut all_diags = Vec::new();
-    let master_has_z_overflow = master.diagnostics.iter().any(|d| {
-        d.subcode.as_deref() == Some("Z_STACKUP_OVERFLOW")
-            && d.target.as_deref() == Some("envelope.z_max_mm")
-    });
 
     for diag in master.diagnostics {
-        append_dedup_diag(
-            &mut all_diags,
-            &mut seen_diags,
-            diag,
-            master_has_z_overflow,
-            false,
-        );
+        append_dedup_diag(&mut all_diags, &mut seen_diags, diag);
     }
 
     let mut verifiers_run = Vec::new();
@@ -482,13 +463,7 @@ pub fn evaluate_orch_with_cache(
                 .iter()
                 .chain(cached.report.warnings.iter())
             {
-                append_dedup_diag(
-                    &mut all_diags,
-                    &mut seen_diags,
-                    diag.clone(),
-                    master_has_z_overflow,
-                    true,
-                );
+                append_dedup_diag(&mut all_diags, &mut seen_diags, diag.clone());
             }
             verifiers_cached.push(String::from(tool));
             verifier_details.push(VerifierExecutionEntry {
@@ -514,13 +489,7 @@ pub fn evaluate_orch_with_cache(
                 let err_cnt = rep.summary.errors;
                 let warn_cnt = rep.summary.warnings;
                 for diag in rep.errors.iter().chain(rep.warnings.iter()) {
-                    append_dedup_diag(
-                        &mut all_diags,
-                        &mut seen_diags,
-                        diag.clone(),
-                        master_has_z_overflow,
-                        true,
-                    );
+                    append_dedup_diag(&mut all_diags, &mut seen_diags, diag.clone());
                 }
                 cache.insert(
                     String::from(tool),
@@ -569,13 +538,7 @@ pub fn evaluate_orch_with_cache(
     for ext in &bundle.external_reports {
         external_reports_ingested += 1;
         for diag in ext.errors.iter().chain(ext.warnings.iter()) {
-            append_dedup_diag(
-                &mut all_diags,
-                &mut seen_diags,
-                diag.clone(),
-                master_has_z_overflow,
-                true,
-            );
+            append_dedup_diag(&mut all_diags, &mut seen_diags, diag.clone());
         }
     }
 

@@ -27,7 +27,7 @@ pub use mcp::{
 pub use mech::MechanicalContract;
 pub use meta::{
     Keepout3D, SCULTA_LOCK_SCHEMA_VERSION, SCULTA_META_SCHEMA_VERSION, ScultaMeta,
-    VersionLockEntry, VersionLockFile, sha256_hex,
+    VersionLockEntry, VersionLockFile, is_valid_iso_date, sha256_hex,
 };
 pub use part::PartRecord;
 pub use truth::{BlobEntry, BlobExecutionStage, BlobSeverity, ComponentRole, ComponentTruth};

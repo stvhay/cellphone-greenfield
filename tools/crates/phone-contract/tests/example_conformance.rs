@@ -2,7 +2,8 @@ use std::path::PathBuf;
 
 use phone_contract::{
     ComponentTruth, DiagnosticCode, ElectricalIntent, MechanicalContract, PartRecord, PhoneBudget,
-    SCULTA_LOCK_SCHEMA_VERSION, VerifierReport, VersionLockEntry, VersionLockFile, sha256_hex,
+    SCULTA_LOCK_SCHEMA_VERSION, VerifierReport, VersionLockEntry, VersionLockFile,
+    is_valid_iso_date, sha256_hex,
 };
 
 fn examples_dir() -> PathBuf {
@@ -174,4 +175,22 @@ fn version_lockfile_roundtrip_and_drift_rejection() {
     // Reject unsupported schema version.
     let bad = json.replace("\"1.0\"", "\"2.0\"");
     assert!(VersionLockFile::from_json_str(&bad).is_err());
+}
+
+#[test]
+fn iso_date_validation_checks_calendar_and_leap_years() {
+    assert!(is_valid_iso_date("2026-12-20"));
+    assert!(is_valid_iso_date("2024-02-29"));
+    assert!(is_valid_iso_date("2000-02-29"));
+    assert!(is_valid_iso_date("1970-01-01"));
+
+    assert!(!is_valid_iso_date("2026-02-29"));
+    assert!(!is_valid_iso_date("1900-02-29"));
+    assert!(!is_valid_iso_date("2026-13-01"));
+    assert!(!is_valid_iso_date("2026-12-32"));
+    assert!(!is_valid_iso_date("2026-00-10"));
+    assert!(!is_valid_iso_date("2026-12-00"));
+    assert!(!is_valid_iso_date("1969-12-31"));
+    assert!(!is_valid_iso_date("not-a-date"));
+    assert!(!is_valid_iso_date("2026-1-1"));
 }
