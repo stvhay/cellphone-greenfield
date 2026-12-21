@@ -66,7 +66,17 @@
               "name": { "type": "string", "minLength": 1 },
               "redistributable": { "type": "boolean" },
               "signed": { "type": "boolean" },
-              "purpose": { "type": "string", "minLength": 1 }
+              "purpose": { "type": "string", "minLength": 1 },
+              "severity": { "type": "string", "enum": ["B0", "B1", "B2", "B3", "B4"] },
+              "execution_stage": {
+                "type": "string",
+                "enum": ["boot_init_once", "runtime_isolated_coprocessor", "runtime_host_privileged", "unknown"]
+              },
+              "target_unit": { "type": "string", "minLength": 1 },
+              "dma_capable": { "type": "boolean" },
+              "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+              "license_spdx": { "type": "string", "minLength": 1 },
+              "source_url": { "type": "string", "minLength": 1 }
             }
           }
         }

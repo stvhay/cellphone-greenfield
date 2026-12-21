@@ -2,9 +2,9 @@ use std::path::PathBuf;
 use std::process::Command;
 
 use phone_contract::{
-    BusLink, BusType, ComponentRole, ComponentTruth, ElectricalIntent, KillSwitchDomain,
-    LayerClass, OpennessTier, PhoneBudget, TrustDomain, TrustDomainClass, handle_jsonrpc_value,
-    validate_tool_suite,
+    BlobEntry, BlobExecutionStage, BlobSeverity, BusLink, BusType, ComponentRole, ComponentTruth,
+    ElectricalIntent, KillSwitchDomain, LayerClass, OpennessTier, PhoneBudget, TrustDomain,
+    TrustDomainClass, handle_jsonrpc_value, validate_tool_suite,
 };
 use sec_arch_mcp::{SecArchBundle, SecArchSession, evaluate_security, sec_arch_tools};
 use serde_json::{Value, json};
@@ -216,15 +216,19 @@ fn catches_rot_broken_debug_unfused_trace_exposed_badusb_and_blobs() {
     let mut b5 = load_baseline_bundle();
     b5.component_truths[0].openness.tier = OpennessTier::O2; // RoT allows max O0
     b5.component_truths[0].openness.nda_required = true;
-    b5.component_truths[0]
-        .openness
-        .blobs
-        .push(phone_contract::truth::BlobEntry {
-            name: String::from("closed.bin"),
-            redistributable: false,
-            signed: true,
-            purpose: String::from("test"),
-        });
+    b5.component_truths[0].openness.blobs.push(BlobEntry {
+        name: String::from("closed.bin"),
+        redistributable: false,
+        signed: true,
+        purpose: String::from("test"),
+        severity: None,
+        execution_stage: None,
+        target_unit: None,
+        dma_capable: None,
+        sha256: None,
+        license_spdx: None,
+        source_url: None,
+    });
     let (r5, proof5) = evaluate_security(&b5, true);
     assert!(!proof5.openness_policy_pass);
     assert!(has_subcode(&r5, "BLOB_POLICY_VIOLATION"));
@@ -395,4 +399,75 @@ fn cli_exit_codes_0_1_2_3() {
     let fail_val: Value = serde_json::from_slice(&fail_out.stdout).expect("valid report json");
     assert_eq!(fail_val["ok"], false);
     assert_eq!(fail_val["strict_failed"], true);
+}
+
+#[test]
+fn surfaces_b1_ap_blob_exception_and_blocks_b3_or_dma_blobs() {
+    let mut bundle = load_baseline_bundle();
+    let mut ap_truth = bundle.component_truths[0].clone();
+    ap_truth.mpn = String::from("MIMX8ML8CVNKZAB");
+    ap_truth.role = ComponentRole::ApplicationProcessor;
+    ap_truth.openness.tier = OpennessTier::O1;
+    ap_truth.openness.nda_required = false;
+    ap_truth.openness.blobs = vec![BlobEntry {
+        name: String::from("lpddr4_pmu_train_1d_2d.bin"),
+        redistributable: false,
+        signed: true,
+        purpose: String::from("Static boot-time Synopsys LPDDR4 PHY training"),
+        severity: Some(BlobSeverity::B1),
+        execution_stage: Some(BlobExecutionStage::BootInitOnce),
+        target_unit: Some(String::from("synopsys_ddr_phy_uc")),
+        dma_capable: Some(false),
+        sha256: None,
+        license_spdx: Some(String::from("LicenseRef-NXP-EULA")),
+        source_url: None,
+    }];
+    bundle.component_truths.push(ap_truth);
+
+    // Allowed via ADR-0006 B1 exception, but MUST surface warning + facts.blob_disclosures
+    let (ok_rep, ok_proof) = evaluate_security(&bundle, true);
+    assert!(
+        ok_rep.ok,
+        "expected ok=true, got errors: {:#?}",
+        ok_rep.errors
+    );
+    assert!(ok_rep.errors.is_empty());
+    assert!(ok_proof.openness_policy_pass);
+    assert_eq!(ok_rep.warnings.len(), 1);
+    let warn_msg = &ok_rep.warnings[0].message;
+    assert!(warn_msg.contains("lpddr4_pmu_train_1d_2d.bin"));
+    assert!(warn_msg.contains("B1"));
+    assert!(warn_msg.contains("ADR-0006"));
+    let disclosures = ok_rep.facts["blob_disclosures"]
+        .as_array()
+        .expect("disclosures array");
+    assert_eq!(disclosures.len(), 1);
+    assert_eq!(disclosures[0]["status"], "allowed_by_exception");
+    assert_eq!(disclosures[0]["adr_ref"], "ADR-0006");
+
+    // Mutate to dma_capable=true -> MUST fail with BLOB_POLICY_VIOLATION
+    let mut dma_bundle = bundle.clone();
+    dma_bundle.component_truths[1].openness.blobs[0].dma_capable = Some(true);
+    let (dma_rep, dma_proof) = evaluate_security(&dma_bundle, true);
+    assert!(dma_rep.strict_failed);
+    assert!(!dma_proof.openness_policy_pass);
+    assert!(has_subcode(&dma_rep, "BLOB_POLICY_VIOLATION"));
+
+    // Mutate to severity=B3 -> MUST fail even though exception matches blob name
+    let mut b3_bundle = bundle.clone();
+    b3_bundle.component_truths[1].openness.blobs[0].severity = Some(BlobSeverity::B3);
+    let (b3_rep, b3_proof) = evaluate_security(&b3_bundle, true);
+    assert!(b3_rep.strict_failed);
+    assert!(!b3_proof.openness_policy_pass);
+    assert!(has_subcode(&b3_rep, "BLOB_POLICY_VIOLATION"));
+
+    // Remove allowed_blob_exceptions -> MUST fail with BLOB_POLICY_VIOLATION
+    let mut no_exc_bundle = bundle;
+    if let Some(ref mut p) = no_exc_bundle.policy {
+        p.allowed_blob_exceptions = None;
+    }
+    let (no_exc_rep, no_exc_proof) = evaluate_security(&no_exc_bundle, true);
+    assert!(no_exc_rep.strict_failed);
+    assert!(!no_exc_proof.openness_policy_pass);
+    assert!(has_subcode(&no_exc_rep, "BLOB_POLICY_VIOLATION"));
 }

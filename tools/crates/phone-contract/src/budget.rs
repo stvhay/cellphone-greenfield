@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::truth::{BlobSeverity, ComponentRole};
+
 /// Five-tier silicon openness policy (`O0` most open → `O4` opaque black-box).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum OpennessTier {
@@ -69,6 +71,19 @@ pub struct MaxOpennessTier {
     pub wifi_bt_radio: OpennessTier,
 }
 
+/// Explicit ADR-backed exception allowing a bounded binary blob (ADR 0006).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BlobException {
+    pub role: ComponentRole,
+    pub blob_name_pattern: String,
+    pub max_severity: BlobSeverity,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allow_non_redistributable_eula: Option<bool>,
+    pub adr_ref: String,
+    pub justification: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SecurityPolicy {
@@ -79,6 +94,8 @@ pub struct SecurityPolicy {
     pub max_killswitch_leak_ua: Option<f64>,
     pub require_discrete_open_rot: bool,
     pub require_production_debug_lock: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allowed_blob_exceptions: Option<Vec<BlobException>>,
 }
 
 impl SecurityPolicy {
@@ -104,6 +121,7 @@ impl SecurityPolicy {
             max_killswitch_leak_ua: Some(50.0),
             require_discrete_open_rot: true,
             require_production_debug_lock: true,
+            allowed_blob_exceptions: None,
         }
     }
 }

@@ -61,23 +61,23 @@ Every loop iteration emits compact `verifier-report.json` deltas compatible with
 - **Excluded from v1:** Flagship Qualcomm Snapdragon / MediaTek Dimensity silicon (unobtainable SDKs, NDA-gated pinouts/errata, massive signed firmware walls, BGA-0.35 mm PoP packaging requiring high-volume fab minimums).
 - **Tracked for v2:** Open RISC-V application processors once mobile-class suspend power, mainline GPU/ISP support, and camera/display ecosystem maturity satisfy `REQ-PWR-*` and `REQ-SYS-*`.
 
-### 2.2 Candidate SoC Selection Rubric (Scored Live by `electronics-part-finder` / `epf`)
+### 2.2 Selected v1 Silicon & Candidate Rubric (Locked by [ADR 0006](docs/adr/0006-v1-silicon-selection-and-blob-severity-policy.md))
 
-Final part selection is **not hardcoded**—`phone-orch` scores these three families live using stock, price, errata, and mainline driver coverage:
+Phase 0 live DigiKey API v4 + upstream Linux/`libcamera`/`WHENCE`/`u-boot` scoring ([report](docs/reports/2026-12-20-phase0-soc-and-rot-shootout.md)) locked **NXP i.MX8M Plus** as the primary v1 AP (`89/100`), keeping the runner-up matrix for future revisions:
 
 | Candidate Family | Strengths | Key Risks / Trade-Offs | Mainline / Openness Notes |
 | :--- | :--- | :--- | :--- |
-| **NXP i.MX8M Plus / i.MX95** | Public TRM, strong industrial lifecycle, mature mainline Linux DRM/V4L2/libcamera pathways, low-power M7/M33 helper domains, multi-source DigiKey/Mouser availability | Larger package footprint and higher idle draw than flagship phone PoPs; camera/display bridge choices need careful MIPI DSI/CSI check | Very strong documentation openness (`O0–O1` boot/kernel stack; confirm GPU/VPU firmware redistribution terms) |
-| **Rockchip RK3588S / RK3566** | Strong compute-per-watt & multimedia performance (especially RK3588S), active community mainline Linux work (Pine64 / Radxa / Collabora ecosystem), competitive BOM cost | Fast-changing stock/distributor parity outside Asian channels; certain ISP/VPU/NPU features lag vendor BSP in mainline; DRAM blob (`TPL`/`DDR init`) licensing must be checked | Requires live `epf` audit for `O1` vs `O2` DRAM/ATF blob status and full MIPI panel driver coverage |
-| **TI AM62P / AM67A** | Exhaustive public TRMs, industrial reliability, long lifecycle guarantees, crisp power-sequencing docs, strong DigiKey/Mouser stock | Smaller smartphone community footprint; modem/camera/OLED reference integration needs more bespoke DTS/driver glue | Excellent documentation transparency; verify mainline GPU/ISP readiness against v1 camera/display targets |
+| **NXP i.MX8M Plus** *(v1 Primary)* / i.MX95 *(Watchlist)* | Live bare-IC stock (`1,331` `MIMX8ML8CVNKZAB`, `2,840` across 4 SKUs), public TRM/DS, `15×15 mm` 548-LFBGA, mainline `imx8mp.dtsi`, `etnaviv` zero-blob GPU, `libcamera` `imx8-isi`/`softisp` | Static boot-time Synopsys LPDDR4 PHY training bin (`B1` exception in ADR 0006); i.MX95 awaits mainline `neoisp` | `O1` runtime + explicit disclosed **`B1`** `lpddr4_pmu_train*` exception (`ADR-0006`) |
+| **Rockchip RK3588S / RK3566** | Strong compute-per-watt & multimedia (RK3588S), active mainline community (`panthor`/`panfrost`, `rkcif`/`rkisp1`) | **0 bare-IC DigiKey stock**; community-mirrored TRMs; closed `rkbin` DDR TPL | Deferred pending bare-IC Western sourcing |
+| **TI AM62P / AM67A** | Exhaustive public TRMs, industrial lifecycle, `ti_sci.c` + `pvr_drv.c` | **0 live bare-IC stock** on DigiKey; larger `17×17`/`18×18 mm` packages; closed `TIFS`/`SYSFW` (`B3`) | Backup once direct stock verified & system-controller blob policy revisited |
 
 ### 2.3 Subsystem Baseline
 
 | Subsystem | v1 Choice | Key Architectural Constraints |
 | :--- | :--- | :--- |
-| **Cellular Baseband** | Pre-certified discrete LTE/5G module (e.g., Quectel EG25-G / RM520N-GL or u-blox LARA-R6 class, M.2 or LGA) | **Zero direct AP DMA:** USB 2.0/3.0 primary interface (or IOMMU-gated PCIe only if verified by `sec-arch-mcp`), dedicated load-switched power rail, external MHF4 coax feeds, isolated audio routing (no shared un-gated analog path into mic/speaker when killed) |
-| **Hardware Root of Trust (RoT)** | Discrete open RoT (**OpenTitan Earl Grey** or **Tropic01** auditable SE class) | Hardware-rooted measured boot, anti-rollback counters, keystore & TRNG; SPI/I2C bus buried on inner layers between ground planes (`SENSITIVE_TRACE_EXPOSED`) |
-| **Embedded Controller (EC)** | Open-firmware **Zephyr EC** MCU (STM32U5 / nRF / RP2350-class evaluated for standby µA and `O0–O1` tooling) | Owns power-button & sequencing DAG, USB-PD 3.1 policy supervision, battery NTC/JEITA cutoff, watchdog recovery, and read-only kill-switch state telemetry; never bypassable by compromised AP OS |
+| **Cellular Baseband** | Pre-certified discrete LTE module: **Quectel `EG25-G`** (`EG25GGB-MINIPCIE` Phase 4a; `EG25GGC-128-SGNS` LGA Phase 4b; replaces obsolete `LARA-R6001D` per [ADR 0006](docs/adr/0006-v1-silicon-selection-and-blob-severity-policy.md)) | **Zero direct AP DMA:** USB 2.0 primary interface, dedicated load-switched power rail, external MHF4 coax feeds, isolated audio routing (no shared un-gated analog path into mic/speaker when killed) |
+| **Hardware Root of Trust (RoT)** | Staged open RoT ([ADR 0006](docs/adr/0006-v1-silicon-selection-and-blob-severity-policy.md)): **Phase 4a** mikroBUS **`MIKROE-6559`** (TROPIC01, `49` live stock) + SPI OpenTitan FPGA header; **Phase 4b** bare **`TROPIC01 QFN-32`** (`FU-007`) or OpenTitan Earl Grey (zeroRISC/Nuvoton) | Hardware-rooted measured boot, anti-rollback counters, keystore & TRNG; SPI/I2C bus buried on inner layers between ground planes (`SENSITIVE_TRACE_EXPOSED`); no silent fallback to closed `SLB9672` |
+| **Embedded Controller (EC)** | Open-firmware **Zephyr EC** MCU: **`STM32U575`** primary (watch 52-wk lead), **`NRF54L15`** / **`RP2350A`** trade candidates | Owns power-button & sequencing DAG, USB-PD 3.1 policy supervision, battery NTC/JEITA cutoff, watchdog recovery, and read-only kill-switch state telemetry; never bypassable by compromised AP OS |
 | **Hardware Kill Switches (×5)** | Physical slide/DIP switches: **Cellular**, **Wi-Fi/BT**, **Microphone**, **Camera**, **GNSS** | Each cuts power via load switch **and** isolates I2C/UART/GPIO/MIPI/USB signal paths using active-off high-Z bus switches/buffers so ESD clamp diodes **cannot back-power** the killed IC or hang shared buses |
 | **Display & Touch** | 6.1–6.5" mainline-DRM MIPI DSI OLED or LTPS LCD + open-driver touch controller | Init sequence must be documented and mainline-verified (`DRIVER_MISSING_MAINLINE`) |
 | **Battery & Charging** | ≥4,200 mAh (target 4,500 mAh) user-replaceable Li-Po pack with dual-tier protection (primary fuel-gauge/protector + independent secondary OVP/OCP/thermal cutoff + NTC/JEITA) | USB-C PD 3.1 EPR-safe input clamped at sink (`PD_SINK_UNPROTECTED`), max 45°C charging cell ceiling |
@@ -107,6 +107,10 @@ Final part selection is **not hardcoded**—`phone-orch` scores these three fami
 | **`O2`** | Public datasheet/interface docs with **redistributable signed binary firmware blobs** (e.g., cellular baseband, Wi-Fi/BT radio, GPU/VPU microcode) | Permitted **only** for isolated peripherals behind hardware boundaries + kill switches (Baseband, Wi-Fi/BT, GNSS) |
 | **`O3`** | Closed/NDA-only documentation or unobtainable proprietary SDK/drivers | **Blocked (`BLOB_POLICY_VIOLATION` / `SILICON_NDA_LOCKED`)** |
 | **`O4`** | Opaque black-box silicon with undocumented control plane or non-redistributable mandatory blobs | **Blocked (`BLOB_POLICY_VIOLATION`)** |
+
+### 4.1 Blob Identification & Severity Ladder (`B0–B4`, [ADR 0006](docs/adr/0006-v1-silicon-selection-and-blob-severity-policy.md))
+
+Every binary blob in `ComponentTruth.openness.blobs[]` carries optional identification metadata (`severity`, `execution_stage`, `target_unit`, `dma_capable`, `sha256`, `license_spdx`, `source_url`): **`B0`** (no blob / open source), **`B1`** (boot-only static PHY/cal init, `boot_init_once`, `dma_capable: false` — allowed on core silicon only via explicit ADR-cited `allowed_blob_exceptions[]` and always surfaced as warning + `facts.blob_disclosures[]`), **`B2`** (redistributable signed isolated-peripheral runtime firmware), **`B3`** (host-privileged, DMA-capable, `TIFS`/`SYSFW`/`ELE`, or runtime GPU/ISP firmware — blocked), and **`B4`** (NDA/opaque black-box — unconditionally blocked).
 
 ---
 

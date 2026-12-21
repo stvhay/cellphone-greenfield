@@ -16,9 +16,10 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::time::Instant;
 
 use phone_contract::{
-    BusLink, BusType, ComponentRole, ComponentTruth, Diagnostic, DiagnosticCode, ElectricalIntent,
-    HardwareLocation, Instance, KillSwitch, KillSwitchDomain, LayerClass, OpennessTier,
-    SecurityPolicy, Severity, SuggestedFix, TrustDomainClass, VerifierReport,
+    BlobEntry, BlobException, BlobExecutionStage, BlobSeverity, BusLink, BusType, ComponentRole,
+    ComponentTruth, Diagnostic, DiagnosticCode, ElectricalIntent, HardwareLocation, Instance,
+    KillSwitch, KillSwitchDomain, LayerClass, OpennessTier, SecurityPolicy, Severity, SuggestedFix,
+    TrustDomainClass, VerifierReport,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -73,6 +74,29 @@ pub struct KillSwitchAuditEntry {
     pub clean: bool,
 }
 
+/// Disclosed binary blob inventory entry emitted whenever a component carries blobs (ADR 0006).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BlobDisclosure {
+    pub mpn: String,
+    pub role: ComponentRole,
+    pub blob_name: String,
+    pub severity: BlobSeverity,
+    pub severity_explicit: bool,
+    pub execution_stage: BlobExecutionStage,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_unit: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dma_capable: Option<bool>,
+    pub redistributable: bool,
+    pub signed: bool,
+    pub purpose: String,
+    pub status: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub adr_ref: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub justification: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SecurityProofGraph {
     pub board_id: String,
@@ -83,6 +107,8 @@ pub struct SecurityProofGraph {
     pub rot_chain_complete: bool,
     pub debug_fuse_locked: bool,
     pub openness_policy_pass: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub blob_disclosures: Vec<BlobDisclosure>,
 }
 
 fn kill_domain_for_class(class: TrustDomainClass) -> Option<KillSwitchDomain> {
@@ -126,6 +152,80 @@ fn make_error(
         hint: Some(hint.into()),
         suggested_fix: None,
     }
+}
+
+fn make_warning(
+    code: DiagnosticCode,
+    subcode: &str,
+    target: impl Into<String>,
+    message: impl Into<String>,
+    hint: impl Into<String>,
+) -> Diagnostic {
+    Diagnostic {
+        code,
+        subcode: Some(String::from(subcode)),
+        severity: Severity::Warning,
+        target: Some(target.into()),
+        location: None,
+        message: message.into(),
+        measured: None,
+        limit: None,
+        hint: Some(hint.into()),
+        suggested_fix: None,
+    }
+}
+
+fn glob_matches(pattern: &str, name: &str) -> bool {
+    if pattern == "*" {
+        return true;
+    }
+    if let Some(rest) = pattern.strip_prefix('*') {
+        if let Some(mid) = rest.strip_suffix('*') {
+            return name.contains(mid);
+        }
+        return name.ends_with(rest);
+    }
+    if let Some(prefix) = pattern.strip_suffix('*') {
+        return name.starts_with(prefix);
+    }
+    pattern == name
+}
+
+fn is_core_role(role: ComponentRole) -> bool {
+    matches!(
+        role,
+        ComponentRole::ApplicationProcessor
+            | ComponentRole::RootOfTrust
+            | ComponentRole::EmbeddedController
+    )
+}
+
+fn infer_blob_severity(blob: &BlobEntry, truth: &ComponentTruth) -> (BlobSeverity, bool) {
+    if let Some(explicit) = blob.severity {
+        return (explicit, true);
+    }
+    let inferred = if truth.openness.nda_required {
+        BlobSeverity::B4
+    } else if !blob.redistributable {
+        BlobSeverity::B3
+    } else if !is_core_role(truth.role) && truth.openness.tier == OpennessTier::O2 {
+        BlobSeverity::B2
+    } else {
+        BlobSeverity::B3
+    };
+    (inferred, false)
+}
+
+fn find_matching_exception<'a>(
+    policy: &'a SecurityPolicy,
+    role: ComponentRole,
+    blob_name: &str,
+) -> Option<&'a BlobException> {
+    policy
+        .allowed_blob_exceptions
+        .as_deref()?
+        .iter()
+        .find(|exc| exc.role == role && glob_matches(&exc.blob_name_pattern, blob_name))
 }
 
 fn with_details(
@@ -740,8 +840,11 @@ pub fn evaluate_security(
         }
     }
 
-    // 8. BLOB_POLICY_VIOLATION & SILICON_NDA_LOCKED
+    // 8. BLOB_POLICY_VIOLATION & SILICON_NDA_LOCKED (with ADR 0006 B0-B4 surfacing)
     let mut openness_policy_pass = true;
+    let mut blob_disclosures: Vec<BlobDisclosure> = Vec::new();
+    let mut blob_exceptions_used: usize = 0;
+
     for truth in &bundle.component_truths {
         if truth.openness.nda_required {
             openness_policy_pass = false;
@@ -749,7 +852,10 @@ pub fn evaluate_security(
                 DiagnosticCode::AssetIntegrity,
                 "SILICON_NDA_LOCKED",
                 truth.mpn.clone(),
-                format!("Component `{}` requires NDA-locked documentation or SDK.", truth.mpn),
+                format!(
+                    "Component `{}` requires NDA-locked documentation or SDK.",
+                    truth.mpn
+                ),
                 "Select a public-TRM, zero-NDA alternative verified via `electronics-part-finder` (`epf`).",
             ));
         }
@@ -776,19 +882,278 @@ pub fn evaluate_security(
                 None,
             ));
         }
+
+        let core_role = is_core_role(truth.role);
         for blob in &truth.openness.blobs {
-            if !blob.redistributable {
-                openness_policy_pass = false;
-                diags.push(make_error(
-                    DiagnosticCode::AssetIntegrity,
-                    "BLOB_POLICY_VIOLATION",
-                    format!("{}:{}", truth.mpn, blob.name),
-                    format!(
-                        "Component `{}` requires non-redistributable binary blob `{}` ({}).",
-                        truth.mpn, blob.name, blob.purpose
-                    ),
-                    "Replace with silicon using open firmware or redistributable signed blobs.",
-                ));
+            let (sev, sev_explicit) = infer_blob_severity(blob, truth);
+            let exec_stage = blob.execution_stage.unwrap_or(BlobExecutionStage::Unknown);
+            let target_unit_label = blob.target_unit.as_deref().unwrap_or("unspecified");
+            let exc = find_matching_exception(policy, truth.role, &blob.name);
+
+            if core_role {
+                let mut block_reasons: Vec<String> = Vec::new();
+                if let Some(matched) = exc {
+                    if !sev_explicit {
+                        block_reasons.push(String::from("missing explicit blob severity"));
+                    }
+                    if sev > matched.max_severity || sev > BlobSeverity::B1 {
+                        block_reasons.push(format!(
+                            "severity `{}` exceeds core waiver ceiling (`<= min({}, B1)`)",
+                            sev.as_str(),
+                            matched.max_severity.as_str()
+                        ));
+                    }
+                    if exec_stage != BlobExecutionStage::BootInitOnce {
+                        block_reasons.push(format!(
+                            "execution_stage `{}` is not `boot_init_once`",
+                            exec_stage.as_str()
+                        ));
+                    }
+                    if blob.dma_capable == Some(true) {
+                        block_reasons.push(String::from(
+                            "dma_capable=true is forbidden on core silicon",
+                        ));
+                    }
+                    if !blob.redistributable
+                        && !matched.allow_non_redistributable_eula.unwrap_or(false)
+                    {
+                        block_reasons.push(String::from(
+                            "non-redistributable blob without allow_non_redistributable_eula=true",
+                        ));
+                    }
+                    if block_reasons.is_empty() {
+                        blob_exceptions_used += 1;
+                        diags.push(with_details(
+                            make_warning(
+                                DiagnosticCode::AssetIntegrity,
+                                "BLOB_POLICY_VIOLATION",
+                                format!("{}:{}", truth.mpn, blob.name),
+                                format!(
+                                    "DISCLOSED CORE BLOB EXCEPTION [{}]: `{}` on `{}` ({}) — severity={}, stage={}, target_unit={}, dma_capable={:?}, redistributable={}, purpose=\"{}\". Justification: {}",
+                                    matched.adr_ref,
+                                    blob.name,
+                                    truth.mpn,
+                                    "core",
+                                    sev.as_str(),
+                                    exec_stage.as_str(),
+                                    target_unit_label,
+                                    blob.dma_capable,
+                                    blob.redistributable,
+                                    blob.purpose,
+                                    matched.justification,
+                                ),
+                                "Keep exception pinned to ADR and verify no runtime OS/DMA access exists.",
+                            ),
+                            None,
+                            Some(f64::from(sev.rank())),
+                            Some(f64::from(BlobSeverity::B1.rank())),
+                            None,
+                        ));
+                        blob_disclosures.push(BlobDisclosure {
+                            mpn: truth.mpn.clone(),
+                            role: truth.role,
+                            blob_name: blob.name.clone(),
+                            severity: sev,
+                            severity_explicit: sev_explicit,
+                            execution_stage: exec_stage,
+                            target_unit: blob.target_unit.clone(),
+                            dma_capable: blob.dma_capable,
+                            redistributable: blob.redistributable,
+                            signed: blob.signed,
+                            purpose: blob.purpose.clone(),
+                            status: String::from("allowed_by_exception"),
+                            adr_ref: Some(matched.adr_ref.clone()),
+                            justification: Some(matched.justification.clone()),
+                        });
+                    } else {
+                        openness_policy_pass = false;
+                        diags.push(with_details(
+                            make_error(
+                                DiagnosticCode::AssetIntegrity,
+                                "BLOB_POLICY_VIOLATION",
+                                format!("{}:{}", truth.mpn, blob.name),
+                                format!(
+                                    "Component `{}` blob `{}` (severity={}, stage={}, target_unit={}) violates `{}` exception: {}.",
+                                    truth.mpn,
+                                    blob.name,
+                                    sev.as_str(),
+                                    exec_stage.as_str(),
+                                    target_unit_label,
+                                    matched.adr_ref,
+                                    block_reasons.join("; ")
+                                ),
+                                "Core silicon permits only explicit B1 boot_init_once non-DMA blobs backed by an ADR exception.",
+                            ),
+                            None,
+                            Some(f64::from(sev.rank())),
+                            Some(f64::from(BlobSeverity::B1.rank())),
+                            None,
+                        ));
+                        blob_disclosures.push(BlobDisclosure {
+                            mpn: truth.mpn.clone(),
+                            role: truth.role,
+                            blob_name: blob.name.clone(),
+                            severity: sev,
+                            severity_explicit: sev_explicit,
+                            execution_stage: exec_stage,
+                            target_unit: blob.target_unit.clone(),
+                            dma_capable: blob.dma_capable,
+                            redistributable: blob.redistributable,
+                            signed: blob.signed,
+                            purpose: blob.purpose.clone(),
+                            status: String::from("blocked"),
+                            adr_ref: Some(matched.adr_ref.clone()),
+                            justification: Some(block_reasons.join("; ")),
+                        });
+                    }
+                } else {
+                    openness_policy_pass = false;
+                    diags.push(with_details(
+                        make_error(
+                            DiagnosticCode::AssetIntegrity,
+                            "BLOB_POLICY_VIOLATION",
+                            format!("{}:{}", truth.mpn, blob.name),
+                            format!(
+                                "Component `{}` requires unwaived core binary blob `{}` (severity={}, stage={}, target_unit={}, redistributable={}, {}).",
+                                truth.mpn,
+                                blob.name,
+                                sev.as_str(),
+                                exec_stage.as_str(),
+                                target_unit_label,
+                                blob.redistributable,
+                                blob.purpose
+                            ),
+                            "Replace with open firmware or add an explicit B1 ADR-cited entry to `security_policy.allowed_blob_exceptions`.",
+                        ),
+                        None,
+                        Some(f64::from(sev.rank())),
+                        Some(f64::from(BlobSeverity::B0.rank())),
+                        None,
+                    ));
+                    blob_disclosures.push(BlobDisclosure {
+                        mpn: truth.mpn.clone(),
+                        role: truth.role,
+                        blob_name: blob.name.clone(),
+                        severity: sev,
+                        severity_explicit: sev_explicit,
+                        execution_stage: exec_stage,
+                        target_unit: blob.target_unit.clone(),
+                        dma_capable: blob.dma_capable,
+                        redistributable: blob.redistributable,
+                        signed: blob.signed,
+                        purpose: blob.purpose.clone(),
+                        status: String::from("blocked"),
+                        adr_ref: None,
+                        justification: None,
+                    });
+                }
+            } else {
+                // Isolated peripheral: allow B0-B2 when redistributable and tier <= max_allowed.
+                let peripheral_ok = blob.redistributable
+                    && sev <= BlobSeverity::B2
+                    && truth.openness.tier.rank() <= max_allowed.rank();
+                if peripheral_ok {
+                    blob_disclosures.push(BlobDisclosure {
+                        mpn: truth.mpn.clone(),
+                        role: truth.role,
+                        blob_name: blob.name.clone(),
+                        severity: sev,
+                        severity_explicit: sev_explicit,
+                        execution_stage: exec_stage,
+                        target_unit: blob.target_unit.clone(),
+                        dma_capable: blob.dma_capable,
+                        redistributable: blob.redistributable,
+                        signed: blob.signed,
+                        purpose: blob.purpose.clone(),
+                        status: String::from("allowed_by_tier"),
+                        adr_ref: None,
+                        justification: None,
+                    });
+                } else if let Some(matched) = exc
+                    && sev <= matched.max_severity
+                    && sev <= BlobSeverity::B2
+                    && (blob.redistributable
+                        || matched.allow_non_redistributable_eula.unwrap_or(false))
+                {
+                    blob_exceptions_used += 1;
+                    diags.push(with_details(
+                        make_warning(
+                            DiagnosticCode::AssetIntegrity,
+                            "BLOB_POLICY_VIOLATION",
+                            format!("{}:{}", truth.mpn, blob.name),
+                            format!(
+                                "DISCLOSED PERIPHERAL BLOB EXCEPTION [{}]: `{}` on `{}` — severity={}, stage={}, redistributable={}. Justification: {}",
+                                matched.adr_ref,
+                                blob.name,
+                                truth.mpn,
+                                sev.as_str(),
+                                exec_stage.as_str(),
+                                blob.redistributable,
+                                matched.justification,
+                            ),
+                            "Confirm isolated peripheral stays behind hardware kill switch.",
+                        ),
+                        None,
+                        Some(f64::from(sev.rank())),
+                        Some(f64::from(BlobSeverity::B2.rank())),
+                        None,
+                    ));
+                    blob_disclosures.push(BlobDisclosure {
+                        mpn: truth.mpn.clone(),
+                        role: truth.role,
+                        blob_name: blob.name.clone(),
+                        severity: sev,
+                        severity_explicit: sev_explicit,
+                        execution_stage: exec_stage,
+                        target_unit: blob.target_unit.clone(),
+                        dma_capable: blob.dma_capable,
+                        redistributable: blob.redistributable,
+                        signed: blob.signed,
+                        purpose: blob.purpose.clone(),
+                        status: String::from("allowed_by_exception"),
+                        adr_ref: Some(matched.adr_ref.clone()),
+                        justification: Some(matched.justification.clone()),
+                    });
+                } else {
+                    openness_policy_pass = false;
+                    diags.push(with_details(
+                        make_error(
+                            DiagnosticCode::AssetIntegrity,
+                            "BLOB_POLICY_VIOLATION",
+                            format!("{}:{}", truth.mpn, blob.name),
+                            format!(
+                                "Component `{}` requires disallowed binary blob `{}` (severity={}, stage={}, redistributable={}, {}).",
+                                truth.mpn,
+                                blob.name,
+                                sev.as_str(),
+                                exec_stage.as_str(),
+                                blob.redistributable,
+                                blob.purpose
+                            ),
+                            "Replace with silicon using open firmware or redistributable signed B2 blobs.",
+                        ),
+                        None,
+                        Some(f64::from(sev.rank())),
+                        Some(f64::from(BlobSeverity::B2.rank())),
+                        None,
+                    ));
+                    blob_disclosures.push(BlobDisclosure {
+                        mpn: truth.mpn.clone(),
+                        role: truth.role,
+                        blob_name: blob.name.clone(),
+                        severity: sev,
+                        severity_explicit: sev_explicit,
+                        execution_stage: exec_stage,
+                        target_unit: blob.target_unit.clone(),
+                        dma_capable: blob.dma_capable,
+                        redistributable: blob.redistributable,
+                        signed: blob.signed,
+                        purpose: blob.purpose.clone(),
+                        status: String::from("blocked"),
+                        adr_ref: None,
+                        justification: None,
+                    });
+                }
             }
         }
     }
@@ -813,6 +1178,20 @@ pub fn evaluate_security(
     report
         .facts
         .insert(String::from("debug_fuse_locked"), json!(debug_fuse_locked));
+    if !blob_disclosures.is_empty() {
+        report.metrics.insert(
+            String::from("blobs_disclosed"),
+            json!(blob_disclosures.len()),
+        );
+        report.metrics.insert(
+            String::from("blob_exceptions_used"),
+            json!(blob_exceptions_used),
+        );
+        report.facts.insert(
+            String::from("blob_disclosures"),
+            serde_json::to_value(&blob_disclosures).unwrap_or_else(|_| json!([])),
+        );
+    }
 
     let proof = SecurityProofGraph {
         board_id: intent.board_id.clone(),
@@ -823,6 +1202,7 @@ pub fn evaluate_security(
         rot_chain_complete,
         debug_fuse_locked,
         openness_policy_pass,
+        blob_disclosures,
     };
 
     (report, proof)

@@ -79,7 +79,7 @@ Map `epf`'s `OpennessClass` (`src/epf/core/models.py`) plus boolean metadata `op
 | `unobtainable` | — | `O4` | `true` | **Blocked** |
 | `unknown` | — | *(error — refuse valid export)* | — | Layer 1 gate failure (`UNKNOWN_OPENNESS`, exit `3`) |
 
-Export invariant: Every entry in `openness.blobs[]` must include `{name, redistributable, signed, purpose}` with zero extra fields. Do not fabricate `O0` without verified open-RTL evidence.
+Export invariant: Every entry in `openness.blobs[]` must include `{name, redistributable, signed, purpose}` with zero extra fields. Do not fabricate `O0` without verified open-RTL evidence. When known from upstream `WHENCE`/vendor docs, also populate ADR 0006's optional blob identification fields (`severity`: `B0–B4`, `execution_stage`: `boot_init_once | runtime_isolated_coprocessor | runtime_host_privileged | unknown`, `target_unit`, `dma_capable`, `sha256`, `license_spdx`, `source_url`) so `sec-arch-mcp` can surface exact blob risk rather than collapsing everything to an opaque boolean.
 
 ---
 

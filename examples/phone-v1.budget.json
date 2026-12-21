@@ -201,7 +201,17 @@
     ],
     "max_killswitch_leak_ua": 50.0,
     "require_discrete_open_rot": true,
-    "require_production_debug_lock": true
+    "require_production_debug_lock": true,
+    "allowed_blob_exceptions": [
+      {
+        "role": "application_processor",
+        "blob_name_pattern": "lpddr4_pmu_train*",
+        "max_severity": "B1",
+        "allow_non_redistributable_eula": true,
+        "adr_ref": "ADR-0006",
+        "justification": "Static boot-only Synopsys LPDDR4 PHY training binary executed once in SPL on isolated PHY uC (dma_capable=false, zero runtime OS presence); etnaviv GPU remains zero-blob."
+      }
+    ]
   },
   "fab_profile": {
     "vendor_class": "jlcpcb_pcbway_eurocircuits_hdi",

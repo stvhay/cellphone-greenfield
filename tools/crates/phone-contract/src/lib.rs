@@ -11,7 +11,7 @@ pub mod part;
 pub mod truth;
 pub mod tx;
 
-pub use budget::{KillSwitchDomain, OpennessTier, PhoneBudget, SecurityPolicy};
+pub use budget::{BlobException, KillSwitchDomain, OpennessTier, PhoneBudget, SecurityPolicy};
 pub use diagnostic::{
     Diagnostic, DiagnosticCode, HardwareLocation, LintSummary, Severity, SuggestedFix,
     VerifierReport,
@@ -27,7 +27,7 @@ pub use mcp::{
 pub use mech::MechanicalContract;
 pub use meta::{Keepout3D, SCULTA_META_SCHEMA_VERSION, ScultaMeta, sha256_hex};
 pub use part::PartRecord;
-pub use truth::{ComponentRole, ComponentTruth};
+pub use truth::{BlobEntry, BlobExecutionStage, BlobSeverity, ComponentRole, ComponentTruth};
 pub use tx::{TxAction, TxError, TxStack, TxStatus};
 
 #[cfg(test)]

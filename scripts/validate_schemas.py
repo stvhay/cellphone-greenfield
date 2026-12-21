@@ -73,6 +73,7 @@ PINNED_DIAGNOSTIC_CODES = {
 }
 
 OPENNESS_RANK = {"O0": 0, "O1": 1, "O2": 2, "O3": 3, "O4": 4}
+BLOB_SEVERITY_RANK = {"B0": 0, "B1": 1, "B2": 2, "B3": 3, "B4": 4}
 ALLOWED_JSON_TYPES = {"object", "array", "string", "number", "integer", "boolean", "null"}
 
 
@@ -333,6 +334,18 @@ def check_budget_physics_and_policy(budget: dict[str, Any]) -> list[str]:
                 f"BLOB_POLICY_VIOLATION: {critical_role} allows tier {tier} (max permitted is O1)"
             )
 
+    for exc in budget["security_policy"].get("allowed_blob_exceptions", []):
+        role = exc["role"]
+        max_sev = exc["max_severity"]
+        if not str(exc.get("adr_ref", "")).strip():
+            errors.append(f"BLOB_POLICY_VIOLATION: blob exception for {role} missing adr_ref")
+        if role in ("application_processor", "root_of_trust", "embedded_controller"):
+            if BLOB_SEVERITY_RANK[max_sev] > BLOB_SEVERITY_RANK["B1"]:
+                errors.append(
+                    f"BLOB_POLICY_VIOLATION: {role} blob exception '{exc['blob_name_pattern']}' "
+                    f"grants severity {max_sev} (max permitted on core silicon is B1)"
+                )
+
     energy_mwh = budget["battery"]["min_capacity_mah"] * budget["battery"]["nominal_v"]
     for profile in budget["power_profiles"]:
         required_mwh = profile["avg_power_mw"] * profile["min_runtime_hours"]
@@ -532,6 +545,22 @@ def run_negative_self_tests(
     if not any("DIFF_PAIR_UNPAIRED" in e for e in check_component_truth_invariants(bad_truth)):
         failures.append("Negative test 7 failed: unpaired diff_pair_group was accepted")
 
+    # 8. Core silicon blob exception above B1 must fail policy check
+    bad_blob_budget = copy.deepcopy(budget_example)
+    bad_blob_budget["security_policy"].setdefault("allowed_blob_exceptions", []).append(
+        {
+            "role": "application_processor",
+            "blob_name_pattern": "mali_csffw*",
+            "max_severity": "B3",
+            "adr_ref": "ADR-BAD",
+            "justification": "Should be rejected by core B1 ceiling",
+        }
+    )
+    if not any(
+        "BLOB_POLICY_VIOLATION" in e for e in check_budget_physics_and_policy(bad_blob_budget)
+    ):
+        failures.append("Negative test 8 failed: B3 application_processor blob exception was accepted")
+
     return failures
 
 
@@ -682,7 +711,7 @@ def main() -> int:
         for f in neg_failures:
             print(f"ERROR: {f}", file=sys.stderr)
         return 1
-    print("[PASS] Negative self-tests passed (7/7 rejected invalid inputs)")
+    print("[PASS] Negative self-tests passed (8/8 rejected invalid inputs)")
 
     return 0
 

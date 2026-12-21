@@ -16,11 +16,16 @@ pub fn lookup_topic(topic: &str) -> Option<&'static str> {
              - BLOB_POLICY_VIOLATION / SILICON_NDA_LOCKED (ASSET_INTEGRITY): tier exceeds role ceiling (core<=O1, radio<=O2), NDA required, or non-redistributable blob.",
         ),
         "openness" => Some(
-            "O0-O4 openness policy (ADR 0004):\n\
+            "O0-O4 openness policy (ADR 0004) & B0-B4 blob severity ladder (ADR 0006):\n\
              - O0: open RTL + docs + open firmware (preferred; RoT default).\n\
              - O1: closed RTL + public TRM + zero-NDA mainline open driver (AP/EC floor).\n\
              - O2: public docs + redistributable signed blobs (isolated baseband/Wi-Fi/GNSS only).\n\
-             - O3/O4: vendor non-redistributable blobs, out-of-tree SDK, NDA, or black-box (BLOCKED).",
+             - O3/O4: vendor non-redistributable blobs, out-of-tree SDK, NDA, or black-box (BLOCKED).\n\
+             - B0: no binary blob (or reproducible open build).\n\
+             - B1: boot-only static PHY/cal binary (boot_init_once, dma_capable=false) on isolated PHY uC; core exception requires allowed_blob_exceptions[] + adr_ref and ALWAYS emits warning + facts.blob_disclosures[].\n\
+             - B2: redistributable signed isolated-peripheral runtime firmware behind kill switch.\n\
+             - B3: host-privileged, DMA-capable, system-controller (TIFS/SYSFW/ELE), or runtime GPU/ISP blob (BLOCKED).\n\
+             - B4: NDA-locked / opaque / unauditable black-box blob (UNCONDITIONALLY BLOCKED).",
         ),
         "input_schema" => Some(
             "Accepted JSON input for eval/inspect/export:\n\

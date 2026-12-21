@@ -198,7 +198,33 @@
         },
         "max_killswitch_leak_ua": { "type": "number", "exclusiveMinimum": 0 },
         "require_discrete_open_rot": { "type": "boolean" },
-        "require_production_debug_lock": { "type": "boolean" }
+        "require_production_debug_lock": { "type": "boolean" },
+        "allowed_blob_exceptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role", "blob_name_pattern", "max_severity", "adr_ref", "justification"],
+            "properties": {
+              "role": {
+                "type": "string",
+                "enum": [
+                  "application_processor",
+                  "root_of_trust",
+                  "embedded_controller",
+                  "cellular_baseband",
+                  "wifi_bt_radio",
+                  "gnss_receiver"
+                ]
+              },
+              "blob_name_pattern": { "type": "string", "minLength": 1 },
+              "max_severity": { "$ref": "#/$defs/blob_severity" },
+              "allow_non_redistributable_eula": { "type": "boolean" },
+              "adr_ref": { "type": "string", "minLength": 1 },
+              "justification": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
       }
     },
     "fab_profile": {
@@ -231,6 +257,10 @@
     "openness_tier": {
       "type": "string",
       "enum": ["O0", "O1", "O2", "O3", "O4"]
+    },
+    "blob_severity": {
+      "type": "string",
+      "enum": ["B0", "B1", "B2", "B3", "B4"]
     }
   }
 }

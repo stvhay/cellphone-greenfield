@@ -28,6 +28,62 @@ pub enum ComponentRole {
     Other,
 }
 
+/// Five-level binary blob severity ladder (ADR 0006).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub enum BlobSeverity {
+    B0,
+    B1,
+    B2,
+    B3,
+    B4,
+}
+
+impl BlobSeverity {
+    #[must_use]
+    pub const fn rank(self) -> u8 {
+        match self {
+            Self::B0 => 0,
+            Self::B1 => 1,
+            Self::B2 => 2,
+            Self::B3 => 3,
+            Self::B4 => 4,
+        }
+    }
+
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::B0 => "B0",
+            Self::B1 => "B1",
+            Self::B2 => "B2",
+            Self::B3 => "B3",
+            Self::B4 => "B4",
+        }
+    }
+}
+
+/// Execution stage & privilege boundary of a binary blob (ADR 0006).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BlobExecutionStage {
+    BootInitOnce,
+    RuntimeIsolatedCoprocessor,
+    RuntimeHostPrivileged,
+    Unknown,
+}
+
+impl BlobExecutionStage {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::BootInitOnce => "boot_init_once",
+            Self::RuntimeIsolatedCoprocessor => "runtime_isolated_coprocessor",
+            Self::RuntimeHostPrivileged => "runtime_host_privileged",
+            Self::Unknown => "unknown",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BlobEntry {
@@ -35,6 +91,20 @@ pub struct BlobEntry {
     pub redistributable: bool,
     pub signed: bool,
     pub purpose: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub severity: Option<BlobSeverity>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub execution_stage: Option<BlobExecutionStage>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_unit: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dma_capable: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sha256: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub license_spdx: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_url: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
