@@ -1,4 +1,4 @@
-.PHONY: check validate cad test-tools audit audit-knuth audit-json
+.PHONY: check validate cad test-tools audit audit-knuth audit-json smoke-knuth
 
 CARGO_RUN := $(shell if command -v rustc >/dev/null 2>&1; then echo "cargo"; else echo "nix develop --command cargo"; fi)
 
@@ -22,6 +22,9 @@ audit:
 
 audit-knuth:
 	python3 scripts/audit_tooling.py --knuth
+
+smoke-knuth:
+	./scripts/run_knuth_solver.sh --smoke
 
 audit-json:
 	python3 scripts/audit_tooling.py --json

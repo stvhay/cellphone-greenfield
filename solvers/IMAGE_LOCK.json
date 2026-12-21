@@ -1,0 +1,28 @@
+{
+  "schema_version": "0.1.0",
+  "image_tag": "cellphone-solvers:v0.1.0",
+  "image_id_sha256": "sha256:48c2c21ff336f7d154eaa2895c521b1adfc89bccae6e0ff4b9081f843c30697d",
+  "size_bytes": 1845960463,
+  "base_image": "ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",
+  "host": "knuth",
+  "arch": "x86_64",
+  "built_at_utc": "2026-12-21T02:59:03Z",
+  "watchtower_enabled": false,
+  "web_ui": false,
+  "solvers": {
+    "openEMS": "0.37.0 (openEMS-Project@71dec6f66771743e1a4a432a59838ad2784ba504, engine 37022fc, CSXCAD ff72b26)",
+    "scikit-rf": "2.3.0",
+    "ElmerSolver": "release-26.2 (v26.2, MPI+OpenMP, Mumps=OFF)",
+    "CalculiX": "2.21 (ccx)",
+    "ngspice": "42",
+    "gmsh": "4.12.1",
+    "Renode": "1.17.1",
+    "freerouting-cli": "2.6.0 (sha256:dafccebde17577c6752e755eaba40504a6b37df03842b57be8b1bc9d17132445)",
+    "dtc": "1.7.0",
+    "qemu-system-aarch64": "8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)"
+  },
+  "deferred_v0_2_0": [
+    "Palace (optional PETSc/MFEM/libCEED 3D EM complement to openEMS)",
+    "Xyce (optional Trilinos parallel SPICE complement to ngspice)"
+  ]
+}

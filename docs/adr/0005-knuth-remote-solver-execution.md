@@ -35,3 +35,8 @@ Live read-only inspection confirmed the LAN host `knuth` provides:
 
 - Heavy physics solves gain 24C/32T + ~144 GiB free RAM + native `x86_64` Linux solver packaging with zero impact on existing `/srv/docker` services.
 - **Revisit / graduate** to `knuth:/srv/docker/networks/hw-solvers/` behind Caddy `(private)` (`10.8.0.0/14`, explicitly labeled `com.centurylinklabs.watchtower.enable=false`) only if always-on remote Streamable-HTTP MCP servers or a shared multi-client async job queue are required.
+
+## Implementation Status (`2026-12-20`)
+
+- **Built & locked (`FU-004`):** `cellphone-solvers:v0.1.0` (`sha256:48c2c21ff336f7d154eaa2895c521b1adfc89bccae6e0ff4b9081f843c30697d`, `1.85 GB`, `ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09`) via [solvers/Dockerfile](../../solvers/Dockerfile), [solvers/IMAGE_LOCK.json](../../solvers/IMAGE_LOCK.json), [solvers/smoke_test.sh](../../solvers/smoke_test.sh), and [scripts/run_knuth_solver.sh](../../scripts/run_knuth_solver.sh) (`make smoke-knuth`, `10/10` headless solver checks passing: `openEMS`/`CSXCAD`, `scikit-rf`, `ElmerSolver` `release-26.2`, `CalculiX` `2.21`, `ngspice-42`, `gmsh 4.12.1`, `Renode v1.17.1`, `freerouting-cli v2.6.0`, `dtc 1.7.0`, `qemu-system-aarch64 8.2.2`).
+- **Deferred optional v0.2.0 layers:** `Palace` (PETSc/MFEM/libCEED) and `Xyce` (Trilinos); v1 EM/thermal/SPICE flows are fully covered by `openEMS`, `ElmerSolver`, `ccx`, and `ngspice`.

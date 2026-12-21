@@ -12,7 +12,7 @@ Canonical cross-tool interface contract, Draft 2020-12 JSON Schemas, v1 referenc
   - `/Users/hays/Projects/sculta-variants` (`3c692f6`): `sculta-core @ 5d025df`, `sculta-doc @ 80eb661`, `sculta-2d @ 60fd8b4` (Phase 2.1 submodule attached, 4-tool MCP server + CLI `0/1/2/3` live; Gate 2 open — `Sculta-EDA` Stage 3A is queued behind Gate 2).
   - `/Users/hays/.t3/projects/electronics-part-finder` (`6459760`, **`epf` / `epf-mcp`**; same inode as `/Users/hays/Projects/electronics-part-finder`): unified sourcing + datasheet/pinmap truth + silicon openness repo (retires separate `datasheet-mcp`, [ADR 0004](docs/adr/0004-epf-unification-and-contract-bridge.md)); DigiKey v4 credentials live in `dev-pass`; active 4-worker wave off `6459760` (`M1`/`M2a`/`M2b`/`M4`). Reciprocal bridge handoff ready in [docs/epf-handoff-contract.md](docs/epf-handoff-contract.md).
 - **Phase 0 live silicon & RoT shootout (`#4`):** Complete in [docs/reports/2026-12-20-phase0-soc-and-rot-shootout.md](docs/reports/2026-12-20-phase0-soc-and-rot-shootout.md) + `scripts/probe_phase0_silicon.py` + `12` live sanitized DigiKey v4 `PartRecord` snapshots in `examples/phase0-sourcing/` (validated by Python & Rust `phone-contract`). Locked in [ADR 0006](docs/adr/0006-v1-silicon-selection-and-blob-severity-policy.md): i.MX8M Plus primary AP (`1,331` direct stock, `etnaviv` zero GPU blob), `EG25-G` replacing obsolete `LARA-R6001D`, staged `MIKROE-6559` (`49` units, `$19.00`) → bare `TROPIC01 QFN-32` / OpenTitan RoT (`FU-007`), and `B0–B4` blob severity disclosure enforced & surfaced by `sec-arch-mcp`.
-  - Heavy `x86_64` physics/emulation solvers (`openEMS`, `Palace`, `ElmerSolver`, `ccx`, `Xyce`, `Renode`, `Freerouting`) target a digest-pinned Docker image on `knuth` via ephemeral `ssh knuth docker run --rm` (no web UI / no Caddy proxy, [ADR 0005](docs/adr/0005-knuth-remote-solver-execution.md)).
+  - Heavy `x86_64` physics/emulation solvers (`openEMS`, `ElmerSolver`, `ccx`, `ngspice`, `gmsh`, `scikit-rf`, `Renode`, `freerouting-cli`, `dtc`, `qemu-system-aarch64`) are built & locked on `knuth` as `cellphone-solvers:v0.1.0` (`solvers/IMAGE_LOCK.json`, `1.85 GB`, `10/10` smoke checks passing via `make smoke-knuth`, ephemeral `ssh knuth docker run --rm`, no web UI / no Caddy proxy, [ADR 0005](docs/adr/0005-knuth-remote-solver-execution.md); optional `Palace`/`Xyce` deferred to v0.2.0).
   - Remaining planned companion crates/repos (`ee-verify-mcp`, `fw-hil-mcp`, `rf-mcp`, `thermal-mec-mcp`, `dfm-compliance-mcp`, `phone-orch`, `lab-mcp`): not yet created (pure-domain smartphone verifiers belong in `tools/crates/`, not `sculta-variants`).
 - **Run `make audit` (or `make audit-knuth`) at every check-in** to refresh live binary, repo SHA, Python package, credential-name, and remote solver-host readiness.
 
@@ -52,6 +52,7 @@ make cad         # build & verify 3D phone enclosure via sculta (writes gitignor
 make test-tools  # cargo fmt/clippy/test over tools/ (phone-contract + sec-arch-mcp) + Python oracle
 make audit       # read-only live Markdown report of host, sibling repos, binaries, and dev-pass key names
 make audit-knuth # opt-in read-only SSH probe of remote x86_64 solver host knuth
+make smoke-knuth # opt-in 10-solver functional smoke test on knuth (ADR 0005)
 make audit-json  # structured JSON output from audit_tooling.py
 ```
 

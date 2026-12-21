@@ -39,6 +39,7 @@ make cad         # build & verify 3D phone enclosure in sculta (writes gitignore
 make test-tools  # cargo fmt/clippy/test over tools/ (phone-contract + sec-arch-mcp) + Python oracle
 make audit       # live read-only readiness probe across host, sibling repos, and binaries
 make audit-knuth # opt-in read-only SSH probe of remote x86_64 solver host knuth
+make smoke-knuth # opt-in 10-solver functional smoke test on knuth (ADR 0005)
 make audit-json  # structured JSON readiness snapshot
 ```
 
@@ -70,6 +71,8 @@ The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates a
 | [scripts/validate_schemas.py](scripts/validate_schemas.py) | Pure-stdlib schema validator, physics/policy/diff-pair checker, `sculta-lint` + `CONTRACT.md` parity checks, and 7/7 negative self-tests |
 | [scripts/audit_tooling.py](scripts/audit_tooling.py) | Pure-stdlib read-only readiness probe across host runtime, sibling repos, binaries, Python packages, `dev-pass` key names, and opt-in `--knuth` |
 | [`tools/`](tools/) | Apache-2.0 Rust workspace (`phone-contract` shared schema/MCP/CoW crate + `sec-arch-mcp` hardware-security verifier) |
+| [`solvers/`](solvers/) | Digest-pinned `x86_64` batch solver image recipe (`Dockerfile`, `smoke_test.sh`, `IMAGE_LOCK.json`) for `knuth` ([ADR 0005](docs/adr/0005-knuth-remote-solver-execution.md)) |
+| [scripts/run_knuth_solver.sh](scripts/run_knuth_solver.sh) | Ephemeral SSH `docker run --rm` wrapper for `cellphone-solvers:v0.1.0` on `knuth` (`make smoke-knuth`) |
 | [`cad/phone-v1-enclosure.sculta`](cad/phone-v1-enclosure.sculta) | Parametric `sculta` 3D enclosure & split-cavity internal packaging model (`73.0 × 152.0 × 9.05 mm`, `4,530 mAh` battery bay, 5 kill switches, 4 RF slits) |
 | [scripts/check_sec_arch_oracle.py](scripts/check_sec_arch_oracle.py) | Cross-language oracle validating live `sec-arch-mcp` stdout JSON (exit `0` & exit `3`) against `verifier-report.schema.json` + 52-subcode registry |
 | [scripts/build_mcad_proof.py](scripts/build_mcad_proof.py) | Runs `sculta` strict mechanical critique, exports `.glb`/`.step`/`.svg`/PNG proofs, strict `.sculta-meta.json` v1.0 sidecar, and validated `mechanical-contract.json` (`--sync-example`) |
