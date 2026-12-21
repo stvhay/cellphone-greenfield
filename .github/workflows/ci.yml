@@ -51,5 +51,7 @@ jobs:
       - name: Run workspace tests
         run: cargo test --manifest-path tools/Cargo.toml --workspace
 
-      - name: Cross-check sec-arch-mcp outputs against JSON Schema oracle
-        run: python3 scripts/check_sec_arch_oracle.py
+      - name: Cross-check sec-arch-mcp and rf-mcp outputs against JSON Schema oracle
+        run: |
+          python3 scripts/check_sec_arch_oracle.py
+          python3 scripts/check_rf_mcp_oracle.py

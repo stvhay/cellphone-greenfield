@@ -216,6 +216,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "rf-mcp"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "phone-contract",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "sec-arch-mcp"
 version = "0.1.0"
 dependencies = [
