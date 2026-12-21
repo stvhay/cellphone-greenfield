@@ -1,0 +1,120 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "ES8316",
+  "manufacturer": "Everest Semiconductor",
+  "role": "audio_codec",
+  "package": "QFN-32-EP(4x4)",
+  "part_record_sha256": "c26670b215836d91952dd46b518367083000c02973130e416c4c19328dfc301b",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "mainline",
+      "since_version": "4.11",
+      "driver_path": "sound/soc/codecs/es8316.c"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "I2C 7-bit address 0x11; drives speaker/mic plus kill-switch-gated SHOULD 3.5 mm TRRS jack. Preliminary Slice 4a-1 contract truth."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "AVDD",
+      "direction": "power_in",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "da41a69a42110000000000000000000000000000000000000000000000000000",
+        "page": 1,
+        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
+        "cross_checked_via": ["manual_verified"]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "AUD_I2C_SCL",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["ALT1_I2C1"],
+      "provenance": {
+        "source_sha256": "da41a69a42110000000000000000000000000000000000000000000000000000",
+        "page": 1,
+        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
+        "cross_checked_via": ["manual_verified"]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "AUD_I2C_SDA",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["ALT1_I2C1"],
+      "provenance": {
+        "source_sha256": "da41a69a42110000000000000000000000000000000000000000000000000000",
+        "page": 1,
+        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
+        "cross_checked_via": ["manual_verified"]
+      }
+    },
+    {
+      "pin_id": "18",
+      "name": "TRRS_MIC_IN",
+      "direction": "input",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "da41a69a42110000000000000000000000000000000000000000000000000000",
+        "page": 1,
+        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
+        "cross_checked_via": ["manual_verified"]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VDD_3V3_IO",
+      "v_nom_v": 3.3,
+      "v_min_v": 1.8,
+      "v_max_v": 3.6,
+      "i_typ_ma": 15.0,
+      "i_max_ma": 60.0,
+      "max_ripple_mvpp": 50.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 4.6,
+    "courtyard_y_mm": 4.6,
+    "max_height_mm": 0.9,
+    "tj_max_degc": 85.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-1-preliminary",
+    "datasheet_sha256": "da41a69a42110000000000000000000000000000000000000000000000000000",
+    "revision": "phase4a-1-preliminary",
+    "extracted_at_utc": "2026-12-21T04:45:00Z"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "RK3588S",
+  "manufacturer": "Rockchip",
+  "category": "Application Processors / SoCs",
+  "package": {
+    "name": "FCCSP-1253L(17x17)",
+    "mounting": "bga",
+    "pin_count": 1253
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "LCSC",
+      "sku": "C7422743",
+      "in_stock_qty": 36,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 54.7131
+        },
+        {
+          "qty": 3,
+          "unit_price_usd": 54.7131
+        },
+        {
+          "qty": 5,
+          "unit_price_usd": 54.7131
+        },
+        {
+          "qty": 30,
+          "unit_price_usd": 51.8775
+        },
+        {
+          "qty": 32,
+          "unit_price_usd": 51.8775
+        },
+        {
+          "qty": 34,
+          "unit_price_usd": 51.8775
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline mirror)",
+    "snapshot_sha256": "05798ab0a8b8c8e30fc2746ec1fb5458c2be4405ffc3cbe4926be083e295a93c",
+    "fetched_at_utc": "2026-09-21T17:25:53Z"
+  },
+  "description": "FCCSP-1253L(17x17) Microcontrollers (MCU/MPU/SOC) ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "assets": {
+    "datasheet_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8590903245009203200"
+  },
+  "pin_compatible_alternates": [
+    {
+      "mpn": "RK3588S2",
+      "manufacturer": "Rockchip",
+      "verified": false,
+      "notes": "JLCPCB C55160500 (157 pcs in offline mirror); verify exact pin-for-pin compatibility in Slice 4a-2 before substitution."
+    }
+  ]
+}

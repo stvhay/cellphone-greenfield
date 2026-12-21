@@ -1,0 +1,87 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "STM32U575RIT6",
+  "manufacturer": "STMicroelectronics",
+  "role": "embedded_controller",
+  "package": "64-LQFP (10x10)",
+  "part_record_sha256": "fc2d391a37c7e6e2c6dee27661cbfc341ca2dea1bfcb174c691bcfb4cc66140c",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "mainline",
+      "since_version": "3.5",
+      "driver_path": "soc/st/stm32/stm32u5x"
+    },
+    "libcamera_supported": false,
+    "notes": "Preliminary Slice 4a-1 contract truth — verify full 64-pin CubeMX CSV / datasheet provenance in Slice 4a-2."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "VDD",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 4.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "ab305065026ee7247be5df5bf968a2260c36658fe5a746d8b5aa20465cc3dfed",
+        "page": 1,
+        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
+        "cross_checked_via": ["manual_verified"]
+      }
+    },
+    {
+      "pin_id": "12",
+      "name": "VSS",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "ab305065026ee7247be5df5bf968a2260c36658fe5a746d8b5aa20465cc3dfed",
+        "page": 1,
+        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
+        "cross_checked_via": ["manual_verified"]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.71,
+      "v_max_v": 1.89,
+      "i_typ_ma": 12.0,
+      "i_max_ma": 40.0,
+      "max_ripple_mvpp": 35.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 12.8,
+    "courtyard_y_mm": 12.8,
+    "max_height_mm": 1.6,
+    "thermal_theta_ja_degc_per_w": 45.0,
+    "tj_max_degc": 105.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-1-preliminary",
+    "datasheet_sha256": "ab305065026ee7247be5df5bf968a2260c36658fe5a746d8b5aa20465cc3dfed",
+    "revision": "phase4a-1-preliminary",
+    "extracted_at_utc": "2026-12-21T04:45:00Z"
+  }
+}

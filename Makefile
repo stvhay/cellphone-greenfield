@@ -1,4 +1,4 @@
-.PHONY: check validate cad test-tools phase3-dry-run audit audit-knuth audit-json smoke-knuth rf-smoke-knuth thermal-smoke-knuth ee-smoke-knuth fw-smoke-knuth
+.PHONY: check validate cad test-tools phase3-dry-run phase4a-check phase4a-smoke-knuth audit audit-knuth audit-json smoke-knuth rf-smoke-knuth thermal-smoke-knuth ee-smoke-knuth fw-smoke-knuth
 
 CARGO_RUN := $(shell if command -v rustc >/dev/null 2>&1; then echo "cargo"; else echo "nix develop --command cargo"; fi)
 
@@ -22,6 +22,21 @@ test-tools:
 	python3 scripts/check_fw_hil_oracle.py
 	python3 scripts/check_dfm_compliance_oracle.py
 	python3 scripts/check_phone_orch_oracle.py
+	python3 scripts/check_phase4a_carrier.py
+
+phase4a-check:
+	python3 scripts/check_phase4a_carrier.py
+
+phase4a-smoke-knuth:
+	@set -e; \
+	out_ee=$$(mktemp); out_th=$$(mktemp); out_fw=$$(mktemp); trap "rm -f $$out_ee $$out_th $$out_fw" EXIT; \
+	truth_args=""; for f in designs/phase4a-carrier/truths/*.component-truth.json; do truth_args="$$truth_args --truth $$f"; done; \
+	$(CARGO_RUN) run --quiet --manifest-path tools/Cargo.toml -p ee-verify-mcp -- eval designs/phase4a-carrier/electrical-intent.json $$truth_args --budget designs/phase4a-carrier/phone-budget.json --run-ngspice --json > "$$out_ee"; \
+	python3 -c 'import json,sys; sys.path.insert(0,"scripts"); import validate_schemas as vs; s=json.load(open("schemas/verifier-report.schema.json")); r=json.load(open(sys.argv[1])); reg,re=vs.load_contract_subcodes(); errs=re+vs.validate_instance(r,s,s)+vs.check_report_subcodes(r,reg); assert not errs, errs; assert r.get("facts",{}).get("solver_backend")=="ngspice", r.get("facts"); print("[PASS] phase4a-smoke-knuth ee-verify-mcp (ngspice, exit 0)")' "$$out_ee"; \
+	$(CARGO_RUN) run --quiet --manifest-path tools/Cargo.toml -p thermal-mec-mcp -- eval designs/phase4a-carrier/mechanical-contract.json --budget designs/phase4a-carrier/phone-budget.json --intent designs/phase4a-carrier/electrical-intent.json $$truth_args --run-elmer --json > "$$out_th"; \
+	python3 -c 'import json,sys; sys.path.insert(0,"scripts"); import validate_schemas as vs; s=json.load(open("schemas/verifier-report.schema.json")); r=json.load(open(sys.argv[1])); reg,re=vs.load_contract_subcodes(); errs=re+vs.validate_instance(r,s,s)+vs.check_report_subcodes(r,reg); assert not errs, errs; assert r.get("facts",{}).get("solver_backend")=="ElmerSolver", r.get("facts"); print("[PASS] phase4a-smoke-knuth thermal-mec-mcp (ElmerSolver, exit 0)")' "$$out_th"; \
+	$(CARGO_RUN) run --quiet --manifest-path tools/Cargo.toml -p fw-hil-mcp -- eval designs/phase4a-carrier/electrical-intent.json $$truth_args --run-hil --json > "$$out_fw"; \
+	python3 -c 'import json,sys; sys.path.insert(0,"scripts"); import validate_schemas as vs; s=json.load(open("schemas/verifier-report.schema.json")); r=json.load(open(sys.argv[1])); reg,re=vs.load_contract_subcodes(); errs=re+vs.validate_instance(r,s,s)+vs.check_report_subcodes(r,reg); assert not errs, errs; assert r.get("facts",{}).get("solver_backend")=="dtc+qemu+renode", r.get("facts"); print("[PASS] phase4a-smoke-knuth fw-hil-mcp (dtc+qemu+renode, exit 0)")' "$$out_fw"
 
 phase3-dry-run:
 	@set -e; \

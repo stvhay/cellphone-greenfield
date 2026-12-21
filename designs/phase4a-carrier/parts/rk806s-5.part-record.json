@@ -1,0 +1,74 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "RK806S-5",
+  "manufacturer": "Rockchip",
+  "category": "Power Management ICs (PMIC)",
+  "package": {
+    "name": "QFN-68(7x7)",
+    "mounting": "qfn",
+    "pin_count": 68
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "LCSC",
+      "sku": "C49174044",
+      "in_stock_qty": 1125,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 2.5538
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 2.1604
+        },
+        {
+          "qty": 30,
+          "unit_price_usd": 1.9129
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 1.6588
+        },
+        {
+          "qty": 500,
+          "unit_price_usd": 1.5441
+        },
+        {
+          "qty": 1000,
+          "unit_price_usd": 1.4949
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline mirror)",
+    "snapshot_sha256": "89793835463dd5b0388b2cee68a11ac04d347017a166bce96c49c7bdba63fccb",
+    "fetched_at_utc": "2026-10-11T09:52:14Z"
+  },
+  "description": "QFN-68(7x7) Power Management - Specialized ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "pin_compatible_alternates": [
+    {
+      "mpn": "RK806M-2",
+      "manufacturer": "Rockchip",
+      "verified": false,
+      "notes": "JLCPCB offline mirror shows 108 pcs QFN-68(7x7); confirm rail variant defaults against RK3588S power tree in Slice 4a-2."
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "EG25GGB-MINIPCIE",
+  "manufacturer": "Quectel",
+  "role": "cellular_baseband",
+  "package": "Module",
+  "part_record_sha256": "643ab61d99f9ac23316f3b766c5330757507eb75cef4a1e11acbe18492a3af32",
+  "openness": {
+    "tier": "O2",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": [
+      {
+        "name": "eg25g_mdm9207_modem_fw",
+        "redistributable": false,
+        "signed": true,
+        "purpose": "Factory-flashed cellular modem DSP/baseband firmware isolated inside mini-PCIe radio module (ADR 0006)",
+        "severity": "B2",
+        "execution_stage": "runtime_isolated_coprocessor",
+        "target_unit": "mdm9207_baseband",
+        "dma_capable": false
+      }
+    ]
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "mainline",
+      "since_version": "5.4",
+      "driver_path": "drivers/usb/serial/option.c"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "Isolated over USB2 (qmi_wwan + option serial, zero AP DMA) behind hardware cellular kill switch. Preliminary Slice 4a-1 contract truth."
+  },
+  "pins": [
+    {
+      "pin_id": "2",
+      "name": "VBAT_BB",
+      "direction": "power_in",
+      "power_domain": "VBAT_BB",
+      "abs_min_v": -0.3,
+      "abs_max_v": 4.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "13021872031ed4c2bb5da627a30a19af44e1943eaabb6b8e4a7b11271ddfc8d9",
+        "page": 1,
+        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
+        "cross_checked_via": ["manual_verified"]
+      }
+    },
+    {
+      "pin_id": "36",
+      "name": "USB_DN",
+      "direction": "bidir",
+      "power_domain": "VDD_USB",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "diff_pair_group": "BB_USB2",
+      "diff_polarity": "N",
+      "provenance": {
+        "source_sha256": "13021872031ed4c2bb5da627a30a19af44e1943eaabb6b8e4a7b11271ddfc8d9",
+        "page": 1,
+        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
+        "cross_checked_via": ["manual_verified"]
+      }
+    },
+    {
+      "pin_id": "38",
+      "name": "USB_DP",
+      "direction": "bidir",
+      "power_domain": "VDD_USB",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "diff_pair_group": "BB_USB2",
+      "diff_polarity": "P",
+      "provenance": {
+        "source_sha256": "13021872031ed4c2bb5da627a30a19af44e1943eaabb6b8e4a7b11271ddfc8d9",
+        "page": 1,
+        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
+        "cross_checked_via": ["manual_verified"]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VBAT_BB",
+      "v_nom_v": 3.85,
+      "v_min_v": 3.3,
+      "v_max_v": 4.3,
+      "i_typ_ma": 180.0,
+      "i_max_ma": 2000.0,
+      "max_ripple_mvpp": 150.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 30.0,
+    "courtyard_y_mm": 51.0,
+    "max_height_mm": 5.0,
+    "tj_max_degc": 85.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-1-preliminary",
+    "datasheet_sha256": "13021872031ed4c2bb5da627a30a19af44e1943eaabb6b8e4a7b11271ddfc8d9",
+    "revision": "phase4a-1-preliminary",
+    "extracted_at_utc": "2026-12-21T04:45:00Z"
+  }
+}

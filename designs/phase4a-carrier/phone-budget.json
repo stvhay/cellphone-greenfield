@@ -1,0 +1,208 @@
+{
+  "schema_version": "0.1.0",
+  "device_id": "openphone-v1-phase4a-carrier",
+  "revision": "0.1.0",
+  "units": "mm",
+  "envelope": {
+    "x_max_mm": 160.0,
+    "y_max_mm": 110.0,
+    "z_max_mm": 24.0,
+    "min_clearance_mm": 0.25
+  },
+  "z_stackup": [
+    {
+      "layer_id": "bottom_standoffs_clearance",
+      "nominal_mm": 2.0,
+      "tol_plus_mm": 0.1,
+      "tol_minus_mm": 0.1,
+      "notes": "M3 nylon/brass bench standoffs plus bottom SMD clearance"
+    },
+    {
+      "layer_id": "pcb_6l_fr4",
+      "nominal_mm": 1.6,
+      "tol_plus_mm": 0.16,
+      "tol_minus_mm": 0.16,
+      "notes": "6-layer standard FR-4 non-HDI bring-up carrier mainboard"
+    },
+    {
+      "layer_id": "top_soc_heatsink_sockets",
+      "nominal_mm": 12.5,
+      "tol_plus_mm": 0.5,
+      "tol_minus_mm": 0.5,
+      "notes": "RK3588S heatsink, EG25-G mini-PCIe card edge, and bench probing room"
+    },
+    {
+      "layer_id": "mikroe_click_and_headers",
+      "nominal_mm": 4.5,
+      "tol_plus_mm": 0.4,
+      "tol_minus_mm": 0.4,
+      "notes": "MIKROE-6559 click socket and OpenTitan FPGA SPI debug header"
+    }
+  ],
+  "mass_budget": {
+    "max_g": 320.0,
+    "subsystems": [
+      { "name": "pcb_6l_populated_carrier", "mass_g": 88.0 },
+      { "name": "soc_heatsink_and_brackets", "mass_g": 54.0 },
+      { "name": "battery_pack_bench", "mass_g": 64.0 },
+      { "name": "cellular_and_rot_modules", "mass_g": 28.0 },
+      { "name": "standoffs_headers_fasteners", "mass_g": 16.0 }
+    ]
+  },
+  "bom_budget": {
+    "target_unit_usd": 260.0,
+    "max_unit_usd": 380.0,
+    "volume_tier": 5,
+    "includes_pcba": true
+  },
+  "battery": {
+    "chemistry": "li_po",
+    "min_capacity_mah": 4500.0,
+    "nominal_v": 3.85,
+    "max_charge_v": 4.4,
+    "replaceable": true,
+    "max_charge_a": 2.5
+  },
+  "power_profiles": [
+    {
+      "state": "deep_sleep_modem_killed",
+      "avg_power_mw": 45.0,
+      "peak_power_mw": 180.0,
+      "min_runtime_hours": 120.0
+    },
+    {
+      "state": "cellular_standby_idle",
+      "avg_power_mw": 190.0,
+      "peak_power_mw": 900.0,
+      "min_runtime_hours": 60.0
+    },
+    {
+      "state": "screen_on_light_browse",
+      "avg_power_mw": 1450.0,
+      "peak_power_mw": 4200.0,
+      "min_runtime_hours": 9.0
+    },
+    {
+      "state": "sustained_compute_burst",
+      "avg_power_mw": 4500.0,
+      "peak_power_mw": 10500.0,
+      "min_runtime_hours": 2.5
+    }
+  ],
+  "thermal_limits": {
+    "ambient_ref_degc": 25.0,
+    "skin_max_degc": 43.0,
+    "batt_charge_max_degc": 45.0,
+    "junction_sustained_max_degc": 90.0,
+    "junction_burst_max_degc": 105.0
+  },
+  "rf_bands": [
+    {
+      "band_id": "lte_low_band",
+      "freq_low_mhz": 698.0,
+      "freq_high_mhz": 960.0,
+      "s11_max_db": -6.0,
+      "min_efficiency_db": -5.5,
+      "min_isolation_db": 12.0,
+      "sar_max_w_per_kg": 1.6,
+      "sar_averaging": "1g_fcc"
+    },
+    {
+      "band_id": "lte_mid_high_band",
+      "freq_low_mhz": 1710.0,
+      "freq_high_mhz": 2690.0,
+      "s11_max_db": -6.0,
+      "min_efficiency_db": -4.0,
+      "min_isolation_db": 14.0,
+      "sar_max_w_per_kg": 1.6,
+      "sar_averaging": "1g_fcc"
+    },
+    {
+      "band_id": "wifi_2g4",
+      "freq_low_mhz": 2400.0,
+      "freq_high_mhz": 2483.5,
+      "s11_max_db": -10.0,
+      "min_efficiency_db": -3.5,
+      "min_isolation_db": 15.0,
+      "sar_max_w_per_kg": 1.6,
+      "sar_averaging": "1g_fcc"
+    },
+    {
+      "band_id": "wifi_5g",
+      "freq_low_mhz": 5150.0,
+      "freq_high_mhz": 5850.0,
+      "s11_max_db": -10.0,
+      "min_efficiency_db": -4.0,
+      "min_isolation_db": 15.0,
+      "sar_max_w_per_kg": 1.6,
+      "sar_averaging": "1g_fcc"
+    },
+    {
+      "band_id": "gnss_l1",
+      "freq_low_mhz": 1574.4,
+      "freq_high_mhz": 1576.4,
+      "s11_max_db": -10.0,
+      "min_efficiency_db": -4.5,
+      "min_isolation_db": 18.0,
+      "sar_max_w_per_kg": 1.6,
+      "sar_averaging": "1g_fcc"
+    }
+  ],
+  "security_policy": {
+    "max_openness_tier": {
+      "application_processor": "O1",
+      "root_of_trust": "O0",
+      "embedded_controller": "O1",
+      "cellular_baseband": "O2",
+      "wifi_bt_radio": "O2"
+    },
+    "require_baseband_isolation": true,
+    "required_kill_switches": [
+      "cellular",
+      "wifi_bt",
+      "microphone",
+      "camera",
+      "gnss"
+    ],
+    "max_killswitch_leak_ua": 50.0,
+    "require_discrete_open_rot": true,
+    "require_production_debug_lock": true,
+    "allowed_blob_exceptions": [
+      {
+        "role": "application_processor",
+        "blob_name_pattern": "rk3588_ddr_*",
+        "max_severity": "B1",
+        "allow_non_redistributable_eula": false,
+        "adr_ref": "ADR-0007",
+        "justification": "Static boot-only Rockchip RK3588S DDR TPL initialization binary executed once in SPL before TF-A/U-Boot (dma_capable=false, zero runtime OS presence)."
+      },
+      {
+        "role": "application_processor",
+        "blob_name_pattern": "mali_csffw*",
+        "max_severity": "B2",
+        "allow_non_redistributable_eula": false,
+        "adr_ref": "ADR-0007",
+        "justification": "Redistributable signed Mali-G610 CSF MCU firmware (linux-firmware/WHENCE LicenseRef-LICENCE.mali-csffw-vpu) executed on isolated GPU coprocessor behind GPU MMU under mainline panthor (dma_capable=false)."
+      },
+      {
+        "role": "cellular_baseband",
+        "blob_name_pattern": "eg25g_*",
+        "max_severity": "B2",
+        "allow_non_redistributable_eula": true,
+        "adr_ref": "ADR-0006",
+        "justification": "Factory-flashed proprietary Quectel EG25-G (MDM9207) cellular baseband firmware executing strictly inside isolated radio module over USB2 (dma_capable=false) behind hardware cellular kill switch."
+      }
+    ]
+  },
+  "fab_profile": {
+    "vendor_class": "standard_4l_6l",
+    "layer_count": 6,
+    "stackup_type": "through_hole",
+    "board_thickness_mm": 1.6,
+    "min_trace_mm": 0.1,
+    "min_space_mm": 0.1,
+    "min_microvia_drill_mm": 0.2,
+    "min_annular_ring_mm": 0.125,
+    "vippo_allowed": false
+  }
+}

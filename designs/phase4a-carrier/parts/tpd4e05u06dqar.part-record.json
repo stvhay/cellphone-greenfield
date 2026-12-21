@@ -1,0 +1,74 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TPD4E05U06DQAR",
+  "manufacturer": "Texas Instruments",
+  "category": "ESD / TVS Protection",
+  "package": {
+    "name": "USON-10(1x2.5)",
+    "mounting": "smd",
+    "pin_count": 10
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "LCSC",
+      "sku": "C138714",
+      "in_stock_qty": 228786,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 0.0836
+        },
+        {
+          "qty": 50,
+          "unit_price_usd": 0.0663
+        },
+        {
+          "qty": 150,
+          "unit_price_usd": 0.0573
+        },
+        {
+          "qty": 500,
+          "unit_price_usd": 0.0499
+        },
+        {
+          "qty": 3000,
+          "unit_price_usd": 0.0473
+        },
+        {
+          "qty": 6000,
+          "unit_price_usd": 0.0456
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline mirror)",
+    "snapshot_sha256": "db8fd227b786b3ffad8385eb394a55bcbe02d5d6de5c633691ebaf9e487a72b6",
+    "fetched_at_utc": "2026-10-16T08:37:10Z"
+  },
+  "description": "-40\u2103~+125\u2103 0.5pF 10nA 14V 2.5A@8/20us 40W@8/20us 5.5V 6.5V ESD Four channels IEC 61000-4-2\u3001IEC 61000-4-5\u3001IEC 61000-4-4 Unidirectional USON-10(1x2.5) ESD and Surge Protection (TVS/ESD) ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "parametric_specs": [
+    {
+      "key": "capacitance_j_f",
+      "value": 5e-13,
+      "unit": "F"
+    },
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "assets": {
+    "datasheet_url": "https://www.ti.com/cn/lit/gpn/tpd4e05u06"
+  }
+}

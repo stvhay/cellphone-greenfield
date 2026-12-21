@@ -1,0 +1,94 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "EG25GGB-MINIPCIE",
+  "manufacturer": "Quectel",
+  "category": "RF and Wireless",
+  "package": {
+    "name": "Module",
+    "mounting": "module"
+  },
+  "lifecycle": "active",
+  "offers": [
+    {
+      "distributor": "DigiKey (Tray)",
+      "sku": "2958-EG25GGB-MINIPCIE-ND",
+      "in_stock_qty": 1908,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 113.87
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 100.235
+        },
+        {
+          "qty": 25,
+          "unit_price_usd": 95.5188
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 89.063
+        }
+      ],
+      "lead_time_days": 168
+    }
+  ],
+  "provenance": {
+    "source_tool": "cellphone-greenfield/probe_phase0_silicon.py (DigiKey API v4)",
+    "snapshot_sha256": "13021872031ed4c2bb5da627a30a19af44e1943eaabb6b8e4a7b11271ddfc8d9",
+    "fetched_at_utc": "2026-12-21T02:40:15Z"
+  },
+  "description": "Transceiver Module Antenna Not Included Card Edge",
+  "compliance": {
+    "reach": "unaffected"
+  },
+  "parametric_specs": [
+    {
+      "key": "Antenna Type",
+      "value": "Antenna Not Included"
+    },
+    {
+      "key": "DigiKey Programmable",
+      "value": "Not Verified"
+    },
+    {
+      "key": "Mounting Type",
+      "value": "Card Edge"
+    },
+    {
+      "key": "Operating Temperature",
+      "value": "-35°C ~ 75°C"
+    },
+    {
+      "key": "Package / Case",
+      "value": "Module"
+    },
+    {
+      "key": "Serial Interfaces",
+      "value": "I2C, PCM, UART, USB"
+    },
+    {
+      "key": "Utilized IC / Part",
+      "value": "MDM9207-0"
+    },
+    {
+      "key": "Voltage - Supply",
+      "value": "3V ~ 3.6V"
+    },
+    {
+      "key": "manufacturer_lead_weeks_raw",
+      "value": "24"
+    },
+    {
+      "key": "normally_stocking",
+      "value": true
+    },
+    {
+      "key": "ncnr",
+      "value": false
+    }
+  ]
+}

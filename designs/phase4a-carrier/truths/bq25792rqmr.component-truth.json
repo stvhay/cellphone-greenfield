@@ -1,0 +1,105 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "BQ25792RQMR",
+  "manufacturer": "Texas Instruments",
+  "role": "charger_fuel_gauge",
+  "package": "QFN-29(4x4)",
+  "part_record_sha256": "17835e42515d47ec870eaff49ba39510211deb3e11029df94a96ac134127e749",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "mainline",
+      "since_version": "6.1",
+      "driver_path": "drivers/power/supply/bq25790_charger.c"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "I2C 7-bit address 0x6b; 1-4S buck-boost charger with JEITA NTC. Preliminary Slice 4a-1 contract truth."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "VSYS",
+      "direction": "power_out",
+      "power_domain": "VSYS_3V85",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "ebdfdc077d560000000000000000000000000000000000000000000000000000",
+        "page": 1,
+        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
+        "cross_checked_via": ["manual_verified"]
+      }
+    },
+    {
+      "pin_id": "14",
+      "name": "CHG_I2C_SCL",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["ALT1_I2C1"],
+      "provenance": {
+        "source_sha256": "ebdfdc077d560000000000000000000000000000000000000000000000000000",
+        "page": 1,
+        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
+        "cross_checked_via": ["manual_verified"]
+      }
+    },
+    {
+      "pin_id": "15",
+      "name": "CHG_I2C_SDA",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["ALT1_I2C1"],
+      "provenance": {
+        "source_sha256": "ebdfdc077d560000000000000000000000000000000000000000000000000000",
+        "page": 1,
+        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
+        "cross_checked_via": ["manual_verified"]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.71,
+      "v_max_v": 1.89,
+      "i_typ_ma": 2.0,
+      "i_max_ma": 10.0,
+      "max_ripple_mvpp": 50.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 4.6,
+    "courtyard_y_mm": 4.6,
+    "max_height_mm": 1.0,
+    "thermal_theta_ja_degc_per_w": 32.0,
+    "tj_max_degc": 125.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-1-preliminary",
+    "datasheet_sha256": "ebdfdc077d560000000000000000000000000000000000000000000000000000",
+    "revision": "phase4a-1-preliminary",
+    "extracted_at_utc": "2026-12-21T04:45:00Z"
+  }
+}

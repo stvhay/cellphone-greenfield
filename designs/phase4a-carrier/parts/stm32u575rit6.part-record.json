@@ -1,0 +1,142 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "STM32U575RIT6",
+  "manufacturer": "STMicroelectronics",
+  "category": "Integrated Circuits (ICs)",
+  "package": {
+    "name": "64-LQFP (10x10)",
+    "mounting": "smd",
+    "pin_count": 64
+  },
+  "lifecycle": "active",
+  "offers": [
+    {
+      "distributor": "DigiKey (Bulk)",
+      "sku": "497-STM32U575RIT6-ND",
+      "in_stock_qty": 3740,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 11.81
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 9.204
+        },
+        {
+          "qty": 50,
+          "unit_price_usd": 8.1586
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 7.835
+        },
+        {
+          "qty": 160,
+          "unit_price_usd": 7.64875
+        },
+        {
+          "qty": 640,
+          "unit_price_usd": 7.22313
+        }
+      ],
+      "lead_time_days": 364
+    }
+  ],
+  "provenance": {
+    "source_tool": "cellphone-greenfield/probe_phase0_silicon.py (DigiKey API v4)",
+    "snapshot_sha256": "ab305065026ee7247be5df5bf968a2260c36658fe5a746d8b5aa20465cc3dfed",
+    "fetched_at_utc": "2026-12-21T02:40:15Z"
+  },
+  "description": "ARM® Cortex®-M33 STM32U5 Microcontroller IC 32-Bit 160MHz 2MB (2M x 8) FLASH 64-LQFP (10x10)",
+  "compliance": {
+    "reach": "unaffected"
+  },
+  "parametric_specs": [
+    {
+      "key": "Connectivity",
+      "value": "CANbus, I2C, IrDA, LINbus, MMC/SD/SDIO, SAI, SmartCard, SPDIF, SPI, UART/USART, USB, USB OTG"
+    },
+    {
+      "key": "Core Processor",
+      "value": "ARM® Cortex®-M33"
+    },
+    {
+      "key": "Core Size",
+      "value": "32-Bit"
+    },
+    {
+      "key": "Data Converters",
+      "value": "A/D 17x12/14b SAR; D/A 2x12b"
+    },
+    {
+      "key": "DigiKey Programmable",
+      "value": "Not Verified"
+    },
+    {
+      "key": "Mounting Type",
+      "value": "Surface Mount"
+    },
+    {
+      "key": "Number of I/O",
+      "value": "51"
+    },
+    {
+      "key": "Operating Temperature",
+      "value": "-40°C ~ 85°C (TA)"
+    },
+    {
+      "key": "Oscillator Type",
+      "value": "External, Internal"
+    },
+    {
+      "key": "Package / Case",
+      "value": "64-LQFP"
+    },
+    {
+      "key": "Peripherals",
+      "value": "Brown-out Detect/Reset, DMA, Motor Control PWM, POR, PWM, WDT"
+    },
+    {
+      "key": "Program Memory Size",
+      "value": "2MB (2M x 8)"
+    },
+    {
+      "key": "Program Memory Type",
+      "value": "FLASH"
+    },
+    {
+      "key": "RAM Size",
+      "value": "784K x 8"
+    },
+    {
+      "key": "Speed",
+      "value": "160MHz"
+    },
+    {
+      "key": "Supplier Device Package",
+      "value": "64-LQFP (10x10)"
+    },
+    {
+      "key": "Voltage - Supply (Vcc/Vdd)",
+      "value": "1.71V ~ 3.6V"
+    },
+    {
+      "key": "manufacturer_lead_weeks_raw",
+      "value": "52"
+    },
+    {
+      "key": "normally_stocking",
+      "value": true
+    },
+    {
+      "key": "ncnr",
+      "value": false
+    }
+  ],
+  "assets": {
+    "datasheet_url": "https://www.st.com/content/ccc/resource/technical/document/datasheet/group3/b2/be/35/73/83/01/4f/77/DM00793673/files/DM00793673.pdf/jcr:content/translations/en.DM00793673.pdf"
+  }
+}

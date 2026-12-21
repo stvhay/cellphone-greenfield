@@ -38,6 +38,8 @@ make validate    # python3 scripts/validate_schemas.py
 make cad         # build & verify 3D phone enclosure in sculta (writes gitignored cad/out/)
 make test-tools  # cargo fmt/clippy/test over tools/ (8 crates) + 7 Python schema oracles
 make phase3-dry-run # end-to-end phone-orch dry-run across all 6 native verifiers (exit 0, silent)
+make phase4a-check  # Phase 4a carrier schema/SHA-link/phone-orch gate (exit 0, honest L2 warnings)
+make phase4a-smoke-knuth # opt-in live ngspice+ElmerSolver+dtc/QEMU/Renode checks on Phase 4a carrier
 make audit       # live read-only readiness probe across host, sibling repos, and binaries
 make audit-knuth # opt-in read-only SSH probe of remote x86_64 solver host knuth
 make smoke-knuth       # opt-in 10-solver functional smoke test on knuth (ADR 0005)
@@ -64,6 +66,8 @@ The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates a
 | [docs/reports/2026-12-20-execution-and-tooling-readiness.md](docs/reports/2026-12-20-execution-and-tooling-readiness.md) | Initial 5-track execution plan, live tool-by-tool readiness matrix, ranked gaps, and follow-up resolution addendum |
 | [docs/reports/2026-12-20-phase0-soc-and-rot-shootout.md](docs/reports/2026-12-20-phase0-soc-and-rot-shootout.md) | Phase 0 live DigiKey v4 + upstream Linux/`libcamera`/`WHENCE` SoC shootout, open RoT supply audit, EC/baseband sanity check, and `sec-arch-mcp` proof |
 | [PRODUCT.md](PRODUCT.md) | Formal v1 product requirements separating Layer 1 `SHALL` vs Layer 2 `SHOULD`, Craft Defaults, and deferred v2 non-goals (`FU-008`) |
+| [`designs/phase4a-carrier/`](designs/phase4a-carrier/) | Phase 4a Slice `4a-1` 6L non-HDI bring-up carrier contract bundle (`budget`, `mech`, `intent`, 9 live `PartRecord`s, 8 SHA-linked preliminary `ComponentTruth`s) |
+| [scripts/check_phase4a_carrier.py](scripts/check_phase4a_carrier.py) | Validates Phase 4a bundle schemas, SHA provenance links, and `phone-orch` 6/6 native verifier gate (incl. honest ADR 0006/0007 L2 disclosures) |
 | [docs/plans/2026-12-20-phase4a-bringup-carrier-plan.md](docs/plans/2026-12-20-phase4a-bringup-carrier-plan.md) | Phase 4a 6L non-HDI bring-up carrier devboard plan grounded in live `epf` JLCPCB stock and `sculta-2d` Phase 2.2 capabilities |
 | [docs/epf-handoff-contract.md](docs/epf-handoff-contract.md) | Reciprocal ADR 0004 handoff spec for `epf` (`FU-001`, Migration v4, `esd_clamp_to_rail`, `ground`/`rf`, `7-state → O0–O4`, `epf export`, `--format sculta-lint`, M5 `epf.bom.lock.v1` alignment) |
 | [`examples/phase0-sourcing/`](examples/phase0-sourcing/) | 12 sanitized live DigiKey v4 `PartRecord` snapshots validated by Python & strict Rust serde |
