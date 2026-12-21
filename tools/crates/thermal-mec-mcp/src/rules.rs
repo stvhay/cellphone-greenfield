@@ -213,10 +213,10 @@ fn forbidden_tool(tool: &str) -> Option<&'static str> {
         .collect();
     for (i, tok) in tokens.iter().enumerate() {
         let prev_neg = i > 0 && is_negator(tokens[i - 1]);
-        if !prev_neg && *tok == "epoxy" {
+        if !prev_neg && tok.starts_with("epox") {
             return Some("epoxy");
         }
-        if !prev_neg && *tok == "weld" {
+        if !prev_neg && (tok.starts_with("weld") || tok.ends_with("weld")) {
             return Some("weld");
         }
         if !prev_neg && *tok == "permanent" && tokens.get(i + 1) == Some(&"adhesive") {

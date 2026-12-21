@@ -195,8 +195,15 @@ fn catches_assembly_unreachable_and_allows_pull_tab_no_glue() {
         .tool = Some(String::from("no_weld"));
     assert!(evaluate_thermal_mec(&b_no_weld, true).0.is_clean());
 
-    // Permanent adhesive / epoxy / weld tool
-    for bad_tool in ["permanent_adhesive", "two_part_epoxy", "laser_weld"] {
+    // Permanent adhesive / epoxy / weld tool (including inflections)
+    for bad_tool in [
+        "permanent_adhesive",
+        "two_part_epoxy",
+        "laser_weld",
+        "ultrasonic_welding",
+        "welded_bracket",
+        "spotweld",
+    ] {
         let mut bt = load_baseline_bundle();
         bt.mechanical
             .as_mut()
