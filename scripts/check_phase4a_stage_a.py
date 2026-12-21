@@ -327,7 +327,11 @@ def check_netlist_and_truths(
         and pin_net("U39", "3") == "KILL_SW_MIC_3V3"
         and pin_net("U39", "4") == "EC_KILL_SW_MIC_N"
         and pin_net("U39", "5") == "1V8_AON"
-        and pin_net("J8", "5") == "VDD_MIC_1V8"
+        and pin_net("TP12", "1") == "VDD_MIC_1V8"
+        and pin_net("J8", "S") == "TRRS_MIC_IN"
+        and pin_net("J8", "R2") == "GND"
+        and pin_net("J8", "R1") == "TRRS_HP_R"
+        and pin_net("J8", "T") == "TRRS_HP_L"
     ):
         errors.append("SW3 mic kill-switch 3.3V->1.8V chain broken")
     # SW4: U15/U16/U41 all 3 rails + U40.EN + zero 1V8_AON on J4

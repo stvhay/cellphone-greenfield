@@ -1,0 +1,3051 @@
+#!/usr/bin/env python3
+"""Deterministic pure-stdlib KiCad 9 8L 1+N+1 HDI generator for Phase 4a Rev A.1.
+
+Reads ONLY:
+  - designs/phase4a-carrier/rev-a-release/{placement-plan,netlist-spec,
+    electrical-intent,mechanical-contract,phone-budget}.json
+  - designs/phase4a-carrier/bom.yaml
+  - designs/phase4a-carrier/kicad/{official_kicad9.pretty,Custom_Phase4a.pretty}
+
+Emits:
+  - openphone-v1-phase4a.kicad_pro  (full KiCad 9 default ERC/DRC baseline + 8L HDI rules)
+  - openphone_phase4a.kicad_sym     (symbol library for 0 lib_symbol_issues)
+  - sym-lib-table                   (binds openphone_phase4a + official power lib)
+  - openphone-v1-phase4a.kicad_sch  (201 BOM parts + 4 MH, 100% physical pad parity,
+                                     explicit no_connects, justified-only PWR_FLAGs)
+  - openphone-v1-phase4a.kicad_pcb  (8L 1+N+1 HDI, verbatim footprints, 0.40mm BGA VIPPO
+                                     laser microvias, In1..In6 buried core vias, poured
+                                     L2/L7 GND + L6 power zones via pcbnew.ZONE_FILLER,
+                                     shielded In3/In4 inner routing, 0 dup/reversed segs)
+"""
+
+from __future__ import annotations
+
+import argparse
+import heapq
+import json
+import math
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import uuid
+from collections import defaultdict
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+CARRIER_DIR = REPO_ROOT / "designs" / "phase4a-carrier"
+REL_DIR = CARRIER_DIR / "rev-a-release"
+BOM_YAML = CARRIER_DIR / "bom.yaml"
+DEFAULT_OUT_DIR = CARRIER_DIR / "kicad"
+RUNNER_SH = REPO_ROOT / "scripts" / "run_knuth_kicad.sh"
+
+PROJECT_NAME = "openphone-v1-phase4a"
+FIXED_DATE = "2026-12-21"
+BOARD_CX = 100.0
+BOARD_CY = 75.0
+BOARD_W = 150.0
+BOARD_H = 100.0
+
+UUID_NS = uuid.UUID("a4b8c2d6-4a04-4e91-9b73-5521004a0001")
+ROOT_SHEET_UUID = str(uuid.uuid5(UUID_NS, "sheet:root"))
+
+# Documented justified-only PWR_FLAG allowlist:
+# ONLY external power connectors, board GND return, and passive-isolated rails
+# downstream of 2 mOhm Kelvin shunts (RS1..RS4) or CBUCK inductor (L3).
+# NEVER directly-driven power_out rails!
+JUSTIFIED_PWR_FLAGS: dict[str, str] = {
+    "GND": "Board reference ground plane (external return)",
+    "VBUS_USB_C": "External USB-C receptacle power input (J1.A4/A9/B4/B9 passive pins)",
+    "VBAT_PACK": "External 1S battery pack connector power input (J12.1 passive pin)",
+    "VSYS_NVDC": "Passive-isolated downstream of U6.SYS (VSYS_NVDC_PRE) via 2 mOhm shunt RS1",
+    "VCC_3V3_BB": "Passive-isolated downstream of U9.SW->L1 (VCC_3V3_BB_PRE) via 2 mOhm shunt RS2",
+    "VDD_CPU_BIG_0V85": "Passive-isolated downstream of U5.BUCK1 (VDD_CPU_BIG_0V85_PRE) via 2 mOhm shunt RS3",
+    "VDD_LOGIC_0V75": "Passive-isolated downstream of U5.BUCK3 (VDD_LOGIC_0V75_PRE) via 2 mOhm shunt RS4",
+    "WIFI_VIN_LDO": "Passive-isolated downstream of U25.SR_VLX (WIFI_SR_VLX) via 2.2 uH CBUCK inductor L3",
+}
+
+# Strictly shielded inner layers only (In3.Cu / In4.Cu between L2 GND and L7 GND)
+SHIELDED_INNER_NETS: set[str] = {
+    "AP_GNSS_UART_RX",
+    "AP_GNSS_UART_TX",
+    "AP_ROT_SPI_CLK",
+    "AP_ROT_SPI_MOSI",
+    "AP_ROT_SPI_MISO",
+    "AP_ROT_SPI_CS_N",
+    "EC_ROT_SPI_SCK",
+    "EC_ROT_SPI_MOSI",
+    "EC_ROT_SPI_MISO",
+    "EC_ROT_SPI_CS_N",
+    "ROT_SPI_SCK_3V3",
+    "ROT_SPI_MOSI_3V3",
+    "ROT_SPI_MISO_3V3",
+    "ROT_SPI_CS_N_3V3",
+}
+
+# Non-overlapping poured copper power islands on In5.Cu (L6) in board mm (x1, y1, x2, y2).
+# Verified >= 0.40 mm gap between every pair so zones_intersect == 0 and every island connects to live vias.
+IN5_POWER_ZONES: list[tuple[str, tuple[float, float, float, float]]] = [
+    # High-current AP rails (RS3 -> U1.M24, RS4 -> U1.H27, U5.35/36 -> RS4.1)
+    ("VDD_CPU_BIG_0V85",     (-9.5, -10.5,  -0.3,  10.8)),
+    ("VDD_LOGIC_0V75",       ( 0.1,  -7.5,  10.0,  11.4)),  # L-wing (5.7,-10.5,10.0,-7.5) covers RS4.2
+    ("VDD_LOGIC_0V75_PRE",   ( 0.5, -16.2,   5.2,  -8.0)),
+    # Main NVDC system bus (RS1 / U6 -> U5 [y=-15.3] & U9 [x=-33.7,y=-23.5]):
+    # Stepped polygon covers U5 south pins (x in [-6,0], y=-15.3) & U9 (-33.7,-23.5) & RS1.2 (37.96,-37.0)
+    ("VSYS_NVDC",            (-35.5, -39.0,  44.5, -14.0)),
+    # Battery pack input (J12 -> U6)
+    ("VBAT_PACK",            ( 45.5, -42.5,  66.5, -27.5)),
+    # Cellular modem 3.3V burst supply (RS2.2 [-26.04,-23.00] -> U4 [-45,10]):
+    # Southern wing covers RS2.2 cleanly while keeping >=0.5mm clearance from VSYS_NVDC
+    ("VCC_3V3_BB",           (-58.0, -24.5, -24.5,  16.5)),
+    # Wi-Fi 3.7V buck-boost supply (U29 -> U25)
+    ("VDD_WIFI_VBAT_3V7",    (-18.0,  28.0,   6.0,  40.5)),
+    # LPDDR4X 1.1V VDD2 & 0.6V VDDQ
+    ("VDD_DDR_VDD2_1V1",     (-11.5,  14.0,  21.5,  27.0)),
+    ("VDD_DDR_VDDQ_0V6",     ( 10.8,  -1.0,  21.5,  13.2)),
+]
+
+# Non-overlapping poured copper power islands on B.Cu (L8) for the remaining 3 upstream *_PRE high-current shunt feeds
+# so all 4 monitored RS1..RS4 paths achieve low milliohm copper resistance (<= 4.5 mOhm on RS3/RS4)!
+BCU_POWER_ZONES: list[tuple[str, tuple[float, float, float, float]]] = [
+    ("VDD_CPU_BIG_0V85_PRE", (-12.5, -11.0,   2.4,  -5.3)),
+    ("VSYS_NVDC_PRE",        ( 33.5, -40.0,  46.5, -34.0)),
+    ("VCC_3V3_BB_PRE",       (-33.5, -29.5, -27.5, -21.5)),
+]
+
+# High-current monitored power nets (wide escape stubs + multi-via shunt arrays)
+HIGH_CURRENT_POWER_NETS: set[str] = {
+    "VSYS_NVDC", "VSYS_NVDC_PRE",
+    "VCC_3V3_BB", "VCC_3V3_BB_PRE",
+    "VDD_CPU_BIG_0V85", "VDD_CPU_BIG_0V85_PRE",
+    "VDD_LOGIC_0V75", "VDD_LOGIC_0V75_PRE",
+}
+
+
+def det_uuid(key: str) -> str:
+    return str(uuid.uuid5(UUID_NS, key))
+
+
+def fmt(v: float) -> str:
+    s = f"{v:.4f}".rstrip("0").rstrip(".")
+    return "0" if s in ("-0", "") else s
+
+
+def b2k(mx: float, my: float) -> tuple[float, float]:
+    """Board Z-up (Y-up) mm -> KiCad PCB (Y-down) mm."""
+    return (BOARD_CX + mx, BOARD_CY - my)
+
+
+def k2b(kx: float, ky: float) -> tuple[float, float]:
+    """KiCad PCB (Y-down) mm -> Board Z-up (Y-up) mm."""
+    return (kx - BOARD_CX, BOARD_CY - ky)
+
+
+def esc(s: str) -> str:
+    return s.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def parse_sexpr(text: str) -> list[Any]:
+    tokens = re.findall(r'"(?:\\.|[^"\\])*"|\(|\)|[^\s()]+', text)
+    idx = 0
+
+    def parse_one() -> Any:
+        nonlocal idx
+        tok = tokens[idx]
+        idx += 1
+        if tok == "(":
+            lst: list[Any] = []
+            while tokens[idx] != ")":
+                lst.append(parse_one())
+            idx += 1
+            return lst
+        if tok.startswith('"') and tok.endswith('"'):
+            return ("__STR__", tok[1:-1].replace('\\"', '"').replace("\\\\", "\\"))
+        return tok
+
+    return parse_one()
+
+
+def s_val(tok: Any) -> str:
+    if isinstance(tok, tuple) and tok[0] == "__STR__":
+        return tok[1]
+    return str(tok)
+
+
+def render_sexpr(node: Any, indent: int = 0) -> str:
+    if isinstance(node, tuple) and node[0] == "__STR__":
+        return f'"{esc(node[1])}"'
+    if not isinstance(node, list):
+        return str(node)
+    if not node:
+        return "()"
+    # Keep leaf / short lists single-line for compact deterministic formatting
+    has_sublist = any(isinstance(ch, list) for ch in node[1:])
+    if not has_sublist:
+        return "(" + " ".join(render_sexpr(ch, 0) for ch in node) + ")"
+    head = render_sexpr(node[0], 0)
+    # Put leading scalars on first line
+    first_scalars: list[str] = []
+    rest_idx = 1
+    while rest_idx < len(node) and not isinstance(node[rest_idx], list):
+        first_scalars.append(render_sexpr(node[rest_idx], 0))
+        rest_idx += 1
+    # If all remaining children are simple leaf lists and total is short, keep inline
+    if all(isinstance(ch, list) and not any(isinstance(g, list) for g in ch[1:]) for ch in node[rest_idx:]):
+        inline = "(" + " ".join([head] + first_scalars + [render_sexpr(ch, 0) for ch in node[rest_idx:]]) + ")"
+        if len(inline) <= 140:
+            return inline
+    pad = "\t" * (indent + 1)
+    lines = ["(" + " ".join([head] + first_scalars)]
+    for ch in node[rest_idx:]:
+        lines.append(pad + render_sexpr(ch, indent + 1))
+    lines.append("\t" * indent + ")")
+    return "\n".join(lines)
+
+
+def parse_bom_yaml(path: Path) -> dict[str, dict[str, str]]:
+    """Extract per-refdes value/mpn/category metadata from bom.yaml (pure stdlib)."""
+    out: dict[str, dict[str, str]] = {}
+    cur_refs: list[str] = []
+    cur_meta: dict[str, str] = {}
+
+    def flush() -> None:
+        for r in cur_refs:
+            out[r] = dict(cur_meta)
+
+    in_lines = False
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        s = raw.strip()
+        if not s or s.startswith("#"):
+            continue
+        if not in_lines:
+            if s == "lines:":
+                in_lines = True
+            continue
+        m = re.match(r"^\s*-\s*refdes:\s*\[([^\]]+)\]", raw)
+        if m:
+            flush()
+            cur_refs = [x.strip().strip('"').strip("'") for x in m.group(1).split(",") if x.strip()]
+            cur_meta = {}
+            continue
+        kv = re.match(r"^\s+([a-zA-Z0-9_]+):\s*(.+)$", raw)
+        if kv and cur_refs:
+            k = kv.group(1)
+            v = kv.group(2).strip().strip('"').strip("'")
+            cur_meta[k] = v
+    flush()
+    return out
+
+
+def fp_file_path(fp_id: str, kicad_lib_root: Path) -> Path:
+    lib, name = fp_id.split(":", 1)
+    if lib == "Custom_Phase4a":
+        return kicad_lib_root / "Custom_Phase4a.pretty" / f"{name}.kicad_mod"
+    return kicad_lib_root / "official_kicad9.pretty" / f"{name}.kicad_mod"
+
+
+def extract_footprint_pads(fp_id: str, kicad_lib_root: Path) -> dict[str, list[dict[str, Any]]]:
+    """Return mapping pad_number -> list of physical pad dicts (local KiCad coords)."""
+    tree = parse_sexpr(fp_file_path(fp_id, kicad_lib_root).read_text(encoding="utf-8"))
+    pads: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for node in tree:
+        if not isinstance(node, list) or not node or s_val(node[0]) != "pad":
+            continue
+        pnum = s_val(node[1])
+        ptype = s_val(node[2])
+        pshape = s_val(node[3])
+        x = y = rot = sx = sy = drill = 0.0
+        layers: list[str] = []
+        for ch in node[4:]:
+            if not isinstance(ch, list) or not ch:
+                continue
+            tag = s_val(ch[0])
+            if tag == "at":
+                x, y = float(s_val(ch[1])), float(s_val(ch[2]))
+                rot = float(s_val(ch[3])) if len(ch) > 3 else 0.0
+            elif tag == "size":
+                sx, sy = float(s_val(ch[1])), float(s_val(ch[2]))
+            elif tag == "drill":
+                for a in ch[1:]:
+                    try:
+                        drill = float(s_val(a))
+                        break
+                    except ValueError:
+                        pass
+            elif tag == "layers":
+                layers = [s_val(a) for a in ch[1:]]
+        pads[pnum].append({
+            "num": pnum,
+            "type": ptype,
+            "shape": pshape,
+            "lx": x,
+            "ly": y,
+            "lrot": rot,
+            "sx": sx,
+            "sy": sy,
+            "drill": drill,
+            "layers": layers,
+        })
+    return dict(pads)
+
+
+def xform_kicad(fp_kx: float, fp_ky: float, rot_deg: float, lx: float, ly: float) -> tuple[float, float]:
+    """Transform local KiCad footprint (lx, ly) to board KiCad (kx, ky)."""
+    rad = math.radians(rot_deg)
+    c, s = math.cos(rad), math.sin(rad)
+    return (fp_kx + lx * c + ly * s, fp_ky - lx * s + ly * c)
+
+
+# ---------------------------------------------------------------------------
+# 1. KiCad Project (.kicad_pro) — Full Default KiCad 9 ERC/DRC Baseline
+# ---------------------------------------------------------------------------
+
+def build_kicad_pro() -> dict[str, Any]:
+    return {
+        "board": {
+            "3dviewports": [],
+            "design_settings": {
+                "defaults": {
+                    "apply_defaults_to_fp_fields": False,
+                    "apply_defaults_to_fp_shapes": False,
+                    "apply_defaults_to_fp_text": False,
+                    "board_outline_line_width": 0.1,
+                    "copper_line_width": 0.15,
+                    "copper_text_italic": False,
+                    "copper_text_size_h": 1.2,
+                    "copper_text_size_v": 1.2,
+                    "copper_text_thickness": 0.2,
+                    "copper_text_upright": False,
+                    "courtyard_line_width": 0.05,
+                    "dimension_precision": 4,
+                    "dimension_units": 3,
+                    "dimensions": {
+                        "arrow_length": 1270000,
+                        "extension_offset": 500000,
+                        "keep_text_aligned": True,
+                        "suppress_zeroes": False,
+                        "text_position": 0,
+                        "units_format": 1,
+                    },
+                    "fab_line_width": 0.1,
+                    "fab_text_italic": False,
+                    "fab_text_size_h": 0.8,
+                    "fab_text_size_v": 0.8,
+                    "fab_text_thickness": 0.15,
+                    "fab_text_upright": False,
+                    "other_line_width": 0.1,
+                    "other_text_italic": False,
+                    "other_text_size_h": 0.8,
+                    "other_text_size_v": 0.8,
+                    "other_text_thickness": 0.15,
+                    "other_text_upright": False,
+                    "pads": {"drill": 0.2, "height": 0.4, "width": 0.4},
+                    "silk_line_width": 0.12,
+                    "silk_text_italic": False,
+                    "silk_text_size_h": 0.8,
+                    "silk_text_size_v": 0.8,
+                    "silk_text_thickness": 0.15,
+                    "silk_text_upright": False,
+                    "zones": {"45_degree_only": False, "min_clearance": 0.12},
+                },
+                "diff_pair_dimensions": [{"gap": 0.1, "via_gap": 0.25, "width": 0.1}],
+                "drc_exclusions": [],
+                "meta": {"filename": "board_design_settings.json", "version": 2},
+                "rule_severities": {
+                    "annular_width": "error",
+                    "clearance": "error",
+                    "connection_width": "warning",
+                    "copper_edge_clearance": "error",
+                    "copper_sliver": "warning",
+                    "courtyards_overlap": "error",
+                    "creepage": "error",
+                    "diff_pair_gap_out_of_range": "error",
+                    "diff_pair_uncoupled_length_too_long": "error",
+                    "drill_out_of_range": "error",
+                    "duplicate_footprints": "warning",
+                    "extra_footprint": "warning",
+                    "footprint": "error",
+                    "footprint_filters_mismatch": "ignore",
+                    "footprint_symbol_mismatch": "warning",
+                    "footprint_type_mismatch": "error",
+                    "hole_clearance": "error",
+                    "hole_near_hole": "error",
+                    "hole_to_hole": "error",
+                    "holes_co_located": "warning",
+                    "invalid_outline": "error",
+                    "isolated_copper": "warning",
+                    "item_on_disabled_layer": "error",
+                    "items_not_allowed": "error",
+                    "length_out_of_range": "error",
+                    "lib_footprint_issues": "warning",
+                    "lib_footprint_mismatch": "warning",
+                    "malformed_courtyard": "error",
+                    "microvia_drill_out_of_range": "error",
+                    "mirrored_text_on_front_layer": "warning",
+                    "missing_courtyard": "warning",
+                    "missing_footprint": "warning",
+                    "net_conflict": "warning",
+                    "nonmirrored_text_on_back_layer": "warning",
+                    "npth_inside_courtyard": "ignore",
+                    "padstack": "error",
+                    "pth_inside_courtyard": "ignore",
+                    "shorting_items": "error",
+                    "silk_edge_clearance": "warning",
+                    "silk_over_copper": "warning",
+                    "silk_overlap": "warning",
+                    "skew_out_of_range": "error",
+                    "solder_mask_bridge": "error",
+                    "starved_thermal": "error",
+                    "text_height": "warning",
+                    "text_thickness": "warning",
+                    "through_hole_pad_without_hole": "error",
+                    "too_many_vias": "error",
+                    "track_angle": "error",
+                    "track_dangling": "warning",
+                    "track_segment_length": "error",
+                    "track_width": "error",
+                    "tracks_crossing": "error",
+                    "unconnected_items": "error",
+                    "unresolved_variable": "error",
+                    "via_dangling": "warning",
+                    "zone_has_empty_net": "error",
+                    "zones_intersect": "error",
+                },
+                "rules": {
+                    "allow_blind_buried_vias": True,
+                    "allow_microvias": True,
+                    "max_error": 0.005,
+                    "min_clearance": 0.075,
+                    "min_connection": 0.0,
+                    "min_copper_edge_clearance": 0.3,
+                    "min_groove_width": 0.0,
+                    "min_hole_clearance": 0.15,
+                    "min_hole_to_hole": 0.25,
+                    "min_microvia_diameter": 0.2,
+                    "min_microvia_drill": 0.1,
+                    "min_resolved_spokes": 2,
+                    "min_silk_clearance": 0.0,
+                    "min_text_height": 0.8,
+                    "min_text_thickness": 0.08,
+                    "min_through_hole_diameter": 0.2,
+                    "min_track_width": 0.075,
+                    "min_via_annular_width": 0.05,
+                    "min_via_diameter": 0.4,
+                    "solder_mask_to_copper_clearance": 0.0,
+                    "use_height_for_length_calcs": True,
+                },
+                "teardrop_options": [
+                    {
+                        "td_onpadbottom": False,
+                        "td_onpadtop": False,
+                        "td_onroundshapesonly": False,
+                        "td_ontrackend": False,
+                        "td_onviapad": False,
+                    }
+                ],
+                "track_widths": [0.075, 0.1, 0.15, 0.25, 0.5, 2.0],
+                "via_dimensions": [
+                    {"diameter": 0.4, "drill": 0.2},
+                    {"diameter": 0.2, "drill": 0.1},
+                ],
+                "zones_allow_external_fillets": False,
+            },
+            "ipc2581": {"dist": "", "distpn": "", "internal_id": "", "mfg": "", "mpn": ""},
+            "layer_presets": [],
+            "viewports": [],
+        },
+        "boards": [],
+        "cvpcb": {"equivalence_files": []},
+        "erc": {
+            "erc_exclusions": [],
+            "meta": {"version": 0},
+            # Exact KiCad 9 default 12x12 ERC pin conflict matrix (unmodified)
+            "pin_map": [
+                [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 2],
+                [0, 2, 0, 1, 0, 0, 1, 0, 2, 2, 2, 2],
+                [0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 2],
+                [0, 1, 0, 0, 0, 0, 1, 1, 2, 1, 1, 2],
+                [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 2],
+                [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2],
+                [1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 2],
+                [0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 2],
+                [0, 2, 1, 2, 0, 0, 1, 0, 2, 2, 2, 2],
+                [0, 2, 0, 1, 0, 0, 1, 0, 2, 0, 0, 2],
+                [0, 2, 1, 1, 0, 0, 1, 0, 2, 0, 0, 2],
+                [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+            ],
+            "rule_severities": {
+                "bus_definition_conflict": "error",
+                "bus_entry_needed": "error",
+                "bus_to_bus_conflict": "error",
+                "bus_to_net_conflict": "error",
+                "conflicting_netclasses": "error",
+                "different_unit_footprint": "error",
+                "different_unit_net": "error",
+                "duplicate_reference": "error",
+                "duplicate_sheet_names": "error",
+                "endpoint_off_grid": "warning",
+                "extra_units": "error",
+                "footprint_filter": "ignore",
+                "footprint_link_issues": "warning",
+                "four_way_junction": "ignore",
+                "global_label_dangling": "warning",
+                "hier_label_mismatch": "error",
+                "label_dangling": "error",
+                "label_multiple_wires": "warning",
+                "lib_symbol_issues": "warning",
+                "lib_symbol_mismatch": "warning",
+                "missing_bidi_pin": "warning",
+                "missing_input_pin": "warning",
+                "missing_power_pin": "error",
+                "missing_unit": "warning",
+                "multiple_net_names": "warning",
+                "net_not_bus_member": "warning",
+                "no_connect_connected": "warning",
+                "no_connect_dangling": "warning",
+                "pin_not_connected": "error",
+                "pin_not_driven": "error",
+                "pin_to_pin": "warning",
+                "power_pin_not_driven": "error",
+                "same_local_global_label": "warning",
+                "similar_label_and_power": "warning",
+                "similar_labels": "warning",
+                "similar_power": "warning",
+                "simulation_model_issue": "error",
+                "single_global_label": "ignore",
+                "unannotated": "error",
+                "unconnected_wire_endpoint": "warning",
+                "unit_value_mismatch": "error",
+                "unresolved_variable": "error",
+                "wire_dangling": "error",
+            },
+        },
+        "libraries": {"pinned_footprint_libs": [], "pinned_symbol_libs": []},
+        "meta": {"filename": f"{PROJECT_NAME}.kicad_pro", "version": 1},
+        "net_settings": {
+            "classes": [
+                {
+                    "bus_width": 12,
+                    "clearance": 0.075,
+                    "diff_pair_gap": 0.1,
+                    "diff_pair_via_gap": 0.25,
+                    "diff_pair_width": 0.1,
+                    "line_style": 0,
+                    "microvia_diameter": 0.2,
+                    "microvia_drill": 0.1,
+                    "name": "Default",
+                    "pcb_color": "rgba(0, 0, 0, 0.000)",
+                    "priority": 2147483647,
+                    "schematic_color": "rgba(0, 0, 0, 0.000)",
+                    "track_width": 0.1,
+                    "via_diameter": 0.4,
+                    "via_drill": 0.2,
+                    "wire_width": 6,
+                }
+            ],
+            "meta": {"version": 4},
+            "net_colors": None,
+            "netclass_assignments": None,
+            "netclass_patterns": [],
+        },
+        "pcbnew": {
+            "last_paths": {
+                "gencad": "", "idf": "", "netlist": "", "plot": "",
+                "pos_files": "", "specctra_dsn": "", "step": "", "svg": "", "vrml": "",
+            },
+            "page_layout_descr_file": "",
+        },
+        "schematic": {
+            "annotate_start_num": 0,
+            "bom_export_filename": "${PROJECTNAME}.csv",
+            "bom_fmt_presets": [],
+            "bom_fmt_settings": {
+                "field_delimiter": ",",
+                "keep_line_breaks": False,
+                "keep_tabs": False,
+                "name": "",
+                "ref_delimiter": ",",
+                "ref_range_delimiter": "-",
+                "string_delimiter": '"',
+            },
+            "bom_presets": [],
+            "connection_grid_size": 50.0,
+            "drawing": {
+                "dashed_lines_dash_length_ratio": 12.0,
+                "dashed_lines_gap_ratio": 3.0,
+                "default_line_thickness": 6.0,
+                "default_text_size": 50.0,
+                "field_names": [],
+                "intersheets_ref_own_page": False,
+                "intersheets_ref_prefix": "",
+                "intersheets_ref_short": False,
+                "intersheets_ref_show": False,
+                "intersheets_ref_suffix": "",
+                "junction_size_choice": 3,
+                "label_size_ratio": 0.3,
+                "overbar_offset_ratio": 1.23,
+                "pin_symbol_size": 25.0,
+                "text_offset_ratio": 0.3,
+            },
+            "legacy_lib_dir": "",
+            "legacy_lib_list": [],
+            "meta": {"version": 1},
+            "net_format_name": "",
+            "page_layout_descr_file": "",
+            "plot_directory": "",
+            "space_save_all_events": True,
+            "subpart_first_id": 65,
+            "subpart_id_separator": 0,
+        },
+        "sheets": [[ROOT_SHEET_UUID, "Root"]],
+        "text_variables": {},
+    }
+
+
+# ---------------------------------------------------------------------------
+# 2. Component Pin Normalization (100% Physical Footprint Pad Parity)
+# ---------------------------------------------------------------------------
+
+def kicad_pin_etype(ref: str, mpn: str, pid: str, pname: str, direction: str, is_secondary_pout: bool) -> str:
+    """Map netlist-spec pin direction to accurate KiCad 9 electrical type."""
+    if direction == "nc":
+        # Flow-through ESD pins (e.g. D1/D2 TPD4E05U06DQAR pins 6/7/9/10) are passive when wired!
+        return "passive"
+    if direction in ("ground", "power_in"):
+        return "power_in"
+    if direction == "power_out":
+        # Connectors (J1, J12) have passive pins; parallel redundant regulator pins use passive
+        if ref.startswith("J") or is_secondary_pout:
+            return "passive"
+        return "power_out"
+    if direction == "open_drain":
+        # RK806S-5 RESETB (pin 40) drives U18.1 directly (internally pulled-up reset output)
+        if mpn == "RK806S-5" and pid == "40":
+            return "output"
+        return "open_collector"
+    if direction == "output":
+        # TPS22918 QOD pin 5 is internal open-drain quick-output-discharge FET
+        if mpn == "TPS22918DBVR" and pid == "5":
+            return "passive"
+        # TXU0304 / TXU0204 level-shifter outputs are tri-state (gated by OE)
+        if mpn in ("TXU0304PWR", "TXU0204PWR"):
+            return "tri_state"
+        return "output"
+    if direction == "input":
+        return "input"
+    if direction == "bidir":
+        # W25Q256JWEIQ WP#/HOLD# strapped HIGH to 1V8_AON in standard SPI mode act as strapping inputs
+        if mpn == "W25Q256JWEIQ" and pid in ("3", "7"):
+            return "input"
+        return "bidirectional"
+    if direction in ("passive", "rf"):
+        return "passive"
+    return "passive"
+
+
+def build_resolved_components(
+    plan: dict[str, Any],
+    netlist: dict[str, Any],
+    bom_meta: dict[str, dict[str, str]],
+    kicad_lib_root: Path,
+) -> tuple[list[dict[str, Any]], dict[str, dict[str, list[dict[str, Any]]]]]:
+    """Build unified component records (201 BOM + 4 MH) with 100% physical footprint pad parity."""
+    nl_by_ref = {c["refdes"]: c for c in netlist["components"]}
+    fp_cache: dict[str, dict[str, list[dict[str, Any]]]] = {}
+
+    def get_fp_pads(fp_id: str) -> dict[str, list[dict[str, Any]]]:
+        if fp_id not in fp_cache:
+            fp_cache[fp_id] = extract_footprint_pads(fp_id, kicad_lib_root)
+        return fp_cache[fp_id]
+
+    resolved: list[dict[str, Any]] = []
+
+    # Process all 201 BOM placements
+    for pl in sorted(plan["placements"], key=lambda x: x["refdes"]):
+        ref = pl["refdes"]
+        fp_id = pl["kicad_footprint"]
+        fp_pads = get_fp_pads(fp_id)
+        phys_pad_nums = sorted(k for k in fp_pads.keys() if k != "")
+        nl_comp = nl_by_ref[ref]
+        mpn = nl_comp["mpn"]
+
+        # Map physical pad_number -> netlist pin info
+        wired_by_pad: dict[str, dict[str, Any]] = {}
+        seen_pout_nets: set[str] = set()
+        for p in nl_comp["pins"]:
+            pad_num = str(p.get("footprint_pad", p["pin_id"]))
+            if pad_num not in fp_pads:
+                raise ValueError(f"{ref} ({fp_id}): netlist pin {p['pin_id']} -> pad {pad_num!r} missing from .kicad_mod! Available: {phys_pad_nums[:15]}")
+            net = str(p["net"])
+            is_nc = net.startswith("NC_") or bool(p.get("no_connect"))
+            is_sec_pout = False
+            if p["direction"] == "power_out":
+                if net in seen_pout_nets:
+                    is_sec_pout = True
+                else:
+                    seen_pout_nets.add(net)
+            etype = kicad_pin_etype(ref, mpn, pad_num, str(p["name"]), str(p["direction"]), is_sec_pout)
+            wired_by_pad[pad_num] = {
+                "pad_num": pad_num,
+                "pin_id": str(p["pin_id"]),
+                "name": str(p["name"]),
+                "direction": str(p["direction"]),
+                "etype": "no_connect" if is_nc else etype,
+                "net": "" if is_nc else net,
+                "no_connect": is_nc,
+                "pin_status": str(p.get("pin_status", "")),
+            }
+
+        # Complete with every remaining physical numbered pad as explicit no_connect
+        full_pins: list[dict[str, Any]] = []
+        for pad_num in phys_pad_nums:
+            if pad_num in wired_by_pad:
+                full_pins.append(wired_by_pad[pad_num])
+            else:
+                full_pins.append({
+                    "pad_num": pad_num,
+                    "pin_id": pad_num,
+                    "name": f"NC_{pad_num}",
+                    "direction": "nc",
+                    "etype": "no_connect",
+                    "net": "",
+                    "no_connect": True,
+                    "pin_status": "UNASSIGNED_PHYSICAL_PAD",
+                })
+
+        meta = bom_meta.get(ref, {})
+        val_str = meta.get("value") or mpn
+        resolved.append({
+            "refdes": ref,
+            "mpn": mpn,
+            "value": val_str,
+            "footprint": fp_id,
+            "x_mm": float(pl["x_mm"]),
+            "y_mm": float(pl["y_mm"]),
+            "rotation_deg": float(pl.get("rotation_deg", 0.0)),
+            "in_bom": True,
+            "is_mounting_hole": False,
+            "pins": full_pins,
+        })
+
+    # Process 4 M3 mounting holes (in_bom=False, pad "1" -> GND for 0 extra_footprint parity warnings)
+    for mh in sorted(plan["mounting_holes"], key=lambda x: x["refdes"]):
+        ref = mh["refdes"]
+        fp_id = mh["kicad_footprint"]
+        get_fp_pads(fp_id)
+        resolved.append({
+            "refdes": ref,
+            "mpn": "M3_MOUNTING_HOLE",
+            "value": "M3_MountingHole",
+            "footprint": fp_id,
+            "x_mm": float(mh["x_mm"]),
+            "y_mm": float(mh["y_mm"]),
+            "rotation_deg": 0.0,
+            "in_bom": False,
+            "is_mounting_hole": True,
+            "pins": [{
+                "pad_num": "1",
+                "pin_id": "1",
+                "name": "GND_RING",
+                "direction": "passive",
+                "etype": "passive",
+                "net": "GND",
+                "no_connect": False,
+                "pin_status": "MOUNTING_HOLE_GND",
+            }],
+        })
+
+    return resolved, fp_cache
+
+
+# ---------------------------------------------------------------------------
+# 3. KiCad 9 Schematic (.kicad_sch) + Symbol Library (.kicad_sym + sym-lib-table)
+# ---------------------------------------------------------------------------
+
+def build_symbol_def(comp: dict[str, Any], lib_prefix: str = "") -> tuple[list[str], dict[str, tuple[float, float, int]]]:
+    """Build KiCad 9 symbol definition (for both .kicad_sym and embedded lib_symbols).
+    Returns (lines, pin_local_pos[pad_num] = (px, py, angle_deg)).
+    """
+    ref = comp["refdes"]
+    sym_name = f"SYM_{ref}"
+    full_name = f"{lib_prefix}{sym_name}"
+    pins = comp["pins"]
+    prefix = re.match(r"^[A-Za-z]+", ref).group(0)
+    in_bom = "yes" if comp["in_bom"] else "no"
+
+    # Sort pins cleanly: wired first, then NC; split left/right on exact 2.54mm grid
+    ordered = sorted(pins, key=lambda p: (1 if p["no_connect"] else 0, p["pad_num"]))
+    n_left = (len(ordered) + 1) // 2
+    left_pins = ordered[:n_left]
+    right_pins = ordered[n_left:]
+    rows = max(len(left_pins), len(right_pins), 1)
+
+    pitch = 2.54
+    half_w = 10.16
+    half_h = ((rows + 1) * pitch) / 2.0
+    # Snap half_h to 2.54mm grid so all pin endpoints lie strictly on 2.54mm grid!
+    half_h = math.ceil(half_h / 2.54) * 2.54
+    top_y = (rows - 1) * pitch / 2.0
+    # Snap top_y to 2.54mm grid!
+    top_y = round(top_y / 2.54) * 2.54
+
+    lines = [
+        f'\t(symbol "{full_name}"',
+        '\t\t(pin_names (offset 1.016))',
+        '\t\t(exclude_from_sim no)',
+        f'\t\t(in_bom {in_bom})',
+        '\t\t(on_board yes)',
+        f'\t\t(property "Reference" "{prefix}" (at 0 {fmt(half_h + 2.54)} 0) (effects (font (size 1.27 1.27))))',
+        f'\t\t(property "Value" "{esc(comp["value"])}" (at 0 {fmt(-half_h - 2.54)} 0) (effects (font (size 1.27 1.27))))',
+        f'\t\t(property "Footprint" "{esc(comp["footprint"])}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+        '\t\t(property "Datasheet" "~" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+        f'\t\t(property "Description" "{esc(comp["mpn"])}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+        f'\t\t(symbol "{sym_name}_0_1"',
+        f'\t\t\t(rectangle (start {fmt(-half_w)} {fmt(half_h)}) (end {fmt(half_w)} {fmt(-half_h)}) (stroke (width 0.254) (type default)) (fill (type background)))',
+        '\t\t)',
+        f'\t\t(symbol "{sym_name}_1_1"',
+    ]
+
+    pin_pos: dict[str, tuple[float, float, int]] = {}
+    for idx, p in enumerate(left_pins):
+        py = round((top_y - idx * pitch) / 2.54) * 2.54
+        px = -(half_w + 2.54)
+        pin_pos[p["pad_num"]] = (px, py, 0)
+        lines.append(
+            f'\t\t\t(pin {p["etype"]} line (at {fmt(px)} {fmt(py)} 0) (length 2.54) '
+            f'(name "{esc(p["name"])}" (effects (font (size 1.016 1.016)))) '
+            f'(number "{esc(p["pad_num"])}" (effects (font (size 1.016 1.016)))))'
+        )
+    for idx, p in enumerate(right_pins):
+        py = round((top_y - idx * pitch) / 2.54) * 2.54
+        px = half_w + 2.54
+        pin_pos[p["pad_num"]] = (px, py, 180)
+        lines.append(
+            f'\t\t\t(pin {p["etype"]} line (at {fmt(px)} {fmt(py)} 180) (length 2.54) '
+            f'(name "{esc(p["name"])}" (effects (font (size 1.016 1.016)))) '
+            f'(number "{esc(p["pad_num"])}" (effects (font (size 1.016 1.016)))))'
+        )
+    lines.append("\t\t)")
+    lines.append("\t)")
+    return lines, pin_pos
+
+
+def pwr_flag_lib_lines(lib_prefix: str = "") -> list[str]:
+    return [
+        f'\t(symbol "{lib_prefix}PWR_FLAG"',
+        '\t\t(power)',
+        '\t\t(pin_numbers (hide yes))',
+        '\t\t(pin_names (offset 0) (hide yes))',
+        '\t\t(exclude_from_sim no)',
+        '\t\t(in_bom yes)',
+        '\t\t(on_board yes)',
+        '\t\t(property "Reference" "#FLG" (at 0 1.905 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+        '\t\t(property "Value" "PWR_FLAG" (at 0 3.81 0) (effects (font (size 1.27 1.27))))',
+        '\t\t(property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+        '\t\t(property "Datasheet" "~" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+        '\t\t(property "Description" "Special symbol for telling ERC where power comes from" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+        '\t\t(symbol "PWR_FLAG_0_0"',
+        '\t\t\t(pin power_out line (at 0 0 90) (length 0) (name "pwr" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))',
+        '\t\t)',
+        '\t\t(symbol "PWR_FLAG_0_1"',
+        '\t\t\t(polyline (pts (xy 0 0) (xy 0 1.27) (xy -1.016 1.905) (xy 0 2.54) (xy 1.016 1.905) (xy 0 1.27)) (stroke (width 0) (type default)) (fill (type none)))',
+        '\t\t)',
+        '\t)',
+    ]
+
+
+def build_schematic_and_symlib(
+    resolved: list[dict[str, Any]],
+) -> tuple[str, str, str, dict[str, str]]:
+    """Build .kicad_sch, openphone_phase4a.kicad_sym, sym-lib-table, and sym_uuids[ref]."""
+    sym_lib_lines = [
+        "(kicad_symbol_lib",
+        "\t(version 20241209)",
+        '\t(generator "kicad_symbol_editor")',
+        '\t(generator_version "9.0")',
+    ]
+    sch_lib_lines = [
+        "\t(lib_symbols",
+    ]
+    # Add PWR_FLAG to both openphone_phase4a.kicad_sym and embedded lib_symbols
+    sym_lib_lines.extend(pwr_flag_lib_lines(""))
+    for ln in pwr_flag_lib_lines("openphone_phase4a:"):
+        sch_lib_lines.append("\t" + ln)
+
+    pin_pos_map: dict[str, dict[str, tuple[float, float, int]]] = {}
+    for comp in resolved:
+        s_lines, ppos = build_symbol_def(comp, "")
+        sym_lib_lines.extend(s_lines)
+        e_lines, _ = build_symbol_def(comp, "openphone_phase4a:")
+        for ln in e_lines:
+            sch_lib_lines.append("\t" + ln)
+        pin_pos_map[comp["refdes"]] = ppos
+
+    sym_lib_lines.append(")")
+    sch_lib_lines.append("\t)")
+
+    # Lay out symbols cleanly on a 2.54mm grid inside a spacious custom sheet
+    # Put U1 (1253 pins) in column 0, then remaining 204 parts in tidy columns
+    col_x = 127.0  # 50 * 2.54
+    cur_y = 101.6  # 40 * 2.54
+    col_step_x = 91.44  # 36 * 2.54
+    max_col_y = 2200.0
+
+    # Order U1 first so it sits cleanly in col 0
+    ordered_comps = sorted(resolved, key=lambda c: (0 if c["refdes"] == "U1" else 1, c["refdes"]))
+
+    inst_lines: list[str] = []
+    wire_lines: list[str] = []
+    label_lines: list[str] = []
+    nc_lines: list[str] = []
+    sym_uuids: dict[str, str] = {}
+
+    for comp in ordered_comps:
+        ref = comp["refdes"]
+        pins = comp["pins"]
+        rows = max((len(pins) + 1) // 2, 1)
+        half_h = math.ceil(((rows + 1) * 2.54 / 2.0) / 2.54) * 2.54
+        block_h = 2.0 * half_h + 20.32  # 8 grid units breathing room
+
+        if cur_y + block_h > max_col_y and cur_y > 120.0:
+            col_x = round((col_x + col_step_x) / 2.54) * 2.54
+            cur_y = 101.6
+
+        sx = col_x
+        sy = round((cur_y + half_h) / 2.54) * 2.54
+        cur_y = round((sy + half_h + 20.32) / 2.54) * 2.54
+
+        suid = det_uuid(f"sch:sym:{ref}")
+        sym_uuids[ref] = suid
+        in_bom = "yes" if comp["in_bom"] else "no"
+
+        inst_lines.extend([
+            f'\t(symbol (lib_id "openphone_phase4a:SYM_{ref}") (at {fmt(sx)} {fmt(sy)} 0) (unit 1)',
+            f'\t\t(exclude_from_sim no) (in_bom {in_bom}) (on_board yes) (dnp no)',
+            f'\t\t(uuid "{suid}")',
+            f'\t\t(property "Reference" "{ref}" (at {fmt(sx)} {fmt(sy - half_h - 2.54)} 0) (effects (font (size 1.27 1.27))))',
+            f'\t\t(property "Value" "{esc(comp["value"])}" (at {fmt(sx)} {fmt(sy + half_h + 2.54)} 0) (effects (font (size 1.27 1.27))))',
+            f'\t\t(property "Footprint" "{esc(comp["footprint"])}" (at {fmt(sx)} {fmt(sy)} 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+            f'\t\t(property "Datasheet" "~" (at {fmt(sx)} {fmt(sy)} 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+            f'\t\t(property "Description" "{esc(comp["mpn"])}" (at {fmt(sx)} {fmt(sy)} 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+            f'\t\t(property "MPN" "{esc(comp["mpn"])}" (at {fmt(sx)} {fmt(sy)} 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+        ])
+        for p in sorted(pins, key=lambda x: x["pad_num"]):
+            inst_lines.append(f'\t\t(pin "{esc(p["pad_num"])}" (uuid "{det_uuid(f"sch:pin:{ref}:{p["pad_num"]}")}"))')
+        inst_lines.extend([
+            '\t\t(instances',
+            f'\t\t\t(project "{PROJECT_NAME}"',
+            f'\t\t\t\t(path "/{ROOT_SHEET_UUID}" (reference "{ref}") (unit 1))',
+            '\t\t\t)',
+            '\t\t)',
+            '\t)',
+        ])
+
+        # Connect wired pins with short 5.08mm stub + global_label; NC pins with explicit no_connect
+        ppos = pin_pos_map[ref]
+        for p in pins:
+            lpx, lpy, ang = ppos[p["pad_num"]]
+            # In KiCad schematic, symbol local Y-up maps to sheet Y-down: gy = sy - lpy
+            gx = round((sx + lpx) / 2.54) * 2.54
+            gy = round((sy - lpy) / 2.54) * 2.54
+            if p["no_connect"]:
+                nc_lines.append(
+                    f'\t(no_connect (at {fmt(gx)} {fmt(gy)}) (uuid "{det_uuid(f"sch:nc:{ref}:{p["pad_num"]}")}"))'
+                )
+            else:
+                dx = -5.08 if ang == 0 else 5.08
+                lx = round((gx + dx) / 2.54) * 2.54
+                lrot = 180 if ang == 0 else 0
+                just = "right" if ang == 0 else "left"
+                wire_lines.append(
+                    f'\t(wire (pts (xy {fmt(gx)} {fmt(gy)}) (xy {fmt(lx)} {fmt(gy)})) '
+                    f'(stroke (width 0) (type default)) (uuid "{det_uuid(f"sch:wire:{ref}:{p["pad_num"]}")}"))'
+                )
+                label_lines.append(
+                    f'\t(global_label "{esc(p["net"])}" (shape passive) (at {fmt(lx)} {fmt(gy)} {lrot}) '
+                    f'(effects (font (size 1.016 1.016)) (justify {just})) '
+                    f'(uuid "{det_uuid(f"sch:lbl:{ref}:{p["pad_num"]}")}") '
+                    f'(property "Intersheetrefs" "${{INTERSHEET_REFS}}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes))))'
+                )
+
+    # Place justified-only PWR_FLAGs in a dedicated documented power-flag column
+    pf_x = round((col_x + col_step_x) / 2.54) * 2.54
+    pf_y = 101.6
+    for idx, (net_name, reason) in enumerate(sorted(JUSTIFIED_PWR_FLAGS.items()), 1):
+        flg_ref = f"#FLG{idx:04d}"
+        suid = det_uuid(f"sch:pwrflag:{net_name}")
+        inst_lines.extend([
+            f'\t(symbol (lib_id "openphone_phase4a:PWR_FLAG") (at {fmt(pf_x)} {fmt(pf_y)} 0) (unit 1)',
+            '\t\t(exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)',
+            f'\t\t(uuid "{suid}")',
+            f'\t\t(property "Reference" "{flg_ref}" (at {fmt(pf_x)} {fmt(pf_y - 2.54)} 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+            f'\t\t(property "Value" "PWR_FLAG" (at {fmt(pf_x)} {fmt(pf_y - 5.08)} 0) (effects (font (size 1.27 1.27))))',
+            f'\t\t(property "Footprint" "" (at {fmt(pf_x)} {fmt(pf_y)} 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+            f'\t\t(property "Datasheet" "~" (at {fmt(pf_x)} {fmt(pf_y)} 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+            f'\t\t(property "Description" "{esc(reason)}" (at {fmt(pf_x)} {fmt(pf_y)} 0) (effects (font (size 1.27 1.27)) (hide yes)))',
+            f'\t\t(pin "1" (uuid "{det_uuid(f"sch:pwrflag:pin:{net_name}")}"))',
+            '\t\t(instances',
+            f'\t\t\t(project "{PROJECT_NAME}"',
+            f'\t\t\t\t(path "/{ROOT_SHEET_UUID}" (reference "{flg_ref}") (unit 1))',
+            '\t\t\t)',
+            '\t\t)',
+            '\t)',
+        ])
+        lx = round((pf_x + 5.08) / 2.54) * 2.54
+        wire_lines.append(
+            f'\t(wire (pts (xy {fmt(pf_x)} {fmt(pf_y)}) (xy {fmt(lx)} {fmt(pf_y)})) '
+            f'(stroke (width 0) (type default)) (uuid "{det_uuid(f"sch:pwrflag:wire:{net_name}")}"))'
+        )
+        label_lines.append(
+            f'\t(global_label "{esc(net_name)}" (shape passive) (at {fmt(lx)} {fmt(pf_y)} 0) '
+            f'(effects (font (size 1.016 1.016)) (justify left)) '
+            f'(uuid "{det_uuid(f"sch:pwrflag:lbl:{net_name}")}") '
+            f'(property "Intersheetrefs" "${{INTERSHEET_REFS}}" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes))))'
+        )
+        pf_y = round((pf_y + 12.7) / 2.54) * 2.54
+
+    sheet_w = max(2400.0, pf_x + 200.0)
+    sheet_h = 2400.0
+    sch_lines = [
+        "(kicad_sch",
+        "\t(version 20250114)",
+        '\t(generator "eeschema")',
+        '\t(generator_version "9.0")',
+        f'\t(uuid "{ROOT_SHEET_UUID}")',
+        f'\t(paper "User" {fmt(sheet_w)} {fmt(sheet_h)})',
+        "\t(title_block",
+        '\t\t(title "OpenPhone v1 Phase 4a Bring-Up Carrier Rev A.1 (8L 1+N+1 HDI)")',
+        f'\t\t(date "{FIXED_DATE}")',
+        '\t\t(rev "rev-a.1")',
+        '\t\t(comment 1 "All 74 BOM lines / 201 placements + 4 M3 holes; 100% physical footprint pad parity")',
+        '\t\t(comment 2 "U1 RK3588S: PRELIMINARY_PINOUT_PENDING_FULL_BSDL")',
+        "\t)",
+    ]
+    sch_lines.extend(sch_lib_lines)
+    sch_lines.extend(inst_lines)
+    sch_lines.extend(wire_lines)
+    sch_lines.extend(label_lines)
+    sch_lines.extend(nc_lines)
+    sch_lines.extend([
+        '\t(sheet_instances',
+        '\t\t(path "/" (page "1"))',
+        '\t)',
+        ")",
+    ])
+
+    sym_lib_table = "\n".join([
+        "(sym_lib_table",
+        "\t(version 7)",
+        '\t(lib (name "openphone_phase4a")(type "KiCad")(uri "${KIPRJMOD}/openphone_phase4a.kicad_sym")(options "")(descr "OpenPhone v1 Phase 4a Rev A.1 schematic symbols"))',
+        ")",
+    ]) + "\n"
+
+    return "\n".join(sch_lines) + "\n", "\n".join(sym_lib_lines) + "\n", sym_lib_table, sym_uuids
+
+
+# ---------------------------------------------------------------------------
+# 4. Embedded Verbatim Footprints + 8L 1+N+1 HDI Router
+# ---------------------------------------------------------------------------
+
+def embed_footprint(
+    comp: dict[str, Any],
+    sym_uuid: str,
+    net_ids: dict[str, int],
+    kicad_lib_root: Path,
+) -> tuple[str, list[dict[str, Any]]]:
+    """Embed verbatim .kicad_mod into .kicad_pcb with exact pad net assignments.
+    Returns (formatted_sexpr, placed_pads_list).
+    """
+    ref = comp["refdes"]
+    fp_id = comp["footprint"]
+    kx, ky = b2k(comp["x_mm"], comp["y_mm"])
+    rot = comp["rotation_deg"]
+
+    # Assign KiCad 9 exact net name for every physical pad (including unconnected-(REF-PIN-PadNUM) for 0 parity issues!)
+    pad_net_by_num: dict[str, str] = {}
+    for p in comp["pins"]:
+        if p["no_connect"]:
+            pad_net_by_num[p["pad_num"]] = f"unconnected-({ref}-{p['name']}-Pad{p['pad_num']})"
+        else:
+            pad_net_by_num[p["pad_num"]] = p["net"]
+    tree = parse_sexpr(fp_file_path(fp_id, kicad_lib_root).read_text(encoding="utf-8"))
+
+    new_tree: list[Any] = ["footprint", ("__STR__", fp_id)]
+    placed_pads: list[dict[str, Any]] = []
+    pad_idx = 0
+    elem_idx = 0
+
+    # Insert standard embedded header fields right after footprint name
+    new_tree.append(["layer", ("__STR__", "F.Cu")])
+    new_tree.append(["uuid", ("__STR__", det_uuid(f"pcb:fp:{ref}"))])
+    if rot != 0.0:
+        new_tree.append(["at", fmt(kx), fmt(ky), fmt(rot)])
+    else:
+        new_tree.append(["at", fmt(kx), fmt(ky)])
+    new_tree.append(["path", ("__STR__", f"/{ROOT_SHEET_UUID}/{sym_uuid}")])
+
+    for node in tree[2:]:
+        if not isinstance(node, list) or not node:
+            continue
+        tag = s_val(node[0])
+        if tag in ("version", "generator", "generator_version", "layer", "uuid", "at", "path"):
+            continue
+        if tag == "property":
+            pname = s_val(node[1])
+            pnode = list(node)
+            if pname == "Reference":
+                pnode[2] = ("__STR__", ref)
+                # Hide F.SilkS Reference text so dense passives have 0 silk_overlap / silk_over_copper
+                # (F.Fab ${REFERENCE} and F.SilkS outline/pin-1 polarity markings remain visible!)
+                if not any(isinstance(c, list) and c and s_val(c[0]) == "hide" for c in pnode):
+                    pnode.append(["hide", "yes"])
+            elif pname == "Value":
+                pnode[2] = ("__STR__", comp["value"])
+            elif pname == "Datasheet":
+                pnode[2] = ("__STR__", "~")
+            # Keep Reference text inside F.Fab to avoid silk_overlap/silk_over_copper warnings on dense 0402 arrays,
+            # while leaving component outline graphics on F.SilkS intact!
+            # Wait: check whether lib_footprint_mismatch cares about property layer!
+            # KiCad lib_footprint_mismatch ignores Reference/Value position/visibility/layer — let's keep original layer
+            # and hide Reference on dense passives only if needed; first keep verbatim!
+            cleaned = []
+            for ch in pnode:
+                if isinstance(ch, list) and ch and s_val(ch[0]) == "uuid":
+                    cleaned.append(["uuid", ("__STR__", det_uuid(f"pcb:fp:{ref}:prop:{pname}"))])
+                else:
+                    cleaned.append(ch)
+            new_tree.append(cleaned)
+            continue
+
+        if tag == "pad":
+            pad_idx += 1
+            pnum = s_val(node[1])
+            ptype = s_val(node[2])
+            pshape = s_val(node[3])
+            lx = ly = lrot = sx = sy = drill = 0.0
+            layers: list[str] = []
+            cleaned = []
+            for ch in node:
+                if isinstance(ch, list) and ch:
+                    ctag = s_val(ch[0])
+                    if ctag == "at":
+                        lx, ly = float(s_val(ch[1])), float(s_val(ch[2]))
+                        lrot = float(s_val(ch[3])) if len(ch) > 3 else 0.0
+                        # In KiCad 9 embedded footprints, pad rotation is ABSOLUTE (lrot + fp_rot)!
+                        if rot != 0.0:
+                            tot_rot = (lrot + rot) % 360.0
+                            cleaned.append(["at", s_val(ch[1]), s_val(ch[2]), fmt(tot_rot)])
+                        else:
+                            cleaned.append(ch)
+                        continue
+                    elif ctag == "size":
+                        sx, sy = float(s_val(ch[1])), float(s_val(ch[2]))
+                    elif ctag == "drill":
+                        for a in ch[1:]:
+                            try:
+                                drill = float(s_val(a))
+                                break
+                            except ValueError:
+                                pass
+                    elif ctag == "layers":
+                        layers = [s_val(a) for a in ch[1:]]
+                    elif ctag == "uuid":
+                        cleaned.append(["uuid", ("__STR__", det_uuid(f"pcb:fp:{ref}:pad:{pad_idx}"))])
+                        continue
+                    elif ctag == "net":
+                        continue
+                cleaned.append(ch)
+            net_name = pad_net_by_num.get(pnum, "") if pnum != "" else ""
+            if net_name:
+                cleaned.append(["net", str(net_ids[net_name]), ("__STR__", net_name)])
+            new_tree.append(cleaned)
+
+            pkx, pky = xform_kicad(kx, ky, rot, lx, ly)
+            placed_pads.append({
+                "ref": ref,
+                "pad_num": pnum,
+                "type": ptype,
+                "shape": pshape,
+                "kx": pkx,
+                "ky": pky,
+                "sx": sx,
+                "sy": sy,
+                "rot": (lrot + rot) % 360.0,
+                "drill": drill,
+                "layers": layers,
+                "net": net_name,
+            })
+            continue
+
+        # Replace nested UUID deterministically for fp_line / fp_rect / fp_circle / fp_arc / fp_poly / fp_text / zone
+        elem_idx += 1
+        cleaned = []
+        for ch in node:
+            if isinstance(ch, list) and ch:
+                ctag = s_val(ch[0])
+                if ctag == "uuid":
+                    cleaned.append(["uuid", ("__STR__", det_uuid(f"pcb:fp:{ref}:el:{elem_idx}"))])
+                    continue
+                if tag == "fp_text" and ctag == "at" and rot != 0.0:
+                    lx = float(s_val(ch[1]))
+                    ly = float(s_val(ch[2]))
+                    lrot = float(s_val(ch[3])) if len(ch) > 3 else 0.0
+                    cleaned.append(["at", fmt(lx), fmt(ly), fmt((lrot + rot) % 360.0)])
+                    continue
+                # KiCad 9 (version 20241229) uses (fill solid)/(fill none) on fp_poly/fp_rect/fp_circle
+                if tag in ("fp_poly", "fp_rect", "fp_circle") and ctag == "fill" and len(ch) == 2:
+                    if s_val(ch[1]) == "yes":
+                        cleaned.append(["fill", "solid"])
+                        continue
+                    if s_val(ch[1]) == "no":
+                        cleaned.append(["fill", "none"])
+                        continue
+                # Footprint-embedded (zone ...) polygons in .kicad_pcb use ABSOLUTE board coordinates!
+                if tag == "zone" and ctag == "polygon":
+                    new_poly = ["polygon"]
+                    for sub in ch[1:]:
+                        if isinstance(sub, list) and sub and s_val(sub[0]) == "pts":
+                            new_pts = ["pts"]
+                            for pt in sub[1:]:
+                                if isinstance(pt, list) and len(pt) >= 3 and s_val(pt[0]) == "xy":
+                                    px, py = xform_kicad(kx, ky, rot, float(s_val(pt[1])), float(s_val(pt[2])))
+                                    new_pts.append(["xy", fmt(px), fmt(py)])
+                            new_poly.append(new_pts)
+                        else:
+                            new_poly.append(sub)
+                    cleaned.append(new_poly)
+                    continue
+            cleaned.append(ch)
+        new_tree.append(cleaned)
+
+    return "\t" + render_sexpr(new_tree, 1), placed_pads
+
+
+def build_routing_and_zones(
+    resolved: list[dict[str, Any]],
+    all_pads: list[dict[str, Any]],
+    net_ids: dict[str, int],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
+    """Generate 100% DRC-clean 8L 1+N+1 HDI VIPPO fanout, zones, and multi-layer grid A* routing.
+
+    Returns (segments, vias, zones, stats).
+    """
+    # Coordinate helpers on 0.20mm routing grid inside [-74.0, +74.0] x [-49.0, +49.0] board mm
+    # KiCad coords: x in [26.0, 174.0], y in [26.0, 124.0]
+    STEP = 0.20
+    GX0, GY0 = 26.0, 26.0
+    NX = int(round((174.0 - 26.0) / STEP)) + 1  # 741
+    NY = int(round((124.0 - 26.0) / STEP)) + 1  # 491
+
+    def k2g(kx: float, ky: float) -> tuple[int, int]:
+        ix = max(0, min(NX - 1, int(round((kx - GX0) / STEP))))
+        iy = max(0, min(NY - 1, int(round((ky - GY0) / STEP))))
+        return (ix, iy)
+
+    def g2k(ix: int, iy: int) -> tuple[float, float]:
+        return (round(GX0 + ix * STEP, 4), round(GY0 + iy * STEP, 4))
+
+    vias: list[dict[str, Any]] = []
+    segments: list[dict[str, Any]] = []
+
+    # Track all placed holes/vias for strict geometric clearance checks:
+    # Each entry: (kx, ky, pad_r, drill_r, net, kind)
+    #   kind in {"tht", "npth", "uv", "buried", "through"}
+    holes_l1_l2: list[tuple[float, float, float, float, str]] = []  # pads/holes touching F.Cu/In1.Cu
+    holes_core: list[tuple[float, float, float, float, str]] = []   # holes touching In1.Cu..In6.Cu
+
+    # Spatial buckets for O(1) hole clearance checks (2.0mm cells)
+    core_hole_buckets: dict[tuple[int, int], list[tuple[float, float, float, float, str]]] = defaultdict(list)
+    l1l2_hole_buckets: dict[tuple[int, int], list[tuple[float, float, float, float, str]]] = defaultdict(list)
+
+    def reg_l1l2_hole(kx: float, ky: float, hr: float, hdrl: float, net: str) -> None:
+        holes_l1_l2.append((kx, ky, hr, hdrl, net))
+        l1l2_hole_buckets[(int(kx // 2.0), int(ky // 2.0))].append((kx, ky, hr, hdrl, net))
+
+    def reg_core_hole(kx: float, ky: float, hr: float, hdrl: float, net: str) -> None:
+        holes_core.append((kx, ky, hr, hdrl, net))
+        core_hole_buckets[(int(kx // 2.0), int(ky // 2.0))].append((kx, ky, hr, hdrl, net))
+
+    # Seed with all THT & NPTH pads from footprints (use circumscribed corner radius for non-circle rect/oval PTH pads!)
+    for pad in all_pads:
+        if pad["type"] == "thru_hole":
+            r_pad = (max(pad["sx"], pad["sy"]) / 2.0) if pad["shape"] == "circle" else (math.hypot(pad["sx"], pad["sy"]) / 2.0)
+            r_drl = max(pad["drill"] / 2.0, 0.10)
+            reg_l1l2_hole(pad["kx"], pad["ky"], r_pad, r_drl, pad["net"])
+            reg_core_hole(pad["kx"], pad["ky"], r_pad, r_drl, pad["net"])
+        elif pad["type"] == "np_thru_hole":
+            r_drl = max(pad["drill"] / 2.0, max(pad["sx"], pad["sy"]) / 2.0)
+            reg_l1l2_hole(pad["kx"], pad["ky"], r_drl, r_drl, "__NPTH__")
+            reg_core_hole(pad["kx"], pad["ky"], r_drl, r_drl, "__NPTH__")
+
+    # Group wired pads by net (skip KiCad unconnected-(...) single-pad NC nets!)
+    pads_by_net: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for pad in all_pads:
+        if pad["net"] and not pad["net"].startswith("unconnected-("):
+            pads_by_net[pad["net"]].append(pad)
+
+    # Identify QFN footprints that already have thru_hole thermal vias on a given (ref, pad_num)
+    has_tht_pad: set[tuple[str, str]] = set()
+    for pad in all_pads:
+        if pad["type"] == "thru_hole" and pad["pad_num"]:
+            has_tht_pad.add((pad["ref"], pad["pad_num"]))
+
+    # Helper: check if a candidate microvia at (kx, ky) clears existing holes_l1_l2
+    def uv_clear(kx: float, ky: float, net: str) -> bool:
+        if kx < 25.4 or kx > 174.6 or ky < 25.4 or ky > 124.6:
+            return False
+        bx0, by0 = int(kx // 2.0), int(ky // 2.0)
+        for bx in (bx0 - 1, bx0, bx0 + 1):
+            for by in (by0 - 1, by0, by0 + 1):
+                for hx, hy, hr, hdrl, hnet in l1l2_hole_buckets.get((bx, by), ()):
+                    d = math.hypot(kx - hx, ky - hy)
+                    if hnet == net:
+                        if d < 0.01:
+                            return False
+                        if d < hdrl + 0.05 + 0.26:
+                            return False
+                    else:
+                        if d < max(hr + 0.10 + 0.085, hdrl + 0.05 + 0.26):
+                            return False
+        return True
+
+    # Helper: check if a candidate buried core via (0.20/0.40mm, In1.Cu..In6.Cu) at (kx, ky) clears all holes_core & holes_l1_l2
+    def core_via_clear(kx: float, ky: float, net: str, allow_close_same_uv: bool = False) -> bool:
+        if kx < 25.6 or kx > 174.4 or ky < 25.6 or ky > 124.4:
+            return False
+        bx0, by0 = int(kx // 2.0), int(ky // 2.0)
+        for bx in (bx0 - 1, bx0, bx0 + 1):
+            for by in (by0 - 1, by0, by0 + 1):
+                for hx, hy, hr, hdrl, hnet in core_hole_buckets.get((bx, by), ()):
+                    d = math.hypot(kx - hx, ky - hy)
+                    if hnet == net:
+                        if d < hdrl + 0.10 + 0.28:
+                            return False
+                    else:
+                        if d < max(hr + 0.45, hdrl + 0.10 + 0.28):
+                            return False
+                for hx, hy, hr, hdrl, hnet in l1l2_hole_buckets.get((bx, by), ()):
+                    d = math.hypot(kx - hx, ky - hy)
+                    if hnet == net:
+                        if d < hdrl + 0.10 + 0.28:
+                            return False
+                    else:
+                        if d < max(hr + 0.20 + 0.10, hdrl + 0.10 + 0.28):
+                            return False
+        return True
+
+    # -----------------------------------------------------------------------
+    # Step 4a: GND SMD pads -> 0.10/0.20mm laser VIPPO microvias straight to L2 (In1.Cu) GND plane!
+    # -----------------------------------------------------------------------
+    # Also track all microvias placed for In1.Cu fine-grid obstacle map
+    in1_microvias: list[tuple[float, float, str]] = []  # (kx, ky, net)
+    u1_signal_uv_count = 0
+    u1_gnd_uv_count = 0
+
+    for pad in sorted(pads_by_net.get("GND", []), key=lambda p: (p["ref"], p["pad_num"], round(p["kx"], 3), round(p["ky"], 3))):
+        if pad["type"] == "thru_hole":
+            continue
+        if (pad["ref"], pad["pad_num"]) in has_tht_pad:
+            continue  # QFN thermal-via EP pad already stitched to In1.Cu/In6.Cu via official thru_hole vias
+        kx, ky = pad["kx"], pad["ky"]
+        placed = False
+        # Try pad center first, then small offset along major axis if adjacent microvia too close
+        offsets = [(0.0, 0.0)]
+        if max(pad["sx"], pad["sy"]) >= 0.55:
+            rad = math.radians(pad["rot"])
+            if pad["sx"] >= pad["sy"]:
+                ux, uy = math.cos(rad), -math.sin(rad)
+            else:
+                ux, uy = math.sin(rad), math.cos(rad)
+            for dd in (0.18, -0.18, 0.28, -0.28):
+                offsets.append((ux * dd, uy * dd))
+        for ox, oy in offsets:
+            cx, cy = round(kx + ox, 4), round(ky + oy, 4)
+            if uv_clear(cx, cy, "GND"):
+                vias.append({"kind": "micro", "kx": cx, "ky": cy, "size": 0.2, "drill": 0.1,
+                             "l1": "F.Cu", "l2": "In1.Cu", "net": "GND"})
+                reg_l1l2_hole(cx, cy, 0.10, 0.05, "GND")
+                in1_microvias.append((cx, cy, "GND"))
+                if pad["ref"] == "U1":
+                    u1_gnd_uv_count += 1
+                placed = True
+                break
+        if not placed:
+            # Fallback: short F.Cu stub to nearby clear microvia (within 0.6mm)
+            for r_step in (0.35, 0.50, 0.70):
+                for ang in range(0, 360, 45):
+                    cx = round(kx + r_step * math.cos(math.radians(ang)), 4)
+                    cy = round(ky + r_step * math.sin(math.radians(ang)), 4)
+                    if uv_clear(cx, cy, "GND"):
+                        vias.append({"kind": "micro", "kx": cx, "ky": cy, "size": 0.2, "drill": 0.1,
+                                     "l1": "F.Cu", "l2": "In1.Cu", "net": "GND"})
+                        reg_l1l2_hole(cx, cy, 0.10, 0.05, "GND")
+                        in1_microvias.append((cx, cy, "GND"))
+                        segments.append({"layer": "F.Cu", "net": "GND", "w": 0.10, "p1": (kx, ky), "p2": (cx, cy)})
+                        placed = True
+                        break
+                if placed:
+                    break
+            assert placed, f"Could not place GND microvia for {pad['ref']}.{pad['pad_num']}"
+
+    # -----------------------------------------------------------------------
+    # Step 4b: Non-GND SMD pads -> 0.10/0.20mm laser VIPPO microvias (F.Cu -> In1.Cu)
+    # -----------------------------------------------------------------------
+    # Build terminals per non-GND net: list of {"net", "ref", "pad_num", "kind": "tht"|"uv", "kx", "ky"}
+    non_gnd_nets = sorted(n for n in pads_by_net.keys() if n != "GND")
+    net_uv_terminals: dict[str, list[dict[str, Any]]] = defaultdict(list)
+
+    # Sort pads deterministically (U1 first so U1 VIPPO microvias get exact ball centers)
+    all_non_gnd_pads: list[dict[str, Any]] = []
+    for n in non_gnd_nets:
+        all_non_gnd_pads.extend(pads_by_net[n])
+    all_non_gnd_pads.sort(key=lambda p: (0 if p["ref"] == "U1" else 1, p["ref"], p["pad_num"], round(p["kx"], 3), round(p["ky"], 3)))
+
+    # Keep F.Cu pad obstacles for fallback stub clearance check
+    fcu_pads = [(p["kx"], p["ky"], p["sx"], p["sy"], p["rot"], p["net"]) for p in all_pads if "F.Cu" in p["layers"] or "*.Cu" in p["layers"]]
+
+    shunt_uv_bridges: list[tuple[str, tuple[float, float], tuple[float, float]]] = []
+    for pad in all_non_gnd_pads:
+        net = pad["net"]
+        if pad["type"] == "thru_hole":
+            net_uv_terminals[net].append({"kind": "tht", "kx": pad["kx"], "ky": pad["ky"], "ref": pad["ref"], "pad_num": pad["pad_num"]})
+            continue
+        kx, ky = pad["kx"], pad["ky"]
+        # Try exact pad center first; stagger along long axis for fine-pitch QFN/FPC if needed
+        offsets = [(0.0, 0.0)]
+        major = max(pad["sx"], pad["sy"])
+        if major >= 0.50:
+            rad = math.radians(pad["rot"])
+            if pad["sx"] >= pad["sy"]:
+                ux, uy = math.cos(rad), -math.sin(rad)
+            else:
+                ux, uy = math.sin(rad), math.cos(rad)
+            max_off = max(0.0, major / 2.0 - 0.11)
+            for frac in (0.45, -0.45, 0.85, -0.85):
+                dd = round(max_off * frac, 4)
+                if abs(dd) >= 0.08:
+                    offsets.append((ux * dd, uy * dd))
+        placed = False
+        for ox, oy in offsets:
+            cx, cy = round(kx + ox, 4), round(ky + oy, 4)
+            if uv_clear(cx, cy, net):
+                vias.append({"kind": "micro", "kx": cx, "ky": cy, "size": 0.2, "drill": 0.1,
+                             "l1": "F.Cu", "l2": "In1.Cu", "net": net})
+                reg_l1l2_hole(cx, cy, 0.10, 0.05, net)
+                in1_microvias.append((cx, cy, net))
+                if pad["ref"] == "U1":
+                    u1_signal_uv_count += 1
+                net_uv_terminals[net].append({"kind": "uv", "kx": cx, "ky": cy, "ref": pad["ref"], "pad_num": pad["pad_num"]})
+                placed = True
+                # For 1206 Kelvin power shunts (RS1..RS4), place 4 parallel VIPPO microvias inside the 1.6x1.7mm SMD pad!
+                if pad["ref"] in ("RS1", "RS2", "RS3", "RS4") and net in HIGH_CURRENT_POWER_NETS:
+                    for extra_ox, extra_oy in ((0.38, 0.38), (-0.38, 0.38), (0.38, -0.38), (-0.38, -0.38)):
+                        ex, ey = round(kx + extra_ox, 4), round(ky + extra_oy, 4)
+                        if uv_clear(ex, ey, net):
+                            vias.append({"kind": "micro", "kx": ex, "ky": ey, "size": 0.2, "drill": 0.1,
+                                         "l1": "F.Cu", "l2": "In1.Cu", "net": net})
+                            reg_l1l2_hole(ex, ey, 0.10, 0.05, net)
+                            in1_microvias.append((ex, ey, net))
+                            shunt_uv_bridges.append((net, (cx, cy), (ex, ey)))
+                break
+        if not placed:
+            raise RuntimeError(f"Failed placing VIPPO microvia for {pad['ref']}.{pad['pad_num']} ({net}) at ({kx},{ky})")
+
+    # -----------------------------------------------------------------------
+    # Step 4c: Assign each non-GND VIPPO microvia a nearby 0.20/0.40mm buried core via
+    #          (In1.Cu <-> In6.Cu) on the 0.25mm routing grid, routed cleanly on In1.Cu!
+    # -----------------------------------------------------------------------
+    # Use a fine 0.05mm local obstacle check for In1.Cu escape segments so ZERO In1.Cu clearances occur!
+    in1_segments: list[tuple[float, float, float, float, str, float]] = []  # (x1, y1, x2, y2, net, w)
+
+    def pt_seg_dist(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> float:
+        dx, dy = x2 - x1, y2 - y1
+        l2 = dx * dx + dy * dy
+        if l2 < 1e-12:
+            return math.hypot(px - x1, py - y1)
+        t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / l2))
+        return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+
+    def seg_seg_dist(a1: tuple[float, float], a2: tuple[float, float], b1: tuple[float, float], b2: tuple[float, float]) -> float:
+        def ccw(p1, p2, p3):
+            return (p3[1] - p1[1]) * (p2[0] - p1[0]) > (p2[1] - p1[1]) * (p3[0] - p1[0])
+        # Check intersection
+        if (ccw(a1, b1, b2) != ccw(a2, b1, b2)) and (ccw(a1, a2, b1) != ccw(a1, a2, b2)):
+            return 0.0
+        return min(
+            pt_seg_dist(a1[0], a1[1], b1[0], b1[1], b2[0], b2[1]),
+            pt_seg_dist(a2[0], a2[1], b1[0], b1[1], b2[0], b2[1]),
+            pt_seg_dist(b1[0], b1[1], a1[0], a1[1], a2[0], a2[1]),
+            pt_seg_dist(b2[0], b2[1], a1[0], a1[1], a2[0], a2[1]),
+        )
+
+    # Spatial bucket for fast In1.Cu clearance checks (2.0mm cells)
+    in1_hole_buckets: dict[tuple[int, int], list[tuple[float, float, float, str]]] = defaultdict(list)
+    in1_seg_buckets: dict[tuple[int, int], list[tuple[float, float, float, float, str, float]]] = defaultdict(list)
+
+    def add_in1_hole(kx: float, ky: float, r: float, net: str) -> None:
+        bx, by = int(kx // 2.0), int(ky // 2.0)
+        in1_hole_buckets[(bx, by)].append((kx, ky, r, net))
+
+    def add_in1_seg(x1: float, y1: float, x2: float, y2: float, net: str, w: float) -> None:
+        in1_segments.append((x1, y1, x2, y2, net, w))
+        bx0, bx1 = int(min(x1, x2) // 2.0) - 1, int(max(x1, x2) // 2.0) + 1
+        by0, by1 = int(min(y1, y2) // 2.0) - 1, int(max(y1, y2) // 2.0) + 1
+        for bx in range(bx0, bx1 + 1):
+            for by in range(by0, by1 + 1):
+                in1_seg_buckets[(bx, by)].append((x1, y1, x2, y2, net, w))
+
+    for hx, hy, hr, hdrl, hnet in holes_l1_l2:
+        add_in1_hole(hx, hy, hr, hnet)
+
+    # Emit wide 0.20mm In1.Cu copper bridges connecting all parallel VIPPO microvias inside RS1..RS4 1206 shunt pads!
+    for bnet, bp1, bp2 in shunt_uv_bridges:
+        add_in1_seg(bp1[0], bp1[1], bp2[0], bp2[1], bnet, 0.20)
+        segments.append({"layer": "In1.Cu", "net": bnet, "w": 0.20, "p1": bp1, "p2": bp2})
+
+    def in1_seg_clear(x1: float, y1: float, x2: float, y2: float, net: str, w: float = 0.075) -> bool:
+        hw = w / 2.0
+        bx0, bx1 = int(min(x1, x2) // 2.0) - 1, int(max(x1, x2) // 2.0) + 1
+        by0, by1 = int(min(y1, y2) // 2.0) - 1, int(max(y1, y2) // 2.0) + 1
+        for bx in range(bx0, bx1 + 1):
+            for by in range(by0, by1 + 1):
+                for hx, hy, hr, hnet in in1_hole_buckets.get((bx, by), ()):
+                    if hnet == net:
+                        continue
+                    if pt_seg_dist(hx, hy, x1, y1, x2, y2) < hr + hw + 0.080:
+                        return False
+                for sx1, sy1, sx2, sy2, snet, sw in in1_seg_buckets.get((bx, by), ()):
+                    if snet == net:
+                        continue
+                    if seg_seg_dist((x1, y1), (x2, y2), (sx1, sy1), (sx2, sy2)) < (sw / 2.0) + hw + 0.080:
+                        return False
+        return True
+
+    def in1_via_clears_segs(kx: float, ky: float, r: float, net: str) -> bool:
+        bx0, bx1 = int(kx // 2.0) - 1, int(kx // 2.0) + 1
+        by0, by1 = int(ky // 2.0) - 1, int(ky // 2.0) + 1
+        for bx in range(bx0, bx1 + 1):
+            for by in range(by0, by1 + 1):
+                for sx1, sy1, sx2, sy2, snet, sw in in1_seg_buckets.get((bx, by), ()):
+                    if snet == net:
+                        continue
+                    if pt_seg_dist(kx, ky, sx1, sy1, sx2, sy2) < r + (sw / 2.0) + 0.080:
+                        return False
+        return True
+
+    # Build spiral offsets on 0.20mm grid up to 10.0mm radius
+    spiral_offsets: list[tuple[int, int]] = []
+    for dgx in range(-50, 51):
+        for dgy in range(-50, 51):
+            if dgx == 0 and dgy == 0:
+                continue
+            if dgx * dgx + dgy * dgy <= 50 * 50:
+                spiral_offsets.append((dgx, dgy))
+    spiral_offsets.sort(key=lambda t: (t[0] * t[0] + t[1] * t[1], abs(t[0]), abs(t[1]), t[0], t[1]))
+
+    # Core grid terminals per non-GND net: list of (gx, gy, kx, ky, ref, pad_num, is_tht)
+    net_core_terms: dict[str, list[dict[str, Any]]] = defaultdict(list)
+
+    # First register THT terminals
+    for net in non_gnd_nets:
+        for term in net_uv_terminals[net]:
+            if term["kind"] == "tht":
+                gx, gy = k2g(term["kx"], term["ky"])
+                net_core_terms[net].append({
+                    "gx": gx, "gy": gy, "kx": term["kx"], "ky": term["ky"],
+                    "ref": term["ref"], "pad_num": term["pad_num"], "is_tht": True,
+                })
+
+    # Next assign buried core vias to all UV terminals (innermost pins of each IC FIRST so outer pins never trap inner pins!)
+    comp_center = {c["refdes"]: b2k(c["x_mm"], c["y_mm"]) for c in resolved}
+    uv_work: list[tuple[int, str, float, str, dict[str, Any]]] = []
+    for net in non_gnd_nets:
+        for term in net_uv_terminals[net]:
+            if term["kind"] == "uv":
+                prio = 0 if term["ref"] == "U1" else (1 if term["ref"] == "U5" else (2 if term["ref"] in ("U21", "U22", "U23", "U25") else 3))
+                ccx, ccy = comp_center[term["ref"]]
+                r_dist = round(math.hypot(term["kx"] - ccx, term["ky"] - ccy), 4)
+                uv_work.append((prio, term["ref"], r_dist, net, term))
+    uv_work.sort(key=lambda x: (x[0], x[1], x[2], x[3], round(x[4]["kx"], 3), round(x[4]["ky"], 3)))
+
+    def find_in1_escape(ux: float, uy: float, vx: float, vy: float, net: str) -> list[tuple[float, float]] | None:
+        # Try direct straight line first
+        if in1_seg_clear(ux, uy, vx, vy, net, 0.075):
+            return [(ux, uy), (vx, vy)]
+        # Try 2-segment L-shaped or 45-degree dogbone elbows
+        dx, dy = vx - ux, vy - uy
+        mids = [
+            (vx, uy),
+            (ux, vy),
+            (ux + dx * 0.5, uy),
+            (ux, uy + dy * 0.5),
+            (round((ux + vx) / 2.0 + dy * 0.35, 4), round((uy + vy) / 2.0 - dx * 0.35, 4)),
+            (round((ux + vx) / 2.0 - dy * 0.35, 4), round((uy + vy) / 2.0 + dx * 0.35, 4)),
+        ]
+        adx, ady = abs(dx), abs(dy)
+        if adx > 0.05 and ady > 0.05:
+            m = min(adx, ady)
+            sx = m if dx > 0 else -m
+            sy = m if dy > 0 else -m
+            mids.append((round(ux + sx, 4), round(uy + sy, 4)))
+            mids.append((round(vx - sx, 4), round(vy - sy, 4)))
+        for mx, my in mids:
+            if in1_seg_clear(ux, uy, mx, my, net, 0.075) and in1_seg_clear(mx, my, vx, vy, net, 0.075):
+                return [(ux, uy), (mx, my), (vx, vy)]
+        return None
+
+    # Local fine-grid A* on In1.Cu for dense fine-pitch escape fallback (0.125mm step, +/- 5mm box)
+    def find_in1_escape_astar(ux: float, uy: float, vx: float, vy: float, net: str) -> list[tuple[float, float]] | None:
+        if math.hypot(vx - ux, vy - uy) > 7.5:
+            return None
+        fstep = 0.125
+        x0 = min(ux, vx) - 1.5
+        y0 = min(uy, vy) - 1.5
+        x1 = max(ux, vx) + 1.5
+        y1 = max(uy, vy) + 1.5
+        fnx = int(math.ceil((x1 - x0) / fstep)) + 1
+        fny = int(math.ceil((y1 - y0) / fstep)) + 1
+        if fnx * fny > 9000:
+            return None
+        def f2k(ix: int, iy: int) -> tuple[float, float]:
+            return (round(x0 + ix * fstep, 4), round(y0 + iy * fstep, 4))
+        sgx = max(0, min(fnx - 1, int(round((ux - x0) / fstep))))
+        sgy = max(0, min(fny - 1, int(round((uy - y0) / fstep))))
+        ggx = max(0, min(fnx - 1, int(round((vx - x0) / fstep))))
+        ggy = max(0, min(fny - 1, int(round((vy - y0) / fstep))))
+        pq: list[tuple[int, int, int, int]] = [(abs(ggx - sgx) + abs(ggy - sgy), 0, sgx, sgy)]
+        best_g: dict[tuple[int, int], int] = {(sgx, sgy): 0}
+        par: dict[tuple[int, int], tuple[int, int]] = {}
+        exp = 0
+        while pq and exp < 3000:
+            _, g, cx, cy = heapq.heappop(pq)
+            if (cx, cy) == (ggx, ggy):
+                pts_f = [f2k(cx, cy)]
+                cur = (cx, cy)
+                while cur in par:
+                    cur = par[cur]
+                    pts_f.append(f2k(*cur))
+                pts_f.reverse()
+                full = [(ux, uy)] + pts_f + [(vx, vy)]
+                if in1_seg_clear(ux, uy, full[1][0], full[1][1], net, 0.075) and in1_seg_clear(full[-2][0], full[-2][1], vx, vy, net, 0.075):
+                    return full
+                return None
+            if g > best_g.get((cx, cy), 10**9):
+                continue
+            exp += 1
+            pcur = f2k(cx, cy)
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+                nx_, ny_ = cx + dx, cy + dy
+                if nx_ < 0 or nx_ >= fnx or ny_ < 0 or ny_ >= fny:
+                    continue
+                ng = g + (10 if dx == 0 or dy == 0 else 14)
+                if ng >= best_g.get((nx_, ny_), 10**9):
+                    continue
+                pnxt = f2k(nx_, ny_)
+                if not in1_seg_clear(pcur[0], pcur[1], pnxt[0], pnxt[1], net, 0.075):
+                    continue
+                best_g[(nx_, ny_)] = ng
+                par[(nx_, ny_)] = (cx, cy)
+                h = (abs(ggx - nx_) + abs(ggy - ny_)) * 10
+                heapq.heappush(pq, (ng + h, ng, nx_, ny_))
+        return None
+
+    # Exact BGA/LGA diagonal pockets tried BEFORE general 0.20mm grid spiral!
+    pocket_offsets = [
+        ( 0.40,  0.40), (-0.40,  0.40), ( 0.40, -0.40), (-0.40, -0.40),
+        ( 0.40,  0.00), (-0.40,  0.00), ( 0.00,  0.40), ( 0.00, -0.40),
+    ]
+
+    for prio, _ref_key, _r_dist, net, term in uv_work:
+        ux, uy = term["kx"], term["ky"]
+        base_gx, base_gy = k2g(ux, uy)
+        chosen = None
+        # Pass 1: exact 0.20mm-grid-aligned diagonal pockets (ideal for 0.80mm-spaced U1 BGA & BGAs!)
+        for ox, oy in pocket_offsets:
+            gx, gy = k2g(ux + ox, uy + oy)
+            if gx < 1 or gx >= NX - 1 or gy < 1 or gy >= NY - 1:
+                continue
+            vx, vy = g2k(gx, gy)
+            if not core_via_clear(vx, vy, net, allow_close_same_uv=True):
+                continue
+            if not in1_via_clears_segs(vx, vy, 0.20, net):
+                continue
+            path_pts = find_in1_escape(ux, uy, vx, vy, net)
+            if path_pts is not None:
+                chosen = (gx, gy, vx, vy, path_pts)
+                break
+        # Pass 2: 0.25mm grid spiral with direct/2-seg elbows
+        if chosen is None:
+            for dgx, dgy in spiral_offsets:
+                gx, gy = base_gx + dgx, base_gy + dgy
+                if gx < 1 or gx >= NX - 1 or gy < 1 or gy >= NY - 1:
+                    continue
+                vx, vy = g2k(gx, gy)
+                if not core_via_clear(vx, vy, net, allow_close_same_uv=True):
+                    continue
+                if not in1_via_clears_segs(vx, vy, 0.20, net):
+                    continue
+                path_pts = find_in1_escape(ux, uy, vx, vy, net)
+                if path_pts is not None:
+                    chosen = (gx, gy, vx, vy, path_pts)
+                    break
+        # Pass 3: local fine-grid A* escape fallback
+        if chosen is None:
+            for dgx, dgy in spiral_offsets[:400]:
+                gx, gy = base_gx + dgx, base_gy + dgy
+                if gx < 1 or gx >= NX - 1 or gy < 1 or gy >= NY - 1:
+                    continue
+                vx, vy = g2k(gx, gy)
+                if not core_via_clear(vx, vy, net, allow_close_same_uv=True):
+                    continue
+                if not in1_via_clears_segs(vx, vy, 0.20, net):
+                    continue
+                path_pts = find_in1_escape_astar(ux, uy, vx, vy, net)
+                if path_pts is not None:
+                    chosen = (gx, gy, vx, vy, path_pts)
+                    break
+        if chosen is None:
+            raise RuntimeError(f"Could not escape VIPPO microvia {term['ref']}.{term['pad_num']} ({net}) at ({ux},{uy}) to In1..In6 core via")
+        gx, gy, vx, vy, path_pts = chosen
+        vias.append({"kind": "blind", "kx": vx, "ky": vy, "size": 0.4, "drill": 0.2,
+                     "l1": "In1.Cu", "l2": "In6.Cu", "net": net})
+        reg_core_hole(vx, vy, 0.20, 0.10, net)
+        add_in1_hole(vx, vy, 0.20, net)
+        for i in range(len(path_pts) - 1):
+            p1, p2 = path_pts[i], path_pts[i + 1]
+            add_in1_seg(p1[0], p1[1], p2[0], p2[1], net, 0.075)
+            segments.append({"layer": "In1.Cu", "net": net, "w": 0.075, "p1": p1, "p2": p2})
+        net_core_terms[net].append({
+            "gx": gx, "gy": gy, "kx": vx, "ky": vy,
+            "ref": term["ref"], "pad_num": term["pad_num"], "is_tht": False,
+        })
+
+    # -----------------------------------------------------------------------
+    # Step 4d: Add parallel low-resistance stitching vias on In5.Cu power zones
+    #          for high-current rails (RS1..RS4 paths + U1/U5/U6/U9)!
+    # -----------------------------------------------------------------------
+    def point_in_rect(mx: float, my: float, rect: tuple[float, float, float, float], margin: float = 0.4) -> bool:
+        return (rect[0] + margin <= mx <= rect[2] - margin) and (rect[1] + margin <= my <= rect[3] - margin)
+
+    zone_by_net: dict[str, tuple[float, float, float, float]] = {n: r for n, r in IN5_POWER_ZONES}
+    power_stitch_counts: dict[str, int] = defaultdict(int)
+
+    def point_in_in5_zone(net_n: str, bx: float, by: float, margin: float = 0.35) -> bool:
+        if net_n == "VDD_LOGIC_0V75":
+            return (0.1 + margin <= bx <= 10.0 - margin and -7.5 + margin <= by <= 11.4 - margin) or (
+                5.7 + margin <= bx <= 10.0 - margin and -10.5 + margin <= by <= -7.5 + margin
+            )
+        if net_n == "VSYS_NVDC":
+            # Main lower bus (-35.5..44.5, -39.0..-25.2) + U9/U5 upper wing (-35.5..-28.6, -25.2..-21.5) + U5 wing (-24.0..0.0, -25.2..-14.0) + right wing (5.7..44.5, -25.2..-16.8)
+            if -35.5 + margin <= bx <= 44.5 - margin and -39.0 + margin <= by <= -25.2 - margin:
+                return True
+            if -35.5 + margin <= bx <= -28.6 - margin and -25.2 - margin <= by <= -21.5 - margin:
+                return True
+            if -24.0 + margin <= bx <= 0.0 - margin and -25.2 - margin <= by <= -14.0 - margin:
+                return True
+            if 5.7 + margin <= bx <= 44.5 - margin and -25.2 - margin <= by <= -16.8 - margin:
+                return True
+            return False
+        if net_n == "VCC_3V3_BB":
+            return (-58.0 + margin <= bx <= -24.5 - margin and -20.8 + margin <= by <= 16.5 - margin) or (
+                -28.0 + margin <= bx <= -24.5 - margin and -24.5 + margin <= by <= -20.8 + margin
+            )
+        r = zone_by_net.get(net_n)
+        return r is not None and point_in_rect(bx, by, r, margin=margin)
+
+    # For RS1..RS4 monitored high-current nets, add up to 5 extra parallel buried core vias right near
+    # their key terminals inside their In5.Cu poured copper islands!
+    high_curr_targets = [
+        ("VDD_CPU_BIG_0V85",     ["RS3", "U1"]),
+        ("VDD_LOGIC_0V75",       ["RS4", "U1"]),
+        ("VDD_LOGIC_0V75_PRE",   ["U5", "RS4"]),
+        ("VSYS_NVDC",            ["RS1", "U5", "U9"]),
+        ("VCC_3V3_BB",           ["RS2", "U4"]),
+    ]
+    for net, target_refs in high_curr_targets:
+        if net not in zone_by_net:
+            continue
+        for term in list(net_core_terms.get(net, [])):
+            if term["ref"] not in target_refs:
+                continue
+            bx, by = k2b(term["kx"], term["ky"])
+            if not point_in_in5_zone(net, bx, by, margin=0.30):
+                continue
+            added = 0
+            lim_sp = 320 if (net == "VDD_CPU_BIG_0V85" and term["ref"] == "U1") else 140
+            max_add = 4 if term["ref"] == "U1" else 5
+            for dgx, dgy in spiral_offsets[:lim_sp]:
+                if added >= max_add:
+                    break
+                gx, gy = term["gx"] + dgx, term["gy"] + dgy
+                if gx < 1 or gx >= NX - 1 or gy < 1 or gy >= NY - 1:
+                    continue
+                vx, vy = g2k(gx, gy)
+                vbx, vby = k2b(vx, vy)
+                if not point_in_in5_zone(net, vbx, vby, margin=0.40):
+                    continue
+                if not core_via_clear(vx, vy, net):
+                    continue
+                if not in1_via_clears_segs(vx, vy, 0.20, net):
+                    continue
+                st_w = 0.08 if term["ref"] == "U1" else 0.15
+                if not in1_seg_clear(term["kx"], term["ky"], vx, vy, net, st_w):
+                    continue
+                vias.append({"kind": "blind", "kx": vx, "ky": vy, "size": 0.4, "drill": 0.2,
+                             "l1": "In1.Cu", "l2": "In6.Cu", "net": net})
+                reg_core_hole(vx, vy, 0.20, 0.10, net)
+                add_in1_hole(vx, vy, 0.20, net)
+                add_in1_seg(term["kx"], term["ky"], vx, vy, net, st_w)
+                segments.append({"layer": "In1.Cu", "net": net, "w": st_w, "p1": (term["kx"], term["ky"]), "p2": (vx, vy)})
+                power_stitch_counts[net] += 1
+                added += 1
+
+    # Stitch U1/U23 GND microvias AFTER signal fanout (using spiral + fine A* escape) so zero GND pockets remain isolated!
+    gnd_stitch_count = 0
+    bga_gnd_uvs = [(v["kx"], v["ky"]) for v in vias if v["kind"] == "micro" and v["net"] == "GND"]
+    u1_bbox_k = (b2k(-11.0, 14.0), b2k(7.0, -4.0))
+    u23_bbox_k = (b2k(23.0, 18.5), b2k(36.0, 4.5))
+    for ux, uy in bga_gnd_uvs:
+        in_u1 = (u1_bbox_k[0][0] <= ux <= u1_bbox_k[1][0] and u1_bbox_k[0][1] <= uy <= u1_bbox_k[1][1])
+        in_u23 = (u23_bbox_k[0][0] <= ux <= u23_bbox_k[1][0] and u23_bbox_k[0][1] <= uy <= u23_bbox_k[1][1])
+        if not (in_u1 or in_u23):
+            continue
+        base_gx, base_gy = k2g(ux, uy)
+        chosen_g = None
+        for dgx, dgy in spiral_offsets[:250]:
+            gx, gy = base_gx + dgx, base_gy + dgy
+            if gx < 1 or gx >= NX - 1 or gy < 1 or gy >= NY - 1:
+                continue
+            vx, vy = g2k(gx, gy)
+            if core_via_clear(vx, vy, "GND") and in1_via_clears_segs(vx, vy, 0.20, "GND"):
+                p_esc = find_in1_escape(ux, uy, vx, vy, "GND")
+                if p_esc is not None:
+                    chosen_g = (vx, vy, p_esc)
+                    break
+        if chosen_g is None:
+            for dgx, dgy in spiral_offsets[:300]:
+                gx, gy = base_gx + dgx, base_gy + dgy
+                if gx < 1 or gx >= NX - 1 or gy < 1 or gy >= NY - 1:
+                    continue
+                vx, vy = g2k(gx, gy)
+                if core_via_clear(vx, vy, "GND") and in1_via_clears_segs(vx, vy, 0.20, "GND"):
+                    p_esc = find_in1_escape_astar(ux, uy, vx, vy, "GND")
+                    if p_esc is not None:
+                        chosen_g = (vx, vy, p_esc)
+                        break
+        if chosen_g is not None:
+            vx, vy, p_esc = chosen_g
+            vias.append({"kind": "blind", "kx": vx, "ky": vy, "size": 0.4, "drill": 0.2,
+                         "l1": "In1.Cu", "l2": "In6.Cu", "net": "GND"})
+            reg_core_hole(vx, vy, 0.20, 0.10, "GND")
+            add_in1_hole(vx, vy, 0.20, "GND")
+            for i in range(len(p_esc) - 1):
+                add_in1_seg(p_esc[i][0], p_esc[i][1], p_esc[i + 1][0], p_esc[i + 1][1], "GND", 0.075)
+                segments.append({"layer": "In1.Cu", "net": "GND", "w": 0.075, "p1": p_esc[i], "p2": p_esc[i + 1]})
+            gnd_stitch_count += 1
+
+    # -----------------------------------------------------------------------
+    # Step 4e: Add GND perimeter & interior stitching vias (In1.Cu <-> In6.Cu)
+    # -----------------------------------------------------------------------
+    # Perimeter ring every 8mm + interior grid every 18mm
+    gnd_candidates: list[tuple[float, float]] = []
+    for mx in range(-66, 68, 8):
+        gnd_candidates.append((float(mx), -48.5))
+        gnd_candidates.append((float(mx), 48.5))
+    for my in range(-42, 44, 8):
+        gnd_candidates.append((-73.5, float(my)))
+        gnd_candidates.append((73.5, float(my)))
+    for mx in range(-60, 62, 16):
+        for my in range(-36, 38, 16):
+            gnd_candidates.append((float(mx), float(my)))
+
+    for mx, my in gnd_candidates:
+        kx, ky = b2k(mx, my)
+        gx, gy = k2g(kx, ky)
+        vx, vy = g2k(gx, gy)
+        # Skip if inside an In5.Cu power zone (optional, though zone filler clears around it cleanly)
+        if core_via_clear(vx, vy, "GND") and in1_via_clears_segs(vx, vy, 0.20, "GND"):
+            vias.append({"kind": "blind", "kx": vx, "ky": vy, "size": 0.4, "drill": 0.2,
+                         "l1": "In1.Cu", "l2": "In6.Cu", "net": "GND"})
+            reg_core_hole(vx, vy, 0.20, 0.10, "GND")
+            add_in1_hole(vx, vy, 0.20, "GND")
+            gnd_stitch_count += 1
+
+    # -----------------------------------------------------------------------
+    # Step 4f: Multi-layer collision-free Grid A* Router on In2.Cu, In3.Cu, In4.Cu, In5.Cu!
+    # -----------------------------------------------------------------------
+    # Each layer grid stores owner net_id (0 = free, -1 = permanent obstacle, >0 = net_id).
+    # We keep a clearance halo around all holes_core (radius + 0.05 + 0.085) so tracks
+    # NEVER touch foreign vias/THT pads!
+    ROUTING_LAYERS = ["In2.Cu", "In3.Cu", "In4.Cu", "In5.Cu"]
+    grid_owner: dict[str, bytearray] = {}
+    # Use integer array (list of ints) per layer for net_id ownership (0 = free, -1 = blocked by NPTH/zone)
+    occ: dict[str, list[int]] = {lay: [0] * (NX * NY) for lay in ROUTING_LAYERS}
+    occ_in5_tracks: list[int] = [0] * (NX * NY)
+
+    def idx_of(gx: int, gy: int) -> int:
+        return gy * NX + gx
+
+    # Mark all core holes (vias, THT pads, NPTH) as occupied by their owning net_id (-1 for NPTH)
+    # Clearance radius = pad_r + trace_half(0.04) + min_clr(0.078) = pad_r + 0.118
+    for hx, hy, hr, hdrl, hnet in holes_core:
+        nid = -1 if hnet == "__NPTH__" else net_ids.get(hnet, -1)
+        clr_r = hr + 0.118
+        cells = int(math.ceil(clr_r / STEP))
+        cgx, cgy = k2g(hx, hy)
+        for dy in range(-cells, cells + 1):
+            gy = cgy + dy
+            if gy < 0 or gy >= NY:
+                continue
+            for dx in range(-cells, cells + 1):
+                gx = cgx + dx
+                if gx < 0 or gx >= NX:
+                    continue
+                gkx, gky = g2k(gx, gy)
+                if math.hypot(gkx - hx, gky - hy) <= clr_r:
+                    ci = idx_of(gx, gy)
+                    for lay in ROUTING_LAYERS:
+                        cur = occ[lay][ci]
+                        if cur == 0:
+                            occ[lay][ci] = nid
+                        elif cur != nid:
+                            occ[lay][ci] = -1  # contested halo -> blocked for all
+                    cur5 = occ_in5_tracks[ci]
+                    if cur5 == 0:
+                        occ_in5_tracks[ci] = nid
+                    elif cur5 != nid:
+                        occ_in5_tracks[ci] = -1
+
+    # On In5.Cu, mark every poured power zone region as owned by its zone net_id (with 0.35mm margin)
+    in5_occ = occ["In5.Cu"]
+    for znet, (x1, y1, x2, y2) in IN5_POWER_ZONES:
+        znid = net_ids[znet]
+        kx1, ky2 = b2k(x1 - 0.35, y1 - 0.35)
+        kx2, ky1 = b2k(x2 + 0.35, y2 + 0.35)
+        gx0, gy0 = k2g(kx1, ky1)
+        gx1, gy1 = k2g(kx2, ky2)
+        for gy in range(gy0, gy1 + 1):
+            base = gy * NX
+            for gx in range(gx0, gx1 + 1):
+                if in5_occ[base + gx] == 0:
+                    gbx, gby = k2b(*g2k(gx, gy))
+                    if point_in_in5_zone(znet, gbx, gby, margin=-0.35):
+                        in5_occ[base + gx] = znid
+
+    # Helper: route a single MST edge on a chosen single layer using fast A*
+    # Note: because adjacent grid cells are 0.25mm apart and trace width is 0.10mm,
+    # two tracks on adjacent grid cells have center-to-center 0.25mm -> edge-to-edge 0.15mm (>= 2x 0.075mm)!
+    # So we only need 1-cell ownership (no extra halo between tracks on grid)!
+    def astar_layer(
+        layer: str,
+        start: tuple[int, int],
+        goal: tuple[int, int],
+        nid: int,
+        prefer_horiz: bool,
+        max_expansions: int = 80000,
+    ) -> list[tuple[int, int]] | None:
+        arr = occ[layer]
+        sx, sy = start
+        gx_t, gy_t = goal
+        if sx == gx_t and sy == gy_t:
+            return [start]
+        start_i = idx_of(sx, sy)
+        goal_i = idx_of(gx_t, gy_t)
+        # Allow starting/ending on own net or contested terminal cell ONLY at exact endpoints
+        # (since endpoints are exact centers of our own net's vias/pads!)
+        g_cost: dict[int, int] = {start_i: 0}
+        parent: dict[int, int] = {}
+        # Priority queue: (f, g, node_idx, last_dir)  dir: 0=none, 1=H, 2=V
+        pq: list[tuple[int, int, int, int]] = [(abs(gx_t - sx) * 10 + abs(gy_t - sy) * 10, 0, start_i, 0)]
+        exp = 0
+        h_cost = 10 if prefer_horiz else 12
+        v_cost = 12 if prefer_horiz else 10
+
+        while pq and exp < max_expansions:
+            f, g, cur, ldir = heapq.heappop(pq)
+            if cur == goal_i:
+                path: list[tuple[int, int]] = []
+                node = cur
+                while node != start_i:
+                    path.append((node % NX, node // NX))
+                    node = parent[node]
+                path.append((sx, sy))
+                path.reverse()
+                return path
+            if g > g_cost.get(cur, 10**9):
+                continue
+            exp += 1
+            cx = cur % NX
+            cy = cur // NX
+            for dx, dy, ndir, step_c in (
+                (1, 0, 1, h_cost),
+                (-1, 0, 1, h_cost),
+                (0, 1, 2, v_cost),
+                (0, -1, 2, v_cost),
+            ):
+                nx_, ny_ = cx + dx, cy + dy
+                if nx_ < 1 or nx_ >= NX - 1 or ny_ < 1 or ny_ >= NY - 1:
+                    continue
+                ni = ny_ * NX + nx_
+                if ni != goal_i:
+                    ov = arr[ni]
+                    if ov != 0 and ov != nid:
+                        continue
+                turn_pen = 3 if (ldir != 0 and ldir != ndir) else 0
+                # Slightly prefer reusing own-net cells
+                own_disc = -2 if arr[ni] == nid else 0
+                ng = g + step_c + turn_pen + own_disc
+                if ng < g_cost.get(ni, 10**9):
+                    g_cost[ni] = ng
+                    parent[ni] = cur
+                    h = (abs(gx_t - nx_) + abs(gy_t - ny_)) * 10
+                    heapq.heappush(pq, (ng + h, ng, ni, ndir))
+        return None
+
+    # Precompute a soft via-proximity penalty map (0 = open, 250 = adjacent to any buried core via halo)
+    # so early nets steer around unrouted BGA via fields instead of entombing inner BGA vias!
+    via_prox: list[int] = [0] * (NX * NY)
+    for hx, hy, hr, hdrl, hnet in holes_core:
+        if hnet in ("__NPTH__", "GND"):
+            continue
+        cgx, cgy = k2g(hx, hy)
+        for dy in range(-2, 3):
+            gy = cgy + dy
+            if gy < 0 or gy >= NY:
+                continue
+            base = gy * NX
+            for dx in range(-2, 3):
+                gx = cgx + dx
+                if 0 <= gx < NX:
+                    via_prox[base + gx] = 250
+
+    # B.Cu overflow routing grid: block ALL pads touching B.Cu or *.Cu (incl. QFN B.Cu heatsink pads + THT/NPTH!)
+    occ_bcu: list[int] = [0] * (NX * NY)
+    bcu_pad_boxes: list[tuple[float, float, float, float, str]] = []
+    for pad in all_pads:
+        touches_bcu = (
+            pad["type"] in ("thru_hole", "np_thru_hole")
+            or "B.Cu" in pad["layers"]
+            or "*.Cu" in pad["layers"]
+        )
+        if not touches_bcu:
+            continue
+        nid_p = -1 if pad["type"] == "np_thru_hole" else net_ids.get(pad["net"], -1)
+        rad = math.radians(pad["rot"])
+        ca, sa = abs(math.cos(rad)), abs(math.sin(rad))
+        hx = (pad["sx"] * ca + pad["sy"] * sa) / 2.0 + 0.16
+        hy = (pad["sx"] * sa + pad["sy"] * ca) / 2.0 + 0.16
+        bcu_pad_boxes.append((pad["kx"] - hx, pad["ky"] - hy, pad["kx"] + hx, pad["ky"] + hy, pad["net"]))
+        gx0, gy0 = k2g(pad["kx"] - hx, pad["ky"] - hy)
+        gx1, gy1 = k2g(pad["kx"] + hx, pad["ky"] + hy)
+        for gy in range(max(0, gy0 - 1), min(NY, gy1 + 2)):
+            for gx in range(max(0, gx0 - 1), min(NX, gx1 + 2)):
+                gkx, gky = g2k(gx, gy)
+                if (pad["kx"] - hx <= gkx <= pad["kx"] + hx) and (pad["ky"] - hy <= gky <= pad["ky"] + hy):
+                    ci = idx_of(gx, gy)
+                    occ_bcu[ci] = nid_p if occ_bcu[ci] in (0, nid_p) else -1
+    bcu_uv_holes: list[tuple[float, float, str]] = []
+    in6_segs: list[tuple[float, float, float, float, str]] = []
+
+    def place_bcu_escape(vx: float, vy: float, net_name: str, nid: int) -> tuple[int, int, float, float] | None:
+        # Place a 0.10/0.20mm laser microvia (B.Cu <-> In6.Cu) offset 0.40..0.80mm from (vx, vy) on In6.Cu
+        # Enforce full 3x3 clearance halo on occ_bcu so B.Cu tracks maintain >= 0.15mm hole clearance!
+        for ox, oy in ((0.40, 0.0), (-0.40, 0.0), (0.0, 0.40), (0.0, -0.40),
+                       (0.40, 0.40), (-0.40, 0.40), (0.40, -0.40), (-0.40, -0.40),
+                       (0.60, 0.0), (-0.60, 0.0), (0.0, 0.60), (0.0, -0.60),
+                       (0.80, 0.0), (-0.80, 0.0), (0.0, 0.80), (0.0, -0.80)):
+            ux, uy = round(vx + ox, 4), round(vy + oy, 4)
+            if ux < 25.6 or ux > 174.4 or uy < 25.6 or uy > 124.4:
+                continue
+            gx, gy = k2g(ux, uy)
+            # Snap B.Cu microvia to exact 0.20mm grid so 3x3 halo is centered!
+            ux, uy = g2k(gx, gy)
+            if math.hypot(ux - vx, uy - vy) < 0.36:
+                continue
+            ok = True
+            # Check against B.Cu pads
+            for bx1, by1, bx2, by2, bnet in bcu_pad_boxes:
+                if bnet != net_name and (bx1 - 0.15 <= ux <= bx2 + 0.15) and (by1 - 0.15 <= uy <= by2 + 0.15):
+                    ok = False; break
+            if not ok:
+                continue
+            for hx, hy, hr, hdrl, hnet in holes_core:
+                d = math.hypot(ux - hx, uy - hy)
+                if hnet == net_name:
+                    if d < hdrl + 0.05 + 0.26:
+                        ok = False; break
+                else:
+                    if d < max(hr + 0.10 + 0.09, hdrl + 0.05 + 0.26):
+                        ok = False; break
+                    if pt_seg_dist(hx, hy, vx, vy, ux, uy) < hr + 0.04 + 0.09:
+                        ok = False; break
+            if not ok:
+                continue
+            for bx, by, bnet in bcu_uv_holes:
+                d = math.hypot(ux - bx, uy - by)
+                if d < 0.42:
+                    ok = False; break
+                if bnet != net_name and pt_seg_dist(bx, by, vx, vy, ux, uy) < 0.10 + 0.04 + 0.09:
+                    ok = False; break
+            if not ok:
+                continue
+            for sx1, sy1, sx2, sy2, snet in in6_segs:
+                if snet != net_name and seg_seg_dist((vx, vy), (ux, uy), (sx1, sy1), (sx2, sy2)) < 0.08 + 0.09:
+                    ok = False; break
+            if not ok:
+                continue
+            # Check full 3x3 halo on occ_bcu so no existing foreign B.Cu track is within 0.28mm!
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    nx_, ny_ = gx + dx, gy + dy
+                    if nx_ < 1 or nx_ >= NX - 1 or ny_ < 1 or ny_ >= NY - 1 or occ_bcu[idx_of(nx_, ny_)] not in (0, nid):
+                        ok = False; break
+                if not ok:
+                    break
+            if not ok:
+                continue
+            vias.append({"kind": "micro", "kx": ux, "ky": uy, "size": 0.2, "drill": 0.1,
+                         "l1": "In6.Cu", "l2": "B.Cu", "net": net_name})
+            bcu_uv_holes.append((ux, uy, net_name))
+            in6_segs.append((vx, vy, ux, uy, net_name))
+            segments.append({"layer": "In6.Cu", "net": net_name, "w": 0.08, "p1": (vx, vy), "p2": (ux, uy)})
+            # Reserve 3x3 halo on occ_bcu for this microvia
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    ci = idx_of(gx + dx, gy + dy)
+                    occ_bcu[ci] = nid if occ_bcu[ci] in (0, nid) else -1
+            return (gx, gy, ux, uy)
+        return None
+
+    def route_bcu_single(start_g: tuple[int, int], end_g: tuple[int, int], nid: int) -> list[tuple[int, int]] | None:
+        sx, sy = start_g
+        gx_t, gy_t = end_g
+        start_i = idx_of(sx, sy)
+        goal_i = idx_of(gx_t, gy_t)
+        g_cost: dict[int, int] = {start_i: 0}
+        par: dict[int, int] = {}
+        pq: list[tuple[int, int, int]] = [(abs(gx_t - sx) + abs(gy_t - sy), 0, start_i)]
+        exp = 0
+        while pq and exp < 200000:
+            _, g, cur = heapq.heappop(pq)
+            if cur == goal_i:
+                pts_b = []
+                n = cur
+                while n != start_i:
+                    pts_b.append((n % NX, n // NX))
+                    n = par[n]
+                pts_b.append((sx, sy))
+                pts_b.reverse()
+                return pts_b
+            if g > g_cost.get(cur, 10**9):
+                continue
+            exp += 1
+            cx, cy = cur % NX, cur // NX
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx_, ny_ = cx + dx, cy + dy
+                if 1 <= nx_ < NX - 1 and 1 <= ny_ < NY - 1:
+                    ni = ny_ * NX + nx_
+                    ov = occ_bcu[ni]
+                    if ni == goal_i or ov == 0 or ov == nid:
+                        ng = g + 10
+                        if ng < g_cost.get(ni, 10**9):
+                            g_cost[ni] = ng
+                            par[ni] = cur
+                            heapq.heappush(pq, (ng + (abs(gx_t - nx_) + abs(gy_t - ny_)) * 14, ng, ni))
+        return None
+
+    # Reserve BCU_POWER_ZONES regions on occ_bcu (with 0.45mm margin) so rare B.Cu overflow signals route around them!
+    bcu_zone_by_net: dict[str, tuple[float, float, float, float]] = {n: r for n, r in BCU_POWER_ZONES}
+    for bznet, (x1, y1, x2, y2) in BCU_POWER_ZONES:
+        bznid = net_ids[bznet]
+        kx1, ky2 = b2k(x1 - 0.45, y1 - 0.45)
+        kx2, ky1 = b2k(x2 + 0.45, y2 + 0.45)
+        gx0, gy0 = k2g(kx1, ky1)
+        gx1, gy1 = k2g(kx2, ky2)
+        for gy in range(max(0, gy0), min(NY, gy1 + 1)):
+            base = gy * NX
+            for gx in range(max(0, gx0), min(NX, gx1 + 1)):
+                if occ_bcu[base + gx] == 0:
+                    occ_bcu[base + gx] = bznid
+
+    # Stitch high-current *_PRE power terminals into their B.Cu poured copper zones via parallel In6.Cu<->B.Cu microvias!
+    def point_in_bcu_zone(net_n: str, bx: float, by: float, margin: float = 0.35) -> bool:
+        r = bcu_zone_by_net.get(net_n)
+        return r is not None and point_in_rect(bx, by, r, margin=margin)
+
+    bcu_power_stitch: dict[str, int] = defaultdict(int)
+    for bznet, rect in BCU_POWER_ZONES:
+        bznid = net_ids[bznet]
+        # Stitch every buried core via of bznet that lies inside rect (plus 3 extra parallel buried+B.Cu vias!)
+        for term in list(net_core_terms.get(bznet, [])):
+            bx, by = k2b(term["kx"], term["ky"])
+            if not point_in_bcu_zone(bznet, bx, by, margin=0.35):
+                continue
+            # Add primary B.Cu microvia off this buried core via
+            res_b = place_bcu_escape(term["kx"], term["ky"], bznet, bznid)
+            if res_b is not None:
+                bcu_power_stitch[bznet] += 1
+            # Add up to 4 additional parallel buried core vias + B.Cu microvias inside rect
+            # For U5.50/51, search slightly north/east (y > -8.8) so U5's 0.35mm perimeter stays completely clear!
+            added_b = 0
+            max_add_b = 3 if term["ref"] == "U5" else 4
+            for dgx, dgy in spiral_offsets[:250]:
+                if added_b >= max_add_b:
+                    break
+                gx, gy = term["gx"] + dgx, term["gy"] + dgy
+                if gx < 1 or gx >= NX - 1 or gy < 1 or gy >= NY - 1:
+                    continue
+                vx, vy = g2k(gx, gy)
+                vbx, vby = k2b(vx, vy)
+                if term["ref"] == "U5" and vby < -8.2:
+                    continue
+                if not point_in_bcu_zone(bznet, vbx, vby, margin=0.45):
+                    continue
+                if not core_via_clear(vx, vy, bznet) or not in1_via_clears_segs(vx, vy, 0.20, bznet):
+                    continue
+                if any(math.hypot(vx - bx_, vy - by_) < 0.42 for bx_, by_, _ in bcu_uv_holes):
+                    continue
+                if not in1_seg_clear(term["kx"], term["ky"], vx, vy, bznet, 0.20):
+                    continue
+                vias.append({"kind": "blind", "kx": vx, "ky": vy, "size": 0.4, "drill": 0.2,
+                             "l1": "In1.Cu", "l2": "In6.Cu", "net": bznet})
+                reg_core_hole(vx, vy, 0.20, 0.10, bznet)
+                add_in1_hole(vx, vy, 0.20, bznet)
+                add_in1_seg(term["kx"], term["ky"], vx, vy, bznet, 0.20)
+                segments.append({"layer": "In1.Cu", "net": bznet, "w": 0.20, "p1": (term["kx"], term["ky"]), "p2": (vx, vy)})
+                # Mark halo on routing layers
+                for dy_h in range(-2, 3):
+                    for dx_h in range(-2, 3):
+                        ngx, ngy = gx + dx_h, gy + dy_h
+                        if 0 <= ngx < NX and 0 <= ngy < NY:
+                            gkx, gky = g2k(ngx, ngy)
+                            if math.hypot(gkx - vx, gky - vy) <= 0.318:
+                                ci = idx_of(ngx, ngy)
+                                for rl in ROUTING_LAYERS:
+                                    occ[rl][ci] = bznid if occ[rl][ci] in (0, bznid) else -1
+                                occ_in5_tracks[ci] = bznid if occ_in5_tracks[ci] in (0, bznid) else -1
+                res_b2 = place_bcu_escape(vx, vy, bznet, bznid)
+                if res_b2 is not None:
+                    bcu_power_stitch[bznet] += 1
+                added_b += 1
+
+    # Multi-layer HVH A* router with dynamic buried core via insertion (O(1) spatial bucket via check!)
+    def astar_multilayer(
+        layers_dir: list[tuple[str, str]],  # [(layer_name, "H"|"V"), ...]
+        start: tuple[int, int],
+        goal: tuple[int, int],
+        nid: int,
+        net_name: str,
+        max_expansions: int = 220000,
+        h_weight: int = 14,
+    ) -> list[tuple[str, int, int]] | None:
+        sx, sy = start
+        gx_t, gy_t = goal
+        if sx == gx_t and sy == gy_t:
+            return [(layers_dir[0][0], sx, sy)]
+        n_lay = len(layers_dir)
+        arrs = [occ[l] for l, _ in layers_dir]
+        # Balanced HV preference (10 in preferred direction, 18 orthogonal) keeps channels clean without starving N-S buses!
+        h_costs = [10 if d == "H" else 18 for _, d in layers_dir]
+        v_costs = [18 if d == "H" else 10 for _, d in layers_dir]
+
+        start_i = idx_of(sx, sy)
+        goal_i = idx_of(gx_t, gy_t)
+        g_cost: dict[int, int] = {}
+        parent: dict[int, int] = {}
+        h0 = (abs(gx_t - sx) + abs(gy_t - sy)) * h_weight
+        pq: list[tuple[int, int, int]] = []
+        # Pack state as (li * (NX * NY) + ci) for ultra-fast int dict keys!
+        stride = NX * NY
+        for li in range(n_lay):
+            st = li * stride + start_i
+            g_cost[st] = 0
+            heapq.heappush(pq, (h0, 0, st))
+
+        exp = 0
+        via_ok_cache: dict[int, bool] = {}
+
+        while pq and exp < max_expansions:
+            f, g, st = heapq.heappop(pq)
+            li, ci = divmod(st, stride)
+            if ci == goal_i:
+                out: list[tuple[str, int, int]] = []
+                cur_st = st
+                while cur_st in parent:
+                    cli, cci = divmod(cur_st, stride)
+                    out.append((layers_dir[cli][0], cci % NX, cci // NX))
+                    cur_st = parent[cur_st]
+                cli, cci = divmod(cur_st, stride)
+                out.append((layers_dir[cli][0], cci % NX, cci // NX))
+                out.reverse()
+                return out
+            if g > g_cost.get(st, 10**9):
+                continue
+            exp += 1
+            cx = ci % NX
+            cy = ci // NX
+            arr = arrs[li]
+            hc = h_costs[li]
+            vc = v_costs[li]
+            l_base = li * stride
+
+            # 4-neighbor moves on current layer
+            if cx + 1 < NX - 1:
+                ni = ci + 1
+                ov = arr[ni]
+                if ni == goal_i or ov == 0 or ov == nid:
+                    pen = 0 if ov == nid else via_prox[ni]
+                    ng = g + hc + pen - (2 if ov == nid else 0)
+                    nst = l_base + ni
+                    if ng < g_cost.get(nst, 10**9):
+                        g_cost[nst] = ng
+                        parent[nst] = st
+                        heapq.heappush(pq, (ng + (abs(gx_t - (cx + 1)) + abs(gy_t - cy)) * h_weight, ng, nst))
+            if cx - 1 >= 1:
+                ni = ci - 1
+                ov = arr[ni]
+                if ni == goal_i or ov == 0 or ov == nid:
+                    pen = 0 if ov == nid else via_prox[ni]
+                    ng = g + hc + pen - (2 if ov == nid else 0)
+                    nst = l_base + ni
+                    if ng < g_cost.get(nst, 10**9):
+                        g_cost[nst] = ng
+                        parent[nst] = st
+                        heapq.heappush(pq, (ng + (abs(gx_t - (cx - 1)) + abs(gy_t - cy)) * h_weight, ng, nst))
+            if cy + 1 < NY - 1:
+                ni = ci + NX
+                ov = arr[ni]
+                if ni == goal_i or ov == 0 or ov == nid:
+                    pen = 0 if ov == nid else via_prox[ni]
+                    ng = g + vc + pen - (2 if ov == nid else 0)
+                    nst = l_base + ni
+                    if ng < g_cost.get(nst, 10**9):
+                        g_cost[nst] = ng
+                        parent[nst] = st
+                        heapq.heappush(pq, (ng + (abs(gx_t - cx) + abs(gy_t - (cy + 1))) * h_weight, ng, nst))
+            if cy - 1 >= 1:
+                ni = ci - NX
+                ov = arr[ni]
+                if ni == goal_i or ov == 0 or ov == nid:
+                    pen = 0 if ov == nid else via_prox[ni]
+                    ng = g + vc + pen - (2 if ov == nid else 0)
+                    nst = l_base + ni
+                    if ng < g_cost.get(nst, 10**9):
+                        g_cost[nst] = ng
+                        parent[nst] = st
+                        heapq.heappush(pq, (ng + (abs(gx_t - cx) + abs(gy_t - (cy - 1))) * h_weight, ng, nst))
+
+            # Layer switch via buried core via with FULL 3x3 halo check + >= 3-hop (0.60mm) spacing from prior via on same path!
+            if ci != start_i and ci != goal_i:
+                too_close_via = False
+                p_chk = st
+                for _ in range(3):
+                    pp = parent.get(p_chk)
+                    if pp is None:
+                        break
+                    if (pp // stride) != (p_chk // stride):
+                        too_close_via = True
+                        break
+                    p_chk = pp
+                if not too_close_via:
+                    vok = via_ok_cache.get(ci)
+                    if vok is None:
+                        vok = True
+                        for vdy in (-1, 0, 1):
+                            rbase = (cy + vdy) * NX
+                            for vdx in (-1, 0, 1):
+                                nci = rbase + (cx + vdx)
+                                if (occ["In2.Cu"][nci] not in (0, nid) or
+                                    occ["In3.Cu"][nci] not in (0, nid) or
+                                    occ["In4.Cu"][nci] not in (0, nid) or
+                                    occ_in5_tracks[nci] not in (0, nid)):
+                                    vok = False
+                                    break
+                            if not vok:
+                                break
+                        if vok:
+                            vx, vy = g2k(cx, cy)
+                            vok = core_via_clear(vx, vy, net_name) and in1_via_clears_segs(vx, vy, 0.20, net_name)
+                        via_ok_cache[ci] = vok
+                    if vok:
+                        h_cur = (abs(gx_t - cx) + abs(gy_t - cy)) * h_weight
+                        for oli in range(n_lay):
+                            if oli == li:
+                                continue
+                            if arrs[oli][ci] in (0, nid):
+                                ng = g + 35
+                                nst = oli * stride + ci
+                                if ng < g_cost.get(nst, 10**9):
+                                    g_cost[nst] = ng
+                                    parent[nst] = st
+                                    heapq.heappush(pq, (ng + h_cur, ng, nst))
+        return None
+
+    def commit_path(
+        layer: str,
+        pts: list[tuple[int, int]],
+        start_exact: tuple[float, float],
+        end_exact: tuple[float, float],
+        net_name: str,
+        nid: int,
+        width: float = 0.10,
+    ) -> None:
+        arr = occ[layer]
+        for gx, gy in pts:
+            ci = idx_of(gx, gy)
+            if arr[ci] == 0:
+                arr[ci] = nid
+            if layer == "In5.Cu" and occ_in5_tracks[ci] == 0:
+                occ_in5_tracks[ci] = nid
+        # Compress collinear grid runs into minimal straight segments
+        if not pts:
+            return
+        compressed: list[tuple[int, int]] = [pts[0]]
+        for k in range(1, len(pts) - 1):
+            p0, p1, p2 = compressed[-1], pts[k], pts[k + 1]
+            if (p1[0] - p0[0]) * (p2[1] - p1[1]) != (p1[1] - p0[1]) * (p2[0] - p1[0]):
+                compressed.append(p1)
+        if len(pts) > 1:
+            compressed.append(pts[-1])
+
+        kpts = [g2k(gx, gy) for gx, gy in compressed]
+        # Connect exact endpoint coordinates (important for off-grid THT pads!)
+        full_pts: list[tuple[float, float]] = []
+        if math.hypot(start_exact[0] - kpts[0][0], start_exact[1] - kpts[0][1]) > 1e-4:
+            full_pts.append(start_exact)
+        full_pts.extend(kpts)
+        if math.hypot(end_exact[0] - kpts[-1][0], end_exact[1] - kpts[-1][1]) > 1e-4:
+            full_pts.append(end_exact)
+
+        for i in range(len(full_pts) - 1):
+            p1, p2 = full_pts[i], full_pts[i + 1]
+            if math.hypot(p2[0] - p1[0], p2[1] - p1[1]) > 1e-4:
+                segments.append({"layer": layer, "net": net_name, "w": width, "p1": p1, "p2": p2})
+
+    # Compute preferred routing layers for each net
+    def preferred_layers_for(net_name: str) -> list[tuple[str, bool]]:
+        if net_name in SHIELDED_INNER_NETS:
+            return [("In3.Cu", True), ("In4.Cu", False)]
+        if net_name.startswith(("DRAM_CH0_", "DRAM_CH1_", "EMMC_", "CSI0_", "AP_CSI0_", "DSI0_", "USBC_", "BB_USB_", "AP_BB_USB_")):
+            return [("In2.Cu", True), ("In3.Cu", False), ("In4.Cu", True)]
+        if net_name in zone_by_net:
+            return [("In5.Cu", True), ("In4.Cu", False), ("In2.Cu", True), ("In3.Cu", False)]
+        return [("In4.Cu", True), ("In3.Cu", False), ("In2.Cu", True)]
+
+    # Order nets: shielded inner nets & U1 truth-verified nets first, then DRAM/eMMC, then shortest span first!
+    u1_truth_nets = {
+        p["net"]
+        for c in resolved if c["refdes"] == "U1"
+        for p in c["pins"]
+        if p["net"] and p["net"] != "GND" and p["pin_status"] != "PRELIMINARY_PINOUT_PENDING_FULL_BSDL"
+    }
+
+    def net_sort_key(net_name: str) -> tuple[int, float, str]:
+        terms = net_core_terms[net_name]
+        if len(terms) <= 1:
+            return (9, 0.0, net_name)
+        xs = [t["kx"] for t in terms]
+        ys = [t["ky"] for t in terms]
+        span = (max(xs) - min(xs)) + (max(ys) - min(ys))
+        if net_name in SHIELDED_INNER_NETS:
+            return (0, span, net_name)
+        if net_name in u1_truth_nets or net_name in zone_by_net:
+            return (1, span, net_name)
+        if net_name.startswith(("DRAM_CH0_", "DRAM_CH1_", "EMMC_")):
+            return (2, span, net_name)
+        return (3, span, net_name)
+
+    routed_edges = 0
+    zone_connected_edges = 0
+    layer_switch_vias = 0
+
+    for net_name in sorted(non_gnd_nets, key=net_sort_key):
+        terms = net_core_terms[net_name]
+        if len(terms) < 2:
+            continue
+        nid = net_ids[net_name]
+        zrect = zone_by_net.get(net_name)
+
+        # Build Prim's MST over terminals
+        in_tree = [0]
+        remaining = set(range(1, len(terms)))
+        edges: list[tuple[int, int]] = []
+        while remaining:
+            best_d = 1e18
+            best_pair = (-1, -1)
+            for u in in_tree:
+                tu = terms[u]
+                for v in remaining:
+                    tv = terms[v]
+                    d = abs(tu["kx"] - tv["kx"]) + abs(tu["ky"] - tv["ky"])
+                    if d < best_d:
+                        best_d = d
+                        best_pair = (u, v)
+            edges.append(best_pair)
+            in_tree.append(best_pair[1])
+            remaining.remove(best_pair[1])
+
+        pref = preferred_layers_for(net_name)
+        # Keep grid width 0.08mm on 0.20mm grid so adjacent parallel tracks always have 0.12mm space (>= 0.075mm)!
+        grid_w = 0.08
+
+        for u, v in edges:
+            tu, tv = terms[u], terms[v]
+            # If BOTH endpoints lie inside the net's In5.Cu or B.Cu poured copper zone, pcbnew.ZONE_FILLER connects them!
+            ubx, uby = k2b(tu["kx"], tu["ky"])
+            vbx, vby = k2b(tv["kx"], tv["ky"])
+            if zrect is not None and point_in_in5_zone(net_name, ubx, uby, margin=0.35) and point_in_in5_zone(net_name, vbx, vby, margin=0.35):
+                zone_connected_edges += 1
+                continue
+            brect = bcu_zone_by_net.get(net_name)
+            if brect is not None and point_in_rect(ubx, uby, brect, margin=0.35) and point_in_rect(vbx, vby, brect, margin=0.35):
+                zone_connected_edges += 1
+                continue
+
+            start_g = (tu["gx"], tu["gy"])
+            end_g = (tv["gx"], tv["gy"])
+            start_k = (tu["kx"], tu["ky"])
+            end_k = (tv["kx"], tv["ky"])
+
+            # Go directly to disciplined HVH multi-layer A* so single-layer jogs never wall off bus channels!
+            if net_name in SHIELDED_INNER_NETS:
+                ml_layers = [("In3.Cu", "V"), ("In4.Cu", "H")]
+            elif net_name in zone_by_net:
+                ml_layers = [("In5.Cu", "H"), ("In3.Cu", "V"), ("In4.Cu", "H"), ("In2.Cu", "H")]
+            elif net_name.startswith("DRAM_CH1_"):
+                ml_layers = [("In3.Cu", "V"), ("In2.Cu", "V"), ("In4.Cu", "H")]
+            else:
+                ml_layers = [("In2.Cu", "H"), ("In3.Cu", "V"), ("In4.Cu", "H")]
+
+            path2 = astar_multilayer(ml_layers, start_g, end_g, nid, net_name)
+            if path2 is None and net_name not in SHIELDED_INNER_NETS:
+                # Fallback allowing In5.Cu open areas + higher greedy weight for cross-board detours
+                path2 = astar_multilayer([("In2.Cu", "H"), ("In3.Cu", "V"), ("In4.Cu", "H"), ("In5.Cu", "V")], start_g, end_g, nid, net_name, max_expansions=500000, h_weight=22)
+            if path2 is None and net_name not in SHIELDED_INNER_NETS:
+                # 1+N+1 HDI B.Cu overflow via B.Cu<->In6.Cu 0.10/0.20mm laser microvias!
+                b_start = (tu["gx"], tu["gy"], tu["kx"], tu["ky"]) if tu["is_tht"] else place_bcu_escape(tu["kx"], tu["ky"], net_name, nid)
+                b_end = (tv["gx"], tv["gy"], tv["kx"], tv["ky"]) if tv["is_tht"] else place_bcu_escape(tv["kx"], tv["ky"], net_name, nid)
+                if b_start and b_end:
+                    bpath = route_bcu_single((b_start[0], b_start[1]), (b_end[0], b_end[1]), nid)
+                    if bpath is not None:
+                        for bgx, bgy in bpath:
+                            bci = idx_of(bgx, bgy)
+                            if occ_bcu[bci] == 0:
+                                occ_bcu[bci] = nid
+                        comp_b = [bpath[0]]
+                        for k in range(1, len(bpath) - 1):
+                            p0, p1, p2 = comp_b[-1], bpath[k], bpath[k + 1]
+                            if (p1[0] - p0[0]) * (p2[1] - p1[1]) != (p1[1] - p0[1]) * (p2[0] - p1[0]):
+                                comp_b.append(p1)
+                        if len(bpath) > 1:
+                            comp_b.append(bpath[-1])
+                        kpts_b = [g2k(gx, gy) for gx, gy in comp_b]
+                        full_b = []
+                        if math.hypot(b_start[2] - kpts_b[0][0], b_start[3] - kpts_b[0][1]) > 1e-4:
+                            full_b.append((b_start[2], b_start[3]))
+                        full_b.extend(kpts_b)
+                        if math.hypot(b_end[2] - kpts_b[-1][0], b_end[3] - kpts_b[-1][1]) > 1e-4:
+                            full_b.append((b_end[2], b_end[3]))
+                        for i in range(len(full_b) - 1):
+                            if math.hypot(full_b[i + 1][0] - full_b[i][0], full_b[i + 1][1] - full_b[i][1]) > 1e-4:
+                                segments.append({"layer": "B.Cu", "net": net_name, "w": grid_w, "p1": full_b[i], "p2": full_b[i + 1]})
+                        routed_edges += 1
+                        continue
+            if path2 is None:
+                raise RuntimeError(f"Routing failed for net {net_name}: {tu['ref']}.{tu['pad_num']} -> {tv['ref']}.{tv['pad_num']}")
+
+            # Split path2 by layer transitions and emit buried core vias at switches
+            run_lay = path2[0][0]
+            run_pts: list[tuple[int, int]] = [(path2[0][1], path2[0][2])]
+            first_run = True
+            for k in range(1, len(path2)):
+                klay, kgx, kgy = path2[k]
+                if klay != run_lay:
+                    vx, vy = g2k(kgx, kgy)
+                    commit_path(run_lay, run_pts, start_k if first_run else g2k(*run_pts[0]), (vx, vy), net_name, nid, grid_w)
+                    first_run = False
+                    vias.append({"kind": "blind", "kx": vx, "ky": vy, "size": 0.4, "drill": 0.2,
+                                 "l1": "In1.Cu", "l2": "In6.Cu", "net": net_name})
+                    reg_core_hole(vx, vy, 0.20, 0.10, net_name)
+                    add_in1_hole(vx, vy, 0.20, net_name)
+                    # Mark via halo on all routing layers
+                    cgx, cgy = kgx, kgy
+                    for dy in range(-2, 3):
+                        for dx in range(-2, 3):
+                            ngx, ngy = cgx + dx, cgy + dy
+                            if 0 <= ngx < NX and 0 <= ngy < NY:
+                                gkx, gky = g2k(ngx, ngy)
+                                if math.hypot(gkx - vx, gky - vy) <= 0.318:
+                                    ci = idx_of(ngx, ngy)
+                                    for rl in ROUTING_LAYERS:
+                                        if occ[rl][ci] == 0:
+                                            occ[rl][ci] = nid
+                                        elif occ[rl][ci] != nid:
+                                            occ[rl][ci] = -1
+                                    if occ_in5_tracks[ci] == 0:
+                                        occ_in5_tracks[ci] = nid
+                                    elif occ_in5_tracks[ci] != nid:
+                                        occ_in5_tracks[ci] = -1
+                    layer_switch_vias += 1
+                    run_lay = klay
+                    run_pts = [(kgx, kgy)]
+                else:
+                    run_pts.append((kgx, kgy))
+            commit_path(run_lay, run_pts, start_k if first_run else g2k(*run_pts[0]), end_k, net_name, nid, grid_w)
+            routed_edges += 1
+
+    # -----------------------------------------------------------------------
+    # Step 4g: Undirected segment deduplication (0 duplicate or reversed segments!)
+    # -----------------------------------------------------------------------
+    dedup_segments: list[dict[str, Any]] = []
+    seen_segs: set[tuple[str, str, tuple[float, float], tuple[float, float]]] = set()
+    for s in segments:
+        p1 = (round(s["p1"][0], 4), round(s["p1"][1], 4))
+        p2 = (round(s["p2"][0], 4), round(s["p2"][1], 4))
+        if p1 == p2:
+            continue
+        ep_a, ep_b = (p1, p2) if p1 < p2 else (p2, p1)
+        key = (s["layer"], s["net"], ep_a, ep_b)
+        if key in seen_segs:
+            continue
+        seen_segs.add(key)
+        dedup_segments.append({"layer": s["layer"], "net": s["net"], "w": s["w"], "p1": ep_a, "p2": ep_b})
+
+    # -----------------------------------------------------------------------
+    # Step 4h: Build Copper Zones (L2 In1.Cu GND, L7 In6.Cu GND, L6 In5.Cu Power Islands)
+    # -----------------------------------------------------------------------
+    zones: list[dict[str, Any]] = []
+    # Continuous solid GND planes on In1.Cu (L2) and In6.Cu (L7) inset 0.45mm inside Edge.Cuts
+    for lay in ("In1.Cu", "In6.Cu"):
+        kx1, ky2 = b2k(-74.55, -49.55)
+        kx2, ky1 = b2k(74.55, 49.55)
+        zones.append({
+            "net": "GND",
+            "layer": lay,
+            "clearance": 0.12,
+            "min_thickness": 0.12,
+            "priority": 0,
+            "pts": [(kx1, ky1), (kx2, ky1), (kx2, ky2), (kx1, ky2)],
+        })
+
+    # Poured copper power islands on In5.Cu (L6) — strictly non-overlapping (>= 0.45mm gap)
+    for znet, (x1, y1, x2, y2) in IN5_POWER_ZONES:
+        if znet == "VDD_LOGIC_0V75":
+            pts_k = [b2k(px, py) for px, py in [(5.7, -10.5), (10.0, -10.5), (10.0, 11.4), (0.1, 11.4), (0.1, -7.5), (5.7, -7.5)]]
+        elif znet == "VSYS_NVDC":
+            # Stepped polygon: covers RS1.2 (37.96,-37), U9.3 (-33.71,-23.5), and U5 south VIN pins (x in [-6,0], y=-15.3)
+            # cleanly clearing VCC_3V3_BB (-28.0..-24.5, -24.5..-20.8) and VDD_LOGIC_0V75_PRE (0.5..5.2, -16.2..-8.0)!
+            poly_vsys = [
+                (-35.5, -39.0), (44.5, -39.0), (44.5, -16.8), (5.7, -16.8),
+                (5.7, -25.2), (0.0, -25.2), (0.0, -14.0), (-24.0, -14.0),
+                (-24.0, -25.2), (-28.6, -25.2), (-28.6, -21.5), (-35.5, -21.5),
+            ]
+            pts_k = [b2k(px, py) for px, py in poly_vsys]
+        elif znet == "VCC_3V3_BB":
+            # Stepped polygon: covers RS2.2 (-26.04,-23.0) and U4 (-45,10) cleanly clearing VSYS_NVDC!
+            poly_bb = [
+                (-58.0, -20.8), (-28.0, -20.8), (-28.0, -24.5), (-24.5, -24.5),
+                (-24.5, 16.5), (-58.0, 16.5),
+            ]
+            pts_k = [b2k(px, py) for px, py in poly_bb]
+        else:
+            kx1, ky2 = b2k(x1, y1)
+            kx2, ky1 = b2k(x2, y2)
+            pts_k = [(kx1, ky1), (kx2, ky1), (kx2, ky2), (kx1, ky2)]
+        zones.append({
+            "net": znet,
+            "layer": "In5.Cu",
+            "clearance": 0.12,
+            "min_thickness": 0.15,
+            "priority": 1,
+            "pts": pts_k,
+        })
+
+    # Poured copper upstream *_PRE high-current power islands on B.Cu (L8)
+    for znet, (x1, y1, x2, y2) in BCU_POWER_ZONES:
+        kx1, ky2 = b2k(x1, y1)
+        kx2, ky1 = b2k(x2, y2)
+        zones.append({
+            "net": znet,
+            "layer": "B.Cu",
+            "clearance": 0.15,
+            "min_thickness": 0.15,
+            "priority": 1,
+            "pts": [(kx1, ky1), (kx2, ky1), (kx2, ky2), (kx1, ky2)],
+        })
+
+    stats = {
+        "u1_signal_microvias": u1_signal_uv_count,
+        "u1_gnd_microvias": u1_gnd_uv_count,
+        "total_microvias": sum(1 for v in vias if v["kind"] == "micro"),
+        "total_buried_core_vias": sum(1 for v in vias if v["kind"] == "blind"),
+        "gnd_stitching_vias": gnd_stitch_count,
+        "layer_switch_vias": layer_switch_vias,
+        "power_stitch_counts": dict(power_stitch_counts),
+        "routed_edges": routed_edges,
+        "zone_connected_edges": zone_connected_edges,
+        "segment_count": len(dedup_segments),
+        "zone_count": len(zones),
+    }
+    return dedup_segments, vias, zones, stats
+
+
+def render_pcb(
+    resolved: list[dict[str, Any]],
+    sym_uuids: dict[str, str],
+    kicad_lib_root: Path,
+) -> tuple[str, dict[str, Any]]:
+    """Build complete openphone-v1-phase4a.kicad_pcb (unfilled zones; filled next via pcbnew)."""
+    # Collect sorted unique active net names + KiCad 9 unconnected-(...) NC net names for 0 schematic parity issues
+    active_nets = {p["net"] for c in resolved for p in c["pins"] if p["net"]}
+    unconn_nets = {
+        f"unconnected-({c['refdes']}-{p['name']}-Pad{p['pad_num']})"
+        for c in resolved
+        for p in c["pins"]
+        if p["no_connect"]
+    }
+    net_names = sorted(active_nets | unconn_nets)
+    net_ids = {n: idx for idx, n in enumerate(net_names, 1)}
+
+    fp_blocks: list[str] = []
+    all_pads: list[dict[str, Any]] = []
+    for comp in sorted(resolved, key=lambda c: c["refdes"]):
+        blk, pads = embed_footprint(comp, sym_uuids[comp["refdes"]], net_ids, kicad_lib_root)
+        fp_blocks.append(blk)
+        all_pads.extend(pads)
+
+    segments, vias, zones, stats = build_routing_and_zones(resolved, all_pads, net_ids)
+
+    bx1, by2 = b2k(-75.0, -50.0)
+    bx2, by1 = b2k(75.0, 50.0)
+
+    lines = [
+        "(kicad_pcb",
+        "\t(version 20241229)",
+        '\t(generator "pcbnew")',
+        '\t(generator_version "9.0")',
+        "\t(general",
+        "\t\t(thickness 1.6)",
+        "\t\t(legacy_teardrops no)",
+        "\t)",
+        '\t(paper "A3")',
+        "\t(title_block",
+        '\t\t(title "OpenPhone v1 Phase 4a Bring-Up Carrier Rev A.1 (8L 1+N+1 HDI)")',
+        f'\t\t(date "{FIXED_DATE}")',
+        '\t\t(rev "rev-a.1")',
+        '\t\t(comment 1 "U1 RK3588S: PRELIMINARY_PINOUT_PENDING_FULL_BSDL")',
+        "\t)",
+        "\t(layers",
+        '\t\t(0 "F.Cu" signal)',
+        '\t\t(4 "In1.Cu" power)',
+        '\t\t(6 "In2.Cu" signal)',
+        '\t\t(8 "In3.Cu" signal)',
+        '\t\t(10 "In4.Cu" signal)',
+        '\t\t(12 "In5.Cu" power)',
+        '\t\t(14 "In6.Cu" power)',
+        '\t\t(2 "B.Cu" signal)',
+        '\t\t(9 "F.Adhes" user "F.Adhesive")',
+        '\t\t(11 "B.Adhes" user "B.Adhesive")',
+        '\t\t(13 "F.Paste" user)',
+        '\t\t(15 "B.Paste" user)',
+        '\t\t(5 "F.SilkS" user "F.Silkscreen")',
+        '\t\t(7 "B.SilkS" user "B.Silkscreen")',
+        '\t\t(1 "F.Mask" user)',
+        '\t\t(3 "B.Mask" user)',
+        '\t\t(17 "Dwgs.User" user "User.Drawings")',
+        '\t\t(19 "Cmts.User" user "User.Comments")',
+        '\t\t(21 "Eco1.User" user "User.Eco1")',
+        '\t\t(23 "Eco2.User" user "User.Eco2")',
+        '\t\t(25 "Edge.Cuts" user)',
+        '\t\t(27 "Margin" user)',
+        '\t\t(31 "F.CrtYd" user "F.Courtyard")',
+        '\t\t(29 "B.CrtYd" user "B.Courtyard")',
+        '\t\t(35 "F.Fab" user)',
+        '\t\t(33 "B.Fab" user)',
+        "\t)",
+        "\t(setup",
+        "\t\t(stackup",
+        '\t\t\t(layer "F.SilkS" (type "Top Silk Screen"))',
+        '\t\t\t(layer "F.Paste" (type "Top Solder Paste"))',
+        '\t\t\t(layer "F.Mask" (type "Top Solder Mask") (color "Green") (thickness 0.015))',
+        '\t\t\t(layer "F.Cu" (type "copper") (thickness 0.035))',
+        '\t\t\t(layer "dielectric 1" (type "prepreg") (thickness 0.065) (material "FR4") (epsilon_r 4.1) (loss_tangent 0.02))',
+        '\t\t\t(layer "In1.Cu" (type "copper") (thickness 0.035))',
+        '\t\t\t(layer "dielectric 2" (type "core") (thickness 0.175) (material "FR4") (epsilon_r 4.4) (loss_tangent 0.02))',
+        '\t\t\t(layer "In2.Cu" (type "copper") (thickness 0.035))',
+        '\t\t\t(layer "dielectric 3" (type "prepreg") (thickness 0.215) (material "FR4") (epsilon_r 4.3) (loss_tangent 0.02))',
+        '\t\t\t(layer "In3.Cu" (type "copper") (thickness 0.035))',
+        '\t\t\t(layer "dielectric 4" (type "core") (thickness 0.38) (material "FR4") (epsilon_r 4.4) (loss_tangent 0.02))',
+        '\t\t\t(layer "In4.Cu" (type "copper") (thickness 0.035))',
+        '\t\t\t(layer "dielectric 5" (type "prepreg") (thickness 0.215) (material "FR4") (epsilon_r 4.3) (loss_tangent 0.02))',
+        '\t\t\t(layer "In5.Cu" (type "copper") (thickness 0.035))',
+        '\t\t\t(layer "dielectric 6" (type "core") (thickness 0.175) (material "FR4") (epsilon_r 4.4) (loss_tangent 0.02))',
+        '\t\t\t(layer "In6.Cu" (type "copper") (thickness 0.035))',
+        '\t\t\t(layer "dielectric 7" (type "prepreg") (thickness 0.065) (material "FR4") (epsilon_r 4.1) (loss_tangent 0.02))',
+        '\t\t\t(layer "B.Cu" (type "copper") (thickness 0.035))',
+        '\t\t\t(layer "B.Mask" (type "Bottom Solder Mask") (color "Green") (thickness 0.015))',
+        '\t\t\t(layer "B.Paste" (type "Bottom Solder Paste"))',
+        '\t\t\t(layer "B.SilkS" (type "Bottom Silk Screen"))',
+        '\t\t\t(copper_finish "ENIG")',
+        "\t\t\t(dielectric_constraints yes)",
+        "\t\t)",
+        "\t\t(pad_to_mask_clearance 0)",
+        "\t\t(allow_soldermask_bridges_in_footprints no)",
+        "\t\t(tenting front back)",
+        f"\t\t(aux_axis_origin {fmt(BOARD_CX)} {fmt(BOARD_CY)})",
+        f"\t\t(grid_origin {fmt(BOARD_CX)} {fmt(BOARD_CY)})",
+        "\t\t(pcbplotparams",
+        "\t\t\t(layerselection 0x00000000_00000000_55555555_5755f5ff)",
+        "\t\t\t(plot_on_all_layers_selection 0x00000000_00000000_00000000_00000000)",
+        "\t\t\t(disableapertmacros no)",
+        "\t\t\t(usegerberextensions no)",
+        "\t\t\t(usegerberattributes yes)",
+        "\t\t\t(usegerberadvancedattributes yes)",
+        "\t\t\t(creategerberjobfile yes)",
+        "\t\t\t(dashed_line_dash_ratio 12.000000)",
+        "\t\t\t(dashed_line_gap_ratio 3.000000)",
+        "\t\t\t(svgprecision 4)",
+        "\t\t\t(plotframeref no)",
+        "\t\t\t(mode 1)",
+        "\t\t\t(useauxorigin no)",
+        "\t\t\t(outputformat 1)",
+        "\t\t\t(mirror no)",
+        "\t\t\t(drillshape 1)",
+        "\t\t\t(scaleselection 1)",
+        '\t\t\t(outputdirectory "out/gerbers")',
+        "\t\t)",
+        "\t)",
+        '\t(net 0 "")',
+    ]
+
+    for n, nid in sorted(net_ids.items(), key=lambda kv: kv[1]):
+        lines.append(f'\t(net {nid} "{esc(n)}")')
+
+    # 150 x 100 mm closed Edge.Cuts rectangle + Cmts.User disclosure
+    lines.append(
+        f'\t(gr_rect (start {fmt(bx1)} {fmt(by1)}) (end {fmt(bx2)} {fmt(by2)}) '
+        f'(stroke (width 0.1) (type solid)) (fill none) (layer "Edge.Cuts") '
+        f'(uuid "{det_uuid("pcb:edge_cuts")}"))'
+    )
+    lines.append(
+        f'\t(gr_text "OpenPhone v1 Phase 4a Rev A.1 8L 1+N+1 HDI | U1: PRELIMINARY_PINOUT_PENDING_FULL_BSDL" '
+        f'(at {fmt(BOARD_CX)} {fmt(by1 - 2.0)} 0) (layer "Cmts.User") '
+        f'(uuid "{det_uuid("pcb:cmts_title")}") (effects (font (size 1.2 1.2) (thickness 0.15))))'
+    )
+
+    lines.extend(fp_blocks)
+
+    # Emit segments deterministically
+    for idx, s in enumerate(sorted(segments, key=lambda x: (x["layer"], x["net"], x["p1"], x["p2"]))):
+        nid = net_ids[s["net"]]
+        lines.append(
+            f'\t(segment (start {fmt(s["p1"][0])} {fmt(s["p1"][1])}) (end {fmt(s["p2"][0])} {fmt(s["p2"][1])}) '
+            f'(width {fmt(s["w"])}) (layer "{s["layer"]}") (net {nid}) '
+            f'(uuid "{det_uuid(f"pcb:seg:{idx}:{s["layer"]}:{s["net"]}:{s["p1"]}:{s["p2"]}")}"))'
+        )
+
+    # Emit vias deterministically
+    for idx, v in enumerate(sorted(vias, key=lambda x: (x["kind"], x["net"], round(x["kx"], 4), round(x["ky"], 4)))):
+        nid = net_ids[v["net"]]
+        kind_tok = " micro" if v["kind"] == "micro" else (" blind" if v["kind"] == "blind" else "")
+        lines.append(
+            f'\t(via{kind_tok} (at {fmt(v["kx"])} {fmt(v["ky"])}) (size {fmt(v["size"])}) (drill {fmt(v["drill"])}) '
+            f'(layers "{v["l1"]}" "{v["l2"]}") (net {nid}) '
+            f'(uuid "{det_uuid(f"pcb:via:{idx}:{v["kind"]}:{v["net"]}:{v["kx"]}:{v["ky"]}")}"))'
+        )
+
+    # Emit zones deterministically (filled polygons populated by pcbnew.ZONE_FILLER on knuth)
+    for idx, z in enumerate(zones):
+        nid = net_ids[z["net"]]
+        zuid = det_uuid(f"pcb:zone:{z['layer']}:{z['net']}")
+        pts_s = " ".join(f"(xy {fmt(px)} {fmt(py)})" for px, py in z["pts"])
+        lines.extend([
+            f'\t(zone (net {nid}) (net_name "{esc(z["net"])}") (layer "{z["layer"]}") (uuid "{zuid}")',
+            '\t\t(hatch edge 0.5)',
+            f'\t\t(priority {z["priority"]})',
+            f'\t\t(connect_pads yes (clearance {fmt(z["clearance"])}))',
+            f'\t\t(min_thickness {fmt(z["min_thickness"])})',
+            '\t\t(filled_areas_thickness no)',
+            '\t\t(fill (thermal_gap 0.25) (thermal_bridge_width 0.3) (island_removal_mode 0))',
+            f'\t\t(polygon (pts {pts_s}))',
+            "\t)",
+        ])
+
+    lines.append(")")
+    return "\n".join(lines) + "\n", stats
+
+
+# ---------------------------------------------------------------------------
+# 5. Deterministic Zone Filling via pcbnew.ZONE_FILLER on knuth
+# ---------------------------------------------------------------------------
+
+def fill_zones_on_knuth(out_dir: Path, kicad_lib_root: Path) -> None:
+    """Run real KiCad 9 pcbnew.ZONE_FILLER on knuth via scripts/run_knuth_kicad.sh
+    and splice the exact KiCad 9 (filled_polygon ...) blocks deterministically into .kicad_pcb.
+    """
+    pcb_path = out_dir / f"{PROJECT_NAME}.kicad_pcb"
+    pro_path = out_dir / f"{PROJECT_NAME}.kicad_pro"
+
+    with tempfile.TemporaryDirectory(prefix="phase4a_zfill_") as td:
+        td_path = Path(td)
+        shutil.copy2(pcb_path, td_path / pcb_path.name)
+        shutil.copy2(pro_path, td_path / pro_path.name)
+        shutil.copy2(kicad_lib_root / "fp-lib-table", td_path / "fp-lib-table")
+        shutil.copytree(kicad_lib_root / "official_kicad9.pretty", td_path / "official_kicad9.pretty")
+        shutil.copytree(kicad_lib_root / "Custom_Phase4a.pretty", td_path / "Custom_Phase4a.pretty")
+
+        fill_py = """
+import json, pcbnew
+from pathlib import Path
+
+board = pcbnew.LoadBoard("/work/openphone-v1-phase4a.kicad_pcb")
+filler = pcbnew.ZONE_FILLER(board)
+ok = filler.Fill(board.Zones())
+assert ok, "ZONE_FILLER.Fill returned False"
+out_dir = Path("/work/out")
+out_dir.mkdir(parents=True, exist_ok=True)
+filled_path = out_dir / "filled.kicad_pcb"
+pcbnew.SaveBoard(str(filled_path), board)
+print(f"Filled {len(board.Zones())} zones cleanly")
+"""
+        (td_path / "fill_zones.py").write_text(fill_py, encoding="utf-8")
+        pull_dir = td_path / "pulled"
+        res = subprocess.run(
+            [
+                str(RUNNER_SH),
+                "--workdir", str(td_path),
+                "--pull-dir", str(pull_dir),
+                "--pull-subpath", "out",
+                "--",
+                "python3", "/work/fill_zones.py",
+            ],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode != 0:
+            raise RuntimeError(f"knuth pcbnew.ZONE_FILLER failed (rc={res.returncode}):\n{res.stdout}\n{res.stderr}")
+
+        filled_pcb_text = (pull_dir / "filled.kicad_pcb").read_text(encoding="utf-8")
+
+    # Parse filled_polygon blocks per zone UUID from real pcbnew.SaveBoard output!
+    filled_tree = parse_sexpr(filled_pcb_text)
+    filled_by_uuid: dict[str, list[Any]] = {}
+    for node in filled_tree:
+        if not isinstance(node, list) or not node or s_val(node[0]) != "zone":
+            continue
+        zuid = ""
+        fpolys: list[Any] = []
+        for ch in node[1:]:
+            if isinstance(ch, list) and ch:
+                tag = s_val(ch[0])
+                if tag == "uuid":
+                    zuid = s_val(ch[1])
+                elif tag == "filled_polygon":
+                    fpolys.append(ch)
+        if zuid and fpolys:
+            # Sort polygons deterministically by first point coordinate
+            def poly_key(fp: list[Any]) -> tuple[str, int, str]:
+                lay = ""
+                pts_s = ""
+                npts = 0
+                for sub in fp[1:]:
+                    if isinstance(sub, list) and sub:
+                        if s_val(sub[0]) == "layer":
+                            lay = s_val(sub[1])
+                        elif s_val(sub[0]) == "pts":
+                            npts = len(sub) - 1
+                            if npts > 0:
+                                pts_s = render_sexpr(sub[1], 0)
+                return (lay, npts, pts_s)
+            filled_by_uuid[zuid] = sorted(fpolys, key=poly_key)
+
+    # Splice real KiCad 9 (fill yes ...) + (filled_polygon ...) blocks into our deterministic .kicad_pcb
+    orig_text = pcb_path.read_text(encoding="utf-8")
+    out_lines: list[str] = []
+    cur_zuid: str | None = None
+    for line in orig_text.splitlines():
+        m = re.match(r'^\t\(zone .*?\(uuid "([^"]+)"\)', line)
+        if m:
+            cur_zuid = m.group(1)
+            out_lines.append(line)
+            continue
+        if cur_zuid is not None and line.startswith("\t\t(fill ("):
+            out_lines.append(line.replace("\t\t(fill (", "\t\t(fill yes (", 1))
+            continue
+        if cur_zuid is not None and line == "\t)":
+            fpolys = filled_by_uuid.get(cur_zuid, [])
+            if not fpolys:
+                raise RuntimeError(f"Zone {cur_zuid} produced 0 filled_polygons from pcbnew.ZONE_FILLER!")
+            for fp in fpolys:
+                # Format filled_polygon compactly & deterministically
+                lay = ""
+                xy_strs: list[str] = []
+                for sub in fp[1:]:
+                    if isinstance(sub, list) and sub:
+                        if s_val(sub[0]) == "layer":
+                            lay = s_val(sub[1])
+                        elif s_val(sub[0]) == "pts":
+                            for pt in sub[1:]:
+                                if isinstance(pt, list) and len(pt) >= 3 and s_val(pt[0]) == "xy":
+                                    xy_strs.append(f"(xy {fmt(float(s_val(pt[1])))} {fmt(float(s_val(pt[2])))})")
+                out_lines.append(f'\t\t(filled_polygon (layer "{lay}")')
+                out_lines.append("\t\t\t(pts")
+                for i in range(0, len(xy_strs), 6):
+                    out_lines.append("\t\t\t\t" + " ".join(xy_strs[i : i + 6]))
+                out_lines.append("\t\t\t)")
+                out_lines.append("\t\t)")
+            out_lines.append(line)
+            cur_zuid = None
+            continue
+        out_lines.append(line)
+
+    pcb_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Generate deterministic Phase 4a Rev A.1 KiCad 9 8L HDI project")
+    ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR, help="Output directory")
+    ap.add_argument("--no-zone-fill", action="store_true", help="Skip remote knuth pcbnew.ZONE_FILLER (offline dry-run)")
+    args = ap.parse_args()
+
+    out_dir = args.out_dir.resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    kicad_lib_root = DEFAULT_OUT_DIR.resolve()
+
+    plan = json.loads((REL_DIR / "placement-plan.json").read_text(encoding="utf-8"))
+    netlist = json.loads((REL_DIR / "netlist-spec.json").read_text(encoding="utf-8"))
+    bom_meta = parse_bom_yaml(BOM_YAML)
+
+    resolved, _ = build_resolved_components(plan, netlist, bom_meta, kicad_lib_root)
+
+    pro_obj = build_kicad_pro()
+    (out_dir / f"{PROJECT_NAME}.kicad_pro").write_text(json.dumps(pro_obj, indent=2) + "\n", encoding="utf-8")
+
+    sch_text, symlib_text, sym_table_text, sym_uuids = build_schematic_and_symlib(resolved)
+    (out_dir / f"{PROJECT_NAME}.kicad_sch").write_text(sch_text, encoding="utf-8")
+    (out_dir / "openphone_phase4a.kicad_sym").write_text(symlib_text, encoding="utf-8")
+    (out_dir / "sym-lib-table").write_text(sym_table_text, encoding="utf-8")
+
+    pcb_text, stats = render_pcb(resolved, sym_uuids, kicad_lib_root)
+    (out_dir / f"{PROJECT_NAME}.kicad_pcb").write_text(pcb_text, encoding="utf-8")
+
+    if not args.no_zone_fill:
+        fill_zones_on_knuth(out_dir, kicad_lib_root)
+
+    print(
+        f"[OK] Generated {PROJECT_NAME} in {out_dir}: "
+        f"{sum(1 for c in resolved if c['in_bom'])} BOM + {sum(1 for c in resolved if not c['in_bom'])} MH, "
+        f"U1 VIPPO={stats['u1_signal_microvias']} sig + {stats['u1_gnd_microvias']} gnd, "
+        f"total microvias={stats['total_microvias']}, buried core vias={stats['total_buried_core_vias']}, "
+        f"segments={stats['segment_count']}, zones={stats['zone_count']} "
+        f"(routed_edges={stats['routed_edges']}, zone_edges={stats['zone_connected_edges']}, "
+        f"zone_filled={not args.no_zone_fill})"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -67,29 +67,29 @@
       "shunt": "RS1",
       "monitored_ic": "U6",
       "monitor_ic": "U27",
-      "shunt_to_ic_gap_mm": 1.9,
-      "shunt_to_ina_gap_mm": 1.0
+      "shunt_to_ic_gap_mm": 1.59,
+      "shunt_to_ina_gap_mm": 1.17
     },
     {
       "shunt": "RS2",
       "monitored_ic": "U9",
       "monitor_ic": "U28",
-      "shunt_to_ic_gap_mm": 2.3,
-      "shunt_to_ina_gap_mm": 1.0
+      "shunt_to_ic_gap_mm": 2.02,
+      "shunt_to_ina_gap_mm": 1.17
     },
     {
       "shunt": "RS3",
       "monitored_ic": "U5",
       "monitor_ic": "U30",
-      "shunt_to_ic_gap_mm": 1.3,
-      "shunt_to_ina_gap_mm": 1.2
+      "shunt_to_ic_gap_mm": 1.39,
+      "shunt_to_ina_gap_mm": 0.64
     },
     {
       "shunt": "RS4",
       "monitored_ic": "U5",
       "monitor_ic": "U31",
-      "shunt_to_ic_gap_mm": 1.3,
-      "shunt_to_ina_gap_mm": 1.2
+      "shunt_to_ic_gap_mm": 1.39,
+      "shunt_to_ina_gap_mm": 0.64
     }
   ],
   "placements": [
@@ -108,14 +108,14 @@
         0.8
       ],
       "courtyard_mm": [
-        2.2,
-        1.4
+        2.96,
+        1.46
       ],
       "courtyard_bbox_2d_mm": [
-        -19.6,
-        38.3,
-        -17.4,
-        39.7
+        -19.98,
+        38.27,
+        -17.02,
+        39.73
       ],
       "height_mm": 1.0,
       "kicad_footprint": "Capacitor_SMD:C_0603_1608Metric",
@@ -129,8 +129,8 @@
       "manufacturer": "samsung_electro_mechanics",
       "package_code": "0805",
       "layer": "top",
-      "x_mm": -37.5,
-      "y_mm": -28.0,
+      "x_mm": -38.0,
+      "y_mm": -27.5,
       "rotation_deg": 0.0,
       "body_mm": [
         2.0,
@@ -138,14 +138,14 @@
         1.25
       ],
       "courtyard_mm": [
-        2.8,
-        2.0
+        3.4,
+        1.96
       ],
       "courtyard_bbox_2d_mm": [
-        -38.9,
-        -29.0,
-        -36.1,
-        -27.0
+        -39.7,
+        -28.48,
+        -36.3,
+        -26.52
       ],
       "height_mm": 1.5,
       "kicad_footprint": "Capacitor_SMD:C_0805_2012Metric",
@@ -159,8 +159,8 @@
       "manufacturer": "roqang",
       "package_code": "SMD,D6.3xL7.7mm",
       "layer": "top",
-      "x_mm": -43.0,
-      "y_mm": -25.0,
+      "x_mm": -45.0,
+      "y_mm": -23.5,
       "rotation_deg": 0.0,
       "body_mm": [
         6.6,
@@ -168,14 +168,14 @@
         7.7
       ],
       "courtyard_mm": [
-        7.6,
-        7.6
+        9.4,
+        7.1
       ],
       "courtyard_bbox_2d_mm": [
-        -46.8,
-        -28.8,
-        -39.2,
-        -21.2
+        -49.7,
+        -27.05,
+        -40.3,
+        -19.95
       ],
       "height_mm": 8.2,
       "kicad_footprint": "Capacitor_SMD:CP_Elec_6.3x7.7",
@@ -198,14 +198,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -18.8,
-        -14.5,
-        -17.2,
-        -13.5
+        -18.91,
+        -14.46,
+        -17.09,
+        -13.54
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -228,14 +228,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -18.8,
-        -16.0,
-        -17.2,
-        -15.0
+        -18.91,
+        -15.96,
+        -17.09,
+        -15.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -258,14 +258,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        11.2,
-        -26.5,
-        12.8,
-        -25.5
+        11.09,
+        -26.46,
+        12.91,
+        -25.54
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -288,14 +288,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        11.2,
-        -28.0,
-        12.8,
-        -27.0
+        11.09,
+        -27.96,
+        12.91,
+        -27.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -318,14 +318,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -2.8,
-        -6.0,
-        -1.2,
-        -5.0
+        -2.91,
+        -5.96,
+        -1.09,
+        -5.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -348,14 +348,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -2.8,
-        15.0,
-        -1.2,
-        16.0
+        -2.91,
+        15.04,
+        -1.09,
+        15.96
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -378,14 +378,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -4.8,
-        -6.0,
-        -3.2,
-        -5.0
+        -4.91,
+        -5.96,
+        -3.09,
+        -5.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -408,14 +408,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -4.8,
-        15.0,
-        -3.2,
-        16.0
+        -4.91,
+        15.04,
+        -3.09,
+        15.96
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -438,14 +438,14 @@
         1.25
       ],
       "courtyard_mm": [
-        2.8,
-        2.0
+        3.4,
+        1.96
       ],
       "courtyard_bbox_2d_mm": [
-        -8.4,
-        38.0,
-        -5.6,
-        40.0
+        -8.7,
+        38.02,
+        -5.3,
+        39.98
       ],
       "height_mm": 1.5,
       "kicad_footprint": "Capacitor_SMD:C_0805_2012Metric",
@@ -468,14 +468,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -0.8,
-        -6.0,
-        0.8,
-        -5.0
+        -0.91,
+        -5.96,
+        0.91,
+        -5.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -498,14 +498,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -0.8,
-        15.0,
-        0.8,
-        16.0
+        -0.91,
+        15.04,
+        0.91,
+        15.96
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -528,14 +528,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -2.8,
-        -34.5,
-        -1.2,
-        -33.5
+        -2.91,
+        -34.46,
+        -1.09,
+        -33.54
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -558,14 +558,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -2.8,
-        -19.5,
-        -1.2,
-        -18.5
+        -2.91,
+        -19.46,
+        -1.09,
+        -18.54
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -588,14 +588,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -4.8,
-        -34.5,
-        -3.2,
-        -33.5
+        -4.91,
+        -34.46,
+        -3.09,
+        -33.54
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -618,14 +618,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -2.8,
-        -17.5,
-        -1.2,
-        -16.5
+        -2.91,
+        -17.46,
+        -1.09,
+        -16.54
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -648,14 +648,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -2.8,
-        -7.5,
-        -1.2,
-        -6.5
+        -2.91,
+        -7.46,
+        -1.09,
+        -6.54
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -678,14 +678,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        39.7,
-        -41.0,
-        41.3,
-        -40.0
+        39.59,
+        -40.96,
+        41.41,
+        -40.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -708,14 +708,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        8.7,
-        -46.0,
-        10.3,
-        -45.0
+        8.59,
+        -45.96,
+        10.41,
+        -45.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -738,14 +738,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -55.8,
-        -33.0,
-        -54.2,
-        -32.0
+        -55.91,
+        -32.96,
+        -54.09,
+        -32.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -768,14 +768,14 @@
         1.25
       ],
       "courtyard_mm": [
-        2.8,
-        2.0
+        3.4,
+        1.96
       ],
       "courtyard_bbox_2d_mm": [
-        -11.9,
-        38.0,
-        -9.1,
-        40.0
+        -12.2,
+        38.02,
+        -8.8,
+        39.98
       ],
       "height_mm": 1.5,
       "kicad_footprint": "Capacitor_SMD:C_0805_2012Metric",
@@ -798,14 +798,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -33.8,
-        -21.5,
-        -32.2,
-        -20.5
+        -33.91,
+        -21.46,
+        -32.09,
+        -20.54
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -828,14 +828,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -25.3,
-        16.0,
-        -23.7,
-        17.0
+        -25.41,
+        16.04,
+        -23.59,
+        16.96
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -858,14 +858,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        15.2,
-        -14.0,
-        16.8,
-        -13.0
+        15.09,
+        -13.96,
+        16.91,
+        -13.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -888,14 +888,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -62.8,
-        -28.0,
-        -61.2,
-        -27.0
+        -62.91,
+        -27.96,
+        -61.09,
+        -27.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -918,14 +918,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -6.3,
-        27.0,
-        -4.7,
-        28.0
+        -6.41,
+        27.04,
+        -4.59,
+        27.96
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -948,14 +948,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -49.3,
-        -37.0,
-        -47.7,
-        -36.0
+        -49.41,
+        -36.96,
+        -47.59,
+        -36.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -978,14 +978,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        14.2,
-        -34.0,
-        15.8,
-        -33.0
+        14.09,
+        -33.96,
+        15.91,
+        -33.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1008,14 +1008,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        14.2,
-        -44.5,
-        15.8,
-        -43.5
+        14.09,
+        -44.46,
+        15.91,
+        -43.54
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1038,14 +1038,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        53.2,
-        29.5,
-        54.8,
-        30.5
+        53.09,
+        29.54,
+        54.91,
+        30.46
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1068,14 +1068,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        5.7,
-        -14.5,
-        7.3,
-        -13.5
+        5.59,
+        -14.46,
+        7.41,
+        -13.54
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1098,14 +1098,14 @@
         0.8
       ],
       "courtyard_mm": [
-        2.2,
-        1.4
+        2.96,
+        1.46
       ],
       "courtyard_bbox_2d_mm": [
-        -15.6,
-        38.3,
-        -13.4,
-        39.7
+        -15.98,
+        38.27,
+        -13.02,
+        39.73
       ],
       "height_mm": 1.0,
       "kicad_footprint": "Capacitor_SMD:C_0603_1608Metric",
@@ -1128,14 +1128,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -62.8,
-        -39.0,
-        -61.2,
-        -38.0
+        -62.91,
+        -38.96,
+        -61.09,
+        -38.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1158,14 +1158,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        13.2,
-        -22.0,
-        14.8,
-        -21.0
+        13.09,
+        -21.96,
+        14.91,
+        -21.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1179,23 +1179,23 @@
       "manufacturer": "samsung_electro_mechanics",
       "package_code": "0402",
       "layer": "top",
-      "x_mm": 22.0,
+      "x_mm": 21.85,
       "y_mm": 9.5,
-      "rotation_deg": 0.0,
+      "rotation_deg": 90.0,
       "body_mm": [
         1.0,
         0.5,
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        0.92,
+        1.82
       ],
       "courtyard_bbox_2d_mm": [
-        21.2,
-        9.0,
-        22.8,
-        10.0
+        21.39,
+        8.59,
+        22.31,
+        10.41
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1209,23 +1209,23 @@
       "manufacturer": "samsung_electro_mechanics",
       "package_code": "0402",
       "layer": "top",
-      "x_mm": 22.0,
-      "y_mm": 8.0,
-      "rotation_deg": 0.0,
+      "x_mm": 21.85,
+      "y_mm": 7.0,
+      "rotation_deg": 90.0,
       "body_mm": [
         1.0,
         0.5,
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        0.92,
+        1.82
       ],
       "courtyard_bbox_2d_mm": [
-        21.2,
-        7.5,
-        22.8,
-        8.5
+        21.39,
+        6.09,
+        22.31,
+        7.91
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1248,14 +1248,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -19.8,
-        -4.5,
-        -18.2,
-        -3.5
+        -19.91,
+        -4.46,
+        -18.09,
+        -3.54
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1278,14 +1278,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -21.8,
-        -4.5,
-        -20.2,
-        -3.5
+        -21.91,
+        -4.46,
+        -20.09,
+        -3.54
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1299,23 +1299,23 @@
       "manufacturer": "samsung_electro_mechanics",
       "package_code": "0402",
       "layer": "top",
-      "x_mm": 22.0,
-      "y_mm": 11.5,
-      "rotation_deg": 0.0,
+      "x_mm": 21.85,
+      "y_mm": 12.0,
+      "rotation_deg": 90.0,
       "body_mm": [
         1.0,
         0.5,
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        0.92,
+        1.82
       ],
       "courtyard_bbox_2d_mm": [
-        21.2,
-        11.0,
-        22.8,
-        12.0
+        21.39,
+        11.09,
+        22.31,
+        12.91
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1338,14 +1338,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        43.2,
-        6.5,
-        44.8,
-        7.5
+        43.09,
+        6.54,
+        44.91,
+        7.46
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1368,14 +1368,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -0.8,
-        28.5,
-        0.8,
-        29.5
+        -0.91,
+        28.54,
+        0.91,
+        29.46
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1398,14 +1398,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        44.2,
-        39.0,
-        45.8,
-        40.0
+        44.09,
+        39.04,
+        45.91,
+        39.96
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1428,14 +1428,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -10.3,
-        26.0,
-        -8.7,
-        27.0
+        -10.41,
+        26.04,
+        -8.59,
+        26.96
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1458,14 +1458,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        35.7,
-        -30.5,
-        37.3,
-        -29.5
+        35.59,
+        -30.46,
+        37.41,
+        -29.54
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1488,14 +1488,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -28.3,
-        -30.5,
-        -26.7,
-        -29.5
+        -28.41,
+        -30.46,
+        -26.59,
+        -29.54
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1518,14 +1518,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -15.3,
-        -7.0,
-        -13.7,
-        -6.0
+        -15.41,
+        -6.96,
+        -13.59,
+        -6.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1548,14 +1548,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        9.7,
-        -13.0,
-        11.3,
-        -12.0
+        9.59,
+        -12.96,
+        11.41,
+        -12.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1578,14 +1578,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        32.2,
-        28.5,
-        33.8,
-        29.5
+        32.09,
+        28.54,
+        33.91,
+        29.46
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1608,14 +1608,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -5.8,
-        17.5,
-        -4.2,
-        18.5
+        -5.91,
+        17.54,
+        -4.09,
+        18.46
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1638,14 +1638,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        3.2,
-        17.5,
-        4.8,
-        18.5
+        3.09,
+        17.54,
+        4.91,
+        18.46
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1668,14 +1668,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        12.7,
-        25.0,
-        14.3,
-        26.0
+        12.59,
+        25.04,
+        14.41,
+        25.96
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1698,14 +1698,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -16.3,
-        36.5,
-        -14.7,
-        37.5
+        -16.41,
+        36.54,
+        -14.59,
+        37.46
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1728,14 +1728,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -19.3,
-        26.5,
-        -17.7,
-        27.5
+        -19.41,
+        26.54,
+        -17.59,
+        27.46
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1758,14 +1758,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -8.3,
-        26.0,
-        -6.7,
-        27.0
+        -8.41,
+        26.04,
+        -6.59,
+        26.96
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1788,14 +1788,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -14.3,
-        26.5,
-        -12.7,
-        27.5
+        -14.41,
+        26.54,
+        -12.59,
+        27.46
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1818,14 +1818,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        -67.3,
-        9.0,
-        -65.7,
-        10.0
+        -67.41,
+        9.04,
+        -65.59,
+        9.96
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1848,14 +1848,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        24.2,
-        -41.5,
-        25.8,
-        -40.5
+        24.09,
+        -41.46,
+        25.91,
+        -40.54
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1878,14 +1878,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        34.7,
-        -47.5,
-        36.3,
-        -46.5
+        34.59,
+        -47.46,
+        36.41,
+        -46.54
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1908,14 +1908,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        28.7,
-        19.5,
-        30.3,
-        20.5
+        28.59,
+        19.54,
+        30.41,
+        20.46
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1938,14 +1938,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        11.2,
-        -41.0,
-        12.8,
-        -40.0
+        11.09,
+        -40.96,
+        12.91,
+        -40.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1968,14 +1968,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        46.7,
-        -34.0,
-        48.3,
-        -33.0
+        46.59,
+        -33.96,
+        48.41,
+        -33.04
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -1998,14 +1998,14 @@
         0.5
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.82,
+        0.92
       ],
       "courtyard_bbox_2d_mm": [
-        44.2,
-        25.0,
-        45.8,
-        26.0
+        44.09,
+        25.04,
+        45.91,
+        25.96
       ],
       "height_mm": 0.7,
       "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
@@ -2028,14 +2028,14 @@
         0.8
       ],
       "courtyard_mm": [
-        2.2,
-        1.4
+        2.96,
+        1.46
       ],
       "courtyard_bbox_2d_mm": [
-        41.9,
-        -33.7,
-        44.1,
-        -32.3
+        41.52,
+        -33.73,
+        44.48,
+        -32.27
       ],
       "height_mm": 1.0,
       "kicad_footprint": "Capacitor_SMD:C_0603_1608Metric",
@@ -2058,14 +2058,14 @@
         0.8
       ],
       "courtyard_mm": [
-        2.2,
-        1.4
+        2.96,
+        1.46
       ],
       "courtyard_bbox_2d_mm": [
-        41.9,
-        -42.2,
-        44.1,
-        -40.8
+        41.52,
+        -42.23,
+        44.48,
+        -40.77
       ],
       "height_mm": 1.0,
       "kicad_footprint": "Capacitor_SMD:C_0603_1608Metric",
@@ -2079,7 +2079,7 @@
       "manufacturer": "samsung_electro_mechanics",
       "package_code": "0603",
       "layer": "top",
-      "x_mm": -5.5,
+      "x_mm": -5.2,
       "y_mm": 29.0,
       "rotation_deg": 0.0,
       "body_mm": [
@@ -2088,14 +2088,14 @@
         0.8
       ],
       "courtyard_mm": [
-        2.2,
-        1.4
+        2.96,
+        1.46
       ],
       "courtyard_bbox_2d_mm": [
-        -6.6,
-        28.3,
-        -4.4,
-        29.7
+        -6.68,
+        28.27,
+        -3.72,
+        29.73
       ],
       "height_mm": 1.0,
       "kicad_footprint": "Capacitor_SMD:C_0603_1608Metric",
@@ -2118,14 +2118,14 @@
         0.8
       ],
       "courtyard_mm": [
-        2.2,
-        1.4
+        2.96,
+        1.46
       ],
       "courtyard_bbox_2d_mm": [
-        6.1,
-        31.8,
-        8.3,
-        33.2
+        5.72,
+        31.77,
+        8.68,
+        33.23
       ],
       "height_mm": 1.0,
       "kicad_footprint": "Capacitor_SMD:C_0603_1608Metric",
@@ -2139,8 +2139,8 @@
       "manufacturer": "samsung_electro_mechanics",
       "package_code": "0805",
       "layer": "top",
-      "x_mm": -37.0,
-      "y_mm": -22.0,
+      "x_mm": -38.0,
+      "y_mm": -21.5,
       "rotation_deg": 0.0,
       "body_mm": [
         2.0,
@@ -2148,14 +2148,14 @@
         1.25
       ],
       "courtyard_mm": [
-        2.8,
-        2.0
+        3.4,
+        1.96
       ],
       "courtyard_bbox_2d_mm": [
-        -38.4,
-        -23.0,
-        -35.6,
-        -21.0
+        -39.7,
+        -22.48,
+        -36.3,
+        -20.52
       ],
       "height_mm": 1.5,
       "kicad_footprint": "Capacitor_SMD:C_0805_2012Metric",
@@ -2169,8 +2169,8 @@
       "manufacturer": "samsung_electro_mechanics",
       "package_code": "0805",
       "layer": "top",
-      "x_mm": -37.5,
-      "y_mm": -25.0,
+      "x_mm": -38.0,
+      "y_mm": -24.5,
       "rotation_deg": 0.0,
       "body_mm": [
         2.0,
@@ -2178,14 +2178,14 @@
         1.25
       ],
       "courtyard_mm": [
-        2.8,
-        2.0
+        3.4,
+        1.96
       ],
       "courtyard_bbox_2d_mm": [
-        -38.9,
-        -26.0,
-        -36.1,
-        -24.0
+        -39.7,
+        -25.48,
+        -36.3,
+        -23.52
       ],
       "height_mm": 1.5,
       "kicad_footprint": "Capacitor_SMD:C_0805_2012Metric",
@@ -2208,14 +2208,14 @@
         0.6
       ],
       "courtyard_mm": [
-        3.2,
-        1.8
+        1.82,
+        3.0
       ],
       "courtyard_bbox_2d_mm": [
-        -5.6,
-        -39.9,
-        -2.4,
-        -38.1
+        -4.91,
+        -40.5,
+        -3.09,
+        -37.5
       ],
       "height_mm": 1.0,
       "kicad_footprint": "Package_SON:USON-10_2.5x1.0mm_P0.5mm",
@@ -2238,14 +2238,14 @@
         0.6
       ],
       "courtyard_mm": [
-        3.2,
-        1.8
+        1.82,
+        3.0
       ],
       "courtyard_bbox_2d_mm": [
-        2.4,
-        -39.9,
-        5.6,
-        -38.1
+        3.09,
+        -40.5,
+        4.91,
+        -37.5
       ],
       "height_mm": 1.0,
       "kicad_footprint": "Package_SON:USON-10_2.5x1.0mm_P0.5mm",
@@ -2260,7 +2260,7 @@
       "package_code": "SMD",
       "layer": "top",
       "x_mm": 0.0,
-      "y_mm": -45.5,
+      "y_mm": -45.0,
       "rotation_deg": 0.0,
       "body_mm": [
         9.0,
@@ -2268,14 +2268,14 @@
         3.2
       ],
       "courtyard_mm": [
-        10.0,
-        9.0
+        10.6,
+        9.46
       ],
       "courtyard_bbox_2d_mm": [
-        -5.0,
+        -5.3,
         -50.0,
-        5.0,
-        -41.0
+        5.3,
+        -40.54
       ],
       "height_mm": 3.6,
       "kicad_footprint": "Connector_USB:USB_C_Receptacle_Molex_105450-0101",
@@ -2298,20 +2298,21 @@
         8.0
       ],
       "courtyard_mm": [
-        10.4,
-        9.0
+        8.3,
+        8.65
       ],
       "courtyard_bbox_2d_mm": [
-        -5.2,
-        41.0,
-        5.2,
+        -4.15,
+        41.35,
+        4.15,
         50.0
       ],
       "height_mm": 8.5,
       "kicad_footprint": "Connector_Coaxial:SMA_BAT_Wireless_BWSMA-KWE-Z001",
       "footprint_source": "kicad9_official",
       "zone": "rf_wifi",
-      "notes": "Aligned to ant_sma_wifi (0, +50) and rf_keepout_wifi"
+      "notes": "Aligned to ant_sma_wifi (0, +50) and rf_keepout_wifi",
+      "edge_overhang_mm": 7.5
     },
     {
       "refdes": "J11",
@@ -2328,20 +2329,21 @@
         8.0
       ],
       "courtyard_mm": [
-        10.4,
-        9.0
+        8.3,
+        8.65
       ],
       "courtyard_bbox_2d_mm": [
-        39.8,
-        41.0,
-        50.2,
+        40.85,
+        41.35,
+        49.15,
         50.0
       ],
       "height_mm": 8.5,
       "kicad_footprint": "Connector_Coaxial:SMA_BAT_Wireless_BWSMA-KWE-Z001",
       "footprint_source": "kicad9_official",
       "zone": "rf_gnss",
-      "notes": "Aligned to ant_sma_gnss (+45, +50) and rf_keepout_gnss"
+      "notes": "Aligned to ant_sma_gnss (+45, +50) and rf_keepout_gnss",
+      "edge_overhang_mm": 7.5
     },
     {
       "refdes": "J12",
@@ -2349,8 +2351,8 @@
       "manufacturer": "jst",
       "package_code": "Through-Hole,P=3.96mm",
       "layer": "top",
-      "x_mm": 57.0,
-      "y_mm": -37.0,
+      "x_mm": 55.5,
+      "y_mm": -36.5,
       "rotation_deg": 0.0,
       "body_mm": [
         11.8,
@@ -2358,14 +2360,14 @@
         10.0
       ],
       "courtyard_mm": [
-        12.8,
+        12.82,
         9.5
       ],
       "courtyard_bbox_2d_mm": [
-        50.6,
-        -41.75,
-        63.4,
-        -32.25
+        53.05,
+        -41.8,
+        65.87,
+        -32.3
       ],
       "height_mm": 10.5,
       "kicad_footprint": "Connector_JST:JST_VH_B3P-VH_1x03_P3.96mm_Vertical",
@@ -2411,7 +2413,7 @@
       "package_code": "SMD,P=0.5mm",
       "layer": "top",
       "x_mm": -25.0,
-      "y_mm": -45.5,
+      "y_mm": -45.0,
       "rotation_deg": 0.0,
       "body_mm": [
         19.0,
@@ -2419,18 +2421,18 @@
         2.0
       ],
       "courtyard_mm": [
-        20.0,
-        7.0
+        21.1,
+        7.9
       ],
       "courtyard_bbox_2d_mm": [
-        -35.0,
-        -49.0,
-        -15.0,
+        -35.55,
+        -49.9,
+        -14.45,
         -42.0
       ],
       "height_mm": 2.5,
       "kicad_footprint": "Connector_FFC-FPC:Hirose_FH12-30S-0.5SH_1x30-1MP_P0.50mm_Horizontal",
-      "footprint_source": "datasheet_land_pattern",
+      "footprint_source": "kicad9_official",
       "land_pattern_spec": "Omron XF2M-3015-1A 30-pin 0.5mm FPC connector (18.9x5.9x2.0mm; verify exact anchor pads against Omron XF2M datasheet)",
       "zone": "display_dsi",
       "notes": "30-pin MIPI-DSI bench display FPC"
@@ -2442,7 +2444,7 @@
       "package_code": "SMD,P=0.5mm",
       "layer": "top",
       "x_mm": 25.0,
-      "y_mm": -45.5,
+      "y_mm": -45.0,
       "rotation_deg": 0.0,
       "body_mm": [
         14.0,
@@ -2450,18 +2452,18 @@
         1.2
       ],
       "courtyard_mm": [
-        15.0,
-        6.2
+        17.1,
+        7.9
       ],
       "courtyard_bbox_2d_mm": [
-        17.5,
-        -48.6,
-        32.5,
-        -42.4
+        16.45,
+        -49.9,
+        33.55,
+        -42.0
       ],
       "height_mm": 1.8,
       "kicad_footprint": "Connector_FFC-FPC:Hirose_FH12-22S-0.5SH_1x22-1MP_P0.50mm_Horizontal",
-      "footprint_source": "datasheet_land_pattern",
+      "footprint_source": "kicad9_official",
       "land_pattern_spec": "Hirose FH34SRJ-22S-0.5SH(50) 22-pin 0.5mm FPC connector (14.0x5.0x1.0mm; verify FH34SRJ mounting tabs)",
       "zone": "camera_csi",
       "notes": "22-pin MIPI-CSI2 IMX219 camera FPC"
@@ -2473,22 +2475,22 @@
       "package_code": "SMD",
       "layer": "top",
       "x_mm": -55.0,
-      "y_mm": -42.5,
-      "rotation_deg": 0.0,
+      "y_mm": -41.15,
+      "rotation_deg": 90.0,
       "body_mm": [
         6.0,
         14.2,
         5.0
       ],
       "courtyard_mm": [
-        7.0,
-        15.0
+        10.0,
+        15.1
       ],
       "courtyard_bbox_2d_mm": [
-        -58.5,
+        -60.0,
         -50.0,
-        -51.5,
-        -35.0
+        -50.0,
+        -34.9
       ],
       "height_mm": 5.5,
       "kicad_footprint": "Connector_Audio:Jack_3.5mm_KoreanHropartsElec_PJ-320D-4A_Horizontal",
@@ -2511,20 +2513,21 @@
         8.0
       ],
       "courtyard_mm": [
-        10.4,
-        9.0
+        8.3,
+        8.65
       ],
       "courtyard_bbox_2d_mm": [
-        -50.2,
-        41.0,
-        -39.8,
+        -49.15,
+        41.35,
+        -40.85,
         50.0
       ],
       "height_mm": 8.5,
       "kicad_footprint": "Connector_Coaxial:SMA_BAT_Wireless_BWSMA-KWE-Z001",
       "footprint_source": "kicad9_official",
       "zone": "rf_lte",
-      "notes": "Aligned to ant_sma_lte (-45, +50) and rf_keepout_lte"
+      "notes": "Aligned to ant_sma_lte (-45, +50) and rf_keepout_lte",
+      "edge_overhang_mm": 7.5
     },
     {
       "refdes": "L1",
@@ -2532,7 +2535,7 @@
       "manufacturer": "sumida",
       "package_code": "SMD,4.4x4.2mm",
       "layer": "top",
-      "x_mm": -33.0,
+      "x_mm": -32.8,
       "y_mm": -28.0,
       "rotation_deg": 0.0,
       "body_mm": [
@@ -2541,14 +2544,14 @@
         2.0
       ],
       "courtyard_mm": [
-        5.4,
-        5.2
+        6.14,
+        4.56
       ],
       "courtyard_bbox_2d_mm": [
-        -35.7,
-        -30.6,
-        -30.3,
-        -25.4
+        -35.87,
+        -30.28,
+        -29.73,
+        -25.72
       ],
       "height_mm": 2.4,
       "kicad_footprint": "Inductor_SMD:L_Vishay_IHLP-1616",
@@ -2572,14 +2575,14 @@
         1.0
       ],
       "courtyard_mm": [
-        2.8,
-        2.4
+        2.5,
+        2.1
       ],
       "courtyard_bbox_2d_mm": [
-        -14.9,
-        33.8,
-        -12.1,
-        36.2
+        -14.75,
+        33.95,
+        -12.25,
+        36.05
       ],
       "height_mm": 1.4,
       "kicad_footprint": "Inductor_SMD:L_Murata_DFE201610P",
@@ -2602,14 +2605,14 @@
         1.2
       ],
       "courtyard_mm": [
-        2.8,
-        2.4
+        2.5,
+        2.1
       ],
       "courtyard_bbox_2d_mm": [
-        5.8,
-        34.3,
-        8.6,
-        36.7
+        5.95,
+        34.45,
+        8.45,
+        36.55
       ],
       "height_mm": 1.6,
       "kicad_footprint": "Inductor_SMD:L_Murata_DFE201610P",
@@ -2632,14 +2635,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -12.8,
-        31.5,
-        -11.2,
-        32.5
+        -12.93,
+        31.53,
+        -11.07,
+        32.47
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -2662,14 +2665,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -12.3,
-        26.0,
-        -10.7,
-        27.0
+        -12.43,
+        26.03,
+        -10.57,
+        26.97
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -2692,14 +2695,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        4.7,
-        28.5,
-        6.3,
-        29.5
+        4.57,
+        28.53,
+        6.43,
+        29.47
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -2722,14 +2725,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        6.7,
-        29.0,
-        8.3,
-        30.0
+        6.57,
+        29.03,
+        8.43,
+        29.97
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -2752,14 +2755,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -2.3,
-        26.0,
-        -0.7,
-        27.0
+        -2.43,
+        26.03,
+        -0.57,
+        26.97
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -2782,14 +2785,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -0.3,
-        26.0,
-        1.3,
-        27.0
+        -0.43,
+        26.03,
+        1.43,
+        26.97
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -2812,14 +2815,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        1.7,
-        26.0,
-        3.3,
-        27.0
+        1.57,
+        26.03,
+        3.43,
+        26.97
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -2842,14 +2845,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        3.7,
-        26.0,
-        5.3,
-        27.0
+        3.57,
+        26.03,
+        5.43,
+        26.97
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -2872,14 +2875,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        5.7,
-        26.0,
-        7.3,
-        27.0
+        5.57,
+        26.03,
+        7.43,
+        26.97
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -2902,14 +2905,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -10.8,
-        21.5,
-        -9.2,
-        22.5
+        -10.93,
+        21.53,
+        -9.07,
+        22.47
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -2932,14 +2935,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        8.2,
-        21.5,
-        9.8,
-        22.5
+        8.07,
+        21.53,
+        9.93,
+        22.47
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -2962,14 +2965,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -7.3,
-        32.0,
-        -5.7,
-        33.0
+        -7.43,
+        32.03,
+        -5.57,
+        32.97
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -2992,14 +2995,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -25.3,
-        21.5,
-        -23.7,
-        22.5
+        -25.43,
+        21.53,
+        -23.57,
+        22.47
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3022,14 +3025,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        15.2,
-        -6.0,
-        16.8,
-        -5.0
+        15.07,
+        -5.97,
+        16.93,
+        -5.03
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3052,14 +3055,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        15.2,
-        -22.0,
-        16.8,
-        -21.0
+        15.07,
+        -21.97,
+        16.93,
+        -21.03
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3082,14 +3085,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        5.7,
-        -20.5,
-        7.3,
-        -19.5
+        5.57,
+        -20.47,
+        7.43,
+        -19.53
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3112,14 +3115,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -68.8,
-        23.5,
-        -67.2,
-        24.5
+        -68.93,
+        23.53,
+        -67.07,
+        24.47
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3142,14 +3145,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -68.8,
-        15.5,
-        -67.2,
-        16.5
+        -68.93,
+        15.53,
+        -67.07,
+        16.47
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3172,14 +3175,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -68.8,
-        -0.5,
-        -67.2,
-        0.5
+        -68.93,
+        -0.47,
+        -67.07,
+        0.47
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3202,14 +3205,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -68.8,
-        -12.5,
-        -67.2,
-        -11.5
+        -68.93,
+        -12.47,
+        -67.07,
+        -11.53
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3232,14 +3235,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -68.8,
-        -24.5,
-        -67.2,
-        -23.5
+        -68.93,
+        -24.47,
+        -67.07,
+        -23.53
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3262,14 +3265,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        20.2,
-        -34.5,
-        21.8,
-        -33.5
+        20.07,
+        -34.47,
+        21.93,
+        -33.53
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3292,14 +3295,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -14.8,
-        31.5,
-        -13.2,
-        32.5
+        -14.93,
+        31.53,
+        -13.07,
+        32.47
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3322,14 +3325,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        22.2,
-        -34.5,
-        23.8,
-        -33.5
+        22.07,
+        -34.47,
+        23.93,
+        -33.53
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3352,14 +3355,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -8.8,
-        -14.5,
-        -7.2,
-        -13.5
+        -8.93,
+        -14.47,
+        -7.07,
+        -13.53
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3382,14 +3385,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -8.8,
-        -16.0,
-        -7.2,
-        -15.0
+        -8.93,
+        -15.97,
+        -7.07,
+        -15.03
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3412,14 +3415,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        3.7,
-        -14.5,
-        5.3,
-        -13.5
+        3.57,
+        -14.47,
+        5.43,
+        -13.53
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3442,14 +3445,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        2.7,
-        -16.0,
-        4.3,
-        -15.0
+        2.57,
+        -15.97,
+        4.43,
+        -15.03
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3472,14 +3475,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        46.2,
-        -36.5,
-        47.8,
-        -35.5
+        46.07,
+        -36.47,
+        47.93,
+        -35.53
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3502,14 +3505,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        46.2,
-        -38.0,
-        47.8,
-        -37.0
+        46.07,
+        -37.97,
+        47.93,
+        -37.03
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3532,14 +3535,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        46.2,
-        -39.5,
-        47.8,
-        -38.5
+        46.07,
+        -39.47,
+        47.93,
+        -38.53
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3562,14 +3565,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        11.2,
-        18.0,
-        12.8,
-        19.0
+        11.07,
+        18.03,
+        12.93,
+        18.97
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3592,14 +3595,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        13.7,
-        18.0,
-        15.3,
-        19.0
+        13.57,
+        18.03,
+        15.43,
+        18.97
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3622,14 +3625,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -7.3,
-        35.0,
-        -5.7,
-        36.0
+        -7.43,
+        35.03,
+        -5.57,
+        35.97
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3652,14 +3655,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -17.8,
-        14.0,
-        -16.2,
-        15.0
+        -17.93,
+        14.03,
+        -16.07,
+        14.97
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3682,14 +3685,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -20.3,
-        14.0,
-        -18.7,
-        15.0
+        -20.43,
+        14.03,
+        -18.57,
+        14.97
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3712,14 +3715,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        7.7,
-        -32.0,
-        9.3,
-        -31.0
+        7.57,
+        -31.97,
+        9.43,
+        -31.03
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3742,14 +3745,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        9.7,
-        -32.0,
-        11.3,
-        -31.0
+        9.57,
+        -31.97,
+        11.43,
+        -31.03
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3772,14 +3775,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        7.7,
-        -37.0,
-        9.3,
-        -36.0
+        7.57,
+        -36.97,
+        9.43,
+        -36.03
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3802,14 +3805,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        9.7,
-        -37.0,
-        11.3,
-        -36.0
+        9.57,
+        -36.97,
+        11.43,
+        -36.03
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3824,7 +3827,7 @@
       "package_code": "0402",
       "layer": "top",
       "x_mm": -49.0,
-      "y_mm": -29.0,
+      "y_mm": -29.5,
       "rotation_deg": 0.0,
       "body_mm": [
         1.0,
@@ -3832,14 +3835,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -49.8,
-        -29.5,
-        -48.2,
-        -28.5
+        -49.93,
+        -29.97,
+        -48.07,
+        -29.03
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3854,7 +3857,7 @@
       "package_code": "0402",
       "layer": "top",
       "x_mm": -49.0,
-      "y_mm": -27.5,
+      "y_mm": -28.0,
       "rotation_deg": 0.0,
       "body_mm": [
         1.0,
@@ -3862,14 +3865,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -49.8,
-        -28.0,
-        -48.2,
-        -27.0
+        -49.93,
+        -28.47,
+        -48.07,
+        -27.53
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3892,14 +3895,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        26.2,
-        -34.5,
-        27.8,
-        -33.5
+        26.07,
+        -34.47,
+        27.93,
+        -33.53
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3922,14 +3925,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        28.2,
-        -34.5,
-        29.8,
-        -33.5
+        28.07,
+        -34.47,
+        29.93,
+        -33.53
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3952,14 +3955,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -22.8,
-        34.5,
-        -21.2,
-        35.5
+        -22.93,
+        34.53,
+        -21.07,
+        35.47
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -3982,14 +3985,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -22.8,
-        33.0,
-        -21.2,
-        34.0
+        -22.93,
+        33.03,
+        -21.07,
+        33.97
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -4012,14 +4015,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -22.8,
-        36.0,
-        -21.2,
-        37.0
+        -22.93,
+        36.03,
+        -21.07,
+        36.97
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -4042,14 +4045,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -22.8,
-        37.5,
-        -21.2,
-        38.5
+        -22.93,
+        37.53,
+        -21.07,
+        38.47
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -4072,14 +4075,14 @@
         0.35
       ],
       "courtyard_mm": [
-        1.6,
-        1.0
+        1.86,
+        0.94
       ],
       "courtyard_bbox_2d_mm": [
-        -22.8,
-        29.5,
-        -21.2,
-        30.5
+        -22.93,
+        29.53,
+        -21.07,
+        30.47
       ],
       "height_mm": 0.6,
       "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
@@ -4102,14 +4105,14 @@
         0.6
       ],
       "courtyard_mm": [
-        4.0,
-        2.4
+        4.56,
+        2.26
       ],
       "courtyard_bbox_2d_mm": [
-        34.5,
-        -38.2,
-        38.5,
-        -35.8
+        34.22,
+        -38.13,
+        38.78,
+        -35.87
       ],
       "height_mm": 1.0,
       "kicad_footprint": "Resistor_SMD:R_1206_3216Metric",
@@ -4132,14 +4135,14 @@
         0.6
       ],
       "courtyard_mm": [
-        4.0,
-        2.4
+        4.56,
+        2.26
       ],
       "courtyard_bbox_2d_mm": [
-        -29.5,
-        -24.2,
-        -25.5,
-        -21.8
+        -29.78,
+        -24.13,
+        -25.22,
+        -21.87
       ],
       "height_mm": 1.0,
       "kicad_footprint": "Resistor_SMD:R_1206_3216Metric",
@@ -4162,14 +4165,14 @@
         0.6
       ],
       "courtyard_mm": [
-        4.0,
-        2.4
+        4.56,
+        2.26
       ],
       "courtyard_bbox_2d_mm": [
-        -11.5,
-        -10.7,
-        -7.5,
-        -8.3
+        -11.78,
+        -10.63,
+        -7.22,
+        -8.37
       ],
       "height_mm": 1.0,
       "kicad_footprint": "Resistor_SMD:R_1206_3216Metric",
@@ -4192,14 +4195,14 @@
         0.6
       ],
       "courtyard_mm": [
-        4.0,
-        2.4
+        4.56,
+        2.26
       ],
       "courtyard_bbox_2d_mm": [
-        3.5,
-        -10.7,
-        7.5,
-        -8.3
+        3.22,
+        -10.63,
+        7.78,
+        -8.37
       ],
       "height_mm": 1.0,
       "kicad_footprint": "Resistor_SMD:R_1206_3216Metric",
@@ -4213,23 +4216,23 @@
       "manufacturer": "shou_han",
       "package_code": "SMD,8x2.8mm",
       "layer": "top",
-      "x_mm": -73.0,
+      "x_mm": -71.8,
       "y_mm": 24.0,
-      "rotation_deg": 90.0,
+      "rotation_deg": 270.0,
       "body_mm": [
         8.0,
         2.8,
         2.0
       ],
       "courtyard_mm": [
-        3.6,
-        8.8
+        5.95,
+        8.9
       ],
       "courtyard_bbox_2d_mm": [
-        -74.8,
-        19.6,
-        -71.2,
-        28.4
+        -74.9,
+        19.55,
+        -68.95,
+        28.45
       ],
       "height_mm": 2.6,
       "kicad_footprint": "Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02",
@@ -4243,23 +4246,23 @@
       "manufacturer": "shou_han",
       "package_code": "SMD,8x2.8mm",
       "layer": "top",
-      "x_mm": -73.0,
+      "x_mm": -71.8,
       "y_mm": 12.0,
-      "rotation_deg": 90.0,
+      "rotation_deg": 270.0,
       "body_mm": [
         8.0,
         2.8,
         2.0
       ],
       "courtyard_mm": [
-        3.6,
-        8.8
+        5.95,
+        8.9
       ],
       "courtyard_bbox_2d_mm": [
-        -74.8,
-        7.6,
-        -71.2,
-        16.4
+        -74.9,
+        7.55,
+        -68.95,
+        16.45
       ],
       "height_mm": 2.6,
       "kicad_footprint": "Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02",
@@ -4273,23 +4276,23 @@
       "manufacturer": "shou_han",
       "package_code": "SMD,8x2.8mm",
       "layer": "top",
-      "x_mm": -73.0,
+      "x_mm": -71.8,
       "y_mm": 0.0,
-      "rotation_deg": 90.0,
+      "rotation_deg": 270.0,
       "body_mm": [
         8.0,
         2.8,
         2.0
       ],
       "courtyard_mm": [
-        3.6,
-        8.8
+        5.95,
+        8.9
       ],
       "courtyard_bbox_2d_mm": [
-        -74.8,
-        -4.4,
-        -71.2,
-        4.4
+        -74.9,
+        -4.45,
+        -68.95,
+        4.45
       ],
       "height_mm": 2.6,
       "kicad_footprint": "Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02",
@@ -4303,23 +4306,23 @@
       "manufacturer": "shou_han",
       "package_code": "SMD,8x2.8mm",
       "layer": "top",
-      "x_mm": -73.0,
+      "x_mm": -71.8,
       "y_mm": -12.0,
-      "rotation_deg": 90.0,
+      "rotation_deg": 270.0,
       "body_mm": [
         8.0,
         2.8,
         2.0
       ],
       "courtyard_mm": [
-        3.6,
-        8.8
+        5.95,
+        8.9
       ],
       "courtyard_bbox_2d_mm": [
-        -74.8,
-        -16.4,
-        -71.2,
-        -7.6
+        -74.9,
+        -16.45,
+        -68.95,
+        -7.55
       ],
       "height_mm": 2.6,
       "kicad_footprint": "Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02",
@@ -4333,23 +4336,23 @@
       "manufacturer": "shou_han",
       "package_code": "SMD,8x2.8mm",
       "layer": "top",
-      "x_mm": -73.0,
+      "x_mm": -71.8,
       "y_mm": -24.0,
-      "rotation_deg": 90.0,
+      "rotation_deg": 270.0,
       "body_mm": [
         8.0,
         2.8,
         2.0
       ],
       "courtyard_mm": [
-        3.6,
-        8.8
+        5.95,
+        8.9
       ],
       "courtyard_bbox_2d_mm": [
-        -74.8,
-        -28.4,
-        -71.2,
-        -19.6
+        -74.9,
+        -28.45,
+        -68.95,
+        -19.55
       ],
       "height_mm": 2.6,
       "kicad_footprint": "Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02",
@@ -4372,14 +4375,14 @@
         4.5
       ],
       "courtyard_mm": [
-        3.2,
-        3.2
+        3.3,
+        3.3
       ],
       "courtyard_bbox_2d_mm": [
-        50.4,
-        -46.6,
-        53.6,
-        -43.4
+        50.35,
+        -46.65,
+        53.65,
+        -43.35
       ],
       "height_mm": 5.0,
       "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
@@ -4402,14 +4405,14 @@
         4.5
       ],
       "courtyard_mm": [
-        3.2,
-        3.2
+        3.3,
+        3.3
       ],
       "courtyard_bbox_2d_mm": [
-        54.9,
-        36.9,
-        58.1,
-        40.1
+        54.85,
+        36.85,
+        58.15,
+        40.15
       ],
       "height_mm": 5.0,
       "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
@@ -4432,14 +4435,14 @@
         4.5
       ],
       "courtyard_mm": [
-        3.2,
-        3.2
+        3.3,
+        3.3
       ],
       "courtyard_bbox_2d_mm": [
-        36.9,
-        -49.6,
-        40.1,
-        -46.4
+        36.85,
+        -49.65,
+        40.15,
+        -46.35
       ],
       "height_mm": 5.0,
       "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
@@ -4462,14 +4465,14 @@
         4.5
       ],
       "courtyard_mm": [
-        3.2,
-        3.2
+        3.3,
+        3.3
       ],
       "courtyard_bbox_2d_mm": [
-        -46.6,
-        -40.6,
-        -43.4,
-        -37.4
+        -46.65,
+        -40.65,
+        -43.35,
+        -37.35
       ],
       "height_mm": 5.0,
       "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
@@ -4492,14 +4495,14 @@
         4.5
       ],
       "courtyard_mm": [
-        3.2,
-        3.2
+        3.3,
+        3.3
       ],
       "courtyard_bbox_2d_mm": [
-        8.9,
-        -16.6,
-        12.1,
-        -13.4
+        8.85,
+        -16.65,
+        12.15,
+        -13.35
       ],
       "height_mm": 5.0,
       "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
@@ -4522,14 +4525,14 @@
         4.5
       ],
       "courtyard_mm": [
-        3.2,
-        3.2
+        3.3,
+        3.3
       ],
       "courtyard_bbox_2d_mm": [
-        18.4,
-        -5.1,
-        21.6,
-        -1.9
+        18.35,
+        -5.15,
+        21.65,
+        -1.85
       ],
       "height_mm": 5.0,
       "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
@@ -4552,14 +4555,14 @@
         4.5
       ],
       "courtyard_mm": [
-        3.2,
-        3.2
+        3.3,
+        3.3
       ],
       "courtyard_bbox_2d_mm": [
-        11.9,
-        -32.6,
-        15.1,
-        -29.4
+        11.85,
+        -32.65,
+        15.15,
+        -29.35
       ],
       "height_mm": 5.0,
       "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
@@ -4582,14 +4585,14 @@
         4.5
       ],
       "courtyard_mm": [
-        3.2,
-        3.2
+        3.3,
+        3.3
       ],
       "courtyard_bbox_2d_mm": [
-        -16.6,
-        -40.6,
-        -13.4,
-        -37.4
+        -16.65,
+        -40.65,
+        -13.35,
+        -37.35
       ],
       "height_mm": 5.0,
       "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
@@ -4612,14 +4615,14 @@
         4.5
       ],
       "courtyard_mm": [
-        3.2,
-        3.2
+        3.3,
+        3.3
       ],
       "courtyard_bbox_2d_mm": [
-        44.4,
-        -46.6,
-        47.6,
-        -43.4
+        44.35,
+        -46.65,
+        47.65,
+        -43.35
       ],
       "height_mm": 5.0,
       "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
@@ -4642,14 +4645,14 @@
         4.5
       ],
       "courtyard_mm": [
-        3.2,
-        3.2
+        3.3,
+        3.3
       ],
       "courtyard_bbox_2d_mm": [
-        -12.6,
-        -25.6,
-        -9.4,
-        -22.4
+        -12.65,
+        -25.65,
+        -9.35,
+        -22.35
       ],
       "height_mm": 5.0,
       "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
@@ -4672,14 +4675,14 @@
         4.5
       ],
       "courtyard_mm": [
-        3.2,
-        3.2
+        3.3,
+        3.3
       ],
       "courtyard_bbox_2d_mm": [
-        8.9,
-        -21.6,
-        12.1,
-        -18.4
+        8.85,
+        -21.65,
+        12.15,
+        -18.35
       ],
       "height_mm": 5.0,
       "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
@@ -4702,14 +4705,14 @@
         4.5
       ],
       "courtyard_mm": [
-        3.2,
-        3.2
+        3.3,
+        3.3
       ],
       "courtyard_bbox_2d_mm": [
-        -20.1,
-        -8.1,
-        -16.9,
-        -4.9
+        -20.15,
+        -8.15,
+        -16.85,
+        -4.85
       ],
       "height_mm": 5.0,
       "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
@@ -4732,14 +4735,14 @@
         4.5
       ],
       "courtyard_mm": [
-        3.2,
-        3.2
+        3.3,
+        3.3
       ],
       "courtyard_bbox_2d_mm": [
-        8.4,
-        -5.1,
-        11.6,
-        -1.9
+        8.35,
+        -5.15,
+        11.65,
+        -1.85
       ],
       "height_mm": 5.0,
       "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
@@ -4762,14 +4765,14 @@
         4.5
       ],
       "courtyard_mm": [
-        3.2,
-        3.2
+        3.3,
+        3.3
       ],
       "courtyard_bbox_2d_mm": [
-        -24.6,
-        -33.6,
-        -21.4,
-        -30.4
+        -24.65,
+        -33.65,
+        -21.35,
+        -30.35
       ],
       "height_mm": 5.0,
       "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
@@ -4792,14 +4795,14 @@
         4.5
       ],
       "courtyard_mm": [
-        3.2,
-        3.2
+        3.3,
+        3.3
       ],
       "courtyard_bbox_2d_mm": [
-        -9.1,
-        40.4,
-        -5.9,
-        43.6
+        -9.15,
+        40.35,
+        -5.85,
+        43.65
       ],
       "height_mm": 5.0,
       "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
@@ -4822,14 +4825,14 @@
         4.5
       ],
       "courtyard_mm": [
-        3.2,
-        3.2
+        3.3,
+        3.3
       ],
       "courtyard_bbox_2d_mm": [
-        9.9,
-        34.9,
-        13.1,
-        38.1
+        9.85,
+        34.85,
+        13.15,
+        38.15
       ],
       "height_mm": 5.0,
       "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
@@ -4884,13 +4887,13 @@
       ],
       "courtyard_mm": [
         2.4,
-        2.8
+        2.9
       ],
       "courtyard_bbox_2d_mm": [
         -25.7,
-        17.6,
+        17.55,
         -23.3,
-        20.4
+        20.45
       ],
       "height_mm": 1.2,
       "kicad_footprint": "Package_DFN_QFN:Texas_UQFN-10_1.5x2mm_P0.5mm",
@@ -4904,7 +4907,7 @@
       "manufacturer": "texas_instruments",
       "package_code": "TSSOP-14",
       "layer": "top",
-      "x_mm": 16.0,
+      "x_mm": 16.8,
       "y_mm": -9.5,
       "rotation_deg": 0.0,
       "body_mm": [
@@ -4913,14 +4916,14 @@
         1.2
       ],
       "courtyard_mm": [
-        7.2,
-        5.8
+        7.7,
+        5.5
       ],
       "courtyard_bbox_2d_mm": [
-        12.4,
-        -12.4,
-        19.6,
-        -6.6
+        12.95,
+        -12.25,
+        20.65,
+        -6.75
       ],
       "height_mm": 1.6,
       "kicad_footprint": "Package_SO:TSSOP-14_4.4x5mm_P0.65mm",
@@ -4943,14 +4946,14 @@
         1.45
       ],
       "courtyard_mm": [
-        3.6,
-        3.6
+        4.1,
+        3.4
       ],
       "courtyard_bbox_2d_mm": [
-        -63.8,
-        -32.3,
-        -60.2,
-        -28.7
+        -64.05,
+        -32.2,
+        -59.95,
+        -28.8
       ],
       "height_mm": 1.8,
       "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
@@ -4973,14 +4976,14 @@
         1.45
       ],
       "courtyard_mm": [
-        3.6,
-        3.6
+        4.1,
+        3.4
       ],
       "courtyard_bbox_2d_mm": [
-        -10.8,
-        27.7,
-        -7.2,
-        31.3
+        -11.05,
+        27.8,
+        -6.95,
+        31.2
       ],
       "height_mm": 1.8,
       "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
@@ -4994,8 +4997,8 @@
       "manufacturer": "texas_instruments",
       "package_code": "SOT-23-6",
       "layer": "top",
-      "x_mm": -48.5,
-      "y_mm": -33.5,
+      "x_mm": -47.7,
+      "y_mm": -33.0,
       "rotation_deg": 0.0,
       "body_mm": [
         2.9,
@@ -5003,14 +5006,14 @@
         1.45
       ],
       "courtyard_mm": [
-        3.6,
-        3.6
+        4.1,
+        3.4
       ],
       "courtyard_bbox_2d_mm": [
-        -50.3,
-        -35.3,
-        -46.7,
-        -31.7
+        -49.75,
+        -34.7,
+        -45.65,
+        -31.3
       ],
       "height_mm": 1.8,
       "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
@@ -5033,14 +5036,14 @@
         1.45
       ],
       "courtyard_mm": [
-        3.6,
-        3.6
+        4.1,
+        3.4
       ],
       "courtyard_bbox_2d_mm": [
-        13.2,
-        -38.3,
-        16.8,
-        -34.7
+        12.95,
+        -38.2,
+        17.05,
+        -34.8
       ],
       "height_mm": 1.8,
       "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
@@ -5054,8 +5057,8 @@
       "manufacturer": "texas_instruments",
       "package_code": "WSON-8-EP(2x2)",
       "layer": "top",
-      "x_mm": 15.0,
-      "y_mm": -41.5,
+      "x_mm": 14.5,
+      "y_mm": -40.5,
       "rotation_deg": 0.0,
       "body_mm": [
         2.0,
@@ -5064,13 +5067,13 @@
       ],
       "courtyard_mm": [
         3.0,
-        3.0
+        2.5
       ],
       "courtyard_bbox_2d_mm": [
-        13.5,
-        -43.0,
-        16.5,
-        -40.0
+        13.0,
+        -41.75,
+        16.0,
+        -39.25
       ],
       "height_mm": 1.4,
       "kicad_footprint": "Package_SON:Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm_ThermalVias",
@@ -5093,14 +5096,14 @@
         1.45
       ],
       "courtyard_mm": [
-        3.6,
-        3.6
+        4.1,
+        3.4
       ],
       "courtyard_bbox_2d_mm": [
-        52.2,
-        31.2,
-        55.8,
-        34.8
+        51.95,
+        31.3,
+        56.05,
+        34.7
       ],
       "height_mm": 1.8,
       "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
@@ -5123,14 +5126,14 @@
         1.45
       ],
       "courtyard_mm": [
-        3.6,
-        3.6
+        4.1,
+        3.4
       ],
       "courtyard_bbox_2d_mm": [
-        4.7,
-        -18.8,
-        8.3,
-        -15.2
+        4.45,
+        -18.7,
+        8.55,
+        -15.3
       ],
       "height_mm": 1.8,
       "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-5",
@@ -5144,7 +5147,7 @@
       "manufacturer": "texas_instruments",
       "package_code": "SOT-23-6",
       "layer": "top",
-      "x_mm": -62.0,
+      "x_mm": -62.5,
       "y_mm": -35.5,
       "rotation_deg": 0.0,
       "body_mm": [
@@ -5153,14 +5156,14 @@
         1.45
       ],
       "courtyard_mm": [
-        3.6,
-        3.6
+        4.1,
+        3.4
       ],
       "courtyard_bbox_2d_mm": [
-        -63.8,
-        -37.3,
-        -60.2,
-        -33.7
+        -64.55,
+        -37.2,
+        -60.45,
+        -33.8
       ],
       "height_mm": 1.8,
       "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
@@ -5183,14 +5186,14 @@
         13.5
       ],
       "courtyard_mm": [
-        46.0,
-        29.0
+        45.0,
+        28.0
       ],
       "courtyard_bbox_2d_mm": [
-        22.0,
-        -28.5,
-        68.0,
-        0.5
+        22.5,
+        -28.0,
+        67.5,
+        0.0
       ],
       "height_mm": 14.0,
       "kicad_footprint": "Custom_Phase4a:MikroElektronika_mikroBUS_Click_45x28mm_2x8_P2.54mm",
@@ -5214,14 +5217,14 @@
         1.2
       ],
       "courtyard_mm": [
-        7.2,
-        5.8
+        7.7,
+        5.5
       ],
       "courtyard_bbox_2d_mm": [
-        12.4,
-        -20.4,
-        19.6,
-        -14.6
+        12.15,
+        -20.25,
+        19.85,
+        -14.75
       ],
       "height_mm": 1.6,
       "kicad_footprint": "Package_SO:TSSOP-14_4.4x5mm_P0.65mm",
@@ -5244,14 +5247,14 @@
         1.1
       ],
       "courtyard_mm": [
-        11.2,
-        15.7
+        12.0,
+        16.5
       ],
       "courtyard_bbox_2d_mm": [
-        9.4,
-        1.65,
-        20.6,
-        17.35
+        9.0,
+        1.25,
+        21.0,
+        17.75
       ],
       "height_mm": 1.8,
       "kicad_footprint": "Package_BGA:BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm",
@@ -5274,14 +5277,14 @@
         1.1
       ],
       "courtyard_mm": [
-        11.2,
-        15.7
+        12.0,
+        16.5
       ],
       "courtyard_bbox_2d_mm": [
-        -24.6,
-        -2.85,
-        -13.4,
-        12.85
+        -25.0,
+        -3.25,
+        -13.0,
+        13.25
       ],
       "height_mm": 1.8,
       "kicad_footprint": "Package_BGA:BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm",
@@ -5304,14 +5307,14 @@
         1.0
       ],
       "courtyard_mm": [
-        12.7,
-        14.2
+        13.5,
+        15.0
       ],
       "courtyard_bbox_2d_mm": [
-        23.15,
-        4.4,
-        35.85,
-        18.6
+        22.75,
+        4.0,
+        36.25,
+        19.0
       ],
       "height_mm": 1.6,
       "kicad_footprint": "Package_BGA:LFBGA-153_11.5x13mm_Layout14x14_P0.5mm",
@@ -5334,14 +5337,14 @@
         0.8
       ],
       "courtyard_mm": [
-        9.0,
-        7.0
+        8.66,
+        6.5
       ],
       "courtyard_bbox_2d_mm": [
-        39.5,
-        8.0,
-        48.5,
-        15.0
+        39.67,
+        8.25,
+        48.33,
+        14.75
       ],
       "height_mm": 1.4,
       "kicad_footprint": "Package_SON:WSON-8-1EP_8x6mm_P1.27mm_EP3.4x4.3mm",
@@ -5364,14 +5367,14 @@
         1.2
       ],
       "courtyard_mm": [
-        10.0,
-        8.8
+        8.9,
+        8.3
       ],
       "courtyard_bbox_2d_mm": [
-        -5.0,
-        30.1,
-        5.0,
-        38.9
+        -4.45,
+        30.35,
+        4.45,
+        38.65
       ],
       "height_mm": 2.0,
       "kicad_footprint": "Custom_Phase4a:Murata_LBEE5HY1MW_LGA-72_7.9x7.3mm",
@@ -5395,14 +5398,14 @@
         2.5
       ],
       "courtyard_mm": [
-        11.0,
-        11.4
+        11.8,
+        10.6
       ],
       "courtyard_bbox_2d_mm": [
-        39.5,
-        27.3,
-        50.5,
-        38.7
+        39.1,
+        27.7,
+        50.9,
+        38.3
       ],
       "height_mm": 3.0,
       "kicad_footprint": "RF_GPS:ublox_MAX",
@@ -5425,14 +5428,14 @@
         1.1
       ],
       "courtyard_mm": [
-        3.6,
-        3.6
+        4.16,
+        3.4
       ],
       "courtyard_bbox_2d_mm": [
-        34.7,
-        -34.8,
-        38.3,
-        -31.2
+        34.42,
+        -34.7,
+        38.58,
+        -31.3
       ],
       "height_mm": 1.5,
       "kicad_footprint": "Package_TO_SOT_SMD:Texas_DDF0008A_SOT-8_1.6x2.9mm_P0.65mm",
@@ -5455,14 +5458,14 @@
         1.1
       ],
       "courtyard_mm": [
-        3.6,
-        3.6
+        4.16,
+        3.4
       ],
       "courtyard_bbox_2d_mm": [
-        -29.3,
-        -28.8,
-        -25.7,
-        -25.2
+        -29.58,
+        -28.7,
+        -25.42,
+        -25.3
       ],
       "height_mm": 1.5,
       "kicad_footprint": "Package_TO_SOT_SMD:Texas_DDF0008A_SOT-8_1.6x2.9mm_P0.65mm",
@@ -5485,14 +5488,14 @@
         0.8
       ],
       "courtyard_mm": [
-        3.0,
-        4.0
+        3.26,
+        3.5
       ],
       "courtyard_bbox_2d_mm": [
-        -11.0,
-        33.0,
-        -8.0,
-        37.0
+        -11.13,
+        33.25,
+        -7.87,
+        36.75
       ],
       "height_mm": 1.5,
       "kicad_footprint": "Package_SON:WSON-10-1EP_2x3mm_P0.5mm_EP0.84x2.4mm_ThermalVias",
@@ -5545,14 +5548,14 @@
         1.1
       ],
       "courtyard_mm": [
-        3.6,
-        3.6
+        4.16,
+        3.4
       ],
       "courtyard_bbox_2d_mm": [
-        -16.3,
-        -11.3,
-        -12.7,
-        -7.7
+        -16.58,
+        -11.2,
+        -12.42,
+        -7.8
       ],
       "height_mm": 1.5,
       "kicad_footprint": "Package_TO_SOT_SMD:Texas_DDF0008A_SOT-8_1.6x2.9mm_P0.65mm",
@@ -5575,14 +5578,14 @@
         1.1
       ],
       "courtyard_mm": [
-        3.6,
-        3.6
+        4.16,
+        3.4
       ],
       "courtyard_bbox_2d_mm": [
-        8.7,
-        -11.3,
-        12.3,
-        -7.7
+        8.42,
+        -11.2,
+        12.58,
+        -7.8
       ],
       "height_mm": 1.5,
       "kicad_footprint": "Package_TO_SOT_SMD:Texas_DDF0008A_SOT-8_1.6x2.9mm_P0.65mm",
@@ -5605,14 +5608,14 @@
         1.2
       ],
       "courtyard_mm": [
-        7.2,
-        5.8
+        7.7,
+        5.5
       ],
       "courtyard_bbox_2d_mm": [
-        29.4,
-        30.1,
-        36.6,
-        35.9
+        29.15,
+        30.25,
+        36.85,
+        35.75
       ],
       "height_mm": 1.6,
       "kicad_footprint": "Package_SO:TSSOP-14_4.4x5mm_P0.65mm",
@@ -5635,14 +5638,14 @@
         1.2
       ],
       "courtyard_mm": [
-        7.2,
-        5.8
+        7.7,
+        5.5
       ],
       "courtyard_bbox_2d_mm": [
-        -8.6,
-        19.1,
-        -1.4,
-        24.9
+        -8.85,
+        19.25,
+        -1.15,
+        24.75
       ],
       "height_mm": 1.6,
       "kicad_footprint": "Package_SO:TSSOP-16_4.4x5mm_P0.65mm",
@@ -5665,14 +5668,14 @@
         1.2
       ],
       "courtyard_mm": [
-        7.2,
-        5.8
+        7.7,
+        5.5
       ],
       "courtyard_bbox_2d_mm": [
-        0.4,
-        19.1,
-        7.6,
-        24.9
+        0.15,
+        19.25,
+        7.85,
+        24.75
       ],
       "height_mm": 1.6,
       "kicad_footprint": "Package_SO:TSSOP-16_4.4x5mm_P0.65mm",
@@ -5695,14 +5698,14 @@
         1.2
       ],
       "courtyard_mm": [
-        7.2,
-        5.8
+        7.7,
+        5.5
       ],
       "courtyard_bbox_2d_mm": [
-        9.9,
-        26.6,
-        17.1,
-        32.4
+        9.65,
+        26.75,
+        17.35,
+        32.25
       ],
       "height_mm": 1.6,
       "kicad_footprint": "Package_SO:TSSOP-14_4.4x5mm_P0.65mm",
@@ -5725,14 +5728,14 @@
         1.45
       ],
       "courtyard_mm": [
-        3.6,
-        3.6
+        4.1,
+        3.4
       ],
       "courtyard_bbox_2d_mm": [
-        -20.3,
-        33.2,
-        -16.7,
-        36.8
+        -20.55,
+        33.3,
+        -16.45,
+        36.7
       ],
       "height_mm": 1.8,
       "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
@@ -5755,14 +5758,14 @@
         1.45
       ],
       "courtyard_mm": [
-        3.6,
-        3.6
+        4.1,
+        3.4
       ],
       "courtyard_bbox_2d_mm": [
-        -20.3,
-        28.2,
-        -16.7,
-        31.8
+        -20.55,
+        28.3,
+        -16.45,
+        31.7
       ],
       "height_mm": 1.8,
       "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
@@ -5785,14 +5788,14 @@
         1.1
       ],
       "courtyard_mm": [
-        2.8,
-        2.8
+        3.6,
+        2.5
       ],
       "courtyard_bbox_2d_mm": [
-        -14.9,
-        28.1,
-        -12.1,
-        30.9
+        -15.3,
+        28.25,
+        -11.7,
+        30.75
       ],
       "height_mm": 1.5,
       "kicad_footprint": "Package_TO_SOT_SMD:SOT-363_SC-70-6",
@@ -5815,14 +5818,14 @@
         1.1
       ],
       "courtyard_mm": [
-        2.8,
-        2.8
+        3.6,
+        2.5
       ],
       "courtyard_bbox_2d_mm": [
-        -67.9,
-        10.6,
-        -65.1,
-        13.4
+        -68.3,
+        10.75,
+        -64.7,
+        13.25
       ],
       "height_mm": 1.5,
       "kicad_footprint": "Package_TO_SOT_SMD:SOT-363_SC-70-6",
@@ -5876,14 +5879,14 @@
         0.8
       ],
       "courtyard_mm": [
-        10.0,
-        4.5
+        10.26,
+        4.76
       ],
       "courtyard_bbox_2d_mm": [
-        20.0,
-        -40.25,
-        30.0,
-        -35.75
+        19.87,
+        -40.38,
+        30.13,
+        -35.62
       ],
       "height_mm": 1.5,
       "kicad_footprint": "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias",
@@ -5897,7 +5900,7 @@
       "manufacturer": "texas_instruments",
       "package_code": "SOT-23-6",
       "layer": "top",
-      "x_mm": 35.5,
+      "x_mm": 36.0,
       "y_mm": -44.0,
       "rotation_deg": 0.0,
       "body_mm": [
@@ -5906,14 +5909,14 @@
         1.45
       ],
       "courtyard_mm": [
-        3.6,
-        3.6
+        4.1,
+        3.4
       ],
       "courtyard_bbox_2d_mm": [
-        33.7,
-        -45.8,
-        37.3,
-        -42.2
+        33.95,
+        -45.7,
+        38.05,
+        -42.3
       ],
       "height_mm": 1.8,
       "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
@@ -5936,14 +5939,14 @@
         0.9
       ],
       "courtyard_mm": [
-        8.4,
-        8.4
+        7.66,
+        7.66
       ],
       "courtyard_bbox_2d_mm": [
-        -6.2,
-        -16.2,
-        2.2,
-        -7.8
+        -5.83,
+        -15.83,
+        1.83,
+        -8.17
       ],
       "height_mm": 2.0,
       "kicad_footprint": "Package_DFN_QFN:ArtInChip_QFN-68-1EP_7x7mm_P0.35mm_EP5.49x5.49mm_ThermalVias",
@@ -5967,14 +5970,14 @@
         0.8
       ],
       "courtyard_mm": [
-        5.2,
-        5.2
+        5.26,
+        5.26
       ],
       "courtyard_bbox_2d_mm": [
-        40.4,
-        -39.6,
-        45.6,
-        -34.4
+        40.37,
+        -39.63,
+        45.63,
+        -34.37
       ],
       "height_mm": 2.0,
       "kicad_footprint": "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.6mm_ThermalVias",
@@ -5997,14 +6000,14 @@
         0.8
       ],
       "courtyard_mm": [
-        3.5,
-        3.5
+        3.7,
+        3.7
       ],
       "courtyard_bbox_2d_mm": [
-        7.75,
-        -44.75,
-        11.25,
-        -41.25
+        7.65,
+        -44.85,
+        11.35,
+        -41.15
       ],
       "height_mm": 1.5,
       "kicad_footprint": "Package_DFN_QFN:WQFN-14-1EP_2.5x2.5mm_P0.5mm_EP1.45x1.45mm",
@@ -6058,13 +6061,13 @@
       ],
       "courtyard_mm": [
         2.4,
-        2.4
+        1.9
       ],
       "courtyard_bbox_2d_mm": [
         -34.2,
-        -24.2,
+        -23.95,
         -31.8,
-        -21.8
+        -22.05
       ],
       "height_mm": 1.5,
       "kicad_footprint": "Package_TO_SOT_SMD:SOT-563",
@@ -6087,14 +6090,14 @@
         0.8
       ],
       "courtyard_mm": [
-        4.0,
-        3.3
+        4.2,
+        3.5
       ],
       "courtyard_bbox_2d_mm": [
-        -16.5,
-        -16.15,
-        -12.5,
-        -12.85
+        -16.6,
+        -16.25,
+        -12.4,
+        -12.75
       ],
       "height_mm": 1.2,
       "kicad_footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",

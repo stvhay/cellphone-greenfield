@@ -1,0 +1,248 @@
+{
+  "schema_version": "0.1.0",
+  "project": "openphone-v1-phase4a",
+  "source_pcb": "designs/phase4a-carrier/kicad/openphone-v1-phase4a.kicad_pcb",
+  "source_pcb_sha256": "d4669a01d57c6d03004dcde9b09a53f06a45f184d8294d33c628072211056bd0",
+  "physics_constants": {
+    "rho_cu_ohm_m": 1.7e-08,
+    "copper_thickness_um": 35.0,
+    "sheet_resistance_mohm_per_sq": 0.4857,
+    "microvia_barrel_mohm": 0.1759,
+    "core_via_barrel_mohm": 1.4827
+  },
+  "gnd_return_planes_mm2": {
+    "In1.Cu": 13847.56,
+    "In6.Cu": 14004.41
+  },
+  "paths": [
+    {
+      "shunt_refdes": "RS1",
+      "monitor_ic": "U27",
+      "rail_id": "VSYS_NVDC",
+      "v_nom_v": 3.8,
+      "i_max_a": 3.0,
+      "shunt_mohm": 2.0,
+      "upstream_leg": {
+        "net": "VSYS_NVDC_PRE",
+        "conduction_mode": "poured_zone",
+        "span_mm": 9.941,
+        "r_copper_mohm": 0.805,
+        "r_vias_mohm": 0.64,
+        "vias_src": {
+          "micro": 6,
+          "core": 5
+        },
+        "vias_dst": {
+          "micro": 10,
+          "core": 5
+        },
+        "zone": {
+          "layer": "B.Cu",
+          "area_mm2": 69.31,
+          "eff_width_mm": 6.0
+        }
+      },
+      "downstream_leg": {
+        "net": "VSYS_NVDC",
+        "conduction_mode": "poured_zone",
+        "span_mm": 44.983,
+        "r_copper_mohm": 0.874,
+        "r_vias_mohm": 0.359,
+        "vias_src": {
+          "micro": 5,
+          "core": 7
+        },
+        "vias_dst": {
+          "micro": 6,
+          "core": 18
+        },
+        "zone": {
+          "layer": "In5.Cu",
+          "area_mm2": 1588.77,
+          "eff_width_mm": 25.0
+        }
+      },
+      "gnd_return_mohm": 0.667,
+      "pcb_total_mohm": 3.345,
+      "pcb_limit_mohm": null,
+      "vdrop_pcb_mv": 10.035,
+      "vdrop_shunt_mv": 6.0,
+      "vdrop_total_mv": 16.035,
+      "vdrop_pct": 0.422,
+      "budget_pct": 3.0,
+      "pass": true
+    },
+    {
+      "shunt_refdes": "RS2",
+      "monitor_ic": "U28",
+      "rail_id": "VCC_3V3_BB",
+      "v_nom_v": 3.3,
+      "i_max_a": 1.2,
+      "shunt_mohm": 2.0,
+      "upstream_leg": {
+        "net": "VCC_3V3_BB_PRE",
+        "conduction_mode": "poured_zone",
+        "span_mm": 5.365,
+        "r_copper_mohm": 0.434,
+        "r_vias_mohm": 0.299,
+        "vias_src": {
+          "micro": 11,
+          "core": 10
+        },
+        "vias_dst": {
+          "micro": 16,
+          "core": 12
+        },
+        "zone": {
+          "layer": "B.Cu",
+          "area_mm2": 47.99,
+          "eff_width_mm": 6.0
+        }
+      },
+      "downstream_leg": {
+        "net": "VCC_3V3_BB",
+        "conduction_mode": "poured_zone",
+        "span_mm": 22.918,
+        "r_copper_mohm": 0.332,
+        "r_vias_mohm": 0.449,
+        "vias_src": {
+          "micro": 5,
+          "core": 7
+        },
+        "vias_dst": {
+          "micro": 2,
+          "core": 13
+        },
+        "zone": {
+          "layer": "In5.Cu",
+          "area_mm2": 1245.33,
+          "eff_width_mm": 33.5
+        }
+      },
+      "gnd_return_mohm": 0.343,
+      "pcb_total_mohm": 1.857,
+      "pcb_limit_mohm": null,
+      "vdrop_pcb_mv": 2.228,
+      "vdrop_shunt_mv": 2.4,
+      "vdrop_total_mv": 4.628,
+      "vdrop_pct": 0.14,
+      "budget_pct": 3.0,
+      "pass": true
+    },
+    {
+      "shunt_refdes": "RS3",
+      "monitor_ic": "U30",
+      "rail_id": "VDD_CPU_BIG_0V85",
+      "v_nom_v": 0.85,
+      "i_max_a": 3.0,
+      "shunt_mohm": 2.0,
+      "upstream_leg": {
+        "net": "VDD_CPU_BIG_0V85_PRE",
+        "conduction_mode": "poured_zone",
+        "span_mm": 12.263,
+        "r_copper_mohm": 1.045,
+        "r_vias_mohm": 0.636,
+        "vias_src": {
+          "micro": 7,
+          "core": 5
+        },
+        "vias_dst": {
+          "micro": 10,
+          "core": 5
+        },
+        "zone": {
+          "layer": "B.Cu",
+          "area_mm2": 73.95,
+          "eff_width_mm": 5.7
+        }
+      },
+      "downstream_leg": {
+        "net": "VDD_CPU_BIG_0V85",
+        "conduction_mode": "poured_zone",
+        "span_mm": 19.607,
+        "r_copper_mohm": 1.159,
+        "r_vias_mohm": 1.199,
+        "vias_src": {
+          "micro": 5,
+          "core": 6
+        },
+        "vias_dst": {
+          "micro": 1,
+          "core": 2
+        },
+        "zone": {
+          "layer": "In5.Cu",
+          "area_mm2": 161.16,
+          "eff_width_mm": 8.22
+        }
+      },
+      "gnd_return_mohm": 0.387,
+      "pcb_total_mohm": 4.426,
+      "pcb_limit_mohm": 4.5,
+      "vdrop_pcb_mv": 13.278,
+      "vdrop_shunt_mv": 6.0,
+      "vdrop_total_mv": 19.278,
+      "vdrop_pct": 2.268,
+      "budget_pct": 3.0,
+      "pass": true
+    },
+    {
+      "shunt_refdes": "RS4",
+      "monitor_ic": "U31",
+      "rail_id": "VDD_LOGIC_0V75",
+      "v_nom_v": 0.75,
+      "i_max_a": 3.0,
+      "shunt_mohm": 2.0,
+      "upstream_leg": {
+        "net": "VDD_LOGIC_0V75_PRE",
+        "conduction_mode": "poured_zone",
+        "span_mm": 5.81,
+        "r_copper_mohm": 0.6,
+        "r_vias_mohm": 0.582,
+        "vias_src": {
+          "micro": 2,
+          "core": 7
+        },
+        "vias_dst": {
+          "micro": 5,
+          "core": 6
+        },
+        "zone": {
+          "layer": "In5.Cu",
+          "area_mm2": 31.4,
+          "eff_width_mm": 4.7
+        }
+      },
+      "downstream_leg": {
+        "net": "VDD_LOGIC_0V75",
+        "conduction_mode": "poured_zone",
+        "span_mm": 21.018,
+        "r_copper_mohm": 1.397,
+        "r_vias_mohm": 0.714,
+        "vias_src": {
+          "micro": 6,
+          "core": 7
+        },
+        "vias_dst": {
+          "micro": 1,
+          "core": 5
+        },
+        "zone": {
+          "layer": "In5.Cu",
+          "area_mm2": 153.58,
+          "eff_width_mm": 7.31
+        }
+      },
+      "gnd_return_mohm": 0.326,
+      "pcb_total_mohm": 3.619,
+      "pcb_limit_mohm": 4.5,
+      "vdrop_pcb_mv": 10.857,
+      "vdrop_shunt_mv": 6.0,
+      "vdrop_total_mv": 16.857,
+      "vdrop_pct": 2.248,
+      "budget_pct": 3.0,
+      "pass": true
+    }
+  ],
+  "all_pass": true
+}
