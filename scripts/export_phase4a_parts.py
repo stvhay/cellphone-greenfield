@@ -47,14 +47,7 @@ JLCPCB_PARTS: list[dict[str, Any]] = [
         "category": "Application Processors / SoCs",
         "mounting": "bga",
         "pin_count": 1253,
-        "alternates": [
-            {
-                "mpn": "RK3588S2",
-                "manufacturer": "Rockchip",
-                "verified": False,
-                "notes": "JLCPCB C55160500 (157 pcs in offline mirror); verify exact pin-for-pin compatibility in Slice 4a-2 before substitution.",
-            }
-        ],
+        "alternates": [],  # FU-009: RK3588S2 is NOT drop-in pin-compatible (AN37/AN38 VSS vs MIPI_CSI0_CLK1P/N)
     },
     {
         "lcsc_code": "C49174044",

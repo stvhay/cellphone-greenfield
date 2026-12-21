@@ -1,4 +1,4 @@
-.PHONY: check validate cad test-tools phase3-dry-run phase4a-check phase4a-smoke-knuth audit audit-knuth audit-json smoke-knuth rf-smoke-knuth thermal-smoke-knuth ee-smoke-knuth fw-smoke-knuth
+.PHONY: check validate cad test-tools phase3-dry-run phase4a-check phase4a-bom-check phase4a-smoke-knuth audit audit-knuth audit-json smoke-knuth rf-smoke-knuth thermal-smoke-knuth ee-smoke-knuth fw-smoke-knuth
 
 CARGO_RUN := $(shell if command -v rustc >/dev/null 2>&1; then echo "cargo"; else echo "nix develop --command cargo"; fi)
 
@@ -26,6 +26,10 @@ test-tools:
 
 phase4a-check:
 	python3 scripts/check_phase4a_carrier.py
+	python3 scripts/check_phase4a_bom.py
+
+phase4a-bom-check:
+	python3 scripts/check_phase4a_bom.py
 
 phase4a-smoke-knuth:
 	@set -e; \

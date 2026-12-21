@@ -63,11 +63,12 @@ The three `antenna_keepouts` (`rf_keepout_lte`, `rf_keepout_wifi`, `rf_keepout_g
 Slice `4a-1` never hides binary blobs or fabricates second distributors:
 - **`BLOB_POLICY_VIOLATION` (Warning, ADR 0007):** `RK3588S:rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.16.bin` (`B1`, boot-once, non-DMA) and `RK3588S:mali_csffw.bin` (`B2`, redistributable GPU coprocessor, non-DMA).
 - **`BLOB_POLICY_VIOLATION` (Warning, ADR 0006):** `EG25GGB-MINIPCIE:eg25g_mdm9207_modem_fw` (`B2`, isolated USB2 radio module, non-DMA, behind cellular kill switch).
-- **`SINGLE_SOURCE_CRITICAL` (Warning ×15):** Each dated Phase `4a` snapshot currently carries a single stocked distributor (offline LCSC SQLite mirror or DigiKey v4). Refresh live stock, verify `RK3588S2` / `RK806M-2` alternates, and add full PDF/BSDL pinout tables in **Slice `4a-2`**.
+- **`SINGLE_SOURCE_CRITICAL` (Warning ×15):** Each dated Phase `4a-1` snapshot currently carries a single stocked distributor (offline LCSC SQLite mirror or DigiKey v4). Slice `4a-2` ([`SLICE-4A-2-REPORT.md`](SLICE-4A-2-REPORT.md)) verified dual-source GNSS (`MAX-M10S-00B`, `3.3 V`-only w/ `U32`), selected redistributable Wi-Fi/BT (`LBEE5HY1MW-230`, `U29` `TPS63802DLAR` `3.70 V` buck-boost + `L2` + `EN` hold-off + cascaded `U36`/`U37` `TPS3808` supervisors + `U38` `SN74AUP2G14DCKR` dual Schmitt + `U13`/`U33`/`U34`/`U35` fail-safe isolation), upgraded `U16` to `TPS22975DSGR`, replaced telemetry with `4× INA232BIDDFR` (`1.8 V` I²C) + `2 mΩ` shunts, removed the unsafe `RK3588S2` drop-in alternate (`FU-009`), resolved `FU-012` pass-switch wiring for Slice `4a-4`, and locked the 44-line / 77-placement `5 / 100` BOM ladder in [`bom.lock.json`](bom.lock.json).
 
 ## Verification
 
 ```sh
-make phase4a-check        # schema + manifest/companion provenance + topology + power balance + 6/6 phone-orch + 119/119 negative tests (exit 0)
+make phase4a-check        # Slice 4a-1 contract/provenance/119-test gate + Slice 4a-2 BOM/FU-009 gate (exit 0)
+make phase4a-bom-check    # Slice 4a-2 pure-stdlib BOM lockfile & FU-009 RK3588S2 guard
 make phase4a-smoke-knuth  # opt-in live ngspice + ElmerSolver + dtc+QEMU+Renode on knuth
 ```

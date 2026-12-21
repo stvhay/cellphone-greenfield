@@ -1,0 +1,534 @@
+schema_version: epf.bom.v1
+project_name: openphone-v1-phase4a-carrier
+revision: rev-a
+currency: USD
+default_build_quantities:
+  - 5
+  - 100
+pcba_fees:
+  profile: jlcpcb
+  currency: USD
+  basic_fee: "0"
+  preferred_fee: "0"
+  extended_fee: "3.00"
+  none_fee: "0"
+lines:
+  # --- Core silicon & Slice 4a-1 active/protection ICs (15 lines, 22 components) ---
+  - refdes: [U1]
+    mpn: RK3588S
+    manufacturer: Rockchip
+    package_code: FCCSP-1253L(17x17)
+    category: Application Processors / SoCs
+    group: core
+    preferred_skus:
+      lcsc: C7422743
+    io_voltage_v: 1.8
+    notes: "Primary v1 AP (ADR 0007). FU-009: RK3588S2 is NOT drop-in pin-compatible (AN37/AN38 VSS vs MIPI_CSI0_CLK1P/N)."
+
+  - refdes: [U2]
+    mpn: MIKROE-6559
+    manufacturer: MikroElektronika
+    package_code: Unspecified
+    category: Security / Root of Trust
+    group: security
+    preferred_skus:
+      digikey: 1471-MIKROE-6559-ND
+    io_voltage_v: 3.3
+    notes: "Staged O0 TROPIC01 Click RoT module (ADR 0006); bare QFN-32 IC tracked in FU-007 for Phase 4b."
+
+  - refdes: [U3]
+    mpn: STM32U575RIT6
+    manufacturer: STMicroelectronics
+    package_code: 64-LQFP (10x10)
+    category: Embedded Controller
+    group: core
+    preferred_skus:
+      digikey: 497-STM32U575RIT6-ND
+    io_voltage_v: 1.8
+    notes: "Zephyr mainline EC (<= O1) governing power sequencing, kill switches, and break-before-make RoT SPI arbitration."
+
+  - refdes: [U4]
+    mpn: EG25GGB-MINIPCIE
+    manufacturer: Quectel
+    package_code: Module
+    category: Cellular Baseband
+    group: radio
+    preferred_skus:
+      digikey: 2958-EG25GGB-MINIPCIE-ND
+    io_voltage_v: 3.3
+    notes: "Isolated O2 LTE baseband (USB2-only, zero DMA) behind cellular kill switch (ADR 0006)."
+
+  - refdes: [U5]
+    mpn: RK806S-5
+    manufacturer: Rockchip
+    package_code: QFN-68(7x7)
+    category: Power Management IC
+    group: power
+    preferred_skus:
+      lcsc: C49174044
+    io_voltage_v: 1.8
+    notes: "Companion PMIC (Datasheet Rev 1.5, Table 4-3 POR defaults, 4-wire SPI init 0xE8[2]=1, 0xE9[5]=1)."
+
+  - refdes: [U6]
+    mpn: BQ25890RTWR
+    manufacturer: Texas Instruments
+    package_code: WQFN-24-EP(4x4)
+    category: Battery Charger
+    group: power
+    preferred_skus:
+      lcsc: C130451
+    bus_segment: ec_i2c1
+    i2c_address: "0x6a"
+    io_voltage_v: 1.8
+    notes: "NVDC JEITA charger (SLUSC86D); Linux mainline bq25890_charger.c; Zephyr charger_bq2589x.c needs bq25890 port."
+
+  - refdes: [U7]
+    mpn: FUSB302BMPX
+    manufacturer: onsemi
+    package_code: WFQFN-14(2.5x2.5)
+    category: USB-C PD Controller
+    group: usb
+    preferred_skus:
+      lcsc: C132291
+    bus_segment: ec_i2c3
+    i2c_address: "0x22"
+    io_voltage_v: 1.8
+    notes: "USB-C PD TCPC (VBUS on VBUS_USB_C 21V ceiling, CC1/CC2 on USB_CC 5.5V ceiling)."
+
+  - refdes: [U8]
+    mpn: ES8316
+    manufacturer: Everest semi Everest Semiconductor
+    package_code: QFN-32-EP(4x4)
+    category: Audio Codec
+    group: av
+    preferred_skus:
+      lcsc: C365735
+    bus_segment: ap_i2c3
+    i2c_address: "0x11"
+    io_voltage_v: 1.8
+    notes: "Mainline snd-soc-es8316 codec; CE pin 31 strapped high for I2C 0x11."
+
+  - refdes: [U9]
+    mpn: TPS62A06DRLR
+    manufacturer: Texas Instruments
+    package_code: SOT-5X3-6
+    category: DC-DC Buck Regulator
+    group: power
+    preferred_skus:
+      lcsc: C22365365
+    io_voltage_v: 1.8
+    notes: "6A 2.2MHz baseband buck feeding VCC_3V3_BB via L1 (0.22uH Sumida 0420CDMCCDS-R22MC), EN gated by kill_sw_cell."
+
+  - refdes: [U29]
+    mpn: TPS63802DLAR
+    manufacturer: Texas Instruments
+    package_code: VSON-10(2x3)
+    category: DC-DC Buck-Boost Regulator
+    group: power
+    preferred_skus:
+      lcsc: C2845237
+    io_voltage_v: 1.8
+    notes: "2A buck-boost (VIN 1.3-5.5V op / >1.8V startup, SLVSEU9D) regulating VSYS_NVDC -> VDD_WIFI_VBAT_3V7 (3.70V +/-2.2%, MODE=1V8_AON forced-PWM, +/-0.5% FB divider, C_VBAT<=47uF, 10kOhm bleeder tau=470ms -> ~1.71s to <0.10V). EN RC hold-off (49.9kOhm +/-1% + 470nF 25V X7R +/-10%, C_eff in [340nF,595nF]) gives t_hold=8.77-19.4ms, t_on(max)=31.6ms. Open-drain PG (Table 9-1: LOW<=0.40V when EN=LOW, HIGH Z when >95%) interlocks U36./MR against residual VBAT; bench-qualify 3.7V/550mA transient down to 3.40V UVLO in Phase 4a."
+
+  - refdes: [U36]
+    mpn: TPS3808G01DBVR
+    manufacturer: Texas Instruments
+    package_code: SOT-23-6
+    category: Voltage Supervisor
+    group: power
+    preferred_skus:
+      lcsc: C19653
+    io_voltage_v: 1.8
+    notes: "Wi-Fi VBAT supervisor (VDD=1V8_AON, CT=OPEN t_d1=12-28ms, SBVS050N). /MR is wired-AND of kill_sw_wifi via 10kOhm +/-1% series resistor + open-drain U29.PG (R_MR>=70kOhm: V_MR<=0.234V when killed, <=0.40V when U29.PG=LOW [I_sink<=0.214mA<<1mA], >=1.744V when both high). SENSE monitors VDD_WIFI_VBAT_3V7 via +/-0.5% divider (VIT_nom=3.330V, VIT-(min)=3.235V>3.20V, VIT+(max)=3.529V<3.604V); open-drain /RESET (20kOhm +/-1% pull-up, IOL_peak<=0.306mA<0.40mA) drives U37./MR and U13.ON via 10kOhm/1nF RC (~12.8us stagger)."
+
+  - refdes: [U37]
+    mpn: TPS3808G18DBVR
+    manufacturer: Texas Instruments
+    package_code: SOT-23-6
+    category: Voltage Supervisor
+    group: power
+    preferred_skus:
+      lcsc: C129330
+    io_voltage_v: 1.8
+    notes: "Cascaded Wi-Fi VIO supervisor (VDD=1V8_AON, /MR=U36./RESET per SBVS050N Fig. 7-3, CT=OPEN for guaranteed t_d2=12-28ms >=196x Murata ~61us two-sleep-clock delay). Monitors VDD_WIFI_VIO_1V8 (VIT-(min)=1.645V>1.62V, VIT+(max)=1.733V@85C / 1.737V@125C < 1.7394V); open-drain /RESET (20kOhm +/-1% pull-up to 1V8_AON, I_leak<=0.8uA) drives ONLY U38A.A."
+
+  - refdes: [U38]
+    mpn: SN74AUP2G14DCKR
+    manufacturer: Texas Instruments
+    package_code: SC-70-6
+    category: Logic Gate
+    group: security
+    preferred_skus:
+      lcsc: C139318
+    io_voltage_v: 1.8
+    notes: "Dual Schmitt-trigger inverter (VCC=1V8_AON, 0.8-3.6V, Ioff, zero dt/dv limit, VT-(min)=0.47V>0.40V TPS3808 VOL_max, II<=0.5uA). U38A inverts U37./RESET (20kOhm +/-1% pull-up, VOH_min=1.730V >> 1.44V VT+, IOL_max=0.094mA) -> U33/U34./EN (WIFI_ISO_nEN); U38B inverts U38A.Y -> U35.OE (WIFI_UART_OE) with sharp push-pull edges."
+
+  - refdes: [U10]
+    mpn: TS3USB221ARSER
+    manufacturer: Texas Instruments
+    package_code: UQFN-10(1.5x2)
+    category: USB Switch
+    group: security
+    preferred_skus:
+      lcsc: C128396
+    io_voltage_v: 1.8
+    notes: "High-Z USB 2.0 switch isolating baseband USB2 D+/D- under kill_sw_cell."
+
+  - refdes: [U11, U20]
+    mpn: TXU0304PWR
+    manufacturer: Texas Instruments
+    package_code: TSSOP-14
+    category: Voltage Translator
+    group: security
+    preferred_skus:
+      lcsc: C4364118
+    io_voltage_v: 1.8
+    notes: "Break-before-make 1.8V<->3.3V fixed-dir 4-bit SPI translators for EC/AP RoT arbitration (OE pulled down)."
+
+  - refdes: [U12, U19]
+    mpn: TS5A3159ADBVR
+    manufacturer: Texas Instruments
+    package_code: SOT-23-6
+    category: Analog Switch
+    group: security
+    preferred_skus:
+      lcsc: C128405
+    io_voltage_v: 3.3
+    notes: "TRRS mic signal/bias isolation switches driven at 3.3V (>= 2.4V VIH) by kill_sw_mic."
+
+  - refdes: [U13, U14, U15, U17]
+    mpn: TPS22918DBVR
+    manufacturer: Texas Instruments
+    package_code: SOT-23-6
+    category: Load Switch
+    group: power
+    preferred_skus:
+      lcsc: C131941
+    io_voltage_v: 1.8
+    notes: "4x kill-switch-gated pass switches (TI TPS22918 Rev C worst-case RON <= 71mOhm @3.3V, <= 75mOhm @2.5V [cons. for 2.8V], <= 79mOhm @1.8V through 85C): U13=VDD_WIFI_VIO_1V8 (ON=U36./RESET via 10kOhm/1nF RC ~12.8us stagger, CT=1000pF [0.96ms typ Table 2 / 1.04ms Eq.3], RPD<=60Ohm @1.8V/-40..+105C, C_VIO<=4.7uF -> <=1.02ms full discharge <0.05V @0mA), U14=VDD_MIC_1V8, U15=VDD_CAM_2V8, U17=VDD_GNSS_3V3 (from VDD_3V3_IO)."
+
+  - refdes: [U16]
+    mpn: TPS22975DSGR
+    manufacturer: Texas Instruments
+    package_code: WSON-8-EP(2x2)
+    category: Load Switch
+    group: power
+    preferred_skus:
+      lcsc: C524777
+    io_voltage_v: 1.8
+    notes: "Low-RON camera digital 1.2V pass switch (VBIAS=VDD_3V3_IO; RON_max=27mOhm @1.2V/-40..+85C uses datasheet VBIAS=2.5V as conservative proxy, 29mOhm @105C); 1.164 - 0.300*0.027 - 0.010 = 1.1459V >= 1.140V (+5.9mV margin)."
+
+  - refdes: [U32, U35]
+    mpn: TXU0204PWR
+    manufacturer: Texas Instruments
+    package_code: TSSOP-14
+    category: Voltage Translator
+    group: security
+    preferred_skus:
+      lcsc: C4363888
+    io_voltage_v: 1.8
+    notes: "2-ch A->B + 2-ch B->A fixed-dir Ioff translators: U32 isolates GNSS 3.3V<->1.8V UART/nRST/1PPS (OE=kill_sw_gnss); U35 isolates Wi-Fi/BT 1.8V HCI UART TX/RTS/RX/CTS (VCCB=VDD_WIFI_VIO_1V8, OE=U38B.Y [WIFI_UART_OE] sharp push-pull Schmitt stage)."
+
+  - refdes: [U33, U34]
+    mpn: TMUX1574PWR
+    manufacturer: Texas Instruments
+    package_code: TSSOP-16
+    category: Signal Switch
+    group: security
+    preferred_skus:
+      lcsc: C2673443
+    io_voltage_v: 1.8
+    notes: "2x 4-ch 2GHz 2Ohm bidirectional switches (powered from VDD_WIFI_VIO_1V8, /EN=U38A.Y [WIFI_ISO_nEN] Fail-Safe Logic) isolating SDIO CLK/CMD/D0-D3 + WL_REG_ON/BT_REG_ON; SDIO pull-ups tied to VDD_WIFI_VIO_1V8 and module-side 10kOhm pull-downs drop WL_REG_ON/BT_REG_ON LOW in <=1us and hold LOW until t_d2>=12ms after VIO qualifies."
+
+  - refdes: [U18]
+    mpn: SN74LVC1G08DBVR
+    manufacturer: Texas Instruments
+    package_code: SOT-23-5
+    category: Logic Gate
+    group: security
+    preferred_skus:
+      lcsc: C7666
+    io_voltage_v: 1.8
+    notes: "Unidirectional 2-input AND reset gate isolating RK806S-5 RESETB from STM32 PB0 before RK3588S NPOR."
+
+  - refdes: [D1, D2]
+    mpn: TPD4E05U06DQAR
+    manufacturer: Texas Instruments
+    package_code: USON-10(1x2.5)
+    category: ESD Protection
+    group: protection
+    preferred_skus:
+      lcsc: C138714
+    notes: "4-channel ultra-low-capacitance TVS arrays for USB-C and external I/O."
+
+  # --- Memory & Boot Storage (3 lines, 4 components) ---
+  - refdes: [U21, U22]
+    mpn: H9HCNNNCPMMLXR-NEE
+    manufacturer: SK hynix
+    package_code: BGA-200
+    category: DRAM / LPDDR4X
+    group: memory
+    preferred_skus:
+      lcsc: C19192462
+    approved_alternates:
+      - mpn: CXDB5CCBM-MA-A
+        notes: "4GB LPDDR4X-4266 200-ball FBGA (C38229153); verify timing/ZQ calibration before substitution."
+    io_voltage_v: 0.6
+    notes: "2x 4GB (32Gbit) = 8GB LPDDR4X-4266 dual-channel carrier RAM on JEDEC 200-ball FBGA (VDDQ=0.6V, VDD2=1.1V, VDD1=1.8V; footprint-upgradeable to 16GB)."
+
+  - refdes: [U23]
+    mpn: FEMDNN064G-C9A61
+    manufacturer: FORESEE
+    package_code: FBGA-153(11.5x13)
+    category: Storage / eMMC 5.1
+    group: storage
+    preferred_skus:
+      lcsc: C49284704
+    approved_alternates:
+      - mpn: MKEMF064GT1E-C
+        notes: "64GB eMMC FBGA-153 (C22374387); verify HS400 timing before substitution."
+    io_voltage_v: 1.8
+    notes: "64GB eMMC 5.1 primary OS boot storage (mainline dw_mmc/sdhci-of-dwcmshc)."
+
+  - refdes: [U24]
+    mpn: W25Q256JWEIQ
+    manufacturer: Winbond Elec
+    package_code: WSON-8-EP(6x8)
+    category: Storage / SPI NOR
+    group: storage
+    preferred_skus:
+      lcsc: C2980994
+    approved_alternates:
+      - mpn: GD25LQ128EWIGR
+        notes: "16MB 1.8V SPI NOR (C2928889); smaller recovery image capacity."
+    io_voltage_v: 1.8
+    notes: "32MB 1.8V SPI NOR for U-Boot/recovery firmware (Zephyr/Linux mainline spi-nor)."
+
+  # --- Openness-Verified Zero-DMA SDIO/UART Radios (2 lines, 2 components) ---
+  - refdes: [U25]
+    mpn: LBEE5HY1MW-230
+    manufacturer: Murata Electronics
+    package_code: Module
+    category: Wi-Fi / Bluetooth Module
+    group: radio
+    preferred_skus:
+      digikey: 490-18383-1-ND
+    approved_alternates:
+      - mpn: WL1837MODGIMOCT
+        manufacturer: Texas Instruments
+        notes: "Mainline wlcore/sdio.c + hci_ll.c + WHENCE[93] (different footprint; alternate design option)."
+    io_voltage_v: 1.8
+    notes: "CYW43455 dual-band 802.11ac + BT 5.0 SDIO+UART (zero-DMA, generic FW in WHENCE[89]; Murata NVRAM .txt/.hcd from Murata/Infineon packages). Murata Table 5 VBAT=3.2-4.2V regulated at 3.70V +/-2.2% by U29 (TPS63802DLAR + L2 + 10kOhm bleeder [~1.71s], EN RC hold-off 8.77-19.4ms, U29.PG interlock on U36./MR); U36 (TPS3808G01DBVR, t_d1=12-28ms) gates U13 (10kOhm/1nF stagger, CT=1000pF, C_VIO<=4.7uF); cascaded U37 (TPS3808G18DBVR, t_d2=12-28ms) drives U38 (SN74AUP2G14DCKR dual Schmitt) -> U33/U34./EN & U35.OE with 10kOhm module-side REG_ON pull-downs."
+
+  - refdes: [U26]
+    mpn: MAX-M10S-00B
+    manufacturer: u-blox
+    package_code: LCC-18(9.7x10.1)
+    category: GNSS Receiver
+    group: radio
+    preferred_skus:
+      lcsc: C4153167
+      digikey: 672-MAX-M10S-00BCT-ND
+    approved_alternates:
+      - mpn: LC76GABMD
+        manufacturer: Quectel
+        notes: "Dual-sourced LCC-28 GNSS alternate (4,481 DigiKey + 363 JLCPCB; different footprint)."
+    io_voltage_v: 3.3
+    notes: "Dual-sourced concurrent GNSS (UART zero-DMA, standard NMEA/UBX; Linux binding covers u-blox,neo-6m/8/m8/m9, Zephyr has u-blox,m10). 3.3V-only: U17 (TPS22918DBVR Rev C, 71mOhm max @85C) from VDD_3V3_IO feeds VCC + V_IO (VIO_SEL=OPEN, 3.1825V inside 2.70-3.60V, V_IO<=VCC+0.3V); U32 (TXU0204PWR, OE=kill_sw_gnss) translates 3.3V<->1.8V AP UART/nRST/1PPS."
+
+  # --- Bench Current-Sense Telemetry & Power Passives (7 lines, 26 components) ---
+  - refdes: [U27]
+    mpn: INA232BIDDFR
+    manufacturer: Texas Instruments
+    package_code: SOT-23-THIN-8
+    category: Power Monitor
+    group: telemetry
+    preferred_skus:
+      lcsc: C19189918
+    bus_segment: ec_i2c1
+    i2c_address: "0x48"
+    io_voltage_v: 1.8
+    notes: "16-bit I2C shunt/bus monitor for VSYS_NVDC across RS1 (A0=GND, VS=1V8_AON, VS 1.7-5.5V, VIH_min=0.9V; mainline Linux/Zephyr ti,ina232)."
+
+  - refdes: [U28]
+    mpn: INA232BIDDFR
+    manufacturer: Texas Instruments
+    package_code: SOT-23-THIN-8
+    category: Power Monitor
+    group: telemetry
+    preferred_skus:
+      lcsc: C19189918
+    bus_segment: ec_i2c1
+    i2c_address: "0x49"
+    io_voltage_v: 1.8
+    notes: "16-bit I2C shunt/bus monitor for VCC_3V3_BB across RS2 (A0=VS, VS=1V8_AON, native 1.8V I2C; mainline Linux/Zephyr ti,ina232)."
+
+  - refdes: [U30]
+    mpn: INA232BIDDFR
+    manufacturer: Texas Instruments
+    package_code: SOT-23-THIN-8
+    category: Power Monitor
+    group: telemetry
+    preferred_skus:
+      lcsc: C19189918
+    bus_segment: ec_i2c1
+    i2c_address: "0x4a"
+    io_voltage_v: 1.8
+    notes: "16-bit I2C shunt/bus monitor for VDD_CPU_BIG_0V85 across RS3 (A0=SDA — add 100ns address-MSB hold per INA232 datasheet, VS=1V8_AON, native 1.8V I2C; mainline Linux/Zephyr ti,ina232)."
+
+  - refdes: [U31]
+    mpn: INA232BIDDFR
+    manufacturer: Texas Instruments
+    package_code: SOT-23-THIN-8
+    category: Power Monitor
+    group: telemetry
+    preferred_skus:
+      lcsc: C19189918
+    bus_segment: ec_i2c1
+    i2c_address: "0x4b"
+    io_voltage_v: 1.8
+    notes: "16-bit I2C shunt/bus monitor for VDD_LOGIC_0V75 across RS4 (A0=SCL, VS=1V8_AON, native 1.8V I2C; mainline Linux/Zephyr ti,ina232)."
+
+  - refdes: [RS1, RS2, RS3, RS4]
+    mpn: RLM12FTCMR002
+    manufacturer: TA I Tech
+    package_code: "1206"
+    category: Current Sense Resistor
+    group: telemetry
+    value: 2mOhm
+    preferred_skus:
+      lcsc: C710257
+    approved_alternates:
+      - mpn: HoLLR2512-3W-2mR-1%
+        manufacturer: Milliohm
+        notes: "2mOhm 3W 1% +/-50ppm/C 2512 (C2994640, 189k pcs)."
+    notes: "4x 2mOhm +/-1% 1W Kelvin bench shunts keeping total core IR drop <= 3% (CPU 6.0mV/0.71%, logic 5.2mV/0.69%, VSYS 9.6mV/0.25%, BB 2.4mV/0.07%); 0.3125mA/LSB @ INA232 ADCRANGE=1 (+/-10.24A FS)."
+
+  - refdes: [L1]
+    mpn: 0420CDMCCDS-R22MC
+    manufacturer: Sumida
+    package_code: SMD,4.4x4.2mm
+    category: Power Inductor
+    group: power
+    value: 0.22uH
+    preferred_skus:
+      lcsc: C2638768
+    approved_alternates:
+      - mpn: IHLP1616BZERR22M5A
+        manufacturer: Vishay
+        notes: "0.22uH 12.6A/12A 7.5mOhm (C3013859)."
+    notes: "Shielded 0.22uH 12A RMS / 18A sat 6mOhm DCR inductor for U9 per TPS62A06DRLR SLUSET0A Table 9-3."
+
+  - refdes: [L2]
+    mpn: MWTC201610SR47MT
+    manufacturer: Sunlord
+    package_code: "0806"
+    category: Power Inductor
+    group: power
+    value: 0.47uH
+    preferred_skus:
+      lcsc: C6807737
+    notes: "Shielded 0.47uH 4.4A RMS / 6.5A sat 26mOhm DCR inductor for U29 per TPS63802DLAR SLVSEU9D §8.3 (0.37-0.57uH effective inductance)."
+
+  - refdes: [TP1, TP2, TP3, TP4, TP5, TP6, TP7, TP8, TP9, TP10, TP11, TP12, TP13, TP14, TP15, TP16]
+    mpn: "5001"
+    manufacturer: Keystone
+    package_code: Through-Board
+    category: Test Point
+    group: telemetry
+    preferred_skus:
+      lcsc: C238122
+    notes: "16x bench probing test loops across power rails, reset, SPI, and I2C buses."
+
+  # --- Clocks, Connectors, Kill Switches & Audio Jack (9 lines, 17 components) ---
+  - refdes: [Y1]
+    mpn: X322524MOB4SI
+    manufacturer: YXC Crystal Oscillators
+    package_code: SMD3225-4P
+    category: Crystal
+    group: clock
+    value: 24MHz
+    preferred_skus:
+      lcsc: C70590
+    notes: "24MHz +/-10ppm 12pF AP reference crystal (clk_ap_24m)."
+
+  - refdes: [Y2]
+    mpn: Q13FC13500004
+    manufacturer: Seiko Epson
+    package_code: SMD3215-2P
+    category: Crystal
+    group: clock
+    value: 32.768kHz
+    preferred_skus:
+      lcsc: C32346
+    notes: "32.768kHz +/-20ppm 12.5pF RTC/EC crystal (clk_ec_32k)."
+
+  - refdes: [J1]
+    mpn: "1054500101"
+    manufacturer: Molex
+    package_code: SMD
+    category: USB-C Connector
+    group: connectors
+    preferred_skus:
+      lcsc: C134092
+    notes: "24-pin USB 3.2 Type-C receptacle (port_usb_c)."
+
+  - refdes: [J2]
+    mpn: SMN-303
+    manufacturer: XUNPU
+    package_code: SMD
+    category: SIM Card Socket
+    group: connectors
+    preferred_skus:
+      lcsc: C266888
+    notes: "Nano-SIM push-push tray (sim_tray)."
+
+  - refdes: [J3]
+    mpn: XF2M-3015-1A
+    manufacturer: Omron Electronics
+    package_code: SMD,P=0.5mm
+    category: FPC Connector
+    group: connectors
+    preferred_skus:
+      lcsc: C231418
+    notes: "30-pin 0.5mm MIPI-DSI bench display FPC header (display.conn.J3)."
+
+  - refdes: [J4]
+    mpn: FH34SRJ-22S-0.5SH(50)
+    manufacturer: HRS Hirose
+    package_code: SMD,P=0.5mm
+    category: FPC Connector
+    group: connectors
+    preferred_skus:
+      lcsc: C2889325
+    notes: "22-pin 0.5mm MIPI-CSI2 camera FPC header for mainline IMX219 libcamera module (camera.csi_hdr.J4); FU-012 +/-5% camera rails in 4a-4."
+
+  - refdes: [J9, J10, J11]
+    mpn: BWSMA-KE-Z001
+    manufacturer: BAT WIRELESS
+    package_code: Through-Hole Edge
+    category: RF Connector
+    group: connectors
+    preferred_skus:
+      lcsc: C496549
+    notes: "3x 50 Ohm 6GHz edge-launch SMA jacks (LTE, Wi-Fi/BT, GNSS); J5-J7 reserved for Slice 4a-1 bench headers."
+
+  - refdes: [SW1, SW2, SW3, SW4, SW5]
+    mpn: MSK12C02
+    manufacturer: SHOU HAN
+    package_code: SMD,8x2.8mm
+    category: Slide Switch
+    group: security
+    preferred_skus:
+      lcsc: C431540
+    notes: "5x physical SPDT anti-back-powering kill switches (cellular, wifi_bt, mic, camera, gnss)."
+
+  - refdes: [J8]
+    mpn: PJ-320D
+    manufacturer: SHOU HAN
+    package_code: SMD
+    category: Audio Connector
+    group: av
+    preferred_skus:
+      lcsc: C431535
+    notes: "3.5mm TRRS audio/mic jack per PRODUCT.md SHOULD requirement (gated by U12/U19 kill_sw_mic)."

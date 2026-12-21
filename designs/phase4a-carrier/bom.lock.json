@@ -1,0 +1,3558 @@
+{
+  "bom_sha256": "39f86223c77facf1eccb7d9d18a766127675cdef3ef6f4d4180d07879b96a836",
+  "build_quantities": [
+    5,
+    100
+  ],
+  "constraints_sha256": "7cc231ce2a891db80c37ce47c75c4ac9bc26024c5b16e9a127657e40b6b08613",
+  "currency": "USD",
+  "lines": [
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "D1,D2",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "TPD4E05U06DQAR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 2,
+      "refdes": [
+        "D1",
+        "D2"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C138714",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:37:10Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TPD4E05U06DQAR",
+          "order_qty": 200,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "11.4600",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 200,
+          "source_scope": "global",
+          "stock_qty": 228786,
+          "total_outlay": "14.4600",
+          "unit_price": "0.0573",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C138714",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:37:10Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TPD4E05U06DQAR",
+          "order_qty": 10,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "0.8360",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 10,
+          "source_scope": "global",
+          "stock_qty": 228786,
+          "total_outlay": "3.8360",
+          "unit_price": "0.0836",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.1146",
+        "5": "0.1672"
+      },
+      "tier_cash_outlay": {
+        "100": "14.4600",
+        "5": "3.8360"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "J1",
+      "manufacturer_norm": "molex",
+      "mpn": "1054500101",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "J1"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C134092",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:23:04Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "molex",
+          "mpn": "1054500101",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "55.4100",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 177345,
+          "total_outlay": "58.4100",
+          "unit_price": "0.5541",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C134092",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:23:04Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "molex",
+          "mpn": "1054500101",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "4.2210",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 177345,
+          "total_outlay": "7.2210",
+          "unit_price": "0.8442",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.5541",
+        "5": "0.8442"
+      },
+      "tier_cash_outlay": {
+        "100": "58.4100",
+        "5": "7.2210"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "J10,J11,J9",
+      "manufacturer_norm": "bat_wireless",
+      "mpn": "BWSMA-KE-Z001",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 3,
+      "refdes": [
+        "J10",
+        "J11",
+        "J9"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C496549",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-18T21:39:26Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "bat_wireless",
+          "mpn": "BWSMA-KE-Z001",
+          "order_qty": 300,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "66.900",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 300,
+          "source_scope": "global",
+          "stock_qty": 139590,
+          "total_outlay": "69.900",
+          "unit_price": "0.223",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C496549",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-18T21:39:26Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "bat_wireless",
+          "mpn": "BWSMA-KE-Z001",
+          "order_qty": 15,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "4.6965",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 15,
+          "source_scope": "global",
+          "stock_qty": 139590,
+          "total_outlay": "7.6965",
+          "unit_price": "0.3131",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.669",
+        "5": "0.9393"
+      },
+      "tier_cash_outlay": {
+        "100": "69.900",
+        "5": "7.6965"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "J2",
+      "manufacturer_norm": "xunpu",
+      "mpn": "SMN-303",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "J2"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C266888",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-17T08:14:19Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "xunpu",
+          "mpn": "SMN-303",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "25.2500",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 86025,
+          "total_outlay": "28.2500",
+          "unit_price": "0.2525",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C266888",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-17T08:14:19Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "xunpu",
+          "mpn": "SMN-303",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "2.1640",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 86025,
+          "total_outlay": "5.1640",
+          "unit_price": "0.4328",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.2525",
+        "5": "0.4328"
+      },
+      "tier_cash_outlay": {
+        "100": "28.2500",
+        "5": "5.1640"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "J3",
+      "manufacturer_norm": "omron",
+      "mpn": "XF2M-3015-1A",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "J3"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C231418",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-17T07:45:31Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "omron",
+          "mpn": "XF2M-3015-1A",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "68.1900",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 16409,
+          "total_outlay": "71.1900",
+          "unit_price": "0.6819",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C231418",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-17T07:45:31Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "omron",
+          "mpn": "XF2M-3015-1A",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "5.5320",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 16409,
+          "total_outlay": "8.5320",
+          "unit_price": "1.1064",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.6819",
+        "5": "1.1064"
+      },
+      "tier_cash_outlay": {
+        "100": "71.1900",
+        "5": "8.5320"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "J4",
+      "manufacturer_norm": "hrs_hirose",
+      "mpn": "FH34SRJ-22S-0.5SH(50)",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "J4"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C2889325",
+          "excess_qty": 0,
+          "fetched_at": "2026-11-19T01:12:17Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "hrs_hirose",
+          "mpn": "FH34SRJ-22S-0.5SH(50)",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "34.4300",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 16954,
+          "total_outlay": "37.4300",
+          "unit_price": "0.3443",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C2889325",
+          "excess_qty": 0,
+          "fetched_at": "2026-11-19T01:12:17Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "hrs_hirose",
+          "mpn": "FH34SRJ-22S-0.5SH(50)",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "2.7540",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 16954,
+          "total_outlay": "5.7540",
+          "unit_price": "0.5508",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.3443",
+        "5": "0.5508"
+      },
+      "tier_cash_outlay": {
+        "100": "37.4300",
+        "5": "5.7540"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "J8",
+      "manufacturer_norm": "shou_han",
+      "mpn": "PJ-320D",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "J8"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C431535",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-18T14:38:42Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "shou_han",
+          "mpn": "PJ-320D",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "4.2500",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 80698,
+          "total_outlay": "7.2500",
+          "unit_price": "0.0425",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C431535",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-18T14:38:42Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "shou_han",
+          "mpn": "PJ-320D",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "0.2675",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 80698,
+          "total_outlay": "3.2675",
+          "unit_price": "0.0535",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.0425",
+        "5": "0.0535"
+      },
+      "tier_cash_outlay": {
+        "100": "7.2500",
+        "5": "3.2675"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "L1",
+      "manufacturer_norm": "sumida",
+      "mpn": "0420CDMCCDS-R22MC",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "L1"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C2638768",
+          "excess_qty": 0,
+          "fetched_at": "2026-11-16T10:44:07Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "sumida",
+          "mpn": "0420CDMCCDS-R22MC",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "41.1500",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 5366,
+          "total_outlay": "44.1500",
+          "unit_price": "0.4115",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C2638768",
+          "excess_qty": 0,
+          "fetched_at": "2026-11-16T10:44:07Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "sumida",
+          "mpn": "0420CDMCCDS-R22MC",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "3.4585",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 5366,
+          "total_outlay": "6.4585",
+          "unit_price": "0.6917",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.4115",
+        "5": "0.6917"
+      },
+      "tier_cash_outlay": {
+        "100": "44.1500",
+        "5": "6.4585"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "L2",
+      "manufacturer_norm": "sunlord",
+      "mpn": "MWTC201610SR47MT",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "L2"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C6807737",
+          "excess_qty": 0,
+          "fetched_at": "2026-09-17T08:47:40Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "sunlord",
+          "mpn": "MWTC201610SR47MT",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "6.3500",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 9569,
+          "total_outlay": "9.3500",
+          "unit_price": "0.0635",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C6807737",
+          "excess_qty": 0,
+          "fetched_at": "2026-09-17T08:47:40Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "sunlord",
+          "mpn": "MWTC201610SR47MT",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "0.3815",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 9569,
+          "total_outlay": "3.3815",
+          "unit_price": "0.0763",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.0635",
+        "5": "0.0763"
+      },
+      "tier_cash_outlay": {
+        "100": "9.3500",
+        "5": "3.3815"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "RS1,RS2,RS3,RS4",
+      "manufacturer_norm": "ta_i_tech",
+      "mpn": "RLM12FTCMR002",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 4,
+      "refdes": [
+        "RS1",
+        "RS2",
+        "RS3",
+        "RS4"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C710257",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-21T08:50:52Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "ta_i_tech",
+          "mpn": "RLM12FTCMR002",
+          "order_qty": 408,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "14.1168",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 408,
+          "source_scope": "global",
+          "stock_qty": 146319,
+          "total_outlay": "17.1168",
+          "unit_price": "0.0346",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C710257",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-21T08:50:52Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "ta_i_tech",
+          "mpn": "RLM12FTCMR002",
+          "order_qty": 22,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "1.0472",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 22,
+          "source_scope": "global",
+          "stock_qty": 146319,
+          "total_outlay": "4.0472",
+          "unit_price": "0.0476",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.1384",
+        "5": "0.1904"
+      },
+      "tier_cash_outlay": {
+        "100": "17.1168",
+        "5": "4.0472"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "SW1,SW2,SW3,SW4,SW5",
+      "manufacturer_norm": "shou_han",
+      "mpn": "MSK12C02",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 5,
+      "refdes": [
+        "SW1",
+        "SW2",
+        "SW3",
+        "SW4",
+        "SW5"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C431540",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-18T14:38:42Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "shou_han",
+          "mpn": "MSK12C02",
+          "order_qty": 500,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "22.0500",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 500,
+          "source_scope": "global",
+          "stock_qty": 206716,
+          "total_outlay": "25.0500",
+          "unit_price": "0.0441",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C431540",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-18T14:38:42Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "shou_han",
+          "mpn": "MSK12C02",
+          "order_qty": 25,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "1.5450",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 25,
+          "source_scope": "global",
+          "stock_qty": 206716,
+          "total_outlay": "4.5450",
+          "unit_price": "0.0618",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.2205",
+        "5": "0.3090"
+      },
+      "tier_cash_outlay": {
+        "100": "25.0500",
+        "5": "4.5450"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "TP1,TP10,TP11,TP12,TP13,TP14,TP15,TP16,TP2,TP3,TP4,TP5,TP6,TP7,TP8,TP9",
+      "manufacturer_norm": "keystone",
+      "mpn": "5001",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 16,
+      "refdes": [
+        "TP1",
+        "TP10",
+        "TP11",
+        "TP12",
+        "TP13",
+        "TP14",
+        "TP15",
+        "TP16",
+        "TP2",
+        "TP3",
+        "TP4",
+        "TP5",
+        "TP6",
+        "TP7",
+        "TP8",
+        "TP9"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C238122",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-17T07:51:43Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "keystone",
+          "mpn": "5001",
+          "order_qty": 1600,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "324.800",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 1600,
+          "source_scope": "global",
+          "stock_qty": 15213,
+          "total_outlay": "327.800",
+          "unit_price": "0.203",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C238122",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-17T07:51:43Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "keystone",
+          "mpn": "5001",
+          "order_qty": 80,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "21.0240",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 80,
+          "source_scope": "global",
+          "stock_qty": 15213,
+          "total_outlay": "24.0240",
+          "unit_price": "0.2628",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "3.248",
+        "5": "4.2048"
+      },
+      "tier_cash_outlay": {
+        "100": "327.800",
+        "5": "24.0240"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U1",
+      "manufacturer_norm": "rockchip",
+      "mpn": "RK3588S",
+      "openness_class": "open_no_blob",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U1"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "STOCK_CLIFF"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": null,
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C7422743",
+          "excess_qty": 0,
+          "fetched_at": "2026-09-21T17:25:53Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "rockchip",
+          "mpn": "RK3588S",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "273.5655",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 36,
+          "total_outlay": "276.5655",
+          "unit_price": "54.7131",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0",
+        "5": "54.7131"
+      },
+      "tier_cash_outlay": {
+        "100": "0",
+        "5": "276.5655"
+      },
+      "unpriced_tiers": [
+        "100"
+      ],
+      "verdict": "PASS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U10",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "TS3USB221ARSER",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U10"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C128396",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:07:40Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TS3USB221ARSER",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "18.7900",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 85873,
+          "total_outlay": "21.7900",
+          "unit_price": "0.1879",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C128396",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:07:40Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TS3USB221ARSER",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "1.2115",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 85873,
+          "total_outlay": "4.2115",
+          "unit_price": "0.2423",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.1879",
+        "5": "0.2423"
+      },
+      "tier_cash_outlay": {
+        "100": "21.7900",
+        "5": "4.2115"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U11,U20",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "TXU0304PWR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 2,
+      "refdes": [
+        "U11",
+        "U20"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C4364118",
+          "excess_qty": 0,
+          "fetched_at": "2026-12-10T17:50:49Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "unknown",
+          "mpn": "TXU0304PWR",
+          "order_qty": 200,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "102.6200",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 200,
+          "source_scope": "global",
+          "stock_qty": 6124,
+          "total_outlay": "105.6200",
+          "unit_price": "0.5131",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C4364118",
+          "excess_qty": 0,
+          "fetched_at": "2026-12-10T17:50:49Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "unknown",
+          "mpn": "TXU0304PWR",
+          "order_qty": 10,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "6.5730",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 10,
+          "source_scope": "global",
+          "stock_qty": 6124,
+          "total_outlay": "9.5730",
+          "unit_price": "0.6573",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "1.0262",
+        "5": "1.3146"
+      },
+      "tier_cash_outlay": {
+        "100": "105.6200",
+        "5": "9.5730"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U12,U19",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "TS5A3159ADBVR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 2,
+      "refdes": [
+        "U12",
+        "U19"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C128405",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:07:40Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TS5A3159ADBVR",
+          "order_qty": 204,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "89.964",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 204,
+          "source_scope": "global",
+          "stock_qty": 14939,
+          "total_outlay": "92.964",
+          "unit_price": "0.441",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C128405",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:07:40Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TS5A3159ADBVR",
+          "order_qty": 12,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "6.8256",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 12,
+          "source_scope": "global",
+          "stock_qty": 14939,
+          "total_outlay": "9.8256",
+          "unit_price": "0.5688",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.882",
+        "5": "1.1376"
+      },
+      "tier_cash_outlay": {
+        "100": "92.964",
+        "5": "9.8256"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U13,U14,U15,U17",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "TPS22918DBVR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 4,
+      "refdes": [
+        "U13",
+        "U14",
+        "U15",
+        "U17"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C131941",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:12:21Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TPS22918DBVR",
+          "order_qty": 408,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "92.8608",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 408,
+          "source_scope": "global",
+          "stock_qty": 61234,
+          "total_outlay": "95.8608",
+          "unit_price": "0.2276",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C131941",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:12:21Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TPS22918DBVR",
+          "order_qty": 22,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "7.7242",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 22,
+          "source_scope": "global",
+          "stock_qty": 61234,
+          "total_outlay": "10.7242",
+          "unit_price": "0.3511",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.9104",
+        "5": "1.4044"
+      },
+      "tier_cash_outlay": {
+        "100": "95.8608",
+        "5": "10.7242"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U16",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "TPS22975DSGR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U16"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C524777",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-19T08:47:18Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TPS22975DSGR",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "19.3500",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 14011,
+          "total_outlay": "22.3500",
+          "unit_price": "0.1935",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C524777",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-19T08:47:18Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TPS22975DSGR",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "1.2060",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 14011,
+          "total_outlay": "4.2060",
+          "unit_price": "0.2412",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.1935",
+        "5": "0.2412"
+      },
+      "tier_cash_outlay": {
+        "100": "22.3500",
+        "5": "4.2060"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U18",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "SN74LVC1G08DBVR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U18"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C7666",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-15T08:09:36Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "SN74LVC1G08DBVR",
+          "order_qty": 102,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "3.6822",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 102,
+          "source_scope": "global",
+          "stock_qty": 72536,
+          "total_outlay": "6.6822",
+          "unit_price": "0.0361",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C7666",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-15T08:09:36Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "SN74LVC1G08DBVR",
+          "order_qty": 7,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "0.3157",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 7,
+          "source_scope": "global",
+          "stock_qty": 72536,
+          "total_outlay": "3.3157",
+          "unit_price": "0.0451",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.0361",
+        "5": "0.0451"
+      },
+      "tier_cash_outlay": {
+        "100": "6.6822",
+        "5": "3.3157"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "active",
+      "line_id": "U2",
+      "manufacturer_norm": "mikroelektronika",
+      "mpn": "MIKROE-6559",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U2"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STOCK_CLIFF",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": null,
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "1471-MIKROE-6559-ND",
+          "excess_qty": 0,
+          "fetched_at": "2026-12-21T19:30:28.232298Z",
+          "is_stale": false,
+          "lead_time_weeks": 4.0,
+          "manufacturer_norm": "mikroelektronika",
+          "mpn": "MIKROE-6559",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "95.0",
+          "pcba_feeder_fee": "0",
+          "pcba_tier": "none",
+          "provider": "digikey",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 49,
+          "total_outlay": "95.0",
+          "unit_price": "19.0",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0",
+        "5": "19.0"
+      },
+      "tier_cash_outlay": {
+        "100": "0",
+        "5": "95.0"
+      },
+      "unpriced_tiers": [
+        "100"
+      ],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U21,U22",
+      "manufacturer_norm": "sk_hynix",
+      "mpn": "H9HCNNNCPMMLXR-NEE",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 2,
+      "refdes": [
+        "U21",
+        "U22"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "STALE_COMMERCIAL_DATA",
+        "STOCK_CLIFF",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": null,
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C19192462",
+          "excess_qty": 0,
+          "fetched_at": "2026-09-29T23:27:29Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "sk_hynix",
+          "mpn": "H9HCNNNCPMMLXR-NEE",
+          "order_qty": 10,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "800.4870",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 10,
+          "source_scope": "global",
+          "stock_qty": 47,
+          "total_outlay": "803.4870",
+          "unit_price": "80.0487",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0",
+        "5": "160.0974"
+      },
+      "tier_cash_outlay": {
+        "100": "0",
+        "5": "803.4870"
+      },
+      "unpriced_tiers": [
+        "100"
+      ],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U23",
+      "manufacturer_norm": "foresee",
+      "mpn": "FEMDNN064G-C9A61",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U23"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C49284704",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-11T10:09:04Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "unknown",
+          "mpn": "FEMDNN064G-C9A61",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "3606.0200",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 245,
+          "total_outlay": "3609.0200",
+          "unit_price": "36.0602",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C49284704",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-11T10:09:04Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "unknown",
+          "mpn": "FEMDNN064G-C9A61",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "190.2095",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 245,
+          "total_outlay": "193.2095",
+          "unit_price": "38.0419",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "36.0602",
+        "5": "38.0419"
+      },
+      "tier_cash_outlay": {
+        "100": "3609.0200",
+        "5": "193.2095"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U24",
+      "manufacturer_norm": "winbond_elec",
+      "mpn": "W25Q256JWEIQ",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U24"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C2980994",
+          "excess_qty": 0,
+          "fetched_at": "2026-11-20T01:10:08Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "winbond_elec",
+          "mpn": "W25Q256JWEIQ",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "394.5400",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 11725,
+          "total_outlay": "397.5400",
+          "unit_price": "3.9454",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C2980994",
+          "excess_qty": 0,
+          "fetched_at": "2026-11-20T01:10:08Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "winbond_elec",
+          "mpn": "W25Q256JWEIQ",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "30.2745",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 11725,
+          "total_outlay": "33.2745",
+          "unit_price": "6.0549",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "3.9454",
+        "5": "6.0549"
+      },
+      "tier_cash_outlay": {
+        "100": "397.5400",
+        "5": "33.2745"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": "100ca43bc52fcda19dd773b3fa8887bbd1a5bfb5c99243ebb5acc4842b859232",
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "active",
+      "line_id": "U25",
+      "manufacturer_norm": "murata",
+      "mpn": "LBEE5HY1MW-230",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U25"
+      ],
+      "risk_flags": [
+        "LONG_LEAD_TIME",
+        "MISSING_ECAD",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "490-18383-1-ND",
+          "excess_qty": 0,
+          "fetched_at": "2026-12-21T19:30:15.995676Z",
+          "is_stale": false,
+          "lead_time_weeks": 41.0,
+          "manufacturer_norm": "murata",
+          "mpn": "LBEE5HY1MW-230",
+          "order_qty": 100,
+          "packaging_type": "CT",
+          "parts_cost": "1447.2400",
+          "pcba_feeder_fee": "0",
+          "pcba_tier": "none",
+          "provider": "digikey",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 9282,
+          "total_outlay": "1447.2400",
+          "unit_price": "14.4724",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "490-18383-1-ND",
+          "excess_qty": 0,
+          "fetched_at": "2026-12-21T19:30:15.995676Z",
+          "is_stale": false,
+          "lead_time_weeks": 41.0,
+          "manufacturer_norm": "murata",
+          "mpn": "LBEE5HY1MW-230",
+          "order_qty": 5,
+          "packaging_type": "CT",
+          "parts_cost": "94.65",
+          "pcba_feeder_fee": "0",
+          "pcba_tier": "none",
+          "provider": "digikey",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 9282,
+          "total_outlay": "94.65",
+          "unit_price": "18.93",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "14.4724",
+        "5": "18.93"
+      },
+      "tier_cash_outlay": {
+        "100": "1447.2400",
+        "5": "94.65"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": "f341f52a505b2f8ae127667014c305bd147d256507337889c8011d9933496741",
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "active",
+      "line_id": "U26",
+      "manufacturer_norm": "u_blox",
+      "mpn": "MAX-M10S-00B",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U26"
+      ],
+      "risk_flags": [
+        "LONG_LEAD_TIME",
+        "MISSING_ECAD",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C4153167",
+          "excess_qty": 0,
+          "fetched_at": "2026-12-06T12:00:17Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "u_blox",
+          "mpn": "MAX-M10S-00B",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "1054.2700",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 205,
+          "total_outlay": "1057.2700",
+          "unit_price": "10.5427",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "672-MAX-M10S-00BCT-ND",
+          "excess_qty": 0,
+          "fetched_at": "2026-12-21T19:30:22.238483Z",
+          "is_stale": false,
+          "lead_time_weeks": 20.0,
+          "manufacturer_norm": "u_blox",
+          "mpn": "MAX-M10S-00B",
+          "order_qty": 5,
+          "packaging_type": "CT",
+          "parts_cost": "55.75",
+          "pcba_feeder_fee": "0",
+          "pcba_tier": "none",
+          "provider": "digikey",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 16776,
+          "total_outlay": "55.75",
+          "unit_price": "11.15",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "10.5427",
+        "5": "11.15"
+      },
+      "tier_cash_outlay": {
+        "100": "1057.2700",
+        "5": "55.75"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U27",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "INA232BIDDFR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U27"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C19189918",
+          "excess_qty": 0,
+          "fetched_at": "2026-09-29T23:25:02Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "INA232BIDDFR",
+          "order_qty": 102,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "118.8708",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 102,
+          "source_scope": "global",
+          "stock_qty": 2848,
+          "total_outlay": "121.8708",
+          "unit_price": "1.1654",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C19189918",
+          "excess_qty": 0,
+          "fetched_at": "2026-09-29T23:25:02Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "INA232BIDDFR",
+          "order_qty": 7,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "10.8087",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 7,
+          "source_scope": "global",
+          "stock_qty": 2848,
+          "total_outlay": "13.8087",
+          "unit_price": "1.5441",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "1.1654",
+        "5": "1.5441"
+      },
+      "tier_cash_outlay": {
+        "100": "121.8708",
+        "5": "13.8087"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U28",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "INA232BIDDFR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U28"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C19189918",
+          "excess_qty": 0,
+          "fetched_at": "2026-09-29T23:25:02Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "INA232BIDDFR",
+          "order_qty": 102,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "118.8708",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 102,
+          "source_scope": "global",
+          "stock_qty": 2848,
+          "total_outlay": "121.8708",
+          "unit_price": "1.1654",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C19189918",
+          "excess_qty": 0,
+          "fetched_at": "2026-09-29T23:25:02Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "INA232BIDDFR",
+          "order_qty": 7,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "10.8087",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 7,
+          "source_scope": "global",
+          "stock_qty": 2848,
+          "total_outlay": "13.8087",
+          "unit_price": "1.5441",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "1.1654",
+        "5": "1.5441"
+      },
+      "tier_cash_outlay": {
+        "100": "121.8708",
+        "5": "13.8087"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U29",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "TPS63802DLAR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U29"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C2845237",
+          "excess_qty": 0,
+          "fetched_at": "2026-11-18T11:42:19Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TPS63802DLAR",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "59.3400",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 17618,
+          "total_outlay": "62.3400",
+          "unit_price": "0.5934",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C2845237",
+          "excess_qty": 0,
+          "fetched_at": "2026-11-18T11:42:19Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TPS63802DLAR",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "4.6225",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 17618,
+          "total_outlay": "7.6225",
+          "unit_price": "0.9245",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.5934",
+        "5": "0.9245"
+      },
+      "tier_cash_outlay": {
+        "100": "62.3400",
+        "5": "7.6225"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": "f341f52a505b2f8ae127667014c305bd147d256507337889c8011d9933496741",
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "active",
+      "line_id": "U3",
+      "manufacturer_norm": "stmicroelectronics",
+      "mpn": "STM32U575RIT6",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U3"
+      ],
+      "risk_flags": [
+        "LONG_LEAD_TIME",
+        "MISSING_ECAD",
+        "MOQ_PENALTY",
+        "SINGLE_SOURCE",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "497-STM32U575RIT6-ND",
+          "excess_qty": 60,
+          "fetched_at": "2026-12-21T19:33:41.691162Z",
+          "is_stale": false,
+          "lead_time_weeks": 52.0,
+          "manufacturer_norm": "stmicroelectronics",
+          "mpn": "STM32U575RIT6",
+          "order_qty": 160,
+          "packaging_type": "BULK",
+          "parts_cost": "1223.80000",
+          "pcba_feeder_fee": "0",
+          "pcba_tier": "none",
+          "provider": "digikey",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 3737,
+          "total_outlay": "1223.80000",
+          "unit_price": "7.64875",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "497-STM32U575RIT6-ND",
+          "excess_qty": 155,
+          "fetched_at": "2026-12-21T19:33:41.691162Z",
+          "is_stale": false,
+          "lead_time_weeks": 52.0,
+          "manufacturer_norm": "stmicroelectronics",
+          "mpn": "STM32U575RIT6",
+          "order_qty": 160,
+          "packaging_type": "BULK",
+          "parts_cost": "1223.80000",
+          "pcba_feeder_fee": "0",
+          "pcba_tier": "none",
+          "provider": "digikey",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 3737,
+          "total_outlay": "1223.80000",
+          "unit_price": "7.64875",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "7.64875",
+        "5": "7.64875"
+      },
+      "tier_cash_outlay": {
+        "100": "1223.80000",
+        "5": "1223.80000"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U30",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "INA232BIDDFR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U30"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C19189918",
+          "excess_qty": 0,
+          "fetched_at": "2026-09-29T23:25:02Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "INA232BIDDFR",
+          "order_qty": 102,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "118.8708",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 102,
+          "source_scope": "global",
+          "stock_qty": 2848,
+          "total_outlay": "121.8708",
+          "unit_price": "1.1654",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C19189918",
+          "excess_qty": 0,
+          "fetched_at": "2026-09-29T23:25:02Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "INA232BIDDFR",
+          "order_qty": 7,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "10.8087",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 7,
+          "source_scope": "global",
+          "stock_qty": 2848,
+          "total_outlay": "13.8087",
+          "unit_price": "1.5441",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "1.1654",
+        "5": "1.5441"
+      },
+      "tier_cash_outlay": {
+        "100": "121.8708",
+        "5": "13.8087"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U31",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "INA232BIDDFR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U31"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C19189918",
+          "excess_qty": 0,
+          "fetched_at": "2026-09-29T23:25:02Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "INA232BIDDFR",
+          "order_qty": 102,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "118.8708",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 102,
+          "source_scope": "global",
+          "stock_qty": 2848,
+          "total_outlay": "121.8708",
+          "unit_price": "1.1654",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C19189918",
+          "excess_qty": 0,
+          "fetched_at": "2026-09-29T23:25:02Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "INA232BIDDFR",
+          "order_qty": 7,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "10.8087",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 7,
+          "source_scope": "global",
+          "stock_qty": 2848,
+          "total_outlay": "13.8087",
+          "unit_price": "1.5441",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "1.1654",
+        "5": "1.5441"
+      },
+      "tier_cash_outlay": {
+        "100": "121.8708",
+        "5": "13.8087"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U32,U35",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "TXU0204PWR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 2,
+      "refdes": [
+        "U32",
+        "U35"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C4363888",
+          "excess_qty": 0,
+          "fetched_at": "2026-12-10T17:50:49Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TXU0204PWR",
+          "order_qty": 200,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "130.1600",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 200,
+          "source_scope": "global",
+          "stock_qty": 1474,
+          "total_outlay": "133.1600",
+          "unit_price": "0.6508",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C4363888",
+          "excess_qty": 0,
+          "fetched_at": "2026-12-10T17:50:49Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TXU0204PWR",
+          "order_qty": 10,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "8.7040",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 10,
+          "source_scope": "global",
+          "stock_qty": 1474,
+          "total_outlay": "11.7040",
+          "unit_price": "0.8704",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "1.3016",
+        "5": "1.7408"
+      },
+      "tier_cash_outlay": {
+        "100": "133.1600",
+        "5": "11.7040"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U33,U34",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "TMUX1574PWR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 2,
+      "refdes": [
+        "U33",
+        "U34"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C2673443",
+          "excess_qty": 0,
+          "fetched_at": "2026-11-16T21:11:54Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TMUX1574PWR",
+          "order_qty": 200,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "71.4800",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 200,
+          "source_scope": "global",
+          "stock_qty": 981,
+          "total_outlay": "74.4800",
+          "unit_price": "0.3574",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C2673443",
+          "excess_qty": 0,
+          "fetched_at": "2026-11-16T21:11:54Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TMUX1574PWR",
+          "order_qty": 10,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "4.5080",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 10,
+          "source_scope": "global",
+          "stock_qty": 981,
+          "total_outlay": "7.5080",
+          "unit_price": "0.4508",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.7148",
+        "5": "0.9016"
+      },
+      "tier_cash_outlay": {
+        "100": "74.4800",
+        "5": "7.5080"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U36",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "TPS3808G01DBVR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U36"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C19653",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-15T08:17:35Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TPS3808G01DBVR",
+          "order_qty": 102,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "34.8636",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 102,
+          "source_scope": "global",
+          "stock_qty": 14904,
+          "total_outlay": "37.8636",
+          "unit_price": "0.3418",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C19653",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-15T08:17:35Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TPS3808G01DBVR",
+          "order_qty": 7,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "2.919",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 7,
+          "source_scope": "global",
+          "stock_qty": 14904,
+          "total_outlay": "5.919",
+          "unit_price": "0.417",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.3418",
+        "5": "0.417"
+      },
+      "tier_cash_outlay": {
+        "100": "37.8636",
+        "5": "5.919"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U37",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "TPS3808G18DBVR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U37"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C129330",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:10:02Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TPS3808G18DBVR",
+          "order_qty": 102,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "30.1002",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 102,
+          "source_scope": "global",
+          "stock_qty": 10578,
+          "total_outlay": "33.1002",
+          "unit_price": "0.2951",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C129330",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:10:02Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TPS3808G18DBVR",
+          "order_qty": 7,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "3.6372",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 7,
+          "source_scope": "global",
+          "stock_qty": 10578,
+          "total_outlay": "6.6372",
+          "unit_price": "0.5196",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.2951",
+        "5": "0.5196"
+      },
+      "tier_cash_outlay": {
+        "100": "33.1002",
+        "5": "6.6372"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U38",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "SN74AUP2G14DCKR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U38"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C139318",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:37:10Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "SN74AUP2G14DCKR",
+          "order_qty": 102,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "21.5934",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 102,
+          "source_scope": "global",
+          "stock_qty": 5107,
+          "total_outlay": "24.5934",
+          "unit_price": "0.2117",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C139318",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:37:10Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "SN74AUP2G14DCKR",
+          "order_qty": 7,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "1.8865",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 7,
+          "source_scope": "global",
+          "stock_qty": 5107,
+          "total_outlay": "4.8865",
+          "unit_price": "0.2695",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.2117",
+        "5": "0.2695"
+      },
+      "tier_cash_outlay": {
+        "100": "24.5934",
+        "5": "4.8865"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": "da485aaafc9d015b16cc62023d83ecd2e3746df4c71f7cce3b22fa4ce1176b6c",
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "active",
+      "line_id": "U4",
+      "manufacturer_norm": "quectel",
+      "mpn": "EG25GGB-MINIPCIE",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U4"
+      ],
+      "risk_flags": [
+        "LONG_LEAD_TIME",
+        "MISSING_ECAD",
+        "MOQ_PENALTY",
+        "SINGLE_SOURCE",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "2958-EG25GGB-MINIPCIE-ND",
+          "excess_qty": 0,
+          "fetched_at": "2026-12-21T19:30:29.887962Z",
+          "is_stale": false,
+          "lead_time_weeks": 24.0,
+          "manufacturer_norm": "quectel",
+          "mpn": "EG25GGB-MINIPCIE",
+          "order_qty": 100,
+          "packaging_type": "TRAY",
+          "parts_cost": "8906.300",
+          "pcba_feeder_fee": "0",
+          "pcba_tier": "none",
+          "provider": "digikey",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 1907,
+          "total_outlay": "8906.300",
+          "unit_price": "89.063",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "2958-EG25GGB-MINIPCIE-ND",
+          "excess_qty": 95,
+          "fetched_at": "2026-12-21T19:30:29.887962Z",
+          "is_stale": false,
+          "lead_time_weeks": 24.0,
+          "manufacturer_norm": "quectel",
+          "mpn": "EG25GGB-MINIPCIE",
+          "order_qty": 100,
+          "packaging_type": "TRAY",
+          "parts_cost": "8906.300",
+          "pcba_feeder_fee": "0",
+          "pcba_tier": "none",
+          "provider": "digikey",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 1907,
+          "total_outlay": "8906.300",
+          "unit_price": "89.063",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "89.063",
+        "5": "89.063"
+      },
+      "tier_cash_outlay": {
+        "100": "8906.300",
+        "5": "8906.300"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U5",
+      "manufacturer_norm": "rockchip",
+      "mpn": "RK806S-5",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U5"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C49174044",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-11T09:52:14Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "unknown",
+          "mpn": "RK806S-5",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "165.8800",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 1125,
+          "total_outlay": "168.8800",
+          "unit_price": "1.6588",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C49174044",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-11T09:52:14Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "unknown",
+          "mpn": "RK806S-5",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "12.7690",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 1125,
+          "total_outlay": "15.7690",
+          "unit_price": "2.5538",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "1.6588",
+        "5": "2.5538"
+      },
+      "tier_cash_outlay": {
+        "100": "168.8800",
+        "5": "15.7690"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U6",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "BQ25890RTWR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U6"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C130451",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:10:02Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "BQ25890RTWR",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "147.3600",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 7868,
+          "total_outlay": "150.3600",
+          "unit_price": "1.4736",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C130451",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:10:02Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "BQ25890RTWR",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "11.1705",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 7868,
+          "total_outlay": "14.1705",
+          "unit_price": "2.2341",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "1.4736",
+        "5": "2.2341"
+      },
+      "tier_cash_outlay": {
+        "100": "150.3600",
+        "5": "14.1705"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U7",
+      "manufacturer_norm": "onsemi",
+      "mpn": "FUSB302BMPX",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U7"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C132291",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:15:10Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "onsemi",
+          "mpn": "FUSB302BMPX",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "59.500",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 6809,
+          "total_outlay": "62.500",
+          "unit_price": "0.595",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C132291",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-16T08:15:10Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "onsemi",
+          "mpn": "FUSB302BMPX",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "4.5080",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 6809,
+          "total_outlay": "7.5080",
+          "unit_price": "0.9016",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.595",
+        "5": "0.9016"
+      },
+      "tier_cash_outlay": {
+        "100": "62.500",
+        "5": "7.5080"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U8",
+      "manufacturer_norm": "everest_semi_everest",
+      "mpn": "ES8316",
+      "openness_class": "open_no_blob",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U8"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C365735",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-17T21:52:15Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "everest_semi_everest",
+          "mpn": "ES8316",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "55.7300",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 5078,
+          "total_outlay": "58.7300",
+          "unit_price": "0.5573",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C365735",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-17T21:52:15Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "everest_semi_everest",
+          "mpn": "ES8316",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "4.5735",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 5078,
+          "total_outlay": "7.5735",
+          "unit_price": "0.9147",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.5573",
+        "5": "0.9147"
+      },
+      "tier_cash_outlay": {
+        "100": "58.7300",
+        "5": "7.5735"
+      },
+      "unpriced_tiers": [],
+      "verdict": "PASS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "U9",
+      "manufacturer_norm": "texas_instruments",
+      "mpn": "TPS62A06DRLR",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "U9"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C22365365",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-08T23:40:57Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TPS62A06DRLR",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "41.800",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 7607,
+          "total_outlay": "44.800",
+          "unit_price": "0.418",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C22365365",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-08T23:40:57Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "texas_instruments",
+          "mpn": "TPS62A06DRLR",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "2.7295",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 7607,
+          "total_outlay": "5.7295",
+          "unit_price": "0.5459",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.418",
+        "5": "0.5459"
+      },
+      "tier_cash_outlay": {
+        "100": "44.800",
+        "5": "5.7295"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "Y1",
+      "manufacturer_norm": "yxc_crystal_oscillators",
+      "mpn": "X322524MOB4SI",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "Y1"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C70590",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-15T08:35:09Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "yxc_crystal_oscillators",
+          "mpn": "X322524MOB4SI",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "7.5800",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 50728,
+          "total_outlay": "10.5800",
+          "unit_price": "0.0758",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C70590",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-15T08:35:09Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "yxc_crystal_oscillators",
+          "mpn": "X322524MOB4SI",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "0.4740",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 50728,
+          "total_outlay": "3.4740",
+          "unit_price": "0.0948",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.0758",
+        "5": "0.0948"
+      },
+      "tier_cash_outlay": {
+        "100": "10.5800",
+        "5": "3.4740"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "Y2",
+      "manufacturer_norm": "seiko_epson",
+      "mpn": "Q13FC13500004",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "Y2"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "SINGLE_SOURCE",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C32346",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-15T08:23:56Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "seiko_epson",
+          "mpn": "Q13FC13500004",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "13.6600",
+          "pcba_feeder_fee": "0",
+          "pcba_tier": "basic",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 380576,
+          "total_outlay": "13.6600",
+          "unit_price": "0.1366",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C32346",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-15T08:23:56Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "seiko_epson",
+          "mpn": "Q13FC13500004",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "0.8655",
+          "pcba_feeder_fee": "0",
+          "pcba_tier": "basic",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 380576,
+          "total_outlay": "0.8655",
+          "unit_price": "0.1731",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.1366",
+        "5": "0.1731"
+      },
+      "tier_cash_outlay": {
+        "100": "13.6600",
+        "5": "0.8655"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    }
+  ],
+  "locked_at": "2026-12-21T20:15:17.204573Z",
+  "pcba_profile": "jlcpcb",
+  "project_name": "openphone-v1-phase4a-carrier",
+  "revision": "rev-a",
+  "schema_version": "epf.bom.lock.v1",
+  "tier_totals_amortized": {
+    "100": "184.74445",
+    "5": "437.01805"
+  },
+  "tier_totals_outlay": {
+    "100": "19059.32420",
+    "5": "11962.42170"
+  }
+}

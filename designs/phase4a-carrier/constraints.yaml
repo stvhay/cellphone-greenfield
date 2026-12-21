@@ -1,0 +1,18 @@
+schema_version: epf.constraints.v1
+openness_policy: open-phone-pragmatic
+max_lead_time_weeks: 16.0
+require_ecad: false
+buses:
+  - bus_segment: ec_i2c1
+    protocol: i2c
+    nominal_voltage_v: 1.8
+    voltage_tolerance_pct: 10.0
+  - bus_segment: ec_i2c3
+    protocol: i2c
+    nominal_voltage_v: 1.8
+    voltage_tolerance_pct: 10.0
+  - bus_segment: ap_i2c3
+    protocol: i2c
+    nominal_voltage_v: 1.8
+    voltage_tolerance_pct: 10.0
+rules: []

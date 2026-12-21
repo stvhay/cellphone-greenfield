@@ -8,7 +8,7 @@
       "refdes": "U1",
       "uuid": "4a010000-0000-5000-8000-000000000001",
       "mpn": "RK3588S",
-      "truth_sha256": "cfa41be8e4648db653c70f28544af35410c17cbff46bac86545759bc3e901ecb",
+      "truth_sha256": "d17d8b6006747eed4d25e843414b9b4d934656f904d1bab4898b503535e045af",
       "trust_domain": "dom_ap",
       "power_mw_sustained": 1986.0,
       "power_mw_burst": 4608.0

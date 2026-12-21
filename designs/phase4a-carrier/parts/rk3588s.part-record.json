@@ -65,13 +65,5 @@
   },
   "assets": {
     "datasheet_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8590903245009203200"
-  },
-  "pin_compatible_alternates": [
-    {
-      "mpn": "RK3588S2",
-      "manufacturer": "Rockchip",
-      "verified": false,
-      "notes": "JLCPCB C55160500 (157 pcs in offline mirror); verify exact pin-for-pin compatibility in Slice 4a-2 before substitution."
-    }
-  ]
+  }
 }

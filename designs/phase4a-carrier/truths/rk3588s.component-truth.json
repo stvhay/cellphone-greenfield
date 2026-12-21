@@ -4,7 +4,7 @@
   "manufacturer": "Rockchip",
   "role": "application_processor",
   "package": "FCCSP-1253L(17x17)",
-  "part_record_sha256": "47e5294a44010696d1bc1da3e5915435855f6abda848c2156e83d170f85e7074",
+  "part_record_sha256": "c7640b578a38e004a73cfabddda96e65c41e255308a7510c81960365d51a9579",
   "openness": {
     "tier": "O1",
     "nda_required": false,
@@ -48,7 +48,7 @@
       "status": "not_applicable"
     },
     "libcamera_supported": false,
-    "notes": "Key power, USB2 host, reset, and ground balls verified against Rockchip RK3588S Datasheet Rev 1.1; full 1,253-ball BSDL/pinmux export and RK3588S2 compatibility check tracked for Slice 4a-2."
+    "notes": "Key power, USB2 host, reset, and ground balls verified against Rockchip RK3588S Datasheet Rev 1.1; FU-009 verified RK3588S2 is NOT drop-in pin-compatible (balls AN37/AN38 are VSS on RK3588S vs MIPI_CSI0_CLK1P/N on RK3588S2)."
   },
   "pins": [
     {

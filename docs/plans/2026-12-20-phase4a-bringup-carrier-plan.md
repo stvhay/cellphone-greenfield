@@ -79,7 +79,7 @@ Queried read-only from `epf @ bcf7f41` offline JLCPCB/LCSC SQLite mirror (`611,1
 
 ## 6. Assumptions, Residual Risks & Re-Plan Triggers
 
-- **Assumptions:** `RK3588S2` is pin-compatible with `RK3588S` (`FCCSP-1253L(17x17)`) — verify explicitly in `4a-2` before ordering. JLCPCB offline mirror row timestamps for `RK3588S` (`2026-09-21`) and `RK806S-5` (`2026-10-11`) are marked `is_stale=true` — refresh live distributor stock before committing purchase orders.
+- **Assumptions:** ~~`RK3588S2` is pin-compatible with `RK3588S`~~ — **DISPROVEN in Slice `4a-2` (`FU-009`):** `AN37`/`AN38` are `VSS` on `RK3588S` vs `MIPI_CSI0_CLK1P/N` on `RK3588S2` (`SLICE-4A-2-REPORT.md`); removed from `pin_compatible_alternates` and guarded in `scripts/check_phase4a_bom.py`. JLCPCB offline mirror row timestamps for `RK3588S` (`2026-09-21`) and `RK806S-5` (`2026-10-11`) are marked `is_stale=true` — refresh live distributor stock before committing purchase orders.
 - **Residual Risks:** `RK3588S` 0.4 mm BGA escape fanout on a 6L FR-4 board can be tight (mitigate by validating fanout rules in `4a-4`; allow upgrading `4a` carrier to 8L through-hole/1+N+1 only if needed). `AP6256` and `EG25-G` are absent from the JLCPCB mirror and must be sourced via DigiKey/Mouser/direct distributors.
 - **Re-Plan Triggers:**
   1. `RK3588S` public pinout/BSDL proves incomplete or `RK3588S` + `RK3588S2` stock disappears → pivot to fallback `i.MX8M Plus` (`ADR 0007`) or watchlist `i.MX95` if `neoisp` lands.
