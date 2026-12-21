@@ -1,0 +1,252 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cellphone-greenfield.local/schemas/component-truth.schema.json",
+  "title": "ComponentTruth",
+  "description": "Citation-backed silicon truth model emitted by datasheet-mcp for ERC/pinmux/security/openness verification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mpn",
+    "manufacturer",
+    "role",
+    "package",
+    "openness",
+    "drivers",
+    "pins",
+    "power_rails",
+    "body_bounds_mm",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "const": "0.1.0" },
+    "mpn": { "type": "string", "minLength": 1 },
+    "manufacturer": { "type": "string", "minLength": 1 },
+    "role": {
+      "type": "string",
+      "enum": [
+        "application_processor",
+        "cellular_baseband",
+        "wifi_bt_radio",
+        "gnss_receiver",
+        "root_of_trust",
+        "embedded_controller",
+        "pmic",
+        "charger_fuel_gauge",
+        "power_switch",
+        "bus_isolator",
+        "display_panel",
+        "camera_sensor",
+        "audio_codec",
+        "memory",
+        "storage",
+        "sensor",
+        "connector",
+        "passive",
+        "other"
+      ]
+    },
+    "package": { "type": "string", "minLength": 1 },
+    "part_record_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "openness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tier", "nda_required", "blobs"],
+      "properties": {
+        "tier": { "type": "string", "enum": ["O0", "O1", "O2", "O3", "O4"] },
+        "nda_required": { "type": "boolean" },
+        "trm_public": { "type": "boolean" },
+        "blobs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "redistributable", "signed", "purpose"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "redistributable": { "type": "boolean" },
+              "signed": { "type": "boolean" },
+              "purpose": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "drivers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["linux_mainline", "uboot_mainline", "zephyr_mainline"],
+      "properties": {
+        "linux_mainline": { "$ref": "#/$defs/driver_status" },
+        "uboot_mainline": { "$ref": "#/$defs/driver_status" },
+        "zephyr_mainline": { "$ref": "#/$defs/driver_status" },
+        "libcamera_supported": { "type": "boolean" },
+        "notes": { "type": "string" }
+      }
+    },
+    "pins": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/pin_entry" }
+    },
+    "power_rails": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/rail_requirement" }
+    },
+    "sequencing_edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["before_rail", "after_rail", "min_delay_ms"],
+        "properties": {
+          "before_rail": { "type": "string", "minLength": 1 },
+          "after_rail": { "type": "string", "minLength": 1 },
+          "min_delay_ms": { "type": "number", "minimum": 0 },
+          "max_delay_ms": { "type": "number", "minimum": 0 },
+          "direction": { "type": "string", "enum": ["power_up", "power_down", "both"] }
+        }
+      }
+    },
+    "decoupling_rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pin_id", "min_capacitance_uf", "max_distance_mm"],
+        "properties": {
+          "pin_id": { "type": "string", "minLength": 1 },
+          "min_capacitance_uf": { "type": "number", "exclusiveMinimum": 0 },
+          "max_distance_mm": { "type": "number", "exclusiveMinimum": 0 },
+          "dielectric": { "type": "string" }
+        }
+      }
+    },
+    "errata": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["erratum_id", "severity", "summary", "mitigated"],
+        "properties": {
+          "erratum_id": { "type": "string", "minLength": 1 },
+          "severity": { "type": "string", "enum": ["critical", "major", "minor", "info"] },
+          "summary": { "type": "string", "minLength": 1 },
+          "affected_peripherals": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "mitigated": { "type": "boolean" },
+          "mitigation": { "type": "string" }
+        }
+      }
+    },
+    "body_bounds_mm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["courtyard_x_mm", "courtyard_y_mm", "max_height_mm"],
+      "properties": {
+        "courtyard_x_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "courtyard_y_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "max_height_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "thermal_theta_ja_degc_per_w": { "type": "number", "exclusiveMinimum": 0 },
+        "tj_max_degc": { "type": "number" }
+      }
+    },
+    "provenance": { "$ref": "#/$defs/truth_provenance" }
+  },
+  "$defs": {
+    "driver_status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["mainline", "partial", "out_of_tree", "missing", "not_applicable"]
+        },
+        "since_version": { "type": "string" },
+        "driver_path": { "type": "string" }
+      }
+    },
+    "pin_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_sha256", "page", "table_ref", "cross_checked_via"],
+      "properties": {
+        "source_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "page": { "type": "integer", "minimum": 1 },
+        "table_ref": { "type": "string", "minLength": 1 },
+        "cross_checked_via": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": ["datasheet_pdf", "bsdl", "ibis", "vendor_pinmux_csv", "kicad_official", "manual_verified"]
+          }
+        }
+      }
+    },
+    "pin_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pin_id",
+        "name",
+        "direction",
+        "power_domain",
+        "abs_max_v",
+        "active_low",
+        "provenance"
+      ],
+      "properties": {
+        "pin_id": { "type": "string", "minLength": 1 },
+        "ball_coord": { "type": "string" },
+        "name": { "type": "string", "minLength": 1 },
+        "direction": {
+          "type": "string",
+          "enum": ["input", "output", "bidir", "open_drain", "power_in", "power_out", "ground", "rf", "nc", "passive"]
+        },
+        "power_domain": { "type": "string", "minLength": 1 },
+        "abs_min_v": { "type": "number" },
+        "abs_max_v": { "type": "number" },
+        "active_low": { "type": "boolean" },
+        "esd_clamp_to_rail": { "type": "boolean" },
+        "strapping_role": { "type": "string" },
+        "mux_functions": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "provenance": { "$ref": "#/$defs/pin_provenance" }
+      }
+    },
+    "rail_requirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "v_nom_v", "v_min_v", "v_max_v", "i_max_ma"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "v_nom_v": { "type": "number", "exclusiveMinimum": 0 },
+        "v_min_v": { "type": "number", "minimum": 0 },
+        "v_max_v": { "type": "number", "exclusiveMinimum": 0 },
+        "i_typ_ma": { "type": "number", "minimum": 0 },
+        "i_max_ma": { "type": "number", "minimum": 0 },
+        "max_ripple_mvpp": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "truth_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_tool", "datasheet_sha256", "revision", "extracted_at_utc"],
+      "properties": {
+        "source_tool": { "type": "string", "minLength": 1 },
+        "datasheet_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "revision": { "type": "string", "minLength": 1 },
+        "extracted_at_utc": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        }
+      }
+    }
+  }
+}

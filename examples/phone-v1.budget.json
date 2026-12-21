@@ -1,0 +1,217 @@
+{
+  "schema_version": "0.1.0",
+  "device_id": "openphone-v1-evt1",
+  "revision": "0.1.0",
+  "units": "mm",
+  "envelope": {
+    "x_max_mm": 73.0,
+    "y_max_mm": 152.0,
+    "z_max_mm": 9.8,
+    "min_clearance_mm": 0.15
+  },
+  "z_stackup": [
+    {
+      "layer_id": "cover_glass",
+      "nominal_mm": 0.65,
+      "tol_plus_mm": 0.05,
+      "tol_minus_mm": 0.05,
+      "notes": "Aluminosilicate display glass"
+    },
+    {
+      "layer_id": "oled_panel_touch",
+      "nominal_mm": 1.15,
+      "tol_plus_mm": 0.08,
+      "tol_minus_mm": 0.08,
+      "notes": "6.1-6.5 in mainline-DRM OLED/LTPS panel + touch layer"
+    },
+    {
+      "layer_id": "display_adhesive",
+      "nominal_mm": 0.15,
+      "tol_plus_mm": 0.03,
+      "tol_minus_mm": 0.03
+    },
+    {
+      "layer_id": "al_midframe_web",
+      "nominal_mm": 0.80,
+      "tol_plus_mm": 0.05,
+      "tol_minus_mm": 0.05,
+      "notes": "CNC 6061-T6 aluminum structural web with RF slits"
+    },
+    {
+      "layer_id": "pcb_8l_hdi",
+      "nominal_mm": 0.80,
+      "tol_plus_mm": 0.08,
+      "tol_minus_mm": 0.08,
+      "notes": "8-layer 1+N+1 HDI mainboard"
+    },
+    {
+      "layer_id": "tallest_ic_and_emi_can",
+      "nominal_mm": 1.35,
+      "tol_plus_mm": 0.08,
+      "tol_minus_mm": 0.08,
+      "notes": "SoC/PMIC/shield can assembly clearance"
+    },
+    {
+      "layer_id": "graphite_thermal_spreader",
+      "nominal_mm": 0.15,
+      "tol_plus_mm": 0.03,
+      "tol_minus_mm": 0.02
+    },
+    {
+      "layer_id": "battery_cell_envelope",
+      "nominal_mm": 3.20,
+      "tol_plus_mm": 0.20,
+      "tol_minus_mm": 0.15,
+      "notes": "Conservative stacked pocket allowance incl. swell margin"
+    },
+    {
+      "layer_id": "rear_cover_rf_transparent",
+      "nominal_mm": 0.80,
+      "tol_plus_mm": 0.05,
+      "tol_minus_mm": 0.05,
+      "notes": "Removable RF-transparent composite/glass back"
+    }
+  ],
+  "mass_budget": {
+    "max_g": 215.0,
+    "subsystems": [
+      { "name": "enclosure_midframe_back", "mass_g": 52.0 },
+      { "name": "battery_pack", "mass_g": 64.0 },
+      { "name": "display_module", "mass_g": 36.0 },
+      { "name": "mainboard_populated", "mass_g": 24.0 },
+      { "name": "cameras_optics", "mass_g": 14.0 },
+      { "name": "speakers_haptics_antennas", "mass_g": 12.0 },
+      { "name": "fasteners_gaskets_fpc", "mass_g": 6.0 }
+    ]
+  },
+  "bom_budget": {
+    "target_unit_usd": 295.0,
+    "max_unit_usd": 360.0,
+    "volume_tier": 100,
+    "includes_pcba": true
+  },
+  "battery": {
+    "chemistry": "li_po",
+    "min_capacity_mah": 4500.0,
+    "nominal_v": 3.85,
+    "max_charge_v": 4.40,
+    "replaceable": true,
+    "max_charge_a": 3.0
+  },
+  "power_profiles": [
+    {
+      "state": "deep_sleep_modem_killed",
+      "avg_power_mw": 45.0,
+      "peak_power_mw": 180.0,
+      "min_runtime_hours": 120.0
+    },
+    {
+      "state": "cellular_standby_idle",
+      "avg_power_mw": 190.0,
+      "peak_power_mw": 900.0,
+      "min_runtime_hours": 60.0
+    },
+    {
+      "state": "screen_on_light_browse",
+      "avg_power_mw": 1450.0,
+      "peak_power_mw": 4200.0,
+      "min_runtime_hours": 9.0
+    },
+    {
+      "state": "sustained_compute_burst",
+      "avg_power_mw": 4500.0,
+      "peak_power_mw": 10500.0,
+      "min_runtime_hours": 2.5
+    }
+  ],
+  "thermal_limits": {
+    "ambient_ref_degc": 25.0,
+    "skin_max_degc": 43.0,
+    "batt_charge_max_degc": 45.0,
+    "junction_sustained_max_degc": 90.0,
+    "junction_burst_max_degc": 105.0
+  },
+  "rf_bands": [
+    {
+      "band_id": "lte_low_band",
+      "freq_low_mhz": 698.0,
+      "freq_high_mhz": 960.0,
+      "s11_max_db": -6.0,
+      "min_efficiency_db": -5.5,
+      "min_isolation_db": 12.0,
+      "sar_max_w_per_kg": 1.6,
+      "sar_averaging": "1g_fcc"
+    },
+    {
+      "band_id": "lte_mid_high_band",
+      "freq_low_mhz": 1710.0,
+      "freq_high_mhz": 2690.0,
+      "s11_max_db": -6.0,
+      "min_efficiency_db": -4.0,
+      "min_isolation_db": 14.0,
+      "sar_max_w_per_kg": 1.6,
+      "sar_averaging": "1g_fcc"
+    },
+    {
+      "band_id": "wifi_2g4",
+      "freq_low_mhz": 2400.0,
+      "freq_high_mhz": 2483.5,
+      "s11_max_db": -10.0,
+      "min_efficiency_db": -3.5,
+      "min_isolation_db": 15.0,
+      "sar_max_w_per_kg": 1.6,
+      "sar_averaging": "1g_fcc"
+    },
+    {
+      "band_id": "wifi_5g",
+      "freq_low_mhz": 5150.0,
+      "freq_high_mhz": 5850.0,
+      "s11_max_db": -10.0,
+      "min_efficiency_db": -4.0,
+      "min_isolation_db": 15.0,
+      "sar_max_w_per_kg": 1.6,
+      "sar_averaging": "1g_fcc"
+    },
+    {
+      "band_id": "gnss_l1",
+      "freq_low_mhz": 1574.4,
+      "freq_high_mhz": 1576.4,
+      "s11_max_db": -10.0,
+      "min_efficiency_db": -4.5,
+      "min_isolation_db": 18.0,
+      "sar_max_w_per_kg": 1.6,
+      "sar_averaging": "1g_fcc"
+    }
+  ],
+  "security_policy": {
+    "max_openness_tier": {
+      "application_processor": "O1",
+      "root_of_trust": "O0",
+      "embedded_controller": "O1",
+      "cellular_baseband": "O2",
+      "wifi_bt_radio": "O2"
+    },
+    "require_baseband_isolation": true,
+    "required_kill_switches": [
+      "cellular",
+      "wifi_bt",
+      "microphone",
+      "camera",
+      "gnss"
+    ],
+    "max_killswitch_leak_ua": 50.0,
+    "require_discrete_open_rot": true,
+    "require_production_debug_lock": true
+  },
+  "fab_profile": {
+    "vendor_class": "jlcpcb_pcbway_eurocircuits_hdi",
+    "layer_count": 8,
+    "stackup_type": "1+N+1",
+    "board_thickness_mm": 0.8,
+    "min_trace_mm": 0.075,
+    "min_space_mm": 0.075,
+    "min_microvia_drill_mm": 0.1,
+    "min_annular_ring_mm": 0.075,
+    "vippo_allowed": true
+  }
+}

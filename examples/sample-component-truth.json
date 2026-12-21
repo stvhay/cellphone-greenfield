@@ -1,0 +1,150 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "OPENTITAN-EARL-GREY-REF",
+  "manufacturer": "lowRISC / OpenTitan Fixture",
+  "role": "root_of_trust",
+  "package": "QFN-48",
+  "part_record_sha256": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+  "openness": {
+    "tier": "O0",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "mainline",
+      "since_version": "6.12",
+      "driver_path": "drivers/tpm/tpm_ti50_i2c.c"
+    },
+    "uboot_mainline": {
+      "status": "partial",
+      "since_version": "2025.01"
+    },
+    "zephyr_mainline": {
+      "status": "mainline",
+      "since_version": "3.7"
+    },
+    "libcamera_supported": false,
+    "notes": "Schema conformance fixture only — replace with live datasheet-mcp extracted silicon hash and production MPN before Phase 4a tape-out."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "VDD_1V8",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "page": 12,
+        "table_ref": "Table 3.1 Pinout Assignment",
+        "cross_checked_via": ["datasheet_pdf", "bsdl"]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "SPI_DEV_SCK",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["SPI_DEV_SCK", "GPIO_A0"],
+      "provenance": {
+        "source_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "page": 12,
+        "table_ref": "Table 3.1 Pinout Assignment",
+        "cross_checked_via": ["datasheet_pdf", "vendor_pinmux_csv"]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "AP_RST_L",
+      "direction": "open_drain",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": true,
+      "esd_clamp_to_rail": true,
+      "strapping_role": "holds_ap_reset_until_verified_boot",
+      "provenance": {
+        "source_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "page": 13,
+        "table_ref": "Table 3.1 Pinout Assignment",
+        "cross_checked_via": ["datasheet_pdf", "bsdl"]
+      }
+    },
+    {
+      "pin_id": "48",
+      "name": "VSS",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "page": 14,
+        "table_ref": "Table 3.1 Pinout Assignment",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.71,
+      "v_max_v": 1.89,
+      "i_typ_ma": 12.0,
+      "i_max_ma": 45.0,
+      "max_ripple_mvpp": 30.0
+    }
+  ],
+  "sequencing_edges": [
+    {
+      "before_rail": "1V8_AON",
+      "after_rail": "VDD_SOC",
+      "min_delay_ms": 2.0,
+      "max_delay_ms": 50.0,
+      "direction": "power_up"
+    }
+  ],
+  "decoupling_rules": [
+    {
+      "pin_id": "1",
+      "min_capacitance_uf": 0.1,
+      "max_distance_mm": 2.5,
+      "dielectric": "X5R"
+    }
+  ],
+  "errata": [
+    {
+      "erratum_id": "ROT-ERR-001",
+      "severity": "info",
+      "summary": "Fixture erratum verifying tracking schema",
+      "affected_peripherals": ["SPI_DEV"],
+      "mitigated": true,
+      "mitigation": "Pin pull-up sized per reference design"
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 7.6,
+    "courtyard_y_mm": 7.6,
+    "max_height_mm": 0.9,
+    "thermal_theta_ja_degc_per_w": 32.0,
+    "tj_max_degc": 105.0
+  },
+  "provenance": {
+    "source_tool": "datasheet-mcp",
+    "datasheet_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "revision": "fixture-r1",
+    "extracted_at_utc": "2026-12-20T20:00:00Z"
+  }
+}

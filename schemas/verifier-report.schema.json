@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cellphone-greenfield.local/schemas/verifier-report.schema.json",
+  "title": "VerifierReport",
+  "description": "Strictly compatible with sculta-core sculta-lint::LintReport (25 canonical DiagnosticCode values, silent-when-clean envelope) plus optional domain subcode, hardware location, and suggested_fix.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ok", "strict_failed", "summary"],
+  "properties": {
+    "ok": { "type": "boolean" },
+    "strict_failed": { "type": "boolean" },
+    "tool": { "type": "string", "minLength": 1 },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["errors", "warnings"],
+      "properties": {
+        "errors": { "type": "integer", "minimum": 0 },
+        "warnings": { "type": "integer", "minimum": 0 },
+        "elapsed_ms": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/diagnostic" }
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/diagnostic" }
+    },
+    "metrics": { "type": "object" },
+    "facts": { "type": "object" }
+  },
+  "$defs": {
+    "diagnostic_code": {
+      "type": "string",
+      "enum": [
+        "OVERFLOW",
+        "COLLISION",
+        "CONTRAST",
+        "CLEARANCE",
+        "NEAR_GAP",
+        "UNCONNECTED",
+        "ERC_ERROR",
+        "DRC_ERROR",
+        "CLIPPING",
+        "TIMING",
+        "OCCLUSION",
+        "PHASE",
+        "LOUDNESS",
+        "SEAM_DISCONTINUITY",
+        "TYPOGRAPHY",
+        "ALIGNMENT",
+        "ASSET_INTEGRITY",
+        "OVERCONSTRAINED",
+        "CROSSING",
+        "LEGIBILITY",
+        "REPRODUCIBILITY",
+        "SCALE_INTEGRITY",
+        "EVIDENCE_COMPLETENESS",
+        "PERCEPTUAL_ENCODING",
+        "DATA_INK_HYGIENE"
+      ]
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "page": { "type": "integer", "minimum": 1 },
+        "line": { "type": "integer", "minimum": 1 },
+        "bbox": {
+          "type": "array",
+          "prefixItems": [
+            { "type": "number" },
+            { "type": "number" },
+            { "type": "number" },
+            { "type": "number" }
+          ],
+          "minItems": 4,
+          "maxItems": 4,
+          "items": false
+        },
+        "layer": { "type": "string", "minLength": 1 },
+        "net": { "type": "string", "minLength": 1 },
+        "refdes": { "type": "string", "minLength": 1 },
+        "bbox_mm": {
+          "type": "array",
+          "prefixItems": [
+            { "type": "number" },
+            { "type": "number" },
+            { "type": "number" },
+            { "type": "number" },
+            { "type": "number" },
+            { "type": "number" }
+          ],
+          "minItems": 6,
+          "maxItems": 6,
+          "items": false
+        }
+      }
+    },
+    "suggested_fix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "params"],
+      "properties": {
+        "action": { "type": "string", "minLength": 1 },
+        "params": { "type": "object" },
+        "target_file": { "type": "string", "minLength": 1 }
+      }
+    },
+    "diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "severity", "message"],
+      "properties": {
+        "code": { "$ref": "#/$defs/diagnostic_code" },
+        "subcode": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]+$" },
+        "severity": { "type": "string", "enum": ["error", "warning"] },
+        "target": { "type": "string", "minLength": 1 },
+        "location": { "$ref": "#/$defs/location" },
+        "message": { "type": "string", "minLength": 1 },
+        "measured": { "type": "number" },
+        "limit": { "type": "number" },
+        "hint": { "type": "string", "minLength": 1 },
+        "suggested_fix": { "$ref": "#/$defs/suggested_fix" }
+      }
+    }
+  }
+}

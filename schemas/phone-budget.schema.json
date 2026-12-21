@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cellphone-greenfield.local/schemas/phone-budget.schema.json",
+  "title": "PhoneBudget",
+  "description": "Master cross-domain system budget and policy assertions owned by phone-orch.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "device_id",
+    "revision",
+    "units",
+    "envelope",
+    "z_stackup",
+    "mass_budget",
+    "bom_budget",
+    "battery",
+    "power_profiles",
+    "thermal_limits",
+    "rf_bands",
+    "security_policy",
+    "fab_profile"
+  ],
+  "properties": {
+    "schema_version": { "const": "0.1.0" },
+    "device_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" },
+    "revision": { "type": "string", "minLength": 1 },
+    "units": { "const": "mm" },
+    "envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x_max_mm", "y_max_mm", "z_max_mm", "min_clearance_mm"],
+      "properties": {
+        "x_max_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "y_max_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "z_max_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "min_clearance_mm": { "type": "number", "minimum": 0 }
+      }
+    },
+    "z_stackup": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["layer_id", "nominal_mm", "tol_plus_mm", "tol_minus_mm"],
+        "properties": {
+          "layer_id": { "type": "string", "minLength": 1 },
+          "nominal_mm": { "type": "number", "minimum": 0 },
+          "tol_plus_mm": { "type": "number", "minimum": 0 },
+          "tol_minus_mm": { "type": "number", "minimum": 0 },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "mass_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_g", "subsystems"],
+      "properties": {
+        "max_g": { "type": "number", "exclusiveMinimum": 0 },
+        "subsystems": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "mass_g"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "mass_g": { "type": "number", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "bom_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target_unit_usd", "max_unit_usd", "volume_tier"],
+      "properties": {
+        "target_unit_usd": { "type": "number", "exclusiveMinimum": 0 },
+        "max_unit_usd": { "type": "number", "exclusiveMinimum": 0 },
+        "volume_tier": { "type": "integer", "minimum": 1 },
+        "includes_pcba": { "type": "boolean" }
+      }
+    },
+    "battery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chemistry", "min_capacity_mah", "nominal_v", "max_charge_v", "replaceable"],
+      "properties": {
+        "chemistry": { "type": "string", "enum": ["li_po", "li_ion", "li_fv"] },
+        "min_capacity_mah": { "type": "number", "exclusiveMinimum": 0 },
+        "nominal_v": { "type": "number", "exclusiveMinimum": 0 },
+        "max_charge_v": { "type": "number", "exclusiveMinimum": 0 },
+        "replaceable": { "type": "boolean" },
+        "max_charge_a": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "power_profiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["state", "avg_power_mw", "min_runtime_hours"],
+        "properties": {
+          "state": { "type": "string", "minLength": 1 },
+          "avg_power_mw": { "type": "number", "exclusiveMinimum": 0 },
+          "peak_power_mw": { "type": "number", "exclusiveMinimum": 0 },
+          "min_runtime_hours": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      }
+    },
+    "thermal_limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ambient_ref_degc",
+        "skin_max_degc",
+        "batt_charge_max_degc",
+        "junction_sustained_max_degc",
+        "junction_burst_max_degc"
+      ],
+      "properties": {
+        "ambient_ref_degc": { "type": "number" },
+        "skin_max_degc": { "type": "number" },
+        "batt_charge_max_degc": { "type": "number" },
+        "junction_sustained_max_degc": { "type": "number" },
+        "junction_burst_max_degc": { "type": "number" }
+      }
+    },
+    "rf_bands": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "band_id",
+          "freq_low_mhz",
+          "freq_high_mhz",
+          "s11_max_db",
+          "min_efficiency_db",
+          "min_isolation_db",
+          "sar_max_w_per_kg"
+        ],
+        "properties": {
+          "band_id": { "type": "string", "minLength": 1 },
+          "freq_low_mhz": { "type": "number", "exclusiveMinimum": 0 },
+          "freq_high_mhz": { "type": "number", "exclusiveMinimum": 0 },
+          "s11_max_db": { "type": "number", "maximum": 0 },
+          "min_efficiency_db": { "type": "number", "maximum": 0 },
+          "min_isolation_db": { "type": "number", "minimum": 0 },
+          "sar_max_w_per_kg": { "type": "number", "exclusiveMinimum": 0 },
+          "sar_averaging": { "type": "string", "enum": ["1g_fcc", "10g_ce"] }
+        }
+      }
+    },
+    "security_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_openness_tier",
+        "require_baseband_isolation",
+        "required_kill_switches",
+        "require_discrete_open_rot",
+        "require_production_debug_lock"
+      ],
+      "properties": {
+        "max_openness_tier": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "application_processor",
+            "root_of_trust",
+            "embedded_controller",
+            "cellular_baseband",
+            "wifi_bt_radio"
+          ],
+          "properties": {
+            "application_processor": { "$ref": "#/$defs/openness_tier" },
+            "root_of_trust": { "$ref": "#/$defs/openness_tier" },
+            "embedded_controller": { "$ref": "#/$defs/openness_tier" },
+            "cellular_baseband": { "$ref": "#/$defs/openness_tier" },
+            "wifi_bt_radio": { "$ref": "#/$defs/openness_tier" }
+          }
+        },
+        "require_baseband_isolation": { "type": "boolean" },
+        "required_kill_switches": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": ["cellular", "wifi_bt", "microphone", "camera", "gnss"]
+          }
+        },
+        "max_killswitch_leak_ua": { "type": "number", "exclusiveMinimum": 0 },
+        "require_discrete_open_rot": { "type": "boolean" },
+        "require_production_debug_lock": { "type": "boolean" }
+      }
+    },
+    "fab_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "vendor_class",
+        "layer_count",
+        "stackup_type",
+        "board_thickness_mm",
+        "min_trace_mm",
+        "min_space_mm",
+        "min_microvia_drill_mm",
+        "vippo_allowed"
+      ],
+      "properties": {
+        "vendor_class": { "type": "string", "minLength": 1 },
+        "layer_count": { "type": "integer", "minimum": 4 },
+        "stackup_type": { "type": "string", "enum": ["through_hole", "1+N+1", "2+N+2", "any_layer_hdi"] },
+        "board_thickness_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "min_trace_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "min_space_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "min_microvia_drill_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "min_annular_ring_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "vippo_allowed": { "type": "boolean" }
+      }
+    }
+  },
+  "$defs": {
+    "openness_tier": {
+      "type": "string",
+      "enum": ["O0", "O1", "O2", "O3", "O4"]
+    }
+  }
+}

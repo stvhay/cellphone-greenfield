@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cellphone-greenfield.local/schemas/mechanical-contract.schema.json",
+  "title": "MechanicalContract",
+  "description": "Bidirectional electromechanical interface between 3D sculta, Sculta-EDA, rf-mcp, and thermal-mec-mcp.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract_id",
+    "units",
+    "coord_frame",
+    "pcb_thickness_mm",
+    "board_outline_mm",
+    "mounting_holes",
+    "external_datums",
+    "keepouts_3d",
+    "upstream_meta_sha256"
+  ],
+  "properties": {
+    "schema_version": { "const": "0.1.0" },
+    "contract_id": { "type": "string", "minLength": 1 },
+    "units": { "const": "mm" },
+    "coord_frame": { "const": "right_handed_z_up_pcb_top_center" },
+    "pcb_thickness_mm": { "type": "number", "exclusiveMinimum": 0 },
+    "board_outline_mm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outer_polygon"],
+      "properties": {
+        "outer_polygon": {
+          "type": "array",
+          "minItems": 3,
+          "items": { "$ref": "#/$defs/xy_mm" }
+        },
+        "cutouts": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "items": { "$ref": "#/$defs/xy_mm" }
+          }
+        }
+      }
+    },
+    "mounting_holes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "center_mm", "drill_d_mm", "keepout_d_mm", "plated"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "center_mm": { "$ref": "#/$defs/xy_mm" },
+          "drill_d_mm": { "type": "number", "exclusiveMinimum": 0 },
+          "keepout_d_mm": { "type": "number", "exclusiveMinimum": 0 },
+          "plated": { "type": "boolean" }
+        }
+      }
+    },
+    "external_datums": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "center_mm", "axis"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "usb_c",
+              "power_button",
+              "volume_button",
+              "kill_switch",
+              "sim_tray",
+              "rear_camera",
+              "front_camera",
+              "microphone",
+              "speaker",
+              "earpiece",
+              "antenna_slit"
+            ]
+          },
+          "center_mm": { "$ref": "#/$defs/xyz_mm" },
+          "axis": { "type": "string", "enum": ["+x", "-x", "+y", "-y", "+z", "-z"] },
+          "aperture_mm": {
+            "type": "array",
+            "prefixItems": [
+              { "type": "number", "exclusiveMinimum": 0 },
+              { "type": "number", "exclusiveMinimum": 0 }
+            ],
+            "minItems": 2,
+            "maxItems": 2,
+            "items": false
+          },
+          "tolerance_mm": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "keepouts_3d": {
+      "description": "Exact sculta_meta::Keepout3D structure for lossless .sculta-meta.json v1.0 interoperability.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["refdes", "bbox_mm", "layer"],
+        "properties": {
+          "refdes": { "type": "string", "minLength": 1 },
+          "bbox_mm": {
+            "type": "array",
+            "prefixItems": [
+              { "type": "number" },
+              { "type": "number" },
+              { "type": "number" },
+              { "type": "number" },
+              { "type": "number" },
+              { "type": "number" }
+            ],
+            "minItems": 6,
+            "maxItems": 6,
+            "items": false
+          },
+          "layer": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "antenna_keepouts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "bbox_mm", "banned_materials"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "bbox_mm": { "$ref": "#/$defs/bbox6_mm" },
+          "banned_materials": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "enum": ["copper", "aluminum", "steel_fastener", "emi_shield", "battery"] }
+          }
+        }
+      }
+    },
+    "emi_shield_cans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "bbox_mm", "layer"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "bbox_mm": { "$ref": "#/$defs/bbox6_mm" },
+          "layer": { "type": "string", "enum": ["top", "bottom"] },
+          "grounded_fence_pitch_mm": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      }
+    },
+    "fpc_routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "from_ref", "to_ref", "min_bend_radius_mm", "actual_min_radius_mm"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "from_ref": { "type": "string", "minLength": 1 },
+          "to_ref": { "type": "string", "minLength": 1 },
+          "min_bend_radius_mm": { "type": "number", "exclusiveMinimum": 0 },
+          "actual_min_radius_mm": { "type": "number", "exclusiveMinimum": 0 },
+          "waypoints_mm": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/xyz_mm" }
+          }
+        }
+      }
+    },
+    "assembly_sequence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["step", "part_id", "insertion_axis", "serviceable"],
+        "properties": {
+          "step": { "type": "integer", "minimum": 1 },
+          "part_id": { "type": "string", "minLength": 1 },
+          "insertion_axis": { "type": "string", "enum": ["+x", "-x", "+y", "-y", "+z", "-z"] },
+          "serviceable": { "type": "boolean" },
+          "tool": { "type": "string" }
+        }
+      }
+    },
+    "upstream_meta_sha256": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mcad_sculta_meta": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "ecad_sculta_meta": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  },
+  "$defs": {
+    "xy_mm": {
+      "type": "array",
+      "prefixItems": [{ "type": "number" }, { "type": "number" }],
+      "minItems": 2,
+      "maxItems": 2,
+      "items": false
+    },
+    "xyz_mm": {
+      "type": "array",
+      "prefixItems": [{ "type": "number" }, { "type": "number" }, { "type": "number" }],
+      "minItems": 3,
+      "maxItems": 3,
+      "items": false
+    },
+    "bbox6_mm": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "number" },
+        { "type": "number" },
+        { "type": "number" },
+        { "type": "number" },
+        { "type": "number" },
+        { "type": "number" }
+      ],
+      "minItems": 6,
+      "maxItems": 6,
+      "items": false
+    }
+  }
+}

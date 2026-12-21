@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cellphone-greenfield.local/schemas/electrical-intent.schema.json",
+  "title": "ElectricalIntent",
+  "description": "Sculta-EDA Stage 1-3 semantic IR export consumed by electrical, security, RF, firmware, and DFM verifiers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "board_id",
+    "source_sha256",
+    "instances",
+    "power_rails",
+    "sequencing_edges",
+    "battery_protection",
+    "trust_domains",
+    "bus_links",
+    "kill_switches",
+    "rot_boot_chain",
+    "pinmux_assignments"
+  ],
+  "properties": {
+    "schema_version": { "const": "0.1.0" },
+    "board_id": { "type": "string", "minLength": 1 },
+    "source_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "instances": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["hierarchical_id", "refdes", "uuid", "mpn", "trust_domain"],
+        "properties": {
+          "hierarchical_id": { "type": "string", "pattern": "^[a-z0-9_]+(\\.[a-z0-9_A-Z]+)+$" },
+          "refdes": { "type": "string", "pattern": "^[A-Z]+[0-9]+$" },
+          "uuid": { "type": "string", "minLength": 8 },
+          "mpn": { "type": "string", "minLength": 1 },
+          "truth_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "trust_domain": { "type": "string", "minLength": 1 },
+          "power_mw_sustained": { "type": "number", "minimum": 0 },
+          "power_mw_burst": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "power_rails": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rail_id", "source_ref", "v_nom_v", "i_rated_ma", "load_ma_steady", "load_ma_burst"],
+        "properties": {
+          "rail_id": { "type": "string", "minLength": 1 },
+          "source_ref": { "type": "string", "minLength": 1 },
+          "v_nom_v": { "type": "number", "exclusiveMinimum": 0 },
+          "v_tol_pct": { "type": "number", "minimum": 0 },
+          "i_rated_ma": { "type": "number", "exclusiveMinimum": 0 },
+          "load_ma_steady": { "type": "number", "minimum": 0 },
+          "load_ma_burst": { "type": "number", "minimum": 0 },
+          "max_ir_drop_pct": { "type": "number", "exclusiveMinimum": 0 },
+          "switching_freq_mhz": { "type": "number", "minimum": 0 },
+          "sinks": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
+    "sequencing_edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from_rail", "to_rail", "mechanism", "delay_ms"],
+        "properties": {
+          "from_rail": { "type": "string", "minLength": 1 },
+          "to_rail": { "type": "string", "minLength": 1 },
+          "mechanism": { "type": "string", "enum": ["pgood", "ec_gpio", "rc_delay", "pmic_internal"] },
+          "delay_ms": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "battery_protection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ovp", "uvp", "ocp", "ntc_jeita", "secondary_protector", "usb_pd_ovp_clamp"],
+      "properties": {
+        "ovp": { "type": "boolean" },
+        "uvp": { "type": "boolean" },
+        "ocp": { "type": "boolean" },
+        "ntc_jeita": { "type": "boolean" },
+        "secondary_protector": { "type": "boolean" },
+        "usb_pd_ovp_clamp": { "type": "boolean" }
+      }
+    },
+    "high_speed_buses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["bus_id", "protocol", "z0_ohm", "max_skew_ps", "diff_pairs"],
+        "properties": {
+          "bus_id": { "type": "string", "minLength": 1 },
+          "protocol": {
+            "type": "string",
+            "enum": ["lpddr4x", "lpddr5", "ufs", "emmc", "mipi_dsi", "mipi_csi2", "usb2", "usb3", "pcie", "sdio"]
+          },
+          "z0_ohm": { "type": "number", "exclusiveMinimum": 0 },
+          "max_skew_ps": { "type": "number", "minimum": 0 },
+          "max_uncoupled_mm": { "type": "number", "minimum": 0 },
+          "diff_pairs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["net_p", "net_n"],
+              "properties": {
+                "net_p": { "type": "string", "minLength": 1 },
+                "net_n": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "clock_harmonics_mhz": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_id", "fundamental_mhz", "max_order"],
+        "properties": {
+          "source_id": { "type": "string", "minLength": 1 },
+          "fundamental_mhz": { "type": "number", "exclusiveMinimum": 0 },
+          "max_order": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "rf_chains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["chain_id", "antenna_id", "radio_ref", "z0_ohm", "bands"],
+        "properties": {
+          "chain_id": { "type": "string", "minLength": 1 },
+          "antenna_id": { "type": "string", "minLength": 1 },
+          "radio_ref": { "type": "string", "minLength": 1 },
+          "z0_ohm": { "type": "number", "exclusiveMinimum": 0 },
+          "matching_topology": { "type": "string", "enum": ["pi", "t", "l", "direct"] },
+          "sparam_ref": { "type": "string" },
+          "bands": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
+    "trust_domains": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["domain_id", "class", "untrusted"],
+        "properties": {
+          "domain_id": { "type": "string", "minLength": 1 },
+          "class": {
+            "type": "string",
+            "enum": ["ap_rich_os", "root_of_trust", "embedded_controller", "baseband", "wifi_bt", "gnss", "sensors_av", "external_io", "debug"]
+          },
+          "untrusted": { "type": "boolean" }
+        }
+      }
+    },
+    "bus_links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["link_id", "from_domain", "to_domain", "bus_type", "dma_capable", "iommu_gated"],
+        "properties": {
+          "link_id": { "type": "string", "minLength": 1 },
+          "from_domain": { "type": "string", "minLength": 1 },
+          "to_domain": { "type": "string", "minLength": 1 },
+          "bus_type": {
+            "type": "string",
+            "enum": ["usb2", "usb3", "pcie", "spi", "i2c", "uart", "i2s", "mipi_csi2", "mipi_dsi", "gpio", "sdio", "jtag", "swd"]
+          },
+          "dma_capable": { "type": "boolean" },
+          "iommu_gated": { "type": "boolean" },
+          "layer_class": { "type": "string", "enum": ["buried_shielded", "inner", "outer"] },
+          "shared_bus_address": { "type": "string" }
+        }
+      }
+    },
+    "kill_switches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["switch_id", "domain", "cut_rails", "isolated_signals", "unisolated_signals"],
+        "properties": {
+          "switch_id": { "type": "string", "minLength": 1 },
+          "domain": { "type": "string", "enum": ["cellular", "wifi_bt", "microphone", "camera", "gnss"] },
+          "cut_rails": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+          "isolated_signals": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "unisolated_signals": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "ec_telemetry_readonly": { "type": "boolean" }
+        }
+      }
+    },
+    "rot_boot_chain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rot_ref", "ap_ref", "measured_boot", "anti_rollback_counters", "debug_fuse_locked"],
+      "properties": {
+        "rot_ref": { "type": "string", "minLength": 1 },
+        "ap_ref": { "type": "string", "minLength": 1 },
+        "measured_boot": { "type": "boolean" },
+        "anti_rollback_counters": { "type": "boolean" },
+        "debug_fuse_locked": { "type": "boolean" },
+        "boot_flash_layer": { "type": "string", "enum": ["buried_shielded", "inner", "outer"] }
+      }
+    },
+    "pinmux_assignments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pad_id", "peripheral", "signal", "bank_rail", "peer_io_v", "mux_mode"],
+        "properties": {
+          "pad_id": { "type": "string", "minLength": 1 },
+          "peripheral": { "type": "string", "minLength": 1 },
+          "signal": { "type": "string", "minLength": 1 },
+          "bank_rail": { "type": "string", "minLength": 1 },
+          "peer_io_v": { "type": "number", "exclusiveMinimum": 0 },
+          "mux_mode": { "type": "string", "minLength": 1 },
+          "bus_id": { "type": "string" },
+          "i2c_addr_7bit": { "type": "string", "pattern": "^0x[0-9a-fA-F]{2}$" }
+        }
+      }
+    }
+  }
+}

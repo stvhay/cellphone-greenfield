@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cellphone-greenfield.local/schemas/part-record.schema.json",
+  "title": "PartRecord",
+  "description": "Normalized multi-distributor electronic component record emitted by digikey-mcp.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mpn",
+    "manufacturer",
+    "category",
+    "package",
+    "lifecycle",
+    "offers",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": { "const": "0.1.0" },
+    "mpn": { "type": "string", "minLength": 1 },
+    "manufacturer": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "category": { "type": "string", "minLength": 1 },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "pin_count": { "type": "integer", "minimum": 1 },
+        "pitch_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "body_mm": {
+          "type": "array",
+          "prefixItems": [
+            { "type": "number", "exclusiveMinimum": 0 },
+            { "type": "number", "exclusiveMinimum": 0 },
+            { "type": "number", "exclusiveMinimum": 0 }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "items": false
+        },
+        "mounting": {
+          "type": "string",
+          "enum": ["smd", "bga", "lga", "qfn", "m2", "through_hole", "fpc", "module", "other"]
+        }
+      }
+    },
+    "lifecycle": {
+      "type": "string",
+      "enum": ["active", "nrnd", "ltb", "eol", "obsolete", "preview", "unknown"]
+    },
+    "compliance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rohs": { "type": "string", "enum": ["compliant", "exempt", "non_compliant", "unknown"] },
+        "reach": { "type": "string", "enum": ["unaffected", "affected", "unknown"] },
+        "aec_q": { "type": "string" }
+      }
+    },
+    "parametric_specs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "value"],
+        "properties": {
+          "key": { "type": "string", "minLength": 1 },
+          "value": { "type": ["string", "number", "boolean"] },
+          "unit": { "type": "string" }
+        }
+      }
+    },
+    "offers": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/distributor_offer" }
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "datasheet_url": { "type": "string", "minLength": 1 },
+        "step_url": { "type": "string", "minLength": 1 },
+        "symbol_url": { "type": "string", "minLength": 1 },
+        "footprint_url": { "type": "string", "minLength": 1 },
+        "sparam_url": { "type": "string", "minLength": 1 },
+        "bsdl_url": { "type": "string", "minLength": 1 }
+      }
+    },
+    "pin_compatible_alternates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mpn", "manufacturer", "verified"],
+        "properties": {
+          "mpn": { "type": "string", "minLength": 1 },
+          "manufacturer": { "type": "string", "minLength": 1 },
+          "verified": { "type": "boolean" },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "provenance": { "$ref": "#/$defs/provenance" }
+  },
+  "$defs": {
+    "price_break": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["qty", "unit_price_usd"],
+      "properties": {
+        "qty": { "type": "integer", "minimum": 1 },
+        "unit_price_usd": { "type": "number", "minimum": 0 }
+      }
+    },
+    "distributor_offer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["distributor", "sku", "in_stock_qty", "moq", "price_breaks"],
+      "properties": {
+        "distributor": { "type": "string", "minLength": 1 },
+        "sku": { "type": "string", "minLength": 1 },
+        "in_stock_qty": { "type": "integer", "minimum": 0 },
+        "moq": { "type": "integer", "minimum": 1 },
+        "lead_time_days": { "type": "integer", "minimum": 0 },
+        "currency": { "const": "USD" },
+        "price_breaks": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/price_break" }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_tool", "snapshot_sha256", "fetched_at_utc"],
+      "properties": {
+        "source_tool": { "type": "string", "minLength": 1 },
+        "snapshot_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "fetched_at_utc": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        }
+      }
+    }
+  }
+}

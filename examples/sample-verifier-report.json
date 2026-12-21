@@ -1,0 +1,63 @@
+{
+  "ok": false,
+  "strict_failed": true,
+  "tool": "sec-arch-mcp",
+  "summary": {
+    "errors": 1,
+    "warnings": 1,
+    "elapsed_ms": 9
+  },
+  "errors": [
+    {
+      "code": "ERC_ERROR",
+      "subcode": "KILLSWITCH_BACKPOWER_PATH",
+      "severity": "error",
+      "target": "security.kill_sw_cam.U7",
+      "location": {
+        "line": 148,
+        "layer": "In2.Cu",
+        "net": "CAM_I2C_SDA",
+        "refdes": "U7",
+        "bbox_mm": [-12.4, 38.2, 0.0, -9.1, 41.5, 0.85]
+      },
+      "message": "Camera sensor rail VDD_CAM_2V8 is switched off by kill_sw_cam, but CAM_I2C_SDA connects directly to always-on 1V8_AP pull-up without a high-Z bus isolator.",
+      "measured": 1840.0,
+      "limit": 50.0,
+      "hint": "Insert an active-off high-Z I2C bus isolator gated by kill_sw_cam_en before the camera connector.",
+      "suggested_fix": {
+        "action": "insert_bus_isolator",
+        "params": {
+          "switch_id": "kill_sw_cam",
+          "signal_net": "CAM_I2C_SDA",
+          "gate_net": "KILL_CAM_EN_L",
+          "recommended_class": "i2c_high_z_switch"
+        },
+        "target_file": "board/camera_subsystem.eda"
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "REPRODUCIBILITY",
+      "subcode": "SINGLE_SOURCE_CRITICAL",
+      "severity": "warning",
+      "target": "radio.gnss.U12",
+      "location": {
+        "refdes": "U12"
+      },
+      "message": "GNSS receiver module currently maps to a single distributor offer in the cached part snapshot.",
+      "measured": 1.0,
+      "limit": 2.0,
+      "hint": "Verify a pin-compatible stocked alternate via digikey-mcp before Phase 4b tape-out."
+    }
+  ],
+  "metrics": {
+    "kill_switches_checked": 5,
+    "dma_paths_exposed": 0,
+    "rot_chain_complete": true
+  },
+  "facts": {
+    "openness_policy_pass": true,
+    "affected_switch": "kill_sw_cam"
+  }
+}
