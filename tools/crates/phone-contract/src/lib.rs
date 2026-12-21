@@ -25,7 +25,10 @@ pub use mcp::{
     estimate_schema_tokens, handle_jsonrpc_value, serve_stdio, validate_tool_suite,
 };
 pub use mech::MechanicalContract;
-pub use meta::{Keepout3D, SCULTA_META_SCHEMA_VERSION, ScultaMeta, sha256_hex};
+pub use meta::{
+    Keepout3D, SCULTA_LOCK_SCHEMA_VERSION, SCULTA_META_SCHEMA_VERSION, ScultaMeta,
+    VersionLockEntry, VersionLockFile, sha256_hex,
+};
 pub use part::PartRecord;
 pub use truth::{BlobEntry, BlobExecutionStage, BlobSeverity, ComponentRole, ComponentTruth};
 pub use tx::{TxAction, TxError, TxStack, TxStatus};

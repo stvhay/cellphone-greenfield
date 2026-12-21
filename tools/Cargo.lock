@@ -133,6 +133,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "dfm-compliance-mcp"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "phone-contract",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "digest"
 version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -215,6 +225,21 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+]
+
+[[package]]
+name = "phone-orch"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "ee-verify-mcp",
+ "fw-hil-mcp",
+ "phone-contract",
+ "rf-mcp",
+ "sec-arch-mcp",
+ "serde",
+ "serde_json",
+ "thermal-mec-mcp",
 ]
 
 [[package]]

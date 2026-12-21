@@ -1,0 +1,22 @@
+[package]
+name = "dfm-compliance-mcp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Deterministic HDI DFM, ESD/battery/regulatory compliance, sourcing risk, and fabrication bundle verifier for cellphone-greenfield."
+
+[[bin]]
+name = "dfm-compliance-mcp"
+path = "src/main.rs"
+
+[dependencies]
+phone-contract.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+clap.workspace = true
+
+[lints]
+workspace = true

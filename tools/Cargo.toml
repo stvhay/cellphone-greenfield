@@ -7,6 +7,8 @@ members = [
     "crates/thermal-mec-mcp",
     "crates/ee-verify-mcp",
     "crates/fw-hil-mcp",
+    "crates/dfm-compliance-mcp",
+    "crates/phone-orch",
 ]
 
 [workspace.package]
