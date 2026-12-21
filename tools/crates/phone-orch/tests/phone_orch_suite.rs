@@ -1,0 +1,510 @@
+//! Comprehensive integration tests for `phone-orch`.
+
+use std::path::PathBuf;
+
+use phone_contract::{
+    ComponentTruth, Diagnostic, DiagnosticCode, ElectricalIntent, MAX_SCHEMA_TOKENS_PER_TOOL,
+    MechanicalContract, PartRecord, PhoneBudget, SCULTA_LOCK_SCHEMA_VERSION,
+    SCULTA_META_SCHEMA_VERSION, ScultaMeta, Severity, TxAction, VerifierReport, VersionLockEntry,
+    VersionLockFile, estimate_schema_tokens, handle_jsonrpc_value, validate_tool_suite,
+};
+use phone_orch::{
+    OrchBundle, OrchSession, TOOL_NAME, VerifierKind, evaluate_orch, evaluate_orch_with_cache,
+    orch_tools, parse_input_json,
+};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+
+fn examples_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../examples")
+}
+
+fn load_baseline_bundle() -> OrchBundle {
+    let dir = examples_dir();
+    let budget: PhoneBudget = serde_json::from_str(
+        &std::fs::read_to_string(dir.join("phone-v1.budget.json")).expect("read fixture"),
+    )
+    .expect("parse phone-v1.budget.json");
+    let intent: ElectricalIntent = serde_json::from_str(
+        &std::fs::read_to_string(dir.join("sample-electrical-intent.json")).expect("read fixture"),
+    )
+    .expect("parse sample-electrical-intent.json");
+    let mechanical: MechanicalContract = serde_json::from_str(
+        &std::fs::read_to_string(dir.join("sample-mechanical-contract.json"))
+            .expect("read fixture"),
+    )
+    .expect("parse sample-mechanical-contract.json");
+    let truth: ComponentTruth = serde_json::from_str(
+        &std::fs::read_to_string(dir.join("sample-component-truth.json")).expect("read fixture"),
+    )
+    .expect("parse sample-component-truth.json");
+
+    OrchBundle {
+        budget,
+        intent: Some(intent),
+        mechanical: Some(mechanical),
+        truths: vec![truth],
+        part_records: Vec::new(),
+        external_reports: Vec::new(),
+        lockfile: None,
+        lock_version: None,
+        lock_status: None,
+        lock_date: None,
+        assets_sha256: None,
+        only_verifiers: None,
+        force_all: false,
+    }
+}
+
+fn load_sample_part() -> PartRecord {
+    let path = examples_dir().join("sample-part-record.json");
+    serde_json::from_str(&std::fs::read_to_string(path).expect("read fixture"))
+        .expect("parse sample-part-record")
+}
+
+#[test]
+fn baseline_runs_all_five_native_verifiers_silent_clean() {
+    let bundle = load_baseline_bundle();
+    let (report, proof) = evaluate_orch(&bundle, true);
+    assert!(
+        report.is_clean(),
+        "expected clean baseline, got errors={:?} warnings={:?}",
+        report.errors,
+        report.warnings
+    );
+
+    let compact = report.to_compact_json();
+    assert_eq!(compact["ok"], json!(true));
+    assert_eq!(compact["strict_failed"], json!(false));
+    assert_eq!(compact["summary"], json!({ "errors": 0, "warnings": 0 }));
+    assert!(compact.get("tool").is_none());
+    assert!(compact.get("errors").is_none());
+    assert!(compact.get("warnings").is_none());
+    assert!(compact.get("metrics").is_some());
+    assert!(compact.get("facts").is_some());
+
+    for expected in [
+        "sec-arch-mcp",
+        "ee-verify-mcp",
+        "fw-hil-mcp",
+        "rf-mcp",
+        "thermal-mec-mcp",
+    ] {
+        assert!(
+            proof.verifiers_run.iter().any(|v| v == expected),
+            "expected {expected} to run, got {:?}",
+            proof.verifiers_run
+        );
+    }
+    assert_eq!(proof.verifiers_run.len(), 5);
+    assert_eq!(proof.verifiers_skipped, vec!["dfm-compliance-mcp"]);
+    let dfm = proof
+        .verifier_details
+        .iter()
+        .find(|d| d.verifier == VerifierKind::DfmCompliance)
+        .expect("dfm detail entry");
+    assert_eq!(dfm.status, "external_pending");
+    assert_eq!(proof.lockfile_status, "none");
+}
+
+#[test]
+fn bare_phone_budget_auto_wraps_and_skips_missing_inputs() {
+    let raw =
+        std::fs::read_to_string(examples_dir().join("phone-v1.budget.json")).expect("read fixture");
+    let bundle = parse_input_json(&raw).expect("bare PhoneBudget parses");
+    assert!(bundle.intent.is_none());
+    assert!(bundle.mechanical.is_none());
+    let (report, proof) = evaluate_orch(&bundle, true);
+    assert!(report.is_clean());
+    assert!(proof.verifiers_run.is_empty());
+    assert_eq!(proof.verifiers_skipped.len(), 6);
+}
+
+#[test]
+fn master_rules_catch_z_mass_bom_battery_and_deduplicate_z_overflow() {
+    let mut bundle = load_baseline_bundle();
+    bundle.budget.envelope.z_max_mm = 8.5;
+    bundle.budget.mass_budget.max_g = 150.0;
+    bundle.budget.bom_budget.target_unit_usd = 400.0;
+    bundle.budget.bom_budget.max_unit_usd = 300.0;
+    bundle.budget.battery.min_capacity_mah = 1000.0;
+
+    let (report, _proof) = evaluate_orch(&bundle, true);
+    assert!(report.has_errors());
+    assert!(report.strict_failed);
+
+    let z_errors: Vec<_> = report
+        .errors
+        .iter()
+        .filter(|d| d.subcode.as_deref() == Some("Z_STACKUP_OVERFLOW"))
+        .collect();
+    assert_eq!(
+        z_errors.len(),
+        1,
+        "expected Z_STACKUP_OVERFLOW to be deduplicated across master + thermal-mec-mcp"
+    );
+    assert_eq!(z_errors[0].code, DiagnosticCode::Overflow);
+
+    assert!(
+        report
+            .errors
+            .iter()
+            .any(|d| d.subcode.is_none() && d.target.as_deref() == Some("mass_budget.max_g"))
+    );
+    assert!(
+        report
+            .errors
+            .iter()
+            .any(|d| d.subcode.is_none()
+                && d.target.as_deref() == Some("bom_budget.target_unit_usd"))
+    );
+    assert!(report.errors.iter().any(|d| {
+        d.subcode.is_none()
+            && d.target
+                .as_deref()
+                .is_some_and(|t| t.starts_with("power_profiles."))
+    }));
+}
+
+#[test]
+fn bom_estimate_from_part_records_warns_and_errors_properly() {
+    let part = load_sample_part(); // stocked DigiKey at qty=100 -> $6.18
+    let mut bundle = load_baseline_bundle();
+    bundle.part_records = vec![part.clone()];
+    bundle.budget.bom_budget.volume_tier = 100;
+
+    // Between target ($5.00) and max ($10.00) -> L2 warning only.
+    bundle.budget.bom_budget.target_unit_usd = 5.0;
+    bundle.budget.bom_budget.max_unit_usd = 10.0;
+    let (warn_report, warn_proof) = evaluate_orch(&bundle, true);
+    assert!(warn_report.ok);
+    assert_eq!(warn_report.warnings.len(), 1);
+    assert_eq!(warn_report.warnings[0].code, DiagnosticCode::Overflow);
+    assert!(warn_report.warnings[0].subcode.is_none());
+    assert_eq!(warn_proof.bom_est_usd, Some(6.18));
+
+    // Above max ($6.00) -> L1 error.
+    bundle.budget.bom_budget.target_unit_usd = 4.0;
+    bundle.budget.bom_budget.max_unit_usd = 6.0;
+    let (err_report, _) = evaluate_orch(&bundle, true);
+    assert!(err_report.has_errors());
+    assert!(
+        err_report
+            .errors
+            .iter()
+            .any(|d| d.target.as_deref() == Some("bom_budget.max_unit_usd"))
+    );
+}
+
+#[test]
+fn lockfile_verification_and_drift_detection() {
+    let mut bundle = load_baseline_bundle();
+    let (_rep, proof) = evaluate_orch(&bundle, true);
+
+    let mut lock = VersionLockFile::new(TOOL_NAME);
+    lock.record_finalized(
+        &bundle.budget.revision,
+        VersionLockEntry {
+            date: String::from("2026-12-20"),
+            source_sha256: proof.source_sha256.clone(),
+            assets_sha256: proof.assets_sha256.clone(),
+        },
+    )
+    .expect("record finalized");
+
+    bundle.lockfile = Some(lock.clone());
+    bundle.lock_date = Some(String::from("2026-12-20"));
+    let (ok_report, ok_proof) = evaluate_orch(&bundle, true);
+    assert!(ok_report.is_clean());
+    assert_eq!(ok_proof.lockfile_status, "verified");
+
+    // Mutate source -> LOCKFILE_DRIFT.
+    bundle.budget.mass_budget.max_g = 220.0;
+    let (drift_report, drift_proof) = evaluate_orch(&bundle, true);
+    assert_eq!(drift_proof.lockfile_status, "drift");
+    assert!(drift_report.errors.iter().any(|d| {
+        d.code == DiagnosticCode::Reproducibility && d.subcode.as_deref() == Some("LOCKFILE_DRIFT")
+    }));
+
+    // Wrong date with original bundle -> LOCKFILE_DRIFT.
+    let mut date_drift = load_baseline_bundle();
+    date_drift.lockfile = Some(lock.clone());
+    date_drift.lock_date = Some(String::from("2026-12-21"));
+    let (date_rep, _) = evaluate_orch(&date_drift, true);
+    assert!(
+        date_rep
+            .errors
+            .iter()
+            .any(|d| d.subcode.as_deref() == Some("LOCKFILE_DRIFT"))
+    );
+
+    // Invalid lockfile schema_version -> LOCKFILE_DRIFT.
+    let mut bad_lock = lock;
+    bad_lock.schema_version = String::from("9.9");
+    let mut bad_bundle = load_baseline_bundle();
+    bad_bundle.lockfile = Some(bad_lock);
+    let (bad_rep, bad_proof) = evaluate_orch(&bad_bundle, true);
+    assert_eq!(bad_proof.lockfile_status, "invalid");
+    assert!(
+        bad_rep
+            .errors
+            .iter()
+            .any(|d| d.subcode.as_deref() == Some("LOCKFILE_DRIFT"))
+    );
+}
+
+#[test]
+fn fingerprint_cache_selective_invalidation_and_force_all() {
+    let mut bundle = load_baseline_bundle();
+    let mut cache = BTreeMap::new();
+
+    let (r1, p1) = evaluate_orch_with_cache(&bundle, true, &mut cache, None);
+    assert!(r1.is_clean());
+    assert_eq!(p1.verifiers_run.len(), 5);
+    assert!(p1.verifiers_cached.is_empty());
+
+    // Second run with identical bundle hits cache for all 5 verifiers.
+    let (_r2, p2) = evaluate_orch_with_cache(&bundle, true, &mut cache, Some(&r1));
+    assert!(p2.verifiers_run.is_empty());
+    assert_eq!(p2.verifiers_cached.len(), 5);
+
+    // Mutate only security_policy -> only sec-arch-mcp re-runs.
+    bundle.budget.security_policy.max_killswitch_leak_ua = Some(25.0);
+    let (_r3, p3) = evaluate_orch_with_cache(&bundle, true, &mut cache, Some(&r1));
+    assert_eq!(p3.verifiers_run, vec!["sec-arch-mcp"]);
+    assert_eq!(p3.verifiers_cached.len(), 4);
+
+    // force_all re-runs all 5 even without changes.
+    bundle.force_all = true;
+    let (_r4, p4) = evaluate_orch_with_cache(&bundle, true, &mut cache, Some(&r1));
+    assert_eq!(p4.verifiers_run.len(), 5);
+    assert!(p4.verifiers_cached.is_empty());
+}
+
+#[test]
+fn external_reports_ingest_dfm_without_double_counting_and_other_reports() {
+    let mut bundle = load_baseline_bundle();
+    let dfm_diag = Diagnostic {
+        code: DiagnosticCode::DrcError,
+        subcode: Some(String::from("HDI_FAB_CAPABILITY")),
+        severity: Severity::Error,
+        target: Some(String::from("fab_profile.min_trace_mm")),
+        location: None,
+        message: String::from("Mock DFM violation"),
+        measured: Some(0.05),
+        limit: Some(0.075),
+        hint: None,
+        suggested_fix: None,
+    };
+    let dfm_report =
+        VerifierReport::from_diagnostics("dfm-compliance-mcp", false, Some(7), vec![dfm_diag]);
+
+    let custom_diag = Diagnostic {
+        code: DiagnosticCode::EvidenceCompleteness,
+        subcode: Some(String::from("DRIVER_MISSING_MAINLINE")),
+        severity: Severity::Warning,
+        target: Some(String::from("camera_sensor")),
+        location: None,
+        message: String::from("Mock non-DFM warning"),
+        measured: None,
+        limit: None,
+        hint: None,
+        suggested_fix: None,
+    };
+    let other_report =
+        VerifierReport::from_diagnostics("custom-audit", false, None, vec![custom_diag]);
+
+    bundle.external_reports = vec![dfm_report, other_report];
+    let (report, proof) = evaluate_orch(&bundle, true);
+    assert_eq!(proof.external_reports_ingested, 1);
+    assert_eq!(report.errors.len(), 1);
+    assert_eq!(
+        report.errors[0].subcode.as_deref(),
+        Some("HDI_FAB_CAPABILITY")
+    );
+    assert_eq!(report.warnings.len(), 1);
+    assert_eq!(
+        report.warnings[0].subcode.as_deref(),
+        Some("DRIVER_MISSING_MAINLINE")
+    );
+    let dfm = proof
+        .verifier_details
+        .iter()
+        .find(|d| d.verifier == VerifierKind::DfmCompliance)
+        .expect("dfm detail");
+    assert_eq!(dfm.status, "external");
+    assert_eq!(dfm.errors, 1);
+}
+
+#[test]
+fn only_verifiers_aliases_and_deltas_and_strict_cow_rollback() {
+    let mut session = OrchSession::new();
+    let mut bundle = load_baseline_bundle();
+    bundle.only_verifiers = Some(vec![String::from("sec-arch"), String::from("rf")]);
+
+    let (code, _) = session.eval_json(&serde_json::to_string(&bundle).expect("read fixture"), true);
+    assert_eq!(code, 0);
+    let proof = session.state().last_proof.clone().expect("proof stored");
+    assert_eq!(proof.verifiers_run, vec!["sec-arch-mcp", "rf-mcp"]);
+    assert_eq!(proof.delta.delta_errors, 0);
+    assert!(proof.delta.newly_introduced_subcodes.is_empty());
+
+    // Strict L1 failure must roll back OrchState (revision stays 1, cache unchanged).
+    let mut bad = bundle.clone();
+    bad.budget.envelope.z_max_mm = 7.0;
+    let (fail_code, fail_payload) =
+        session.eval_json(&serde_json::to_string(&bad).expect("read fixture"), true);
+    assert_eq!(fail_code, 3);
+    assert_eq!(fail_payload["strict_failed"], json!(true));
+    assert_eq!(
+        session
+            .state()
+            .last_proof
+            .as_ref()
+            .expect("read fixture")
+            .z_worst_case_max_mm,
+        proof.z_worst_case_max_mm
+    );
+
+    // Non-strict evaluation commits and populates delta.
+    let (ns_code, _) =
+        session.eval_json(&serde_json::to_string(&bad).expect("read fixture"), false);
+    assert_eq!(ns_code, 3);
+    let fail_proof = session.state().last_proof.clone().expect("read fixture");
+    assert_eq!(fail_proof.delta.delta_errors, 1);
+    assert_eq!(
+        fail_proof.delta.newly_introduced_subcodes,
+        vec!["Z_STACKUP_OVERFLOW"]
+    );
+
+    // Fixing error produces resolved_subcodes delta.
+    let (fix_code, _) =
+        session.eval_json(&serde_json::to_string(&bundle).expect("read fixture"), true);
+    assert_eq!(fix_code, 0);
+    let fix_proof = session.state().last_proof.clone().expect("read fixture");
+    assert_eq!(fix_proof.delta.delta_errors, -1);
+    assert_eq!(
+        fix_proof.delta.resolved_subcodes,
+        vec!["Z_STACKUP_OVERFLOW"]
+    );
+
+    // Unknown verifier alias returns exit 1.
+    let mut unknown = bundle;
+    unknown.only_verifiers = Some(vec![String::from("nonexistent-verifier")]);
+    let (bad_code, _) = session.eval_json(
+        &serde_json::to_string(&unknown).expect("read fixture"),
+        true,
+    );
+    assert_eq!(bad_code, 1);
+}
+
+#[test]
+fn mcp_four_verb_contract_token_budget_and_export_sidecars() {
+    let tools = orch_tools();
+    let est_tokens =
+        validate_tool_suite(&tools, MAX_SCHEMA_TOKENS_PER_TOOL).expect("valid 4-verb MCP suite");
+    let raw_tools = serde_json::to_string(&tools).expect("read fixture");
+    assert!(
+        est_tokens <= MAX_SCHEMA_TOKENS_PER_TOOL,
+        "tools/list tokens {est_tokens} (chars {}) exceed 1000",
+        raw_tools.len()
+    );
+    assert_eq!(estimate_schema_tokens(&tools), est_tokens);
+
+    let mut session = OrchSession::new();
+    let init = handle_jsonrpc_value(
+        &mut session,
+        json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}),
+    )
+    .expect("init response");
+    assert_eq!(init["result"]["serverInfo"]["name"], json!(TOOL_NAME));
+
+    let bundle = load_baseline_bundle();
+    let eval_resp = handle_jsonrpc_value(
+        &mut session,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {
+                "name": "eval",
+                "arguments": { "code": serde_json::to_string(&bundle).expect("read fixture"), "strict": true }
+            }
+        }),
+    )
+    .expect("eval resp");
+    assert_eq!(eval_resp["result"]["isError"], json!(false));
+
+    let inspect_topic = handle_jsonrpc_value(
+        &mut session,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": { "name": "inspect", "arguments": { "topic": "lockfile" } }
+        }),
+    )
+    .expect("topic resp");
+    assert_eq!(inspect_topic["result"]["isError"], json!(false));
+
+    let _ = session
+        .tx(TxAction::Checkpoint, Some(String::from("v1")))
+        .expect("read fixture");
+
+    let tmp_dir = std::env::temp_dir().join(format!("phone-orch-test-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+    let out_file = tmp_dir.join("bundle-report.json");
+
+    let export_resp = handle_jsonrpc_value(
+        &mut session,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {
+                "name": "export",
+                "arguments": { "path": out_file.display().to_string(), "emit_meta": true, "emit_lock": true }
+            }
+        }),
+    )
+    .expect("export resp");
+    assert_eq!(export_resp["result"]["isError"], json!(false));
+
+    let meta_path = format!("{}.sculta-meta.json", out_file.display());
+    let lock_path = format!("{}.sculta-lock.json", out_file.display());
+    let meta: ScultaMeta =
+        serde_json::from_str(&std::fs::read_to_string(&meta_path).expect("read fixture"))
+            .expect("read fixture");
+    assert_eq!(meta.schema_version, SCULTA_META_SCHEMA_VERSION);
+    assert_eq!(
+        meta.keepouts_3d.len(),
+        bundle
+            .mechanical
+            .as_ref()
+            .expect("read fixture")
+            .keepouts_3d
+            .len()
+    );
+    let meta_val: Value =
+        serde_json::from_str(&std::fs::read_to_string(&meta_path).expect("read fixture"))
+            .expect("read fixture");
+    if let Some(first) = meta_val["keepouts_3d"].as_array().and_then(|a| a.first()) {
+        assert_eq!(first.as_object().expect("read fixture").len(), 3);
+    }
+
+    let lock =
+        VersionLockFile::from_json_str(&std::fs::read_to_string(&lock_path).expect("read fixture"))
+            .expect("valid exported lockfile");
+    assert_eq!(lock.schema_version, SCULTA_LOCK_SCHEMA_VERSION);
+    assert_eq!(lock.tool, TOOL_NAME);
+    assert_eq!(lock.versions[&bundle.budget.revision].date, "2026-12-20");
+
+    // Sidecar extension collision guard.
+    assert!(
+        session
+            .export_to_path(&PathBuf::from(&lock_path), false, true)
+            .is_err()
+    );
+
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+}
