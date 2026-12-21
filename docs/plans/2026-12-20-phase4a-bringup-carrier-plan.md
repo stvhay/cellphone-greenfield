@@ -1,21 +1,22 @@
-# Phase 4a Plan — 6-Layer Non-HDI Bring-Up Carrier DevBoard
+# Phase 4 Plan — `8L 1+N+1` HDI Bring-Up Carrier DevBoard & Gate 1 Review Package
 
-**Status:** Committed execution plan (`2026-12-20`)  
-**Parent Roadmap:** [ROADMAP.md](../../ROADMAP.md) (`Phase 4a`)  
-**Product Baseline:** [PRODUCT.md](../../PRODUCT.md) · [ADR 0006](../adr/0006-v1-silicon-selection-and-blob-severity-policy.md) · [ADR 0007](../adr/0007-rk3588s-v1-target-and-imx95-watchlist.md)  
+**Status:** Committed execution plan (`2026-12-20`; updated `2026-12-21` for `ADR 0008` `8L 1+N+1` HDI upgrade and Phase 4/5 Gate 1 boundary)
+**Parent Roadmap:** [ROADMAP.md](../../ROADMAP.md) (`Phase 4` Digital & Gate 1 → `Phase 5` Physical Fab & Bench Qualification)
+**Product Baseline:** [PRODUCT.md](../../PRODUCT.md) · [ADR 0006](../adr/0006-v1-silicon-selection-and-blob-severity-policy.md) · [ADR 0007](../adr/0007-rk3588s-v1-target-and-imx95-watchlist.md)
 **Sibling Anchors (Read-Only):** `electronics-part-finder` (`epf @ bcf7f41`, M3 offline `611,138`-part JLCPCB/LCSC SQLite mirror + M5 active) · `sculta-variants` (`38d9860`, `sculta-2d @ 8bfdd23` Phase 2.2 Hanan A\* / Sugiyama / `rstar` labeler)
 
 ---
 
 ## 1. Goal & Explicit Non-Goals
 
-**Goal:** Design, verify across all 6 native `cellphone-greenfield` verifiers (`phone-orch`) and live `knuth` solvers (`ngspice`, `ElmerSolver`, `dtc+QEMU+Renode`), and prepare for fabrication a **6-layer FR-4 non-HDI bring-up carrier devboard** validating the real OpenPhone v1 chipset (`RK3588S` + `RK806S-5` + `STM32U575` + staged `MIKROE-6559` RoT + `EG25-G` + `FUSB302BMPX` + `BQ25890RTWR` [superseded `BQ25792RQMR`] + `ES8316`), all 5 physical anti-back-powering kill switches, power sequencing, USB-C PD + battery charger, and test points / current-sense shunts before committing to Phase `4b`'s 10-layer `2+N+2` HDI pocket mainboard.
+**Goal:** Design, verify across all 6 native `cellphone-greenfield` verifiers (`phone-orch`) and live remote solvers (`ngspice`, `ElmerSolver`, `dtc+QEMU+Renode`), sanitize for external sharing, and assemble the **Gate 1 EE + Leadership & Marketing Review Package** for an **`8L 1+N+1` HDI bring-up carrier devboard** (upgraded from `6L` FR-4 non-HDI per Re-Plan Trigger #2 / `ADR 0008`) validating the real OpenPhone v1 chipset (`RK3588S` + `RK806S-5` + `STM32U575` + staged `MIKROE-6559` RoT + `EG25-G` + `FUSB302BMPX` + `BQ25890RTWR` [superseded `BQ25792RQMR`] + `ES8316`), all 5 physical anti-back-powering kill switches, power sequencing, USB-C PD + battery charger, and test points / current-sense shunts before Phase 5 physical ordering/bench bring-up and Phase 6's `10L 2+N+2` HDI pocket mainboard.
 
-**Explicit Non-Goals (Phase `4b` Scope):**
-- Pocket form-factor enclosure compression (`73.0 × 152.0 × 9.8 mm`), CNC aluminum midframe RF slit tuning, or SAR chamber testing.
-- Bare `TROPIC01 QFN-32` / OpenTitan IC soldering on `4a` (use stocked `MIKROE-6559` click socket + OpenTitan FPGA SPI header; bare-IC allocation stays tracked in `FU-007`).
-- IP54/IP55 gasket and acoustic membrane closure.
-- `lab-mcp` physical bench automation (`Phase 5`).
+**Explicit Non-Goals (Phase 5 / Phase 6 / Phase 7 Scope):**
+- Physical devboard ordering, PCBA, bench equipment purchases, and `ADR 0008` physical bench qualification tests `#6–#8` (**Phase 5** — strictly gated behind Phase 4 Exit / Gate 1).
+- Pocket form-factor enclosure compression (`73.0 × 152.0 × 9.8 mm`), CNC aluminum midframe RF slit tuning, or SAR chamber testing (**Phase 6** / **Phase 7**).
+- Bare `TROPIC01 QFN-32` / OpenTitan IC soldering on Phase 4 (use stocked `MIKROE-6559` click socket + OpenTitan FPGA SPI header; bare-IC allocation stays tracked in `FU-007` prior to Phase 6).
+- IP54/IP55 gasket and acoustic membrane closure (**Phase 6**).
+- `lab-mcp` physical bench automation (**Phase 7**).
 
 ---
 
@@ -59,7 +60,9 @@ Queried read-only from `epf @ bcf7f41` offline JLCPCB/LCSC SQLite mirror (`611,1
 | **`4a-1` Carrier Contract Bundle** | `M` | `12–19m` | Create `designs/phase4a-carrier/` (`phone-budget.json` using `standard_4l_6l` 6L rulepack, `electrical-intent.json` wired with real `RK3588S`/`RK806S-5`/`STM32U575`/`MIKROE-6559`/`EG25-G`/`FUSB302BMPX`/`BQ25890RTWR`/`ES8316` plus `TPS62A06DRLR`/`TS3USB221ARSER`/`TXU0304PWR`/`TS5A3159ADBVR`/`TPS22918DBVR`/`SN74LVC1G08DBVR` rails, sequencing DAG, I²C/SPI bus map, 5 kill switches, sanitized `PartRecord` + manifest-pinned `ComponentTruth` packs; bench shunts/test points deferred to `4a-2`). | `phone-orch eval` passes `6/6` native verifiers (exit `0`, `0` errors, exact `18` honest L2 warnings + `119/119` negative self-tests); live `knuth` `ngspice`, `ElmerSolver`, and `dtc+QEMU+Renode` checks pass against the `4a` bundle. |
 | **`4a-2` Pinout, Openness & M5 BOM Closure** | `L` | `28–58m` | Populate `epf` openness DB (`epf openness sync`), source missing Wi-Fi/BT, LPDDR4X/5, UFS/eMMC, GNSS, camera, and display parts, add bench current-sense shunts and test points during schematic capture, run quote-verified datasheet/pinmap checks for `RK3588S`/`RK806S-5`/`BQ25890RTWR`/`FUSB302`/`ES8316`/`STM32U575`, and lock `5/100` BOM build ladder via `epf` M5 `bom.yaml`/`bom.lock.json` (plus `FU-001` bridge post-M5). | Zero `PINOUT_UNVERIFIED`, zero `UNKNOWN_OPENNESS`, zero unmitigated `ERRATA_UNMITIGATED`; `epf verify-symbol` & `phone-orch` both exit `0`; `RK3588S` pinout provenance verified (`FU-009`). |
 | **`4a-3` Architecture Plates & Verifier Polish** | `M` | `12–19m` | Render Phase `4a` system block, power-tree, and kill-switch isolation plates using `sculta-2d @ 8bfdd23` (`figure` pack + `layout("layered")` + `.sculta-meta.json` v1.0) and close non-blocking `FU-010` P3 verifier polish (`phone-orch` dedup key, draft stale-lockfile/manifest date handling, `subcode: None` delta entries). | Plates export with `0` collisions/errors and clean `.sculta-meta.json` v1.0; `make check && make test-tools && make phase3-dry-run` green. |
-| **`4a-4` Schematic, 6L Layout & Fab Release** | `XL` *(split `M`/`L`)* | `98–240m` *(+ external fab/shipping wait)* | Synthesize schematic & 6L non-HDI PCB layout via `Sculta-EDA 3A.1` (if Gate 2 cleared) or KiCad + `freerouting-cli` on `knuth`; finalize `.sculta-lock.json` (`lock_status="final"`, explicit ISO date); export Gerber/IPC-2581/BOM/CPL package. | `kicad-cli` headless ERC/DRC `100%` pass; `phone-orch` `0` L1 errors across all 6 native verifiers; Layer 4 blind EE sign-off; 5–10 physical `4a` devboards ordered. |
+| **`4a-4` Schematic, `8L 1+N+1` HDI Layout & Bound Release** | `XL` *(split `M`/`L`)* | `98–240m` | Synthesize schematic & `8L 1+N+1` HDI PCB layout (`ADR 0008`, Re-Plan Trigger #2) with real KiCad 9 footprints, official 1,253-ball `RK3588S` ballmap, filled copper planes, Kelvin routing, TVS ESD protection, finalized `.sculta-lock.json` (`lock_status="final"`, explicit ISO date), and real manufacturing-bound `fab-bundle-manifest.json`. | `kicad-cli` headless ERC/DRC `0` errors/warnings/`0` unconnected/`0` parity; `phone-orch` `0` L1 errors across all 6 native verifiers; independent cross-provider R3 audit `VERDICT: PASS`. |
+| **`4a-Sanitize` Portability & Hygiene Cleanup** | `S` | `8–15m` | Remove hardcoded personal paths, local machine hostnames, and private LAN CIDRs across docs, scripts, `Makefile`, and Rust solver defaults (env-configured remote host); enforce permanent hygiene check in `make check`. | `make check` rejects personal paths, private CIDRs, and hardcoded local hostnames across tracked files (excluding explicit detector literals). |
+| **`4a-5` Pre-Fab Closure (`Rev A.2`) & Gate 1 Review Package** | `L` *(split)* | `40–90m` *(+ external review)* | Close remaining pre-fab digital items (`ADR 0008` `#1–#5`), refresh live distributor stock/pricing (`#9`), and generate **EE Review Pack** (hierarchical multi-page schematic PDF, `BOM.csv`/`xlsx`/`md` + `ibom.html`, PCB fab/assembly PDFs, 3D `.step`/PNG renders, `BRINGUP.md`) + **Leadership & Marketing Pack** (studio renders of enclosure + devboard, `DESIGN-BRIEF.pdf` + itemized Phase 5 PO/equipment budget ask, `MARKETING-KIT.md`). | Zero L1 verifier/ERC/DRC errors; live stock refresh complete; blind human EE sign-off (`#1–#5`); Leadership Go/No-Go sign-off approving Phase 5 orders. **Gate 1 closes Phase 4; zero POs/equipment orders before exit.** |
 
 *External / physical waits (separate from agent minutes):* datasheet downloads, `epf openness sync` git clone bandwidth, bare `TROPIC01` vendor inquiries (`FU-007`), PCB/PCBA fab, shipping, and bench bring-up inspection.
 

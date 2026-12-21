@@ -33,20 +33,35 @@ Effort estimates follow the empirical `effort-calibration` baseline (`XS`–`XL`
   4. `phone-orch`: master `phone-budget.json` evaluator, incremental affected-verifier runner, lockfile gatekeeper, compact system-delta reporting.
 - **Exit Gate:** Full closed-loop dry run over a multi-radio reference board executes end-to-end under `phone-orch`, emitting unified `verifier-report.json` aggregates with zero uncaught schema or unit mismatches.
 
-### Phase 4 — Greenfield Phone v1 Tape-Out (`4a` → `4b`)
-- **Phase 4a — 6L Non-HDI Bring-Up Carrier DevBoard:**
-  - Validate SoC power sequencing, LPDDR/eMMC, USB-C PD + battery charger, open RoT handshake, Zephyr EC, display/camera FPCs, cellular module USB isolation, and all 5 physical kill switches on accessible 6-layer FR-4 with generous test points and current-sense shunts.
-  - **Exit Gate:** All Layer 1 verifiers (`ee-verify`, `sec-arch`, `fw-hil`, `dfm`) pass; `kicad-cli` ERC/DRC clean; `Renode` smoke boot clean; physical `4a` boards ordered and verified alive on bench before Phase 4b tape-out.
-- **Phase 4b — 8–10L HDI EVT1 Pocket Form-Factor + CNC Enclosure:**
-  - Compress validated `4a` schematics onto pocket mainboard (`152.0 × 73.0 × ≤9.8 mm` total phone envelope), tune antennas inside actual CNC 6061-T6 aluminum midframe + RF-transparent rear cover, run full passive thermal + SAR simulation, pass fab DFM & pre-compliance lints.
-  - **Exit Gate:** Zero Layer 1 errors across all 10 tools under `phone-orch`; Layer 4 blind EE/RF/security review signed off; `.sculta-lock.json` finalized; Gerber/IPC-2581/BOM/CPL + `.step` CNC package exported.
+### Phase 4 — Bring-Up DevBoard Digital Design & Gate 1 Review Package
+- **Deliverables:**
+  1. Complete `8L 1+N+1` HDI bring-up carrier devboard (`4a-1`..`4a-4` + pre-fab closure per `ADR 0008`, upgraded from `6L` FR-4 due to `FCCSP-1253L` `0.40 mm` BGA escape geometry): official 1,253-ball `RK3588S` pinout/ballmap (`FU-009`), complete support passives/decoupling (`Rev A.2`), high-speed impedance/skew & RF CPWG launch closure, symmetric Kelvin sensing & `U30` `>= 100 ns` I²C hold-time lock, and repo sanitization (removing hardcoded local paths, machine hostnames, and private LAN CIDRs with a permanent hygiene check in `make check`).
+  2. **EE Review Package:** multi-page hierarchical schematic PDF (`kicad-cli sch export pdf`), procurement & engineering BOM tables (`BOM.csv`/`BOM.xlsx`/`BOM.md` + interactive `ibom.html` with LCSC/DigiKey SKUs, qty-5/100 pricing, stock cliffs, alternates, datasheet links), PCB fab & assembly drawing PDFs (`F.Fab`/`B.Fab`, 8-layer copper/drill plots, stackup/impedance spec, 3D `.step`/PNG renders), 3 `sculta-2d` architecture/power/kill-switch plates, DC IR/Kelvin report, 5-switch truth tables, 4-blob security summary, and `BRINGUP.md`.
+  3. **Leadership & Marketing Package:** studio product renders of the `73.0 × 152.0 × 9.05 mm` CNC 6061-T6 aluminum enclosure (`cad/phone-v1-enclosure.sculta`, front/rear/3-quarter hero + exploded 15-part stackup showing `~4,530 mAh` replaceable battery & 5 physical kill switches + `kicad-cli pcb render` of the bring-up devboard), Executive Design & Program Brief (`DESIGN-BRIEF.pdf` covering verified specs, openness/security posture, qty-5 vs `$295` @ 100-unit economics, supply-chain risks, and itemized Phase 5 PO/equipment budget ask), and verified Marketing Copy Kit (`MARKETING-KIT.md` / one-pager).
+- **Exit Gate (Gate 1 — Pre-Order Approval):** Zero Layer 1 errors across all 6 native verifiers (`ee-verify`, `sec-arch`, `fw-hil`, `rf`, `thermal-mec`, `dfm`), `kicad-cli` ERC/DRC clean (`0` errors / `0` unconnected / `0` parity), `.sculta-lock.json` finalized, sanitized repo, live distributor stock & pricing refresh (`ADR 0008` item `#9`), blind human EE sign-off on the EE Review Package (`ADR 0008` items `#1–#5`), and Leadership Go/No-Go sign-off on the Leadership/Renders/Marketing Package & PO/equipment budget. **Zero Phase 5 PCB/PCBA, silicon, or bench-equipment POs until Phase 4 exits.**
 
-### Phase 5 — Physical EVT1 HIL Bring-Up & v2 Evolution
+### Phase 5 — Bring-Up DevBoard Fabrication & Physical Bench Qualification
+- **Deliverables:**
+  1. Order and assemble physical `8L 1+N+1` HDI bring-up devboards, silicon, and required bench lab gear.
+  2. Execute physical bench qualification (`ADR 0008` Bench Tests `#6–#8`): `U29` (`TPS63802DLAR`) low-battery `550 mA` burst transient down to `3.40 V`, `U36./MR`/`U29.PG` `56 ms` residual-`VBAT` rapid kill/re-enable corner + `<= 50 µA` off-state leakage across all 5 physical kill switches, and `EG25-G` `1,200 mA` LTE TX burst qualification via `RS2`/`U28` + `U9` soft-start (`HICCUP`) and loop stability with `470 µF` bulk cap.
+  3. Boot mainline Linux + Zephyr EC + staged `MIKROE-6559` open RoT on real silicon; capture bring-up errata for Phase 6.
+- **Exit Gate (Bench Proof):** All physical power, thermal, kill-switch leakage, and bring-up tests pass on real silicon; errata logged and resolved before committing to Phase 6 pocket EVT1 design.
+
+### Phase 6 — Pocket EVT1 Digital Design & Gate 2 Review Package
+- **Deliverables:**
+  1. Compress validated devboard schematics onto the `10L 2+N+2` HDI pocket mainboard (`152.0 × 73.0 × <= 9.8 mm` total phone envelope) with CNC 6061-T6 aluminum midframe + RF-transparent rear cover.
+  2. Integrate real display/touch panel, camera modules (mainline drivers), stereo speakers/earpiece/MEMS mics, haptics, and `>= 4,500 mAh` user-replaceable Li-Po pack; secure bare-IC open RoT supply (`TROPIC01 QFN-32` / OpenTitan, `FU-007`).
+  3. Tune multi-band LTE + Wi-Fi/BT + GNSS antennas inside actual midframe slits (`openEMS`), close passive thermal + SAR simulations (`ElmerSolver`), and close IP54 elastomer gasket & ePTFE acoustic sealing.
+  4. Generate the **EVT1 EE Review Package** and **EVT1 Leadership, Product Renders & Marketing Package** (refreshed studio renders, `$295` target @ 100-unit economics, itemized Phase 7 tooling/fab/chamber budget ask, and launch marketing copy kit).
+- **Exit Gate (Gate 2 — Pre-EVT1 Tooling & Fab Approval):** Zero Layer 1 errors across all verifiers under `phone-orch`; live distributor stock & bare-IC RoT allocation confirmed; `.sculta-lock.json` finalized; Gerber/IPC-2581/BOM/CPL + `.step` CNC package exported; blind human EE/RF/security sign-off; and Leadership Go/No-Go sign-off on EVT1 renders, brief, marketing kit & tooling/fab/chamber budget. **Zero EVT1 PCB, CNC, tooling, or RF/SAR chamber POs until Phase 6 exits.**
+
+### Phase 7 — Physical EVT1 HIL Bring-Up, OS/Firmware & v2 Evolution
 - **Deliverables:**
   1. `lab-mcp` wrapping bench PSU (current-limited ramp), USB-PD analyzer, `probe-rs`/OpenOCD, UART/`sigrok`, oscilloscope, and `LibreVNA`/`NanoVNA`.
   2. Real-world $S_{11}$ re-matching loop feeding measured `.s2p` curves back into `rf-mcp` for EVT2 tuning; thermocouple soak comparison against `thermal-mec-mcp`.
-  3. v2 targets: `Sculta-EDA` `3A.2` pure-Rust Pathfinder router & pours, tighter HDI integration, and re-evaluation of open RISC-V SoCs once mainline GPU/ISP/suspend maturity closes.
-- **Exit Gate:** EVT1 boots mainline Linux + Zephyr EC + measured RoT boot chain, establishes cellular data/voice with verified baseband isolation, passes physical kill-switch current-draw zero-back-power checks, and stays within skin/battery thermal limits.
+  3. Mainline Linux + Zephyr EC + measured RoT boot + isolated cellular data/voice integration; EVT1 → EVT2 hardware respins.
+  4. v2 targets: `Sculta-EDA` `3A.2` pure-Rust Pathfinder router & pours, tighter HDI integration, and re-evaluation of open RISC-V SoCs once mainline GPU/ISP/suspend maturity closes.
+- **Exit Gate (Functional Pocket Phone):** EVT1/EVT2 boots mainline Linux + Zephyr EC + measured RoT boot chain, establishes cellular data/voice with verified baseband isolation, passes physical kill-switch current-draw zero-back-power checks, and stays within skin/battery thermal limits.
 
 ---
 
@@ -61,9 +76,10 @@ Anchored to the local `effort-calibration` static baseline (506 sessions; `M`: `
 | **Phase 1** | `Sculta-EDA` `3A.1` + MCAD bridge | `XL` (shard: Frontend, Place, Audit, Bridge × 4 `L`/`M`) | `55–95m` wall (`~140–250m` sum) | `~400` / `340k` max slice | `400–800k` total | `80–180M` total | `kicad-cli` install, seed symbol/footprint check, L4 EE review |
 | **Phase 2** | `ee-verify-mcp`, `sec-arch-mcp`, `fw-hil-mcp` | `L` × 3 parallel (`XL` combined) | `35–60m` wall (`~100–175m` sum) | `100–145` / `340k` per slice | `270–510k` total | `56–106M` total | `ngspice`/`Renode`/`dtc` binary installs, negative-fixture review |
 | **Phase 3** | `rf-mcp`, `thermal-mec-mcp`, `dfm-compliance-mcp`, `phone-orch` | `L` × 3 + `M` × 1 parallel | `35–65m` wall (`~115–200m` sum) | `40–145` / `340k` per slice | `315–600k` total | `62–120M` total | `knuth` `x86_64` solver image build, fab rulepack confirmation |
-| **Phase 4a** | 6L Bring-Up DevBoard synthesis & verification | `XL` (sharded by subsystem + verifier rounds) | `98–240m` wall (split into `M`/`L` iterations) | `300–650` / `500k` | `350–730k` total | `75–190M` total | **Part shipping, PCB/PCBA fab, manual soldering/inspection, L4 EE sign-off** |
-| **Phase 4b** | 8–10L HDI EVT1 + CNC Enclosure + RF/Thermal closure | `XL` (sharded ECAD/MCAD/RF/Thermal iterations) | `120–360m` wall (multi-wave) | `350–760` / `520k` | `400–800k` total | `90–210M` total | **HDI fab + VIPPO, CNC machining, battery pack sourcing, pre-compliance chamber** |
-| **Phase 5** | `lab-mcp` tooling + EVT1 HIL bring-up loop | `L` (tooling) + iterative `M` bench loops | `30–60m` + `12–20m`/loop | `40–140` / `340k` | `90–260k` + per loop | `18–45M` + per loop | **Bench fixture wiring, manual probe attachment, RF chamber/SAR testing** |
+| **Phase 4** | Bring-up devboard digital design, pre-fab closure, sanitization & Gate 1 EE/Leadership package | `XL` (sharded by subsystem + review docs/renders) | `98–240m` wall (split into `M`/`L` iterations) | `300–650` / `500k` | `350–730k` total | `75–190M` total | **Live stock refresh, blind human EE sign-off, Leadership Go/No-Go** |
+| **Phase 5** | Bring-up devboard fabrication, bench bring-up & `ADR 0008` `#6–#8` tests | `L` (test scripts & errata capture) | `30–60m` + `12–20m`/loop | `40–140` / `340k` | `90–260k` + per loop | `18–45M` + per loop | **Part shipping, PCB/PCBA fab, bench PSU/scope gear, manual soldering & testing** |
+| **Phase 6** | `10L 2+N+2` HDI EVT1 digital design, CNC/RF/thermal & Gate 2 EE/Leadership package | `XL` (sharded ECAD/MCAD/RF/Thermal + review docs/renders) | `120–360m` wall (multi-wave) | `350–760` / `520k` | `400–800k` total | `90–210M` total | **Bare-IC RoT allocation (`FU-007`), blind EE/RF/sec sign-off, Leadership Go/No-Go** |
+| **Phase 7** | `lab-mcp` tooling + EVT1 HIL bring-up, VNA/thermal loop & EVT2 spins | `L` (tooling) + iterative `M` bench loops | `30–60m` + `12–20m`/loop | `40–140` / `340k` | `90–260k` + per loop | `18–45M` + per loop | **HDI fab + VIPPO, CNC machining, battery sourcing, bench wiring, RF chamber/SAR testing** |
 
 **Top Variance Drivers (`P50 → P85`):**
 1. **EM/thermal mesh convergence and solver runtime** inside `openEMS`/`Palace`/`Elmer` (mitigate with coarse-to-fine sweep gating).
@@ -77,6 +93,6 @@ Anchored to the local `effort-calibration` static baseline (506 sessions; `M`: `
 Stop and re-plan immediately if any of these occur:
 1. None of the three candidate mainline SoC families can meet **zero-NDA docs + mainline DRM/camera drivers + multi-distributor stock** simultaneously.
 2. `Sculta-EDA` `3A.1` cannot pass `kicad-cli` ERC/DRC on 15 reference boards without modifying the `sculta-meta` v1.0 contract.
-3. Phase `4a` bench bring-up discovers a silicon erratum or kill-switch leakage bug requiring a SoC/EC/power-domain architecture change.
+3. Phase 5 bench bring-up discovers a silicon erratum or kill-switch leakage bug requiring a SoC/EC/power-domain architecture change.
 4. `rf-mcp` full-wave EM simulations show the aluminum midframe slits cannot meet LTE/5G band efficiency/SAR targets within `152.0 × 73.0 × 9.8 mm`.
 5. Any `sculta-core` upstream update changes the canonical 25 `DiagnosticCode` set or `ScultaMeta` schema version.
