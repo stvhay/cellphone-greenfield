@@ -1,0 +1,202 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "NRF54L15-CAAA-R",
+  "manufacturer": "Nordic Semiconductor ASA",
+  "category": "RF and Wireless",
+  "package": {
+    "name": "47-WLCSP (2.45x2.25)",
+    "mounting": "bga",
+    "pin_count": 47
+  },
+  "lifecycle": "active",
+  "offers": [
+    {
+      "distributor": "DigiKey (Tape & Reel (TR))",
+      "sku": "4823-NRF54L15-CAAA-RTR-ND",
+      "in_stock_qty": 6230,
+      "moq": 7000,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 7000,
+          "unit_price_usd": 2.2875
+        }
+      ],
+      "lead_time_days": 140
+    },
+    {
+      "distributor": "DigiKey (Cut Tape (CT))",
+      "sku": "4823-NRF54L15-CAAA-RCT-ND",
+      "in_stock_qty": 6230,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 4.6
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 3.981
+        },
+        {
+          "qty": 25,
+          "unit_price_usd": 3.764
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 3.4663
+        },
+        {
+          "qty": 250,
+          "unit_price_usd": 3.28784
+        },
+        {
+          "qty": 500,
+          "unit_price_usd": 3.16182
+        },
+        {
+          "qty": 1000,
+          "unit_price_usd": 3.04307
+        }
+      ],
+      "lead_time_days": 140
+    },
+    {
+      "distributor": "DigiKey (Digi-Reel®)",
+      "sku": "4823-NRF54L15-CAAA-RDKR-ND",
+      "in_stock_qty": 6230,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 4.6
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 3.981
+        },
+        {
+          "qty": 25,
+          "unit_price_usd": 3.764
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 3.4663
+        },
+        {
+          "qty": 250,
+          "unit_price_usd": 3.28784
+        },
+        {
+          "qty": 500,
+          "unit_price_usd": 3.16182
+        },
+        {
+          "qty": 1000,
+          "unit_price_usd": 3.04307
+        }
+      ],
+      "lead_time_days": 140
+    }
+  ],
+  "provenance": {
+    "source_tool": "cellphone-greenfield/probe_phase0_silicon.py (DigiKey API v4)",
+    "snapshot_sha256": "0eed1d4df4882168bbe41106606a0923efdd93a6e66fd7cd03bf1fbdcaa27b2f",
+    "fetched_at_utc": "2026-12-21T02:40:15Z"
+  },
+  "description": "IC RF TxRx + MCU 802.15.4, Bluetooth Amazon Sidewalk, Bluetooth Channel Sounding, Bluetooth LE, Bluetooth Mesh, Matter, Proprietary 2.4 GHz, Thread, Zigbee 47-XFBGA, WLCSP",
+  "compliance": {
+    "reach": "unknown"
+  },
+  "parametric_specs": [
+    {
+      "key": "Current - Receiving",
+      "value": "3.4mA"
+    },
+    {
+      "key": "Current - Transmitting",
+      "value": "4.8mA"
+    },
+    {
+      "key": "Data Rate (Max)",
+      "value": "4Mbps"
+    },
+    {
+      "key": "DigiKey Programmable",
+      "value": "Not Verified"
+    },
+    {
+      "key": "GPIO",
+      "value": "32"
+    },
+    {
+      "key": "Memory Size",
+      "value": "1.5MB Flash, 256kB RAM"
+    },
+    {
+      "key": "Modulation",
+      "value": "FSK"
+    },
+    {
+      "key": "Mounting Type",
+      "value": "Surface Mount"
+    },
+    {
+      "key": "Operating Temperature",
+      "value": "-40°C ~ 105°C"
+    },
+    {
+      "key": "Package / Case",
+      "value": "47-XFBGA, WLCSP"
+    },
+    {
+      "key": "Power - Output",
+      "value": "8dBm"
+    },
+    {
+      "key": "Protocol",
+      "value": "Amazon Sidewalk, Bluetooth Channel Sounding, Bluetooth LE, Bluetooth Mesh, Matter, Proprietary 2.4 GHz, Thread, Zigbee"
+    },
+    {
+      "key": "RF Family/Standard",
+      "value": "802.15.4, Bluetooth"
+    },
+    {
+      "key": "Sensitivity",
+      "value": "-96 dBm (1M Bluetooth LE), -101 dBm (IEEE 802.15.4)"
+    },
+    {
+      "key": "Serial Interfaces",
+      "value": "I2S, PDM, SPI, UART"
+    },
+    {
+      "key": "Supplier Device Package",
+      "value": "47-WLCSP (2.45x2.25)"
+    },
+    {
+      "key": "Type",
+      "value": "TxRx + MCU"
+    },
+    {
+      "key": "Voltage - Supply",
+      "value": "1.7V ~ 3.6V"
+    },
+    {
+      "key": "manufacturer_lead_weeks_raw",
+      "value": "20"
+    },
+    {
+      "key": "normally_stocking",
+      "value": true
+    },
+    {
+      "key": "ncnr",
+      "value": false
+    }
+  ],
+  "assets": {
+    "datasheet_url": "https://docs-be.nordicsemi.com/bundle/ps_nrf54L15/page/pdf/nRF54L15_nRF54L10_nRF54L05_Datasheet_v1.0.pdf"
+  }
+}

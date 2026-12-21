@@ -590,6 +590,24 @@ def main() -> int:
         return 1
     print(f"[PASS] Validated {len(loaded_examples)} example payloads against their schemas")
 
+    # 2b. Validate any live Phase 0 sourcing PartRecord snapshots against part-record.schema.json
+    phase0_dir = EXAMPLES_DIR / "phase0-sourcing"
+    phase0_files = sorted(phase0_dir.glob("*.part-record.json")) if phase0_dir.is_dir() else []
+    if phase0_files:
+        part_schema = schemas["part-record.schema.json"]
+        for p_path in phase0_files:
+            p_data = json.loads(p_path.read_text(encoding="utf-8"))
+            p_errs = validate_instance(p_data, part_schema, part_schema)
+            if p_errs:
+                errors.extend(f"phase0-sourcing/{p_path.name}: {e}" for e in p_errs)
+        if errors:
+            for e in errors:
+                print(f"ERROR: {e}", file=sys.stderr)
+            return 1
+        print(
+            f"[PASS] Validated {len(phase0_files)} live Phase 0 sourcing PartRecord snapshots"
+        )
+
     # 3. Physics & policy checks on phone-v1.budget.json
     budget = loaded_examples["phone-v1.budget.json"]
     budget_errs = check_budget_physics_and_policy(budget)

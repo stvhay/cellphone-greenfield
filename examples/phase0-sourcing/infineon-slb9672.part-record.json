@@ -1,0 +1,161 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "SLB9672XU20FW1524XTMA1",
+  "manufacturer": "Infineon Technologies",
+  "category": "Integrated Circuits (ICs)",
+  "package": {
+    "name": "PG-UQFN-32-1",
+    "mounting": "qfn"
+  },
+  "lifecycle": "active",
+  "offers": [
+    {
+      "distributor": "DigiKey (Tape & Reel (TR))",
+      "sku": "448-SLB9672XU20FW1524XTMA1TR-ND",
+      "in_stock_qty": 4909,
+      "moq": 5000,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5000,
+          "unit_price_usd": 2.45472
+        }
+      ],
+      "lead_time_days": 182
+    },
+    {
+      "distributor": "DigiKey (Cut Tape (CT))",
+      "sku": "448-SLB9672XU20FW1524XTMA1CT-ND",
+      "in_stock_qty": 4909,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 4.57
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 3.464
+        },
+        {
+          "qty": 50,
+          "unit_price_usd": 3.0194
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 2.8817
+        },
+        {
+          "qty": 500,
+          "unit_price_usd": 2.64878
+        }
+      ],
+      "lead_time_days": 182
+    },
+    {
+      "distributor": "DigiKey (Digi-Reel®)",
+      "sku": "448-SLB9672XU20FW1524XTMA1DKR-ND",
+      "in_stock_qty": 4909,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 4.57
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 3.464
+        },
+        {
+          "qty": 50,
+          "unit_price_usd": 3.0194
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 2.8817
+        },
+        {
+          "qty": 500,
+          "unit_price_usd": 2.64878
+        }
+      ],
+      "lead_time_days": 182
+    }
+  ],
+  "provenance": {
+    "source_tool": "cellphone-greenfield/probe_phase0_silicon.py (DigiKey API v4)",
+    "snapshot_sha256": "ff8779aa3a61087c9994c65da5c7c5bf1324f5f01b7e64504b7c390a9a17ac99",
+    "fetched_at_utc": "2026-12-21T02:40:15Z"
+  },
+  "description": "32-Bit OPTIGA™ TPM Trusted Platform Module (TPM) Microcontroller IC NVM (51kB) 32-UFQFN Exposed Pad",
+  "compliance": {
+    "reach": "unaffected"
+  },
+  "parametric_specs": [
+    {
+      "key": "Applications",
+      "value": "Trusted Platform Module (TPM)"
+    },
+    {
+      "key": "Controller Series",
+      "value": "OPTIGA™ TPM"
+    },
+    {
+      "key": "Core Processor",
+      "value": "32-Bit"
+    },
+    {
+      "key": "DigiKey Programmable",
+      "value": "Not Verified"
+    },
+    {
+      "key": "Interface",
+      "value": "SPI"
+    },
+    {
+      "key": "Mounting Type",
+      "value": "Surface Mount"
+    },
+    {
+      "key": "Number of I/O",
+      "value": "3"
+    },
+    {
+      "key": "Operating Temperature",
+      "value": "-40°C ~ 85°C (TA)"
+    },
+    {
+      "key": "Package / Case",
+      "value": "32-UFQFN Exposed Pad"
+    },
+    {
+      "key": "Program Memory Type",
+      "value": "NVM (51kB)"
+    },
+    {
+      "key": "Supplier Device Package",
+      "value": "PG-UQFN-32-1"
+    },
+    {
+      "key": "Voltage - Supply",
+      "value": "1.65V ~ 1.95V, 3V ~ 3.6V"
+    },
+    {
+      "key": "manufacturer_lead_weeks_raw",
+      "value": "26"
+    },
+    {
+      "key": "normally_stocking",
+      "value": true
+    },
+    {
+      "key": "ncnr",
+      "value": false
+    }
+  ],
+  "assets": {
+    "datasheet_url": "https://www.infineon.com/assets/row/public/documents/30/49/infineon-slb9672-tpm20-spi-fw15xx-ds-rev1-5-2024-11-13-datasheet-en.pdf"
+  }
+}

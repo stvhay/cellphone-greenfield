@@ -10,7 +10,8 @@ Canonical cross-tool interface contract, Draft 2020-12 JSON Schemas, v1 referenc
 - **Live sibling status:**
   - `sculta` (`0.4.8-dev`) and `sculta-mcp` installed at `/Users/hays/.local/bin/`. `solidcraft-cli` (`0.68.0`) available as auxiliary CAD.
   - `/Users/hays/Projects/sculta-variants` (`3c692f6`): `sculta-core @ 5d025df`, `sculta-doc @ 80eb661`, `sculta-2d @ 60fd8b4` (Phase 2.1 submodule attached, 4-tool MCP server + CLI `0/1/2/3` live; Gate 2 open — `Sculta-EDA` Stage 3A is queued behind Gate 2).
-  - `/Users/hays/.t3/projects/electronics-part-finder` (`53e60ac`, **`epf` / `epf-mcp`**): unified sourcing + datasheet/pinmap truth + silicon openness repo (retires separate `datasheet-mcp`, [ADR 0004](docs/adr/0004-epf-unification-and-contract-bridge.md)); DigiKey v4 credentials live in `dev-pass`; swarm `20261220-spikes-m0` active.
+  - `/Users/hays/.t3/projects/electronics-part-finder` (`6459760`, **`epf` / `epf-mcp`**; same inode as `/Users/hays/Projects/electronics-part-finder`): unified sourcing + datasheet/pinmap truth + silicon openness repo (retires separate `datasheet-mcp`, [ADR 0004](docs/adr/0004-epf-unification-and-contract-bridge.md)); DigiKey v4 credentials live in `dev-pass`; active 4-worker wave off `6459760` (`M1`/`M2a`/`M2b`/`M4`). Reciprocal bridge handoff ready in [docs/epf-handoff-contract.md](docs/epf-handoff-contract.md).
+- **Phase 0 live silicon & RoT shootout (`#4`):** Complete in [docs/reports/2026-12-20-phase0-soc-and-rot-shootout.md](docs/reports/2026-12-20-phase0-soc-and-rot-shootout.md) + `scripts/probe_phase0_silicon.py` + `12` live sanitized DigiKey v4 `PartRecord` snapshots in `examples/phase0-sourcing/` (validated by Python & Rust `phone-contract`). i.MX8M Plus ranks #1 (`1,331` direct stock, `etnaviv` zero GPU blob); `MIKROE-6559` (TROPIC01) stocked (`49` units, `$19.00`) while bare `TROPIC01`/OpenTitan IC have `0` DigiKey stock; `LARA-R6001D` obsolete (`EG25-G` stocked); ADR 0006 boot-PHY policy decision pending owner sign-off.
   - Heavy `x86_64` physics/emulation solvers (`openEMS`, `Palace`, `ElmerSolver`, `ccx`, `Xyce`, `Renode`, `Freerouting`) target a digest-pinned Docker image on `knuth` via ephemeral `ssh knuth docker run --rm` (no web UI / no Caddy proxy, [ADR 0005](docs/adr/0005-knuth-remote-solver-execution.md)).
   - Remaining planned companion crates/repos (`ee-verify-mcp`, `fw-hil-mcp`, `rf-mcp`, `thermal-mec-mcp`, `dfm-compliance-mcp`, `phone-orch`, `lab-mcp`): not yet created (pure-domain smartphone verifiers belong in `tools/crates/`, not `sculta-variants`).
 - **Run `make audit` (or `make audit-knuth`) at every check-in** to refresh live binary, repo SHA, Python package, credential-name, and remote solver-host readiness.
@@ -28,7 +29,9 @@ Canonical cross-tool interface contract, Draft 2020-12 JSON Schemas, v1 referenc
 9. [docs/adr/0004-epf-unification-and-contract-bridge.md](docs/adr/0004-epf-unification-and-contract-bridge.md) — Unified `electronics-part-finder` (`epf`), `7-state → O0–O4` mapping, unit/envelope bridge, and `PinRecord` union
 10. [docs/adr/0005-knuth-remote-solver-execution.md](docs/adr/0005-knuth-remote-solver-execution.md) — Remote `x86_64` solver image on `knuth` via ephemeral SSH `docker run --rm` (no web UI / no Caddy proxy)
 11. [docs/reports/2026-12-20-execution-and-tooling-readiness.md](docs/reports/2026-12-20-execution-and-tooling-readiness.md) — Initial 5-track execution report, readiness matrix, ranked gaps, and follow-up addendum
-12. [`schemas/`](schemas/) & [`examples/`](examples/) — Draft 2020-12 contracts and validated conformance fixtures
+12. [docs/reports/2026-12-20-phase0-soc-and-rot-shootout.md](docs/reports/2026-12-20-phase0-soc-and-rot-shootout.md) — Phase 0 live DigiKey v4 + upstream openness SoC shootout and open RoT supply audit
+13. [docs/epf-handoff-contract.md](docs/epf-handoff-contract.md) — Reciprocal ADR 0004 handoff spec for `epf` (`FU-001`, post-M4 bridge)
+14. [`schemas/`](schemas/) & [`examples/`](examples/) — Draft 2020-12 contracts, validated conformance fixtures, and 12 live Phase 0 `PartRecord` snapshots
 
 ## Non-Negotiable Contract Invariants
 

@@ -1,0 +1,101 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "RM520NGLAA-M20-SGASA",
+  "manufacturer": "Quectel",
+  "category": "RF and Wireless",
+  "package": {
+    "name": "Module",
+    "mounting": "module"
+  },
+  "lifecycle": "active",
+  "offers": [
+    {
+      "distributor": "DigiKey (Tray)",
+      "sku": "2958-RM520NGLAA-M20-SGASA-ND",
+      "in_stock_qty": 0,
+      "moq": 100,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 100,
+          "unit_price_usd": 270.0232
+        }
+      ],
+      "lead_time_days": 168
+    }
+  ],
+  "provenance": {
+    "source_tool": "cellphone-greenfield/probe_phase0_silicon.py (DigiKey API v4)",
+    "snapshot_sha256": "4931cfbbd9d597934ac2050752efe9323b939aa92b3ec24d5097d5f97737d0c1",
+    "fetched_at_utc": "2026-12-21T02:40:15Z"
+  },
+  "description": "Cellular 5G, LTE, WCDMA Transceiver Module 6GHz Antenna Not Included Card Edge",
+  "compliance": {
+    "reach": "unknown"
+  },
+  "parametric_specs": [
+    {
+      "key": "Antenna Type",
+      "value": "Antenna Not Included"
+    },
+    {
+      "key": "Data Rate",
+      "value": "3.4Gbps"
+    },
+    {
+      "key": "DigiKey Programmable",
+      "value": "Not Verified"
+    },
+    {
+      "key": "Frequency",
+      "value": "6GHz"
+    },
+    {
+      "key": "Mounting Type",
+      "value": "Card Edge"
+    },
+    {
+      "key": "Operating Temperature",
+      "value": "-30°C ~ 75°C"
+    },
+    {
+      "key": "Package / Case",
+      "value": "Module"
+    },
+    {
+      "key": "Protocol",
+      "value": "5G, LTE, WCDMA"
+    },
+    {
+      "key": "RF Family/Standard",
+      "value": "Cellular"
+    },
+    {
+      "key": "Serial Interfaces",
+      "value": "PCIe, USB"
+    },
+    {
+      "key": "Utilized IC / Part",
+      "value": "SDX62-0-AA"
+    },
+    {
+      "key": "Voltage - Supply",
+      "value": "3.135V ~ 4.4V"
+    },
+    {
+      "key": "manufacturer_lead_weeks_raw",
+      "value": "24"
+    },
+    {
+      "key": "normally_stocking",
+      "value": true
+    },
+    {
+      "key": "ncnr",
+      "value": false
+    }
+  ],
+  "assets": {
+    "datasheet_url": "https://www.quectel.com/content/uploads/2024/03/Quectel_RM520N_Series_5G_Module_Specification_V1.4.pdf?wpId=127081"
+  }
+}

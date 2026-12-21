@@ -1,0 +1,170 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "AM62P54CVMHIAMHR",
+  "manufacturer": "Texas Instruments",
+  "category": "Integrated Circuits (ICs)",
+  "package": {
+    "name": "466-FCBGA (17x17)",
+    "mounting": "bga",
+    "pin_count": 466
+  },
+  "lifecycle": "active",
+  "offers": [
+    {
+      "distributor": "DigiKey (Tape & Reel (TR))",
+      "sku": "296-AM62P54CVMHIAMHRTR-ND",
+      "in_stock_qty": 0,
+      "moq": 250,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 250,
+          "unit_price_usd": 36.4714
+        }
+      ],
+      "lead_time_days": 182
+    },
+    {
+      "distributor": "DigiKey (Cut Tape (CT))",
+      "sku": "296-AM62P54CVMHIAMHRCT-ND",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 51.81
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 42.542
+        },
+        {
+          "qty": 25,
+          "unit_price_usd": 40.2276
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 39.3837
+        }
+      ],
+      "lead_time_days": 182
+    },
+    {
+      "distributor": "DigiKey (Digi-Reel®)",
+      "sku": "296-AM62P54CVMHIAMHRDKR-ND",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 51.81
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 42.542
+        },
+        {
+          "qty": 25,
+          "unit_price_usd": 40.2276
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 39.3837
+        }
+      ],
+      "lead_time_days": 182
+    }
+  ],
+  "provenance": {
+    "source_tool": "cellphone-greenfield/probe_phase0_silicon.py (DigiKey API v4)",
+    "snapshot_sha256": "4c4c72504882988d72c8a2cf17b65c244d23b7fd69f1c49a6e6805d9d6169214",
+    "fetched_at_utc": "2026-12-21T02:40:15Z"
+  },
+  "description": "ARM® Cortex®-A53 Microprocessor IC Sitara™ 4 Core, 64-Bit 1.4GHz 466-FCBGA (17x17)",
+  "compliance": {
+    "reach": "unaffected"
+  },
+  "parametric_specs": [
+    {
+      "key": "Additional Interfaces",
+      "value": "CANbus, DMA, GPIO, I2C, I2S, MMC/SD, QSPI, SPDIF, SPI, TDM, UART/USART"
+    },
+    {
+      "key": "Co-Processors/DSP",
+      "value": "ARM® Cortex®-R5F, GPU, Multimedia; NEON"
+    },
+    {
+      "key": "Core Processor",
+      "value": "ARM® Cortex®-A53"
+    },
+    {
+      "key": "Display & Interface Controllers",
+      "value": "LVDS, MIPI/CSI, MIPI-DPI, OLDI"
+    },
+    {
+      "key": "Ethernet",
+      "value": "10/100/1000Mbps (2)"
+    },
+    {
+      "key": "Graphics Acceleration",
+      "value": "Yes"
+    },
+    {
+      "key": "Mounting Type",
+      "value": "Surface Mount"
+    },
+    {
+      "key": "Number of Cores/Bus Width",
+      "value": "4 Core, 64-Bit"
+    },
+    {
+      "key": "Operating Temperature",
+      "value": "-40°C ~ 125°C (TJ)"
+    },
+    {
+      "key": "Package / Case",
+      "value": "466-FBGA, FCBGA"
+    },
+    {
+      "key": "RAM Controllers",
+      "value": "LPDDR4"
+    },
+    {
+      "key": "Security Features",
+      "value": "AES, ARM TZ, Cryptography, DRBG, ECC, MD5, PKA, Random Number Generator, RSA, Secure Boot, SHA2, SMS"
+    },
+    {
+      "key": "Speed",
+      "value": "1.4GHz"
+    },
+    {
+      "key": "Supplier Device Package",
+      "value": "466-FCBGA (17x17)"
+    },
+    {
+      "key": "USB",
+      "value": "USB 2.0 (2)"
+    },
+    {
+      "key": "Voltage - I/O",
+      "value": "1.1V, 1.2V, 1.8V, 3.3V"
+    },
+    {
+      "key": "manufacturer_lead_weeks_raw",
+      "value": "26"
+    },
+    {
+      "key": "normally_stocking",
+      "value": true
+    },
+    {
+      "key": "ncnr",
+      "value": false
+    }
+  ],
+  "assets": {
+    "datasheet_url": "https://www.ti.com/lit/ds/symlink/am62p-q1.pdf?ts=1762888975882&ref_url=https%253A%252F%252Fwww.ti.com%252Fproduct%252FAM62P-Q1"
+  }
+}

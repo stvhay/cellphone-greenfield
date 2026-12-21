@@ -29,3 +29,40 @@ pub use meta::{Keepout3D, SCULTA_META_SCHEMA_VERSION, ScultaMeta, sha256_hex};
 pub use part::PartRecord;
 pub use truth::{ComponentRole, ComponentTruth};
 pub use tx::{TxAction, TxError, TxStack, TxStatus};
+
+#[cfg(test)]
+mod phase0_conformance_tests {
+    use super::PartRecord;
+    use std::path::PathBuf;
+
+    #[test]
+    fn phase0_live_part_records_deserialize_strictly() {
+        let dir =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../examples/phase0-sourcing");
+        let mut count = 0usize;
+        let mut entries: Vec<PathBuf> = std::fs::read_dir(&dir)
+            .expect("read examples/phase0-sourcing")
+            .filter_map(|e| e.ok().map(|x| x.path()))
+            .filter(|p| {
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.ends_with(".part-record.json"))
+            })
+            .collect();
+        entries.sort();
+        for path in entries {
+            let raw = std::fs::read_to_string(&path).expect("read part-record snapshot");
+            let rec: PartRecord = serde_json::from_str(&raw).unwrap_or_else(|e| {
+                panic!("strict deserialize failed for {}: {e}", path.display())
+            });
+            assert_eq!(rec.schema_version, "0.1.0");
+            assert!(!rec.offers.is_empty(), "{}", path.display());
+            assert_eq!(rec.provenance.snapshot_sha256.len(), 64);
+            count += 1;
+        }
+        assert!(
+            count >= 1,
+            "expected at least one Phase 0 PartRecord snapshot"
+        );
+    }
+}

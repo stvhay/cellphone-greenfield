@@ -1,0 +1,118 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "AM67A74AKGHIAMWR",
+  "manufacturer": "Texas Instruments",
+  "category": "Integrated Circuits (ICs)",
+  "package": {
+    "name": "594-FCBGA (18x18)",
+    "mounting": "bga",
+    "pin_count": 594
+  },
+  "lifecycle": "active",
+  "offers": [
+    {
+      "distributor": "DigiKey (Tape & Reel (TR))",
+      "sku": "296-AM67A74AKGHIAMWRTR-ND",
+      "in_stock_qty": 0,
+      "moq": 500,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 500,
+          "unit_price_usd": 81.6816
+        }
+      ],
+      "lead_time_days": 182
+    }
+  ],
+  "provenance": {
+    "source_tool": "cellphone-greenfield/probe_phase0_silicon.py (DigiKey API v4)",
+    "snapshot_sha256": "aa9b8dd3c632949fbdf3e46b4986a309e0cda3159b2919291bc6e0f9d86f7ac4",
+    "fetched_at_utc": "2026-12-21T02:40:15Z"
+  },
+  "description": "ARM® Cortex®-A53 Microprocessor IC Sitara™ 4 Core, 64-Bit 1.4GHz 594-FCBGA (18x18)",
+  "compliance": {
+    "reach": "unknown"
+  },
+  "parametric_specs": [
+    {
+      "key": "Additional Interfaces",
+      "value": "CANbus, DMA, EBI/EMI, I2C, McASP, McSPI, MMC/SD/SDIO, PCIe, QSPI, UART"
+    },
+    {
+      "key": "Co-Processors/DSP",
+      "value": "ARM® Cortex®-R5F, C7x, GPU"
+    },
+    {
+      "key": "Core Processor",
+      "value": "ARM® Cortex®-A53"
+    },
+    {
+      "key": "Display & Interface Controllers",
+      "value": "LVDS, MIPICSI2, OLDI"
+    },
+    {
+      "key": "Ethernet",
+      "value": "10/100/1000Mbps (2)"
+    },
+    {
+      "key": "Graphics Acceleration",
+      "value": "No"
+    },
+    {
+      "key": "Mounting Type",
+      "value": "Surface Mount"
+    },
+    {
+      "key": "Number of Cores/Bus Width",
+      "value": "4 Core, 64-Bit"
+    },
+    {
+      "key": "Operating Temperature",
+      "value": "-40°C ~ 125°C (TJ)"
+    },
+    {
+      "key": "Package / Case",
+      "value": "594-BFBGA, FCBGA"
+    },
+    {
+      "key": "RAM Controllers",
+      "value": "LPDDR4"
+    },
+    {
+      "key": "Security Features",
+      "value": "3DES, AES, DRBG TRNG, MD5, PKA, SHA1, SHA2"
+    },
+    {
+      "key": "Speed",
+      "value": "1.4GHz"
+    },
+    {
+      "key": "Supplier Device Package",
+      "value": "594-FCBGA (18x18)"
+    },
+    {
+      "key": "USB",
+      "value": "USB 2.0 (1), USB 3.1 (1)"
+    },
+    {
+      "key": "Voltage - I/O",
+      "value": "1.1V, 1.2V, 1.35V, 1.8V, 3.3V"
+    },
+    {
+      "key": "manufacturer_lead_weeks_raw",
+      "value": "26"
+    },
+    {
+      "key": "normally_stocking",
+      "value": false
+    },
+    {
+      "key": "ncnr",
+      "value": false
+    }
+  ],
+  "assets": {
+    "datasheet_url": "https://www.ti.com/lit/gpn/am67"
+  }
+}

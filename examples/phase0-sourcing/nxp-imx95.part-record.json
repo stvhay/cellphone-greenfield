@@ -1,0 +1,127 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "MIMX9596XVTXNBC",
+  "manufacturer": "NXP USA Inc.",
+  "category": "Integrated Circuits (ICs)",
+  "package": {
+    "name": "548-FCBGA (15x15)",
+    "mounting": "bga",
+    "pin_count": 548
+  },
+  "lifecycle": "active",
+  "offers": [
+    {
+      "distributor": "DigiKey (Tray)",
+      "sku": "568-MIMX9596XVTXNBC-ND",
+      "in_stock_qty": 630,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 78.71
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 65.378
+        },
+        {
+          "qty": 25,
+          "unit_price_usd": 62.0496
+        },
+        {
+          "qty": 126,
+          "unit_price_usd": 57.90976
+        }
+      ],
+      "lead_time_days": 196
+    }
+  ],
+  "provenance": {
+    "source_tool": "cellphone-greenfield/probe_phase0_silicon.py (DigiKey API v4)",
+    "snapshot_sha256": "d6a835cd163bb0205107d3b37a3f9feec80df9653d66d4271007859ffbb2f51f",
+    "fetched_at_utc": "2026-12-21T02:40:15Z"
+  },
+  "description": "ARM® Cortex®-A55, ARM® Cortex®-M7, ARM® Cortex®-M33 Microprocessor IC i.MX95 8 Core, 64-Bit 2GHz 548-FCBGA (15x15)",
+  "compliance": {
+    "reach": "unaffected"
+  },
+  "parametric_specs": [
+    {
+      "key": "Additional Interfaces",
+      "value": "CAN, GPIO, I2C, I3C, PCIe, SD/eMMC, SPI, UART"
+    },
+    {
+      "key": "Co-Processors/DSP",
+      "value": "NPGPU, NPU, VPU"
+    },
+    {
+      "key": "Core Processor",
+      "value": "ARM® Cortex®-A55, ARM® Cortex®-M7, ARM® Cortex®-M33"
+    },
+    {
+      "key": "Display & Interface Controllers",
+      "value": "LVDS, MIPI-DSI"
+    },
+    {
+      "key": "Ethernet",
+      "value": "1GbE (2), 10GbE (1)"
+    },
+    {
+      "key": "Graphics Acceleration",
+      "value": "Yes"
+    },
+    {
+      "key": "Mounting Type",
+      "value": "Surface Mount"
+    },
+    {
+      "key": "Number of Cores/Bus Width",
+      "value": "8 Core, 64-Bit"
+    },
+    {
+      "key": "Operating Temperature",
+      "value": "-40°C ~ 125°C (TJ)"
+    },
+    {
+      "key": "Package / Case",
+      "value": "548-LFBGA"
+    },
+    {
+      "key": "RAM Controllers",
+      "value": "LPDDR"
+    },
+    {
+      "key": "Security Features",
+      "value": "Secure Boot, TrustZone"
+    },
+    {
+      "key": "Speed",
+      "value": "2GHz"
+    },
+    {
+      "key": "Supplier Device Package",
+      "value": "548-FCBGA (15x15)"
+    },
+    {
+      "key": "USB",
+      "value": "USB 2.0 (1), USB 3.0 (1)"
+    },
+    {
+      "key": "Voltage - I/O",
+      "value": "1.8V, 3.3V"
+    },
+    {
+      "key": "manufacturer_lead_weeks_raw",
+      "value": "28"
+    },
+    {
+      "key": "normally_stocking",
+      "value": true
+    },
+    {
+      "key": "ncnr",
+      "value": false
+    }
+  ]
+}

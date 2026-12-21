@@ -1,0 +1,146 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "SC1509-A4",
+  "manufacturer": "Raspberry Pi",
+  "category": "Integrated Circuits (ICs)",
+  "package": {
+    "name": "60-QFN (7x7)",
+    "mounting": "qfn",
+    "pin_count": 60
+  },
+  "lifecycle": "active",
+  "offers": [
+    {
+      "distributor": "DigiKey (Tape & Reel (TR))",
+      "sku": "2648-SC1509-A4TR-ND",
+      "in_stock_qty": 5500,
+      "moq": 500,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 500,
+          "unit_price_usd": 0.9
+        }
+      ],
+      "lead_time_days": 154
+    },
+    {
+      "distributor": "DigiKey (Cut Tape (CT))",
+      "sku": "2648-SC1509-A4CT-ND",
+      "in_stock_qty": 5700,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 0.99
+        }
+      ],
+      "lead_time_days": 154
+    },
+    {
+      "distributor": "DigiKey (Digi-Reel®)",
+      "sku": "2648-SC1509-A4DKR-ND",
+      "in_stock_qty": 5700,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 0.99
+        }
+      ],
+      "lead_time_days": 154
+    }
+  ],
+  "provenance": {
+    "source_tool": "cellphone-greenfield/probe_phase0_silicon.py (DigiKey API v4)",
+    "snapshot_sha256": "027e649fcd949aa7d1aa028f3431f55eb5965ae752942e4d14726a13fdbc9dca",
+    "fetched_at_utc": "2026-12-21T02:40:15Z"
+  },
+  "description": "ARM® Cortex®-M33 - Microcontroller IC 32-Bit 150MHz External Program Memory 60-QFN (7x7)",
+  "compliance": {
+    "reach": "unaffected"
+  },
+  "parametric_specs": [
+    {
+      "key": "Connectivity",
+      "value": "I2C, SPI, UART/USART, USB"
+    },
+    {
+      "key": "Core Processor",
+      "value": "ARM® Cortex®-M33"
+    },
+    {
+      "key": "Core Size",
+      "value": "32-Bit"
+    },
+    {
+      "key": "Data Converters",
+      "value": "A/D 4x12b"
+    },
+    {
+      "key": "DigiKey Programmable",
+      "value": "Not Verified"
+    },
+    {
+      "key": "Mounting Type",
+      "value": "Surface Mount"
+    },
+    {
+      "key": "Number of I/O",
+      "value": "30"
+    },
+    {
+      "key": "Operating Temperature",
+      "value": "-40°C ~ 85°C (TA)"
+    },
+    {
+      "key": "Oscillator Type",
+      "value": "Internal"
+    },
+    {
+      "key": "Package / Case",
+      "value": "60-VFQFN Exposed Pad"
+    },
+    {
+      "key": "Peripherals",
+      "value": "Brown-out Detect/Reset, DMA, POR, PWM, TRNG, WDT"
+    },
+    {
+      "key": "Program Memory Type",
+      "value": "External Program Memory"
+    },
+    {
+      "key": "RAM Size",
+      "value": "520 x 8"
+    },
+    {
+      "key": "Speed",
+      "value": "150MHz"
+    },
+    {
+      "key": "Supplier Device Package",
+      "value": "60-QFN (7x7)"
+    },
+    {
+      "key": "Voltage - Supply (Vcc/Vdd)",
+      "value": "1.8V ~ 3.6V"
+    },
+    {
+      "key": "manufacturer_lead_weeks_raw",
+      "value": "22"
+    },
+    {
+      "key": "normally_stocking",
+      "value": true
+    },
+    {
+      "key": "ncnr",
+      "value": false
+    }
+  ],
+  "assets": {
+    "datasheet_url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf"
+  }
+}

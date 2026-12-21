@@ -1,0 +1,145 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "LARA-R6001D-00B",
+  "manufacturer": "u-blox",
+  "category": "RF and Wireless",
+  "package": {
+    "name": "100-SMD Module",
+    "mounting": "module"
+  },
+  "lifecycle": "obsolete",
+  "offers": [
+    {
+      "distributor": "DigiKey (Tape & Reel (TR))",
+      "sku": "672-LARA-R6001D-00BTR-ND",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 106.26
+        }
+      ],
+      "lead_time_days": 84
+    },
+    {
+      "distributor": "DigiKey (Cut Tape (CT))",
+      "sku": "672-LARA-R6001D-00BCT-ND",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 106.26
+        }
+      ],
+      "lead_time_days": 84
+    },
+    {
+      "distributor": "DigiKey (Digi-Reel®)",
+      "sku": "672-LARA-R6001D-00BDKR-ND",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 106.26
+        }
+      ],
+      "lead_time_days": 84
+    }
+  ],
+  "provenance": {
+    "source_tool": "cellphone-greenfield/probe_phase0_silicon.py (DigiKey API v4)",
+    "snapshot_sha256": "1c95b0d8a58acf643748796a73f8b40bfe6eeb5458ebfdc53b962fd904e051a2",
+    "fetched_at_utc": "2026-12-21T02:40:15Z"
+  },
+  "description": "Cellular GSM, LTE, WCDMA Transceiver Module 700MHz, 800MHz, 850MHz, 900MHz, 1.7GHz, 1.8GHz, 1.9GHz, 2.1GHz, 2.3GHz, 2.6GHz Antenna Not Included Surface Mount",
+  "compliance": {
+    "reach": "unaffected"
+  },
+  "parametric_specs": [
+    {
+      "key": "Antenna Type",
+      "value": "Antenna Not Included"
+    },
+    {
+      "key": "Current - Receiving",
+      "value": "50mA ~ 630mA"
+    },
+    {
+      "key": "Current - Transmitting",
+      "value": "50mA ~ 630mA"
+    },
+    {
+      "key": "Data Rate",
+      "value": "10.3Mbps"
+    },
+    {
+      "key": "DigiKey Programmable",
+      "value": "Not Verified"
+    },
+    {
+      "key": "Frequency",
+      "value": "700MHz, 800MHz, 850MHz, 900MHz, 1.7GHz, 1.8GHz, 1.9GHz, 2.1GHz, 2.3GHz, 2.6GHz"
+    },
+    {
+      "key": "Modulation",
+      "value": "GMSK, QPSK, PSK"
+    },
+    {
+      "key": "Mounting Type",
+      "value": "Surface Mount"
+    },
+    {
+      "key": "Operating Temperature",
+      "value": "-40°C ~ 85°C"
+    },
+    {
+      "key": "Package / Case",
+      "value": "100-SMD Module"
+    },
+    {
+      "key": "Power - Output",
+      "value": "33dBm"
+    },
+    {
+      "key": "Protocol",
+      "value": "GSM, LTE, WCDMA"
+    },
+    {
+      "key": "RF Family/Standard",
+      "value": "Cellular"
+    },
+    {
+      "key": "Sensitivity",
+      "value": "-110dBm"
+    },
+    {
+      "key": "Serial Interfaces",
+      "value": "GPIO, I2C, UART, USB"
+    },
+    {
+      "key": "Voltage - Supply",
+      "value": "2.8V ~ 4.5V"
+    },
+    {
+      "key": "manufacturer_lead_weeks_raw",
+      "value": "12"
+    },
+    {
+      "key": "normally_stocking",
+      "value": false
+    },
+    {
+      "key": "ncnr",
+      "value": false
+    }
+  ],
+  "assets": {
+    "datasheet_url": "https://content.u-blox.com/sites/default/files/documents/gtc_global.pdf"
+  }
+}
