@@ -197,7 +197,11 @@ impl FwHilSession {
         }
         std::fs::write(out_path, &text).map_err(|e| e.to_string())?;
 
-        let dts_path = out_path.with_extension("dts");
+        let dts_path = if out_path.extension().and_then(|e| e.to_str()) == Some("dts") {
+            out_path.with_extension("generated.dts")
+        } else {
+            out_path.with_extension("dts")
+        };
         std::fs::write(&dts_path, &artifacts.dts).map_err(|e| e.to_string())?;
 
         let overlay_path = match parent {

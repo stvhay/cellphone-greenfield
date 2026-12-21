@@ -16,7 +16,7 @@ pub fn lookup_topic(topic: &str) -> Option<&'static str> {
             "Remote dtc + QEMU + Renode HIL execution on knuth (ADR 0005):\n\
              - Host: knuth (x86_64 Debian 13, Docker). Image: cellphone-solvers:v0.1.0.\n\
              - Transport: ephemeral `ssh -o BatchMode=yes -o ConnectTimeout=5 <host> docker run --rm -i --cpus <n> --memory <mem> <image> python3 -`.\n\
-             - Stages: (1) dtc 1.7.0 `-I dts -O dtb -Werror` + round-trip source_sha256 check;\n\
+             - Stages: (1) dtc 1.7.0 `-I dts -O dtb` (fails on any stderr warning) + round-trip source_sha256 check;\n\
                        (2) qemu-system-aarch64 8.2.2 virt/cortex-a53 bare-metal FDT magic check @ 0x44000000 -> PL011 UART + PSCI SYSTEM_OFF;\n\
                        (3) Renode v1.17.1 headless stm32f4.repl EC platform smoke check.",
         ),
@@ -27,7 +27,7 @@ pub fn lookup_topic(topic: &str) -> Option<&'static str> {
         ),
         "codegen" => Some(
             "Deterministic codegen outputs:\n\
-             - `.dts` (/dts-v1/;): sorted /regulators, sorted bus/peripheral nodes with matching @addr & reg = <0x..>, /rot-boot-chain, /kill-switches; compiles with `dtc -Werror`.\n\
+             - `.dts` (/dts-v1/;): sorted /regulators, sorted bus/peripheral nodes with matching @addr & reg = <0x..>, /rot-boot-chain, /kill-switches; compiles warning-free with `dtc`.\n\
              - `ec-zephyr.overlay`: Zephyr EC devicetree overlay for kill-switch rails/GPIOs and read-only telemetry bindings.\n\
              - `generated_dts_sha256`: lowercase 64-hex SHA-256 recorded in report.facts.",
         ),

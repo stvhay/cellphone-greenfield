@@ -316,7 +316,8 @@ fn hil_config_validation_script_and_sentinel_parsing() {
     let dts = generate_dts(&bundle.intent);
     let script = generate_hil_python_script(&dts, &bundle.intent.source_sha256, &valid_cfg);
     assert!(script.contains("dtc"));
-    assert!(script.contains("-Werror"));
+    assert!(script.contains("dtc_warn_text"));
+    assert!(script.contains("not dtc_warn_text"));
     assert!(script.contains("qemu-system-aarch64"));
     assert!(script.contains("0x44000000"));
     assert!(script.contains("0x40200000"));

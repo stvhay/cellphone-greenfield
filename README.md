@@ -15,11 +15,11 @@ Every tool exchanging artifacts in this loop adheres to `sculta-core` protocol c
 | **`sculta`** | Built (3D MCAD) | `/Users/hays/.local/bin/sculta`, `/Users/hays/.local/bin/sculta-mcp` | Watertight Z-up mm enclosure, midframe, internal brackets, `clearance()`, `section()`, `.step`/`.glb`/`.3mf`/`.svg`/`.png` exports |
 | **`sculta-variants`** (`sculta-core`, `Sculta-2D`, `Sculta-EDA`) | Active (`sculta-variants @ 3c692f6`, `sculta-core @ 5d025df`, `sculta-doc @ 80eb661`, `sculta-2d @ 60fd8b4` Phase 2.1; `Sculta-EDA` queued behind Gate 2) | `/Users/hays/Projects/sculta-variants` | Shared `sculta-core` protocol (`sculta-lint`, `sculta-meta` v1.0, `sculta-tx`, `sculta-mcp`, `sculta-proof`); `Sculta-EDA` semantic netlist, placement, KiCad/Specctra bridge, physics-proxy audit |
 | **`electronics-part-finder`** (`epf` / `epf-mcp`, formerly `digikey-mcp` / `partkb`) | Active (`6459760`, migration v2 + 4-worker M1/M2a/M2b/M4 wave; DigiKey keys in `dev-pass`) — unifies sourcing, datasheet/pinmap truth, and silicon openness ([ADR 0004](docs/adr/0004-epf-unification-and-contract-bridge.md), [handoff contract](docs/epf-handoff-contract.md)) | `/Users/hays/.t3/projects/electronics-part-finder` | Multi-distributor search, BOM, citation-backed pinouts/power sequencing/errata, openness/driver gating (`part-record.json` + `component-truth.json`) |
-| **`ee-verify-mcp`** | Planned (Phase 2) | Companion repo (Rust + `ngspice`/`Xyce`) | Power-tree DAG, sequencing, Li-Ion safety, transient SPICE, HDI stackup impedance, DC IR-drop/PDN impedance |
+| **`ee-verify-mcp`** | Built (Phase 2, `tools/crates/ee-verify-mcp`, Apache-2.0) | `tools/crates/ee-verify-mcp` (wraps `knuth` `ngspice`) | Power-tree DAG, sequencing, Li-Ion safety, transient SPICE ripple/loop stability, DC IR-drop/PDN impedance |
 | **`sec-arch-mcp`** | Built (Phase 2, `tools/crates/sec-arch-mcp`, Apache-2.0) | `tools/crates/sec-arch-mcp` (in-repo workspace) | Trust-domain/DMA isolation, anti-back-powering kill-switch proofs, RoT boot-chain audit, tamper/debug/BadUSB lints, `O0–O4` policy |
-| **`fw-hil-mcp`** | Planned (Phase 2) | Companion repo (Rust + `Renode`/`QEMU`) | SoC pinmux/clock solver, netlist-to-`.dts`/EC codegen, I2C/SPI address collision checks, pre-silicon virtual boot |
+| **`fw-hil-mcp`** | Built (Phase 2, `tools/crates/fw-hil-mcp`, Apache-2.0) | `tools/crates/fw-hil-mcp` (wraps `knuth` `dtc`/`QEMU`/`Renode`) | SoC pinmux/bank/address checks, deterministic `.dts`/Zephyr EC codegen, pre-silicon virtual boot |
 | **`rf-mcp`** | Built (Phase 3, `tools/crates/rf-mcp`, Apache-2.0) | `tools/crates/rf-mcp` (wraps `knuth` `openEMS` + `scikit-rf`) | Antenna keepouts, harmonic desense, remote 3D FDTD `openEMS` $S_{11}$/efficiency/isolation/SAR, `scikit-rf` L-section matching |
-| **`thermal-mec-mcp`** | Planned (Phase 3) | Companion repo (`Elmer`/`CalculiX` + Rust stackup) | Skin/junction/battery passive thermal simulation, RSS tolerance stackup, FPC bend-radius and acoustic sealing checks |
+| **`thermal-mec-mcp`** | Built (Phase 3, `tools/crates/thermal-mec-mcp`, Apache-2.0) | `tools/crates/thermal-mec-mcp` (wraps `knuth` `ElmerSolver`/`CalculiX`) | Skin/junction/battery passive thermal simulation, RSS tolerance stackup, FPC bend-radius, assembly reach, and acoustic sealing checks |
 | **`dfm-compliance-mcp`** | Planned (Phase 3) | Companion repo (Rust rulepacks) | HDI fab capability checks (microvias, VIPPO, annular rings), IPC-2581/ODB++/BOM/CPL export, ESD/battery/regulatory pre-compliance |
 | **`phone-orch`** | Planned (Phase 3) | Companion repo (Rust coordinator) | Master budget/requirements evaluator (`phone-budget.schema.json`), incremental verifier dispatch, system-level delta reporting |
 | **`lab-mcp`** | Planned (Phase 5) | Companion repo (`probe-rs`/`sigrok`/`LibreVNA`) | Bench PSU current-limited first power-on, USB-PD capture, JTAG/SWD flashing, UART/logic capture, VNA $S_{11}$ re-matching |
@@ -36,15 +36,18 @@ No third-party Python packages are required (`scripts/validate_schemas.py` and `
 make check       # schema/fixture/parity validation + concise tooling summary (CI-safe)
 make validate    # python3 scripts/validate_schemas.py
 make cad         # build & verify 3D phone enclosure in sculta (writes gitignored cad/out/)
-make test-tools  # cargo fmt/clippy/test over tools/ (phone-contract + sec-arch-mcp) + Python oracle
+make test-tools  # cargo fmt/clippy/test over tools/ (6 crates) + 5 Python schema oracles
 make audit       # live read-only readiness probe across host, sibling repos, and binaries
 make audit-knuth # opt-in read-only SSH probe of remote x86_64 solver host knuth
-make smoke-knuth    # opt-in 10-solver functional smoke test on knuth (ADR 0005)
-make rf-smoke-knuth # opt-in live openEMS + scikit-rf RF smoke run on knuth via rf-mcp
+make smoke-knuth       # opt-in 10-solver functional smoke test on knuth (ADR 0005)
+make rf-smoke-knuth    # opt-in live openEMS + scikit-rf RF smoke run on knuth via rf-mcp
+make thermal-smoke-knuth # opt-in live ElmerSolver thermal smoke run on knuth via thermal-mec-mcp
+make ee-smoke-knuth    # opt-in live ngspice power/PDN smoke run on knuth via ee-verify-mcp
+make fw-smoke-knuth    # opt-in live dtc+QEMU+Renode HIL smoke run on knuth via fw-hil-mcp
 make audit-json  # structured JSON readiness snapshot
 ```
 
-The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates all 6 sample payloads in `examples/`, enforces physical/policy invariants (Z-stackup, mass, BOM, RF bands, battery energy vs. runtime profiles, `O0–O1` floor) on `examples/phone-v1.budget.json` and differential-pair completeness on `examples/sample-component-truth.json`, asserts exact 25/25 `DiagnosticCode` parity against upstream `sculta-lint/src/lib.rs` and 52/52 unique `CONTRACT.md` subcodes, and runs 7/7 negative self-tests.
+The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates all 6 sample payloads in `examples/`, enforces physical/policy invariants (Z-stackup, mass, BOM, RF bands, battery energy vs. runtime profiles, `O0–O1` floor) on `examples/phone-v1.budget.json` and differential-pair completeness on `examples/sample-component-truth.json`, asserts exact 25/25 `DiagnosticCode` parity against upstream `sculta-lint/src/lib.rs` and 52/52 unique `CONTRACT.md` subcodes, and runs 8/8 negative self-tests.
 
 ## Document Map
 
@@ -69,10 +72,13 @@ The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates a
 | [docs/adr/0006-v1-silicon-selection-and-blob-severity-policy.md](docs/adr/0006-v1-silicon-selection-and-blob-severity-policy.md) | ADR: NXP i.MX8M Plus v1 AP, `EG25-G` cellular, staged `MIKROE-6559` → `TROPIC01` RoT, and `B0–B4` blob severity disclosure ladder |
 | [`schemas/`](schemas/) | Six JSON Schema Draft 2020-12 contracts (`part-record`, `component-truth`, `phone-budget`, `mechanical-contract`, `electrical-intent`, `verifier-report`) |
 | [`examples/`](examples/) | Six validated conformance fixtures (`phone-v1.budget`, `sample-part-record`, `sample-component-truth`, `sample-mechanical-contract`, `sample-electrical-intent`, `sample-verifier-report`) |
-| [scripts/validate_schemas.py](scripts/validate_schemas.py) | Pure-stdlib schema validator, physics/policy/diff-pair checker, `sculta-lint` + `CONTRACT.md` parity checks, and 7/7 negative self-tests |
+| [scripts/validate_schemas.py](scripts/validate_schemas.py) | Pure-stdlib schema validator, physics/policy/diff-pair checker, `sculta-lint` + `CONTRACT.md` parity checks, and 8/8 negative self-tests |
 | [scripts/audit_tooling.py](scripts/audit_tooling.py) | Pure-stdlib read-only readiness probe across host runtime, sibling repos, binaries, Python packages, `dev-pass` key names, and opt-in `--knuth` |
-| [`tools/`](tools/) | Apache-2.0 Rust workspace (`phone-contract`, `sec-arch-mcp`, and `rf-mcp` wrapping `knuth` `openEMS`/`scikit-rf`) |
+| [`tools/`](tools/) | Apache-2.0 Rust workspace (`phone-contract`, `sec-arch-mcp`, `rf-mcp`, `thermal-mec-mcp`, `ee-verify-mcp`, and `fw-hil-mcp`) |
 | [scripts/check_rf_mcp_oracle.py](scripts/check_rf_mcp_oracle.py) | Cross-language oracle validating live `rf-mcp` stdout JSON (exit `0` & exit `3`) against `verifier-report.schema.json` + 52-subcode registry |
+| [scripts/check_thermal_mec_oracle.py](scripts/check_thermal_mec_oracle.py) | Cross-language oracle validating live `thermal-mec-mcp` stdout JSON (exit `0` & exit `3`) against `verifier-report.schema.json` + 52-subcode registry |
+| [scripts/check_ee_verify_oracle.py](scripts/check_ee_verify_oracle.py) | Cross-language oracle validating live `ee-verify-mcp` stdout JSON (exit `0` & exit `3`) against `verifier-report.schema.json` + 52-subcode registry |
+| [scripts/check_fw_hil_oracle.py](scripts/check_fw_hil_oracle.py) | Cross-language oracle validating live `fw-hil-mcp` stdout JSON (exit `0` & exit `3`) against `verifier-report.schema.json` + 52-subcode registry |
 | [`solvers/`](solvers/) | Digest-pinned `x86_64` batch solver image recipe (`Dockerfile`, `smoke_test.sh`, `IMAGE_LOCK.json`) for `knuth` ([ADR 0005](docs/adr/0005-knuth-remote-solver-execution.md)) |
 | [scripts/run_knuth_solver.sh](scripts/run_knuth_solver.sh) | Ephemeral SSH `docker run --rm` wrapper for `cellphone-solvers:v0.1.0` on `knuth` (`make smoke-knuth`) |
 | [`cad/phone-v1-enclosure.sculta`](cad/phone-v1-enclosure.sculta) | Parametric `sculta` 3D enclosure & split-cavity internal packaging model (`73.0 × 152.0 × 9.05 mm`, `4,530 mAh` battery bay, 5 kill switches, 4 RF slits) |

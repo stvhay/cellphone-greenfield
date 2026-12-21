@@ -219,18 +219,19 @@ with tempfile.TemporaryDirectory(prefix="cg_fw_hil_") as tmpdir:
     with open(dts_path, "w", encoding="utf-8") as f:
         f.write(dts_text)
 
-    # 1. dtc compile (-Werror) + round-trip check
+    # 1. dtc compile (fail on nonzero exit or any warning on stderr) + round-trip check
     try:
         dtc_proc = subprocess.run(
-            ["dtc", "-I", "dts", "-O", "dtb", "-Werror", "-o", dtb_path, dts_path],
+            ["dtc", "-I", "dts", "-O", "dtb", "-o", dtb_path, dts_path],
             capture_output=True,
             text=True,
             timeout=timeout_s,
             check=False,
         )
-        dtc_ok = dtc_proc.returncode == 0
-        if dtc_proc.stderr:
-            dtc_stderr = dtc_proc.stderr[-1000:]
+        dtc_warn_text = (dtc_proc.stderr or "").strip()
+        dtc_ok = dtc_proc.returncode == 0 and not dtc_warn_text
+        if dtc_warn_text:
+            dtc_stderr = dtc_warn_text[-1000:]
         if dtc_ok:
             rt_proc = subprocess.run(
                 ["dtc", "-I", "dtb", "-O", "dts", dtb_path],

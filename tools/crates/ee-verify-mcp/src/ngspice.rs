@@ -416,20 +416,25 @@ def simulate_loop_ac(work_dir, r, safe_id):
     c_tot = c_bulk + c_mlcc
     esr_eff = (esr_bulk * esr_mlcc) / max(esr_bulk + esr_mlcc, 1e-9)
     f_lc = 1.0 / (2.0 * math.pi * math.sqrt(l_ind * c_tot))
-    f_cross = max(f_sw / 10.0, 3.0 * f_lc)
-    w_z = 2.0 * math.pi * (0.75 * f_lc)
-    w_p = 2.0 * math.pi * (0.5 * f_sw)
+    f_cross = max(f_sw / 10.0, 4.0 * f_lc)
+    # Type-III compensator: two zeros near f_LC (+180 deg boost) and two HF poles near f_sw/2
+    w_z1 = 2.0 * math.pi * (0.75 * f_lc)
+    w_z2 = 2.0 * math.pi * (0.95 * f_lc)
+    w_p1 = 2.0 * math.pi * (0.5 * f_sw)
+    w_p2 = 2.0 * math.pi * (0.6 * f_sw)
     r_1 = 1e4
     r_2 = 1e4
-    c_1 = 1.0 / (w_z * r_2)
-    c_2 = 1.0 / (w_p * r_2)
+    c_1 = 1.0 / (w_z1 * r_2)
+    c_2 = 1.0 / (w_p1 * r_2)
+    c_3 = 1.0 / (w_z2 * r_1)
+    r_3 = 1.0 / (w_p2 * c_3)
     k_mod = v_in
-    # Approximate plant gain at crossover to place 0 dB crossing cleanly near f_cross
+    # Approximate plant + Type-III gain at crossover to place 0 dB crossing cleanly near f_cross
     plant_at_fc = k_mod * (f_lc / f_cross) ** 2
-    comp_mid_gain = r_2 / r_1
-    comp_gain = 1.0 / max(plant_at_fc * comp_mid_gain, 1e-6)
+    comp_at_fc = (r_2 / r_1) * math.hypot(1.0, (2.0 * math.pi * f_cross) / w_z2)
+    comp_gain = 1.0 / max(plant_at_fc * comp_at_fc, 1e-6)
     wr_path = os.path.join(work_dir, f"{{safe_id}}_loop.dat")
-    deck = f"""* Small-signal compensated buck loop-gain sweep for {{r["rail_id"]}}
+    deck = f"""* Small-signal Type-III compensated buck loop-gain sweep for {{r["rail_id"]}}
 Vin in 0 AC 1
 Emod mod 0 in 0 {{k_mod:.6e}}
 L1 mod sw {{l_ind:.6e}}
@@ -437,9 +442,11 @@ Rdcr sw plant {{dcr:.6e}}
 Cout plant nc {{c_tot:.6e}}
 Resr nc 0 {{esr_eff:.6e}}
 Rload plant 0 {{r_load:.6e}}
-* Scaled plant input + Type-II op-amp compensator (zero at 0.75*f_LC, HF pole at f_sw/2)
+* Scaled plant input + Type-III op-amp compensator (zeros at 0.75/0.95*f_LC, HF poles at 0.5/0.6*f_sw)
 Ebuf b1 0 plant 0 {{comp_gain:.6e}}
 R1 b1 n_inv {{r_1:.6e}}
+C3 b1 n_c3 {{c_3:.6e}}
+R3 n_c3 n_inv {{r_3:.6e}}
 R2 n_inv n_z {{r_2:.6e}}
 C1 n_z z_drv {{c_1:.6e}}
 C2 n_inv z_drv {{c_2:.6e}}
