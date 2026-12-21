@@ -1,6 +1,6 @@
 # ADR 0006: v1 Silicon Selection, Staged Open RoT Plan, and `B0–B4` Blob Severity Policy
 
-- **Status:** Accepted
+- **Status:** Accepted *(AP selection superseded by [ADR 0007](0007-rk3588s-v1-target-and-imx95-watchlist.md); `EG25-G`, staged RoT, `STM32U575` EC, and `B0–B4` disclosure ladder remain active)*
 - **Date:** `2026-12-20`
 - **Deciders:** Project owner (explicit approval following Phase 0 live shootout)
 - **References:** [Phase 0 Live Silicon & RoT Shootout](../reports/2026-12-20-phase0-soc-and-rot-shootout.md), [ADR 0001](0001-v1-reference-baseline.md), [ADR 0004](0004-epf-unification-and-contract-bridge.md), [CONTRACT.md](../../CONTRACT.md)

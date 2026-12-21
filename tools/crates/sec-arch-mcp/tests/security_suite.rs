@@ -402,29 +402,44 @@ fn cli_exit_codes_0_1_2_3() {
 }
 
 #[test]
-fn surfaces_b1_ap_blob_exception_and_blocks_b3_or_dma_blobs() {
+fn surfaces_rk3588s_b1_b2_ap_blob_exceptions_and_blocks_b3_dma_or_rot_b2() {
     let mut bundle = load_baseline_bundle();
     let mut ap_truth = bundle.component_truths[0].clone();
-    ap_truth.mpn = String::from("MIMX8ML8CVNKZAB");
+    ap_truth.mpn = String::from("RK3588S");
     ap_truth.role = ComponentRole::ApplicationProcessor;
     ap_truth.openness.tier = OpennessTier::O1;
     ap_truth.openness.nda_required = false;
-    ap_truth.openness.blobs = vec![BlobEntry {
-        name: String::from("lpddr4_pmu_train_1d_2d.bin"),
-        redistributable: false,
-        signed: true,
-        purpose: String::from("Static boot-time Synopsys LPDDR4 PHY training"),
-        severity: Some(BlobSeverity::B1),
-        execution_stage: Some(BlobExecutionStage::BootInitOnce),
-        target_unit: Some(String::from("synopsys_ddr_phy_uc")),
-        dma_capable: Some(false),
-        sha256: None,
-        license_spdx: Some(String::from("LicenseRef-NXP-EULA")),
-        source_url: None,
-    }];
+    ap_truth.openness.blobs = vec![
+        BlobEntry {
+            name: String::from("rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.18.bin"),
+            redistributable: true,
+            signed: true,
+            purpose: String::from("Static boot-only Rockchip DDR TPL initialization"),
+            severity: Some(BlobSeverity::B1),
+            execution_stage: Some(BlobExecutionStage::BootInitOnce),
+            target_unit: Some(String::from("ddr_phy_tpl")),
+            dma_capable: Some(false),
+            sha256: None,
+            license_spdx: Some(String::from("BSD-3-Clause")),
+            source_url: None,
+        },
+        BlobEntry {
+            name: String::from("mali_csffw.bin"),
+            redistributable: true,
+            signed: true,
+            purpose: String::from("Redistributable Mali-G610 CSF MCU firmware behind GPU MMU"),
+            severity: Some(BlobSeverity::B2),
+            execution_stage: Some(BlobExecutionStage::RuntimeIsolatedCoprocessor),
+            target_unit: Some(String::from("mali_g610_csf_mcu")),
+            dma_capable: Some(false),
+            sha256: None,
+            license_spdx: Some(String::from("LicenseRef-LICENCE.mali-csffw-vpu")),
+            source_url: None,
+        },
+    ];
     bundle.component_truths.push(ap_truth);
 
-    // Allowed via ADR-0006 B1 exception, but MUST surface warning + facts.blob_disclosures
+    // Allowed via ADR-0007 B1 + B2 AP exceptions, MUST surface 2 warnings + 2 facts.blob_disclosures
     let (ok_rep, ok_proof) = evaluate_security(&bundle, true);
     assert!(
         ok_rep.ok,
@@ -433,36 +448,51 @@ fn surfaces_b1_ap_blob_exception_and_blocks_b3_or_dma_blobs() {
     );
     assert!(ok_rep.errors.is_empty());
     assert!(ok_proof.openness_policy_pass);
-    assert_eq!(ok_rep.warnings.len(), 1);
-    let warn_msg = &ok_rep.warnings[0].message;
-    assert!(warn_msg.contains("lpddr4_pmu_train_1d_2d.bin"));
-    assert!(warn_msg.contains("B1"));
-    assert!(warn_msg.contains("ADR-0006"));
+    assert_eq!(ok_rep.warnings.len(), 2);
+    assert!(ok_rep.warnings[0].message.contains("rk3588_ddr_lp4"));
+    assert!(ok_rep.warnings[0].message.contains("B1"));
+    assert!(ok_rep.warnings[0].message.contains("ADR-0007"));
+    assert!(ok_rep.warnings[1].message.contains("mali_csffw.bin"));
+    assert!(ok_rep.warnings[1].message.contains("B2"));
+    assert!(ok_rep.warnings[1].message.contains("ADR-0007"));
     let disclosures = ok_rep.facts["blob_disclosures"]
         .as_array()
         .expect("disclosures array");
-    assert_eq!(disclosures.len(), 1);
+    assert_eq!(disclosures.len(), 2);
     assert_eq!(disclosures[0]["status"], "allowed_by_exception");
-    assert_eq!(disclosures[0]["adr_ref"], "ADR-0006");
+    assert_eq!(disclosures[1]["status"], "allowed_by_exception");
+    assert_eq!(disclosures[0]["adr_ref"], "ADR-0007");
+    assert_eq!(disclosures[1]["adr_ref"], "ADR-0007");
 
-    // Mutate to dma_capable=true -> MUST fail with BLOB_POLICY_VIOLATION
+    // Mutate mali_csffw.bin to dma_capable=true -> MUST fail with BLOB_POLICY_VIOLATION
     let mut dma_bundle = bundle.clone();
-    dma_bundle.component_truths[1].openness.blobs[0].dma_capable = Some(true);
+    dma_bundle.component_truths[1].openness.blobs[1].dma_capable = Some(true);
     let (dma_rep, dma_proof) = evaluate_security(&dma_bundle, true);
     assert!(dma_rep.strict_failed);
     assert!(!dma_proof.openness_policy_pass);
     assert!(has_subcode(&dma_rep, "BLOB_POLICY_VIOLATION"));
 
-    // Mutate to severity=B3 -> MUST fail even though exception matches blob name
+    // Mutate mali_csffw.bin to redistributable=false -> MUST fail
+    let mut non_redist = bundle.clone();
+    non_redist.component_truths[1].openness.blobs[1].redistributable = false;
+    assert!(evaluate_security(&non_redist, true).0.strict_failed);
+
+    // Mutate mali_csffw.bin to runtime_host_privileged -> MUST fail
+    let mut priv_bundle = bundle.clone();
+    priv_bundle.component_truths[1].openness.blobs[1].execution_stage =
+        Some(BlobExecutionStage::RuntimeHostPrivileged);
+    assert!(evaluate_security(&priv_bundle, true).0.strict_failed);
+
+    // Mutate mali_csffw.bin to severity=B3 -> MUST fail even though exception matches blob name
     let mut b3_bundle = bundle.clone();
-    b3_bundle.component_truths[1].openness.blobs[0].severity = Some(BlobSeverity::B3);
+    b3_bundle.component_truths[1].openness.blobs[1].severity = Some(BlobSeverity::B3);
     let (b3_rep, b3_proof) = evaluate_security(&b3_bundle, true);
     assert!(b3_rep.strict_failed);
     assert!(!b3_proof.openness_policy_pass);
     assert!(has_subcode(&b3_rep, "BLOB_POLICY_VIOLATION"));
 
     // Remove allowed_blob_exceptions -> MUST fail with BLOB_POLICY_VIOLATION
-    let mut no_exc_bundle = bundle;
+    let mut no_exc_bundle = bundle.clone();
     if let Some(ref mut p) = no_exc_bundle.policy {
         p.allowed_blob_exceptions = None;
     }
@@ -470,4 +500,34 @@ fn surfaces_b1_ap_blob_exception_and_blocks_b3_or_dma_blobs() {
     assert!(no_exc_rep.strict_failed);
     assert!(!no_exc_proof.openness_policy_pass);
     assert!(has_subcode(&no_exc_rep, "BLOB_POLICY_VIOLATION"));
+
+    // RootOfTrust with B2 blob MUST fail even if an exception grants B2
+    let mut rot_b2 = load_baseline_bundle();
+    rot_b2.component_truths[0].openness.blobs = vec![BlobEntry {
+        name: String::from("rot_runtime.bin"),
+        redistributable: true,
+        signed: true,
+        purpose: String::from("Disallowed B2 on RoT"),
+        severity: Some(BlobSeverity::B2),
+        execution_stage: Some(BlobExecutionStage::RuntimeIsolatedCoprocessor),
+        target_unit: None,
+        dma_capable: Some(false),
+        sha256: None,
+        license_spdx: None,
+        source_url: None,
+    }];
+    if let Some(ref mut p) = rot_b2.policy {
+        p.allowed_blob_exceptions = Some(vec![phone_contract::BlobException {
+            role: ComponentRole::RootOfTrust,
+            blob_name_pattern: String::from("rot_runtime*"),
+            max_severity: BlobSeverity::B2,
+            allow_non_redistributable_eula: Some(false),
+            adr_ref: String::from("ADR-TEST"),
+            justification: String::from("Should still be rejected by <=B1 RoT ceiling"),
+        }]);
+    }
+    let (rot_rep, rot_proof) = evaluate_security(&rot_b2, true);
+    assert!(rot_rep.strict_failed);
+    assert!(!rot_proof.openness_policy_pass);
+    assert!(has_subcode(&rot_rep, "BLOB_POLICY_VIOLATION"));
 }

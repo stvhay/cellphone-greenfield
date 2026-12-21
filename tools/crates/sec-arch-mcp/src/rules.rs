@@ -896,29 +896,51 @@ pub fn evaluate_security(
                     if !sev_explicit {
                         block_reasons.push(String::from("missing explicit blob severity"));
                     }
-                    if sev > matched.max_severity || sev > BlobSeverity::B1 {
+                    let role_ceiling = if truth.role == ComponentRole::ApplicationProcessor {
+                        BlobSeverity::B2
+                    } else {
+                        BlobSeverity::B1
+                    };
+                    if sev > matched.max_severity || sev > role_ceiling {
                         block_reasons.push(format!(
-                            "severity `{}` exceeds core waiver ceiling (`<= min({}, B1)`)",
+                            "severity `{}` exceeds core waiver ceiling (`<= min({}, {})`)",
                             sev.as_str(),
-                            matched.max_severity.as_str()
+                            matched.max_severity.as_str(),
+                            role_ceiling.as_str()
                         ));
                     }
-                    if exec_stage != BlobExecutionStage::BootInitOnce {
-                        block_reasons.push(format!(
-                            "execution_stage `{}` is not `boot_init_once`",
-                            exec_stage.as_str()
-                        ));
+                    if sev <= BlobSeverity::B1 {
+                        if exec_stage != BlobExecutionStage::BootInitOnce {
+                            block_reasons.push(format!(
+                                "execution_stage `{}` is not `boot_init_once`",
+                                exec_stage.as_str()
+                            ));
+                        }
+                        if !blob.redistributable
+                            && !matched.allow_non_redistributable_eula.unwrap_or(false)
+                        {
+                            block_reasons.push(String::from(
+                                "non-redistributable blob without allow_non_redistributable_eula=true",
+                            ));
+                        }
+                    } else {
+                        // ADR 0007: only AP may carry an explicit B2 exception, and only for
+                        // redistributable isolated-coprocessor firmware (never host-privileged/EULA-locked).
+                        if exec_stage != BlobExecutionStage::RuntimeIsolatedCoprocessor {
+                            block_reasons.push(format!(
+                                "B2 AP exception requires execution_stage `runtime_isolated_coprocessor`, got `{}`",
+                                exec_stage.as_str()
+                            ));
+                        }
+                        if !blob.redistributable {
+                            block_reasons.push(String::from(
+                                "B2 AP exception requires redistributable=true",
+                            ));
+                        }
                     }
                     if blob.dma_capable == Some(true) {
                         block_reasons.push(String::from(
                             "dma_capable=true is forbidden on core silicon",
-                        ));
-                    }
-                    if !blob.redistributable
-                        && !matched.allow_non_redistributable_eula.unwrap_or(false)
-                    {
-                        block_reasons.push(String::from(
-                            "non-redistributable blob without allow_non_redistributable_eula=true",
                         ));
                     }
                     if block_reasons.is_empty() {
@@ -942,11 +964,11 @@ pub fn evaluate_security(
                                     blob.purpose,
                                     matched.justification,
                                 ),
-                                "Keep exception pinned to ADR and verify no runtime OS/DMA access exists.",
+                                "Keep exception pinned to ADR and verify no host-privileged or un-gated DMA access exists.",
                             ),
                             None,
                             Some(f64::from(sev.rank())),
-                            Some(f64::from(BlobSeverity::B1.rank())),
+                            Some(f64::from(role_ceiling.rank())),
                             None,
                         ));
                         blob_disclosures.push(BlobDisclosure {
@@ -982,11 +1004,11 @@ pub fn evaluate_security(
                                     matched.adr_ref,
                                     block_reasons.join("; ")
                                 ),
-                                "Core silicon permits only explicit B1 boot_init_once non-DMA blobs backed by an ADR exception.",
+                                "RoT/EC permit only explicit B1 boot_init_once non-DMA blobs; AP additionally permits explicit redistributable B2 runtime_isolated_coprocessor non-DMA blobs backed by an ADR exception.",
                             ),
                             None,
                             Some(f64::from(sev.rank())),
-                            Some(f64::from(BlobSeverity::B1.rank())),
+                            Some(f64::from(role_ceiling.rank())),
                             None,
                         ));
                         blob_disclosures.push(BlobDisclosure {
@@ -1023,7 +1045,7 @@ pub fn evaluate_security(
                                 blob.redistributable,
                                 blob.purpose
                             ),
-                            "Replace with open firmware or add an explicit B1 ADR-cited entry to `security_policy.allowed_blob_exceptions`.",
+                            "Replace with open firmware or add an explicit ADR-cited entry (<=B1 RoT/EC, <=B2 redistributable isolated-coprocessor AP) to `security_policy.allowed_blob_exceptions`.",
                         ),
                         None,
                         Some(f64::from(sev.rank())),

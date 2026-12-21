@@ -339,11 +339,22 @@ def check_budget_physics_and_policy(budget: dict[str, Any]) -> list[str]:
         max_sev = exc["max_severity"]
         if not str(exc.get("adr_ref", "")).strip():
             errors.append(f"BLOB_POLICY_VIOLATION: blob exception for {role} missing adr_ref")
-        if role in ("application_processor", "root_of_trust", "embedded_controller"):
+        if role in ("root_of_trust", "embedded_controller"):
             if BLOB_SEVERITY_RANK[max_sev] > BLOB_SEVERITY_RANK["B1"]:
                 errors.append(
                     f"BLOB_POLICY_VIOLATION: {role} blob exception '{exc['blob_name_pattern']}' "
-                    f"grants severity {max_sev} (max permitted on core silicon is B1)"
+                    f"grants severity {max_sev} (max permitted on RoT/EC is B1)"
+                )
+        elif role == "application_processor":
+            if BLOB_SEVERITY_RANK[max_sev] > BLOB_SEVERITY_RANK["B2"]:
+                errors.append(
+                    f"BLOB_POLICY_VIOLATION: {role} blob exception '{exc['blob_name_pattern']}' "
+                    f"grants severity {max_sev} (max permitted on AP is B2)"
+                )
+            elif max_sev == "B2" and exc.get("allow_non_redistributable_eula") is True:
+                errors.append(
+                    f"BLOB_POLICY_VIOLATION: {role} B2 exception '{exc['blob_name_pattern']}' "
+                    f"must require redistributable firmware (allow_non_redistributable_eula cannot be true)"
                 )
 
     energy_mwh = budget["battery"]["min_capacity_mah"] * budget["battery"]["nominal_v"]

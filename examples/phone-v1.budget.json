@@ -42,7 +42,7 @@
       "nominal_mm": 0.80,
       "tol_plus_mm": 0.08,
       "tol_minus_mm": 0.08,
-      "notes": "8-layer 1+N+1 HDI mainboard"
+      "notes": "8-10L 2+N+2 HDI mainboard (0.80 mm nominal) for RK3588S 0.4 mm BGA"
     },
     {
       "layer_id": "tallest_ic_and_emi_can",
@@ -205,18 +205,26 @@
     "allowed_blob_exceptions": [
       {
         "role": "application_processor",
-        "blob_name_pattern": "lpddr4_pmu_train*",
+        "blob_name_pattern": "rk3588_ddr_*",
         "max_severity": "B1",
-        "allow_non_redistributable_eula": true,
-        "adr_ref": "ADR-0006",
-        "justification": "Static boot-only Synopsys LPDDR4 PHY training binary executed once in SPL on isolated PHY uC (dma_capable=false, zero runtime OS presence); etnaviv GPU remains zero-blob."
+        "allow_non_redistributable_eula": false,
+        "adr_ref": "ADR-0007",
+        "justification": "Static boot-only Rockchip RK3588S DDR TPL initialization binary executed once in SPL before TF-A/U-Boot (dma_capable=false, zero runtime OS presence)."
+      },
+      {
+        "role": "application_processor",
+        "blob_name_pattern": "mali_csffw*",
+        "max_severity": "B2",
+        "allow_non_redistributable_eula": false,
+        "adr_ref": "ADR-0007",
+        "justification": "Redistributable signed Mali-G610 CSF MCU firmware (linux-firmware/WHENCE LicenseRef-LICENCE.mali-csffw-vpu) executed on isolated GPU coprocessor behind GPU MMU under mainline panthor (dma_capable=false)."
       }
     ]
   },
   "fab_profile": {
     "vendor_class": "jlcpcb_pcbway_eurocircuits_hdi",
-    "layer_count": 8,
-    "stackup_type": "1+N+1",
+    "layer_count": 10,
+    "stackup_type": "2+N+2",
     "board_thickness_mm": 0.8,
     "min_trace_mm": 0.075,
     "min_space_mm": 0.075,
