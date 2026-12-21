@@ -23,7 +23,7 @@ pub fn lookup_topic(topic: &str) -> Option<&'static str> {
             "Accepted JSON input for eval/inspect/export:\n\
              - Bare PhoneBudget (schemas/phone-budget.schema.json),\n\
              - Bare ElectricalIntent (schemas/electrical-intent.schema.json),\n\
-             - Or DfmBundle: { budget?, intent?, mechanical?, pcb_metrics?, compliance?, part_records?, lockfile?, lock_version?, lock_status?, lock_date?, assets_sha256? }.",
+             - Or DfmBundle: { budget?, intent?, mechanical?, pcb_metrics?, compliance?, part_records?, lockfile?, lock_version?, lock_status?, lock_date?, assets_sha256?, bom_rows?, cpl_rows?, fab_artifacts? }.",
         ),
         "compliance" => Some(
             "Safety & regulatory attestation fields (ComplianceChecks):\n\

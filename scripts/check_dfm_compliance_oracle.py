@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -181,8 +182,179 @@ def main() -> int:
         )
         return 1
 
+    # 4. Manufacturing-bound export via CLI flags (--bom-rows, --cpl-rows, --fab-artifacts)
+    with tempfile.TemporaryDirectory(prefix="dfm-oracle-bound-") as td:
+        td_path = Path(td)
+        bom_path = td_path / "bom-rows.json"
+        cpl_path = td_path / "cpl-rows.json"
+        art_path = td_path / "fab-artifacts.json"
+        out_path = td_path / "dfm-bound.json"
+        bom_path.write_text(
+            json.dumps(
+                [
+                    {
+                        "mpn": part["mpn"],
+                        "manufacturer": part["manufacturer"],
+                        "refdes_list": ["U3"],
+                        "qty": 1,
+                        "package": part["package"]["name"],
+                        "lifecycle": part["lifecycle"],
+                        "snapshot_sha256": part["provenance"]["snapshot_sha256"],
+                    }
+                ]
+            ),
+            encoding="utf-8",
+        )
+        cpl_path.write_text(
+            json.dumps(
+                [
+                    {
+                        "refdes": "U3",
+                        "mpn": part["mpn"],
+                        "mid_x_mm": 12.5,
+                        "mid_y_mm": -6.25,
+                        "rotation_deg": 90.0,
+                        "side": "top",
+                        "status": "generated_from_kicad_pcb",
+                    }
+                ]
+            ),
+            encoding="utf-8",
+        )
+        art_path.write_text(
+            json.dumps(
+                [
+                    {
+                        "kind": "gerber",
+                        "filename": "gerbers/board-F_Cu.gtl",
+                        "format": "RS-274X",
+                        "status": "generated",
+                        "sha256": "a" * 64,
+                    },
+                    {
+                        "kind": "odbpp",
+                        "filename": "board.odb.tgz",
+                        "format": "ODB++",
+                        "status": "unavailable",
+                        "sha256": "",
+                    },
+                ]
+            ),
+            encoding="utf-8",
+        )
+        exp_proc = subprocess.run(
+            [
+                str(BIN_PATH),
+                "export",
+                str(EXAMPLES / "phone-v1.budget.json"),
+                "--intent",
+                str(EXAMPLES / "sample-electrical-intent.json"),
+                "--mech",
+                str(EXAMPLES / "sample-mechanical-contract.json"),
+                "--part",
+                str(EXAMPLES / "sample-part-record.json"),
+                "--bom-rows",
+                str(bom_path),
+                "--cpl-rows",
+                str(cpl_path),
+                "--fab-artifacts",
+                str(art_path),
+                "--lock-version",
+                "0.2.0",
+                "--lock-status",
+                "final",
+                "--lock-date",
+                "2026-12-21",
+                "--out",
+                str(out_path),
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+        if exp_proc.returncode != 0:
+            print(
+                f"ERROR: bound export failed ({exp_proc.returncode}): {exp_proc.stdout} {exp_proc.stderr}",
+                file=sys.stderr,
+            )
+            return 1
+        manifest_text = (td_path / "fab-bundle-manifest.json").read_text(encoding="utf-8")
+        if "manifest_stub" in manifest_text or "stub_awaiting_kicad_pcb" in manifest_text:
+            print("ERROR: bound fab-bundle-manifest.json contains stub markers", file=sys.stderr)
+            return 1
+        manifest = json.loads(manifest_text)
+        odbpp = [a for a in manifest["artifacts"] if a["kind"] == "odbpp"]
+        if len(odbpp) != 1 or odbpp[0]["status"] != "unavailable":
+            print(f"ERROR: bound manifest missing odbpp unavailable entry: {odbpp}", file=sys.stderr)
+            return 1
+        if len(manifest["cpl"]) != 1 or manifest["cpl"][0]["mid_x_mm"] != 12.5:
+            print(f"ERROR: bound manifest CPL mismatch: {manifest['cpl']}", file=sys.stderr)
+            return 1
+
+        # Verify tampering with CPL triggers LOCKFILE_DRIFT against finalized lockfile
+        cpl_tampered = td_path / "cpl-tampered.json"
+        cpl_tampered.write_text(
+            json.dumps(
+                [
+                    {
+                        "refdes": "U3",
+                        "mpn": "TAMPERED-MPN",
+                        "mid_x_mm": 12.5,
+                        "mid_y_mm": -6.25,
+                        "rotation_deg": 90.0,
+                        "side": "top",
+                        "status": "generated_from_kicad_pcb",
+                    }
+                ]
+            ),
+            encoding="utf-8",
+        )
+        drift_proc = subprocess.run(
+            [
+                str(BIN_PATH),
+                "eval",
+                str(EXAMPLES / "phone-v1.budget.json"),
+                "--intent",
+                str(EXAMPLES / "sample-electrical-intent.json"),
+                "--mech",
+                str(EXAMPLES / "sample-mechanical-contract.json"),
+                "--part",
+                str(EXAMPLES / "sample-part-record.json"),
+                "--bom-rows",
+                str(bom_path),
+                "--cpl-rows",
+                str(cpl_tampered),
+                "--fab-artifacts",
+                str(art_path),
+                "--lockfile",
+                str(td_path / "dfm-bound.json.sculta-lock.json"),
+                "--lock-version",
+                "0.2.0",
+                "--lock-status",
+                "final",
+                "--lock-date",
+                "2026-12-21",
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+        if drift_proc.returncode != 3:
+            print(
+                f"ERROR: tampered CPL exited {drift_proc.returncode} (expected 3): {drift_proc.stdout}",
+                file=sys.stderr,
+            )
+            return 1
+        drift_rep = json.loads(drift_proc.stdout)
+        if not any(d.get("subcode") == "LOCKFILE_DRIFT" for d in drift_rep.get("errors", [])):
+            print(f"ERROR: tampered CPL did not emit LOCKFILE_DRIFT: {drift_rep}", file=sys.stderr)
+            return 1
+
     print(
         f"[PASS] dfm-compliance-mcp Python schema oracle: clean=exit 0 (silent), "
+        f"bound_export=ok (0 stubs, odbpp=unavailable, cpl_drift=LOCKFILE_DRIFT), "
         f"fail=exit 3 (errors={', '.join(sorted(emitted_errors))}; "
         f"warnings={', '.join(sorted(emitted_warnings))})"
     )

@@ -11,6 +11,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::manifest::{BomRow, CplStubRow, FabArtifactEntry};
 use phone_contract::budget::{FabProfile, StackupType};
 use phone_contract::mech::DatumKind;
 use phone_contract::part::LifecycleStatus;
@@ -199,6 +200,12 @@ pub struct DfmBundle {
     pub lock_date: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub assets_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bom_rows: Option<Vec<BomRow>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cpl_rows: Option<Vec<CplStubRow>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fab_artifacts: Option<Vec<FabArtifactEntry>>,
 }
 
 impl DfmBundle {
@@ -212,6 +219,9 @@ impl DfmBundle {
             || self.compliance.is_some()
             || !self.part_records.is_empty()
             || self.lockfile.is_some()
+            || self.bom_rows.is_some()
+            || self.cpl_rows.is_some()
+            || self.fab_artifacts.is_some()
     }
 }
 
@@ -316,15 +326,50 @@ pub fn canonical_json_sha256(value: &Value) -> String {
 /// Computes deterministic `source_sha256` excluding lockfile metadata fields.
 #[must_use]
 pub fn compute_source_sha256(bundle: &DfmBundle) -> String {
-    let payload = json!({
-        "budget": bundle.budget,
-        "intent": bundle.intent,
-        "mechanical": bundle.mechanical,
-        "pcb_metrics": bundle.pcb_metrics,
-        "compliance": bundle.compliance,
-        "part_records": bundle.part_records,
-    });
-    canonical_json_sha256(&payload)
+    let mut map = serde_json::Map::new();
+    map.insert(
+        String::from("budget"),
+        serde_json::to_value(&bundle.budget).unwrap_or(Value::Null),
+    );
+    map.insert(
+        String::from("intent"),
+        serde_json::to_value(&bundle.intent).unwrap_or(Value::Null),
+    );
+    map.insert(
+        String::from("mechanical"),
+        serde_json::to_value(&bundle.mechanical).unwrap_or(Value::Null),
+    );
+    map.insert(
+        String::from("pcb_metrics"),
+        serde_json::to_value(&bundle.pcb_metrics).unwrap_or(Value::Null),
+    );
+    map.insert(
+        String::from("compliance"),
+        serde_json::to_value(&bundle.compliance).unwrap_or(Value::Null),
+    );
+    map.insert(
+        String::from("part_records"),
+        serde_json::to_value(&bundle.part_records).unwrap_or(Value::Null),
+    );
+    if let Some(bom_rows) = &bundle.bom_rows {
+        map.insert(
+            String::from("bom_rows"),
+            serde_json::to_value(bom_rows).unwrap_or(Value::Null),
+        );
+    }
+    if let Some(cpl_rows) = &bundle.cpl_rows {
+        map.insert(
+            String::from("cpl_rows"),
+            serde_json::to_value(cpl_rows).unwrap_or(Value::Null),
+        );
+    }
+    if let Some(fab_artifacts) = &bundle.fab_artifacts {
+        map.insert(
+            String::from("fab_artifacts"),
+            serde_json::to_value(fab_artifacts).unwrap_or(Value::Null),
+        );
+    }
+    canonical_json_sha256(&Value::Object(map))
 }
 
 /// Computes deterministic `assets_sha256` over explicit value or sorted snapshot/intent hashes.

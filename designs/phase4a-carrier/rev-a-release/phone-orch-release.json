@@ -1,0 +1,451 @@
+{
+  "proof": {
+    "assets_sha256": "c092f2099a2b87bbf78ab415bc59aedc9a46c56310d0bea1b617074194dabb02",
+    "battery_energy_mwh": 17325.0,
+    "bom_est_usd": 451.1376,
+    "delta": {
+      "delta_errors": 0,
+      "delta_warnings": 0
+    },
+    "device_id": "openphone-v1-phase4a-carrier",
+    "external_reports_ingested": 0,
+    "lock_version_checked": "0.2.0",
+    "lockfile_status": "none",
+    "mass_total_g": 264.0,
+    "revision": "rev-a.1",
+    "source_sha256": "030da7a492506ff87d50a5773e14acfc4d36dbbd6eb34c359c19bbfddbea42fc",
+    "verifier_details": [
+      {
+        "cached": false,
+        "elapsed_ms": 0,
+        "errors": 0,
+        "fingerprint_sha256": "4a51d6676f9a6e4718afd3cbd2e1b9cda299a7f862bea2d550ad3b7ea480c696",
+        "status": "ran",
+        "tool": "sec-arch-mcp",
+        "verifier": "sec_arch",
+        "warnings": 3
+      },
+      {
+        "cached": false,
+        "elapsed_ms": 0,
+        "errors": 0,
+        "fingerprint_sha256": "a2e13c86127653fedd84bf7bfe5716ab9bb05c080b349953b03080d3862faa03",
+        "status": "ran",
+        "tool": "ee-verify-mcp",
+        "verifier": "ee_verify",
+        "warnings": 0
+      },
+      {
+        "cached": false,
+        "elapsed_ms": 0,
+        "errors": 0,
+        "fingerprint_sha256": "39b3cb6bc8cf36842871fe54792178955c2cd65c0368a89aa953180e6cb68f65",
+        "status": "ran",
+        "tool": "fw-hil-mcp",
+        "verifier": "fw_hil",
+        "warnings": 0
+      },
+      {
+        "cached": false,
+        "elapsed_ms": 0,
+        "errors": 0,
+        "fingerprint_sha256": "4de18ec6f4b9f35cd5b8f6fdf829761914492b4bb45ff512249f9aaed2b2bf58",
+        "status": "ran",
+        "tool": "rf-mcp",
+        "verifier": "rf",
+        "warnings": 0
+      },
+      {
+        "cached": false,
+        "elapsed_ms": 0,
+        "errors": 0,
+        "fingerprint_sha256": "3e885a2ae9604f17a567e74eaf13b20269aba2aef245490da50d95383a01036b",
+        "status": "ran",
+        "tool": "thermal-mec-mcp",
+        "verifier": "thermal_mec",
+        "warnings": 0
+      },
+      {
+        "cached": false,
+        "elapsed_ms": 7,
+        "errors": 0,
+        "fingerprint_sha256": "8af1145c32a266d4b6fd32c4ceb5303b94848f394dc0acf501a614351b17b31c",
+        "status": "ran",
+        "tool": "dfm-compliance-mcp",
+        "verifier": "dfm_compliance",
+        "warnings": 28
+      }
+    ],
+    "verifiers_cached": [],
+    "verifiers_run": [
+      "sec-arch-mcp",
+      "ee-verify-mcp",
+      "fw-hil-mcp",
+      "rf-mcp",
+      "thermal-mec-mcp",
+      "dfm-compliance-mcp"
+    ],
+    "verifiers_skipped": [],
+    "z_nominal_sum_mm": 20.6,
+    "z_rss_max_mm": 21.2675,
+    "z_worst_case_max_mm": 21.76
+  },
+  "report": {
+    "facts": {
+      "assets_sha256": "c092f2099a2b87bbf78ab415bc59aedc9a46c56310d0bea1b617074194dabb02",
+      "lockfile_status": "none",
+      "source_sha256": "030da7a492506ff87d50a5773e14acfc4d36dbbd6eb34c359c19bbfddbea42fc",
+      "verifiers_cached": [],
+      "verifiers_run": [
+        "sec-arch-mcp",
+        "ee-verify-mcp",
+        "fw-hil-mcp",
+        "rf-mcp",
+        "thermal-mec-mcp",
+        "dfm-compliance-mcp"
+      ]
+    },
+    "metrics": {
+      "battery_energy_mwh": 17325.0,
+      "bom_est_usd": 451.1376,
+      "delta_errors": 0,
+      "delta_warnings": 0,
+      "mass_total_g": 264.0,
+      "verifiers_cached": 0,
+      "verifiers_run": 6,
+      "verifiers_skipped": 0,
+      "z_nominal_sum_mm": 20.6,
+      "z_rss_max_mm": 21.2675,
+      "z_worst_case_max_mm": 21.76
+    },
+    "ok": true,
+    "strict_failed": false,
+    "summary": {
+      "elapsed_ms": 113,
+      "errors": 0,
+      "warnings": 32
+    },
+    "tool": "phone-orch",
+    "warnings": [
+      {
+        "code": "OVERFLOW",
+        "hint": "Optimize distributor breaks or negotiate volume pricing to meet target.",
+        "limit": 441.07,
+        "measured": 451.1376,
+        "message": "Estimated BOM unit cost ($451.14 at volume tier 5) exceeds target_unit_usd ($441.07) but remains within max_unit_usd ($520.00).",
+        "severity": "warning",
+        "target": "bom_budget.target_unit_usd"
+      },
+      {
+        "code": "ASSET_INTEGRITY",
+        "hint": "Confirm isolated peripheral stays behind hardware kill switch.",
+        "limit": 2.0,
+        "measured": 2.0,
+        "message": "DISCLOSED PERIPHERAL BLOB EXCEPTION [ADR-0006]: `eg25g_mdm9207_modem_fw` on `EG25GGB-MINIPCIE` — severity=B2, stage=runtime_isolated_coprocessor, redistributable=false. Justification: Factory-flashed proprietary Quectel EG25-G (MDM9207) cellular baseband firmware executing strictly inside isolated radio module over USB2 (dma_capable=false) behind hardware cellular kill switch SW1.",
+        "severity": "warning",
+        "subcode": "BLOB_POLICY_VIOLATION",
+        "target": "EG25GGB-MINIPCIE:eg25g_mdm9207_modem_fw"
+      },
+      {
+        "code": "ASSET_INTEGRITY",
+        "hint": "Keep exception pinned to ADR and verify no host-privileged or un-gated DMA access exists.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "DISCLOSED CORE BLOB EXCEPTION [ADR-0007]: `rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.16.bin` on `RK3588S` (core) — severity=B1, stage=boot_init_once, target_unit=ddr_phy_spl, dma_capable=Some(false), redistributable=true, purpose=\"Boot-once SPL DDR PHY initialization prior to TF-A/U-Boot (ADR 0007)\". Justification: Static boot-only Rockchip RK3588S DDR TPL initialization binary executed once in SPL before TF-A/U-Boot (dma_capable=false, zero runtime OS presence).",
+        "severity": "warning",
+        "subcode": "BLOB_POLICY_VIOLATION",
+        "target": "RK3588S:rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.16.bin"
+      },
+      {
+        "code": "ASSET_INTEGRITY",
+        "hint": "Keep exception pinned to ADR and verify no host-privileged or un-gated DMA access exists.",
+        "limit": 2.0,
+        "measured": 2.0,
+        "message": "DISCLOSED CORE BLOB EXCEPTION [ADR-0007]: `mali_csffw.bin` on `RK3588S` (core) — severity=B2, stage=runtime_isolated_coprocessor, target_unit=gpu_csf_mcu, dma_capable=Some(false), redistributable=true, purpose=\"Isolated Mali-G610 CSF GPU coprocessor firmware under mainline panthor (ADR 0007)\". Justification: Redistributable signed Mali-G610 CSF MCU firmware (linux-firmware/WHENCE LicenseRef-LICENCE.mali-csffw-vpu) executed on isolated GPU coprocessor behind GPU MMU under mainline panthor (dma_capable=false).",
+        "severity": "warning",
+        "subcode": "BLOB_POLICY_VIOLATION",
+        "target": "RK3588S:mali_csffw.bin"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `BQ25890RTWR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "BQ25890RTWR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `EG25GGB-MINIPCIE` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "EG25GGB-MINIPCIE"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `ES8316` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "ES8316"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `FUSB302BMPX` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "FUSB302BMPX"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `MIKROE-6559` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "MIKROE-6559"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `RK3588S` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "RK3588S"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `RK806S-5` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "RK806S-5"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `SN74LVC1G08DBVR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "SN74LVC1G08DBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `STM32U575RIT6` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "STM32U575RIT6"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPD4E05U06DQAR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPD4E05U06DQAR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS22918DBVR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS22918DBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS62A06DRLR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS62A06DRLR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TS3USB221ARSER` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TS3USB221ARSER"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TS5A3159ADBVR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TS5A3159ADBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TXU0304PWR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TXU0304PWR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `FEMDNN064G-C9A61` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "FEMDNN064G-C9A61"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `H9HCNNNCPMMLXR-NEE` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "H9HCNNNCPMMLXR-NEE"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `INA232BIDDFR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "INA232BIDDFR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `LBEE5HY1MW-230` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "LBEE5HY1MW-230"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `SN74AUP2G14DCKR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "SN74AUP2G14DCKR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TMUX1574PWR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TMUX1574PWR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS22975DSGR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS22975DSGR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS3808G01DBVR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS3808G01DBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS3808G18DBVR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS3808G18DBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS63802DLAR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS63802DLAR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TS3DV642A0RUAR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TS3DV642A0RUAR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TXU0204PWR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TXU0204PWR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `W25Q256JWEIQ` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "W25Q256JWEIQ"
+      }
+    ]
+  }
+}

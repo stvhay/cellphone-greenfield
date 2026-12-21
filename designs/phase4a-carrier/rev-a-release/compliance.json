@@ -1,0 +1,73 @@
+{
+  "esd_ports": [
+    {
+      "port_id": "port_usb_c",
+      "kind": "usb_c",
+      "has_tvs": true,
+      "contact_kv": 12.0,
+      "air_kv": 15.0
+    },
+    {
+      "port_id": "btn_power",
+      "kind": "power_button",
+      "has_tvs": true,
+      "contact_kv": 8.0,
+      "air_kv": 15.0
+    },
+    {
+      "port_id": "btn_volume",
+      "kind": "volume_button",
+      "has_tvs": true,
+      "contact_kv": 8.0,
+      "air_kv": 15.0
+    },
+    {
+      "port_id": "sw_kill_cellular",
+      "kind": "kill_switch",
+      "has_tvs": true,
+      "contact_kv": 8.0,
+      "air_kv": 15.0
+    },
+    {
+      "port_id": "sw_kill_wifi_bt",
+      "kind": "kill_switch",
+      "has_tvs": true,
+      "contact_kv": 8.0,
+      "air_kv": 15.0
+    },
+    {
+      "port_id": "sw_kill_mic",
+      "kind": "kill_switch",
+      "has_tvs": true,
+      "contact_kv": 8.0,
+      "air_kv": 15.0
+    },
+    {
+      "port_id": "sw_kill_cam",
+      "kind": "kill_switch",
+      "has_tvs": true,
+      "contact_kv": 8.0,
+      "air_kv": 15.0
+    },
+    {
+      "port_id": "sw_kill_gnss",
+      "kind": "kill_switch",
+      "has_tvs": true,
+      "contact_kv": 8.0,
+      "air_kv": 15.0
+    },
+    {
+      "port_id": "sim_tray",
+      "kind": "sim_tray",
+      "has_tvs": true,
+      "contact_kv": 12.0,
+      "air_kv": 15.0
+    }
+  ],
+  "require_all_exposed_datums": true,
+  "iec_62133_2": true,
+  "un_38_3": true,
+  "fcc_ce_sar_tested": false,
+  "min_esd_contact_kv": 8.0,
+  "min_esd_air_kv": 15.0
+}

@@ -1,0 +1,552 @@
+{
+  "proof": {
+    "assets_sha256": "58c80c345c13831901752b6db8c60f579de93125a3f6ae7965f01adccadd22e2",
+    "esd_ports_checked": 9,
+    "exposed_datums_checked": 9,
+    "fcc_ce_sar_tested": false,
+    "iec_62133_2": true,
+    "lock_status": "final",
+    "lock_version": "0.2.0",
+    "lockfile_verified": false,
+    "min_microvia_annular_ring_mm": 0.05,
+    "mounting_holes_checked": 4,
+    "pcb_bbox_mm": [
+      150.0,
+      100.0
+    ],
+    "rulepack_known": true,
+    "source_sha256": "81f28442a31fdcce29e6399b57ad3ca15865ca75c78b85a43d592d7ffb340d98",
+    "sourcing_audit": [
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "BQ25890RTWR",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "active",
+        "mpn": "EG25GGB-MINIPCIE",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "ES8316",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "FUSB302BMPX",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "active",
+        "mpn": "MIKROE-6559",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "RK3588S",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "RK806S-5",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "SN74LVC1G08DBVR",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "active",
+        "mpn": "STM32U575RIT6",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "TPD4E05U06DQAR",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "TPS22918DBVR",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "TPS62A06DRLR",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "TS3USB221ARSER",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "TS5A3159ADBVR",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "TXU0304PWR",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "FEMDNN064G-C9A61",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "H9HCNNNCPMMLXR-NEE",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "INA232BIDDFR",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "active",
+        "mpn": "LBEE5HY1MW-230",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "active",
+        "mpn": "MAX-M10S-00B",
+        "single_source": false,
+        "stocked_distributors": 2,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "SN74AUP2G14DCKR",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "TMUX1574PWR",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "TPS22975DSGR",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "TPS3808G01DBVR",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "TPS3808G18DBVR",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "TPS63802DLAR",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "TS3DV642A0RUAR",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "TXU0204PWR",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "W25Q256JWEIQ",
+        "single_source": true,
+        "stocked_distributors": 1,
+        "verified_alternates": 0
+      }
+    ],
+    "un_38_3": true,
+    "vendor_class": "jlcpcb_pcbway_eurocircuits_hdi"
+  },
+  "report": {
+    "facts": {
+      "assets_sha256": "58c80c345c13831901752b6db8c60f579de93125a3f6ae7965f01adccadd22e2",
+      "source_sha256": "81f28442a31fdcce29e6399b57ad3ca15865ca75c78b85a43d592d7ffb340d98",
+      "vendor_class": "jlcpcb_pcbway_eurocircuits_hdi"
+    },
+    "ok": true,
+    "strict_failed": false,
+    "summary": {
+      "errors": 0,
+      "warnings": 28
+    },
+    "tool": "dfm-compliance-mcp",
+    "warnings": [
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `BQ25890RTWR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "BQ25890RTWR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `EG25GGB-MINIPCIE` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "EG25GGB-MINIPCIE"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `ES8316` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "ES8316"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `FUSB302BMPX` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "FUSB302BMPX"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `MIKROE-6559` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "MIKROE-6559"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `RK3588S` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "RK3588S"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `RK806S-5` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "RK806S-5"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `SN74LVC1G08DBVR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "SN74LVC1G08DBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `STM32U575RIT6` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "STM32U575RIT6"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPD4E05U06DQAR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPD4E05U06DQAR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS22918DBVR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS22918DBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS62A06DRLR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS62A06DRLR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TS3USB221ARSER` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TS3USB221ARSER"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TS5A3159ADBVR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TS5A3159ADBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TXU0304PWR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TXU0304PWR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `FEMDNN064G-C9A61` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "FEMDNN064G-C9A61"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `H9HCNNNCPMMLXR-NEE` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "H9HCNNNCPMMLXR-NEE"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `INA232BIDDFR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "INA232BIDDFR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `LBEE5HY1MW-230` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "LBEE5HY1MW-230"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `SN74AUP2G14DCKR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "SN74AUP2G14DCKR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TMUX1574PWR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TMUX1574PWR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS22975DSGR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS22975DSGR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS3808G01DBVR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS3808G01DBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS3808G18DBVR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS3808G18DBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS63802DLAR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS63802DLAR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TS3DV642A0RUAR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TS3DV642A0RUAR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TXU0204PWR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TXU0204PWR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `W25Q256JWEIQ` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "W25Q256JWEIQ"
+      }
+    ]
+  }
+}

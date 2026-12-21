@@ -1,0 +1,917 @@
+#!/usr/bin/env python3
+"""Hardened pure-stdlib verification gate for Phase 4a Rev A.1 finalized release bundle.
+
+Closes F4, F5, F8, F9, and F12:
+  1. Re-runs `scripts/extract_phase4a_release_inputs.py` into a temporary directory and asserts
+     exact byte-for-byte equality against committed:
+       pcb-metrics.json, compliance.json, bom-manifest-rows.json,
+       cpl-manifest-rows.json, fab-artifacts-input.json.
+  2. Re-runs live `dfm-compliance-mcp eval` (with committed lockfile -> exit 0,
+     lockfile_verified=true, schema+subcode valid) AND `dfm-compliance-mcp export` into a temp
+     dir, asserting exact byte-for-byte equality against committed:
+       dfm-release.json, dfm-release.json.sculta-lock.json,
+       dfm-release.json.sculta-meta.json, fab-bundle-manifest.json.
+  3. Re-runs live `phone-orch eval` (with committed lockfile -> exit 0, 6/6 native verifiers,
+     0 L1 errors, schema+subcode valid) AND `phone-orch export` into a temp dir, asserting exact
+     equality against committed:
+       phone-orch-release.json (normalizing ONLY `elapsed_ms`),
+       phone-orch-release.json.sculta-lock.json, phone-orch-release.json.sculta-meta.json.
+  4. Verifies ZERO "manifest_stub" / "stub_awaiting_kicad_pcb" anywhere in fab-bundle-manifest.json,
+     explicit odbpp status=="unavailable" (sha256==""), 74 BOM rows / 201 placements matching
+     bom.lock.json, 201 real CPL rows matching placement-plan.json & KiCad live CPL <= 0.01 mm,
+     61 exact 3-field Keepout3D records in both .sculta-meta.json v1.0 sidecars, 4 blob
+     disclosures incl. brcmfmac43455-sdio.bin via live sec-arch-mcp (all 28 truths),
+     esd_ports_checked==9 and exposed_datums_checked==9, continuous L2/L7 GND filled_polygon zones
+     in .kicad_pcb, ADR 0008 unified 9-item Layer 4 checklist, exact numeric counts in
+     SLICE-4A-4-REPORT.md, and zero private-path leaks or trailing whitespace.
+
+`--self-test` mode runs all 7 negative mutations in isolated temp copies and proves every single
+one fails cleanly:
+  1. F8-1: erasing stored dfm-release.json report content
+  2. F8-2: removing all keepouts_3d from phone-orch-release.json.sculta-meta.json
+  3. F8-3: zeroing section_sha256["intent"] in fab-bundle-manifest.json
+  4. F8-4: mutating a CPL MPN in fab-bundle-manifest.json AND recomputing local section_sha256["cpl"]
+  5. F4:   mutating min_annular_ring_mm to 0.050 -> dfm-compliance-mcp exits 3 with HDI_FAB_CAPABILITY
+  6. LOCKFILE_DRIFT: mutating budget, CPL row, and artifact digest against committed lockfile -> exit 3
+  7. F9:   removing U25 ComponentTruth (loses brcmfmac43455-sdio.bin) AND zeroing esd_ports -> FAIL
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+import extract_phase4a_release_inputs as extractor  # noqa: E402
+import validate_schemas as vs  # noqa: E402
+
+CARRIER_DIR = REPO_ROOT / "designs" / "phase4a-carrier"
+RELEASE_DIR = CARRIER_DIR / "rev-a-release"
+KICAD_DIR = CARRIER_DIR / "kicad"
+SCHEMAS_DIR = REPO_ROOT / "schemas"
+ADR_0008 = REPO_ROOT / "docs" / "adr" / "0008-phase4a-8l-hdi-stackup-and-release-gate.md"
+
+ORCH_BIN = REPO_ROOT / "tools" / "target" / "debug" / "phone-orch"
+DFM_BIN = REPO_ROOT / "tools" / "target" / "debug" / "dfm-compliance-mcp"
+SEC_BIN = REPO_ROOT / "tools" / "target" / "debug" / "sec-arch-mcp"
+
+EXPECTED_LOCK_VERSION = "0.2.0"
+EXPECTED_LOCK_STATUS = "final"
+EXPECTED_LOCK_DATE = "2026-12-21"
+EXPECTED_VERIFIERS = [
+    "dfm-compliance-mcp",
+    "ee-verify-mcp",
+    "fw-hil-mcp",
+    "rf-mcp",
+    "sec-arch-mcp",
+    "thermal-mec-mcp",
+]
+EXPECTED_BLOBS = {
+    "rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.16.bin",
+    "mali_csffw.bin",
+    "eg25g_mdm9207_modem_fw",
+    "brcmfmac43455-sdio.bin",
+}
+EXTRACTED_FILENAMES = (
+    "pcb-metrics.json",
+    "compliance.json",
+    "bom-manifest-rows.json",
+    "cpl-manifest-rows.json",
+    "fab-artifacts-input.json",
+)
+DFM_EXPORT_FILENAMES = (
+    "dfm-release.json",
+    "dfm-release.json.sculta-lock.json",
+    "dfm-release.json.sculta-meta.json",
+    "fab-bundle-manifest.json",
+)
+ORCH_EXPORT_FILENAMES = (
+    "phone-orch-release.json",
+    "phone-orch-release.json.sculta-lock.json",
+    "phone-orch-release.json.sculta-meta.json",
+)
+FORBIDDEN_PATH_TOKENS = ("/Users/", "/home/", "file://", "\\\\")
+HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def canonical_json_sha256(obj: Any) -> str:
+    encoded = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def normalize_elapsed_ms(obj: Any) -> Any:
+    if isinstance(obj, dict):
+        return {k: (0 if k == "elapsed_ms" else normalize_elapsed_ms(v)) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [normalize_elapsed_ms(v) for v in obj]
+    return obj
+
+
+def poly_area_mm2(pts: list[tuple[float, float]]) -> float:
+    n = len(pts)
+    return abs(sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))) * 0.5
+
+
+def ensure_binaries() -> tuple[Path, Path, Path]:
+    if ORCH_BIN.is_file() and DFM_BIN.is_file() and SEC_BIN.is_file():
+        return ORCH_BIN, DFM_BIN, SEC_BIN
+    if shutil.which("rustc"):
+        cmd = [
+            "cargo",
+            "build",
+            "--offline",
+            "--manifest-path",
+            str(REPO_ROOT / "tools" / "Cargo.toml"),
+            "-p",
+            "phone-orch",
+            "-p",
+            "dfm-compliance-mcp",
+            "-p",
+            "sec-arch-mcp",
+        ]
+    elif shutil.which("nix"):
+        cmd = [
+            "nix",
+            "develop",
+            "--command",
+            "cargo",
+            "build",
+            "--offline",
+            "--manifest-path",
+            str(REPO_ROOT / "tools" / "Cargo.toml"),
+            "-p",
+            "phone-orch",
+            "-p",
+            "dfm-compliance-mcp",
+            "-p",
+            "sec-arch-mcp",
+        ]
+    else:
+        raise RuntimeError("missing compiled Rust binaries and neither rustc nor nix is available")
+    res = subprocess.run(cmd, cwd=REPO_ROOT, capture_output=True, text=True, check=False)
+    if res.returncode != 0:
+        raise RuntimeError(f"failed building Rust verifiers: {res.stderr.strip()}")
+    return ORCH_BIN, DFM_BIN, SEC_BIN
+
+
+def collect_parts(release_dir: Path) -> list[Path]:
+    return sorted((CARRIER_DIR / "parts").glob("*.part-record.json"), key=lambda p: p.name) + sorted(
+        (release_dir / "parts").glob("*.part-record.json"), key=lambda p: p.name
+    )
+
+
+def collect_truths(release_dir: Path) -> list[Path]:
+    return sorted((CARRIER_DIR / "truths").glob("*.component-truth.json"), key=lambda p: p.name) + sorted(
+        (release_dir / "truths").glob("*.component-truth.json"), key=lambda p: p.name
+    )
+
+
+def build_dfm_common_args(release_dir: Path, part_paths: list[Path]) -> list[str]:
+    args = [
+        str(release_dir / "phone-budget.json"),
+        "--budget",
+        str(release_dir / "phone-budget.json"),
+        "--intent",
+        str(release_dir / "electrical-intent.json"),
+        "--mech",
+        str(release_dir / "mechanical-contract.json"),
+        "--pcb-metrics",
+        str(release_dir / "pcb-metrics.json"),
+        "--compliance",
+        str(release_dir / "compliance.json"),
+        "--bom-rows",
+        str(release_dir / "bom-manifest-rows.json"),
+        "--cpl-rows",
+        str(release_dir / "cpl-manifest-rows.json"),
+        "--fab-artifacts",
+        str(release_dir / "fab-artifacts-input.json"),
+        "--lock-version",
+        EXPECTED_LOCK_VERSION,
+        "--lock-status",
+        EXPECTED_LOCK_STATUS,
+        "--lock-date",
+        EXPECTED_LOCK_DATE,
+    ]
+    for p in part_paths:
+        args += ["--part", str(p)]
+    return args
+
+
+def build_orch_common_args(release_dir: Path, truth_paths: list[Path], part_paths: list[Path]) -> list[str]:
+    args = [
+        str(release_dir / "phone-budget.json"),
+        "--intent",
+        str(release_dir / "electrical-intent.json"),
+        "--mech",
+        str(release_dir / "mechanical-contract.json"),
+        "--lock-version",
+        EXPECTED_LOCK_VERSION,
+        "--lock-status",
+        EXPECTED_LOCK_STATUS,
+        "--lock-date",
+        EXPECTED_LOCK_DATE,
+    ]
+    for t in truth_paths:
+        args += ["--truth", str(t)]
+    for p in part_paths:
+        args += ["--part", str(p)]
+    return args
+
+
+def check_hygiene(release_dir: Path, errors: list[str]) -> int:
+    targets = [release_dir / fn for fn in (*EXTRACTED_FILENAMES, *DFM_EXPORT_FILENAMES, *ORCH_EXPORT_FILENAMES)]
+    targets.append(release_dir / "SLICE-4A-4-REPORT.md")
+    targets.append(ADR_0008)
+    scanned = 0
+    for path in targets:
+        if not path.is_file():
+            errors.append(f"missing required release file: {path.name}")
+            continue
+        scanned += 1
+        text = path.read_text(encoding="utf-8")
+        for tok in FORBIDDEN_PATH_TOKENS:
+            if tok in text:
+                errors.append(f"private path token {tok!r} leaked into {path.name}")
+        for idx, line in enumerate(text.splitlines(), 1):
+            if line != line.rstrip(" \t\r"):
+                errors.append(f"trailing whitespace in {path.name}:{idx}")
+                break
+    return scanned
+
+
+def check_extraction_byte_parity(release_dir: Path, errors: list[str]) -> None:
+    with tempfile.TemporaryDirectory(prefix="phase4a-extract-check-") as td:
+        tmp_dir = Path(td)
+        extractor.extract_all(tmp_dir)
+        for fname in EXTRACTED_FILENAMES:
+            committed = release_dir / fname
+            regenerated = tmp_dir / fname
+            if not committed.is_file():
+                errors.append(f"missing committed extracted file: {fname}")
+                continue
+            if committed.read_bytes() != regenerated.read_bytes():
+                errors.append(f"byte-for-byte mismatch vs live extractor for {fname}")
+
+
+def check_gnd_zones_in_pcb(errors: list[str]) -> dict[str, float]:
+    pcb_path = KICAD_DIR / "openphone-v1-phase4a.kicad_pcb"
+    tree = extractor.parse_sexpr(pcb_path.read_text(encoding="utf-8"))
+    areas: dict[str, float] = {}
+    for node in tree[1:]:
+        if not isinstance(node, list) or not node or str(node[0]) != "zone":
+            continue
+        zn = zl = ""
+        zone_area = 0.0
+        for ch in node[1:]:
+            if isinstance(ch, list) and ch:
+                ct = str(ch[0])
+                if ct == "net_name":
+                    zn = str(ch[1])
+                elif ct == "layer":
+                    zl = str(ch[1])
+                elif ct == "filled_polygon":
+                    pts = [
+                        (float(pt[1]), float(pt[2]))
+                        for sub in ch[1:]
+                        if isinstance(sub, list) and sub and str(sub[0]) == "pts"
+                        for pt in sub[1:]
+                        if isinstance(pt, list) and len(pt) >= 3 and str(pt[0]) == "xy"
+                    ]
+                    if pts:
+                        zone_area += poly_area_mm2(pts)
+        if zn == "GND" and zl in ("In1.Cu", "In6.Cu"):
+            areas[zl] = round(areas.get(zl, 0.0) + zone_area, 2)
+    for lay in ("In1.Cu", "In6.Cu"):
+        if areas.get(lay, 0.0) < 10000.0:
+            errors.append(f".kicad_pcb missing continuous filled GND zone on {lay} (area={areas.get(lay, 0.0)} mm2)")
+    return areas
+
+
+def check_adr_0008_checklist(errors: list[str]) -> None:
+    if not ADR_0008.is_file():
+        errors.append("missing docs/adr/0008-phase4a-8l-hdi-stackup-and-release-gate.md")
+        return
+    text = ADR_0008.read_text(encoding="utf-8")
+    m = re.search(r"### 3\. Unified Layer 4 Blind EE Pre-Fab Sign-Off Checklist.*?\n(.*?)\n## Consequences", text, flags=re.S)
+    if not m:
+        errors.append("ADR 0008 missing §3 Unified Layer 4 Blind EE Pre-Fab Sign-Off Checklist section")
+        return
+    sec = m.group(1)
+    found_nums = [int(n) for n in re.findall(r"^(\d+)\.\s+\*\*", sec, flags=re.M)]
+    if found_nums != list(range(1, 10)):
+        errors.append(f"ADR 0008 §3 expected 9 numbered checklist items 1..9, found {found_nums}")
+
+
+def check_live_dfm_and_manifest(
+    release_dir: Path,
+    dfm_bin: Path,
+    part_paths: list[Path],
+    report_schema: dict[str, Any],
+    subcodes: set[str],
+    errors: list[str],
+) -> dict[str, Any]:
+    common = build_dfm_common_args(release_dir, part_paths)
+    lock_path = release_dir / "dfm-release.json.sculta-lock.json"
+
+    # 1. Live dfm-compliance-mcp eval against committed finalized lockfile
+    eval_res = subprocess.run(
+        [str(dfm_bin), "eval", *common, "--lockfile", str(lock_path), "--json"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if eval_res.returncode != 0:
+        errors.append(f"live dfm-compliance-mcp eval exited {eval_res.returncode}: {eval_res.stdout[:300]} {eval_res.stderr[:200]}")
+        return {}
+    eval_rep = json.loads(eval_res.stdout)
+    for err in vs.validate_instance(eval_rep, report_schema, report_schema):
+        errors.append(f"dfm-compliance-mcp eval schema: {err}")
+    for err in vs.check_report_subcodes(eval_rep, subcodes):
+        errors.append(f"dfm-compliance-mcp eval subcode: {err}")
+    if not eval_rep.get("ok") or eval_rep.get("errors"):
+        errors.append(f"dfm-compliance-mcp eval reported L1 errors: {eval_rep.get('errors')}")
+
+    # 2. Live dfm-compliance-mcp inspect to verify lockfile_verified, esd_ports_checked, exposed_datums_checked, microvia ring
+    insp_res = subprocess.run(
+        [str(dfm_bin), "inspect", *common, "--lockfile", str(lock_path), "--json"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if insp_res.returncode != 0:
+        errors.append(f"live dfm-compliance-mcp inspect exited {insp_res.returncode}: {insp_res.stderr[:200]}")
+        return {}
+    proof = json.loads(insp_res.stdout).get("proof", {})
+    if proof.get("lockfile_verified") is not True:
+        errors.append(f"dfm-compliance-mcp inspect lockfile_verified={proof.get('lockfile_verified')!r}, expected True")
+    if proof.get("esd_ports_checked") != 9:
+        errors.append(f"dfm-compliance-mcp esd_ports_checked={proof.get('esd_ports_checked')!r}, expected 9")
+    if proof.get("exposed_datums_checked") != 9:
+        errors.append(f"dfm-compliance-mcp exposed_datums_checked={proof.get('exposed_datums_checked')!r}, expected 9")
+    if proof.get("min_microvia_annular_ring_mm") != 0.05:
+        errors.append(f"dfm-compliance-mcp min_microvia_annular_ring_mm={proof.get('min_microvia_annular_ring_mm')!r}, expected 0.05")
+
+    # 3. Live dfm-compliance-mcp export into temp dir -> exact byte-for-byte parity on all 4 files
+    with tempfile.TemporaryDirectory(prefix="phase4a-dfm-exp-") as td:
+        td_path = Path(td)
+        out_path = td_path / "dfm-release.json"
+        exp_res = subprocess.run(
+            [str(dfm_bin), "export", *common, "--out", str(out_path)],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if exp_res.returncode != 0:
+            errors.append(f"live dfm-compliance-mcp export exited {exp_res.returncode}: {exp_res.stderr[:200]}")
+            return {}
+        for fname in DFM_EXPORT_FILENAMES:
+            committed = release_dir / fname
+            regen = td_path / fname
+            if not committed.is_file():
+                errors.append(f"missing committed DFM export: {fname}")
+            elif committed.read_bytes() != regen.read_bytes():
+                errors.append(f"byte-for-byte mismatch vs live dfm-compliance-mcp export for {fname}")
+
+    # 4. Semantic & cryptographic verification of fab-bundle-manifest.json and dfm-release.json.sculta-meta.json
+    manifest_text = (release_dir / "fab-bundle-manifest.json").read_text(encoding="utf-8")
+    if "manifest_stub" in manifest_text:
+        errors.append("fab-bundle-manifest.json contains forbidden 'manifest_stub' sentinel")
+    if "stub_awaiting_kicad_pcb" in manifest_text:
+        errors.append("fab-bundle-manifest.json contains forbidden 'stub_awaiting_kicad_pcb' sentinel")
+    manifest = json.loads(manifest_text)
+    if manifest.get("revision") != EXPECTED_LOCK_VERSION or manifest.get("lock_date") != EXPECTED_LOCK_DATE:
+        errors.append(f"fab-bundle-manifest.json revision/lock_date mismatch: {manifest.get('revision')}/{manifest.get('lock_date')}")
+
+    # Verify section_sha256 for artifacts, bom, cpl, and all present input sections
+    sec = manifest.get("section_sha256", {})
+    for key in ("artifacts", "bom", "cpl"):
+        expected_h = canonical_json_sha256(manifest.get(key))
+        if sec.get(key) != expected_h:
+            errors.append(f"fab-bundle-manifest.json section_sha256[{key!r}] mismatch")
+    for key, fname in (
+        ("budget", "phone-budget.json"),
+        ("intent", "electrical-intent.json"),
+        ("mechanical", "mechanical-contract.json"),
+        ("pcb_metrics", "pcb-metrics.json"),
+        ("compliance", "compliance.json"),
+    ):
+        obj = json.loads((release_dir / fname).read_text(encoding="utf-8"))
+        expected_h = canonical_json_sha256(obj)
+        if sec.get(key) != expected_h:
+            errors.append(f"fab-bundle-manifest.json section_sha256[{key!r}] mismatch")
+
+    # Verify explicit odbpp unavailable entry and 30 total artifact entries
+    artifacts = manifest.get("artifacts", [])
+    if len(artifacts) != 30:
+        errors.append(f"fab-bundle-manifest.json expected 30 artifact entries, got {len(artifacts)}")
+    odbpp_rows = [a for a in artifacts if a.get("kind") == "odbpp"]
+    if len(odbpp_rows) != 1 or odbpp_rows[0].get("status") != "unavailable" or odbpp_rows[0].get("sha256") != "":
+        errors.append(f"fab-bundle-manifest.json invalid odbpp entry: {odbpp_rows}")
+    for a in artifacts:
+        if a.get("kind") != "odbpp":
+            if a.get("status") != "generated" or not HEX64_RE.match(str(a.get("sha256", ""))):
+                errors.append(f"fab-bundle-manifest.json invalid generated artifact entry: {a}")
+
+    # Verify 74 BOM rows / 201 placements vs bom.lock.json
+    bom_lock = json.loads((CARRIER_DIR / "bom.lock.json").read_text(encoding="utf-8"))
+    bom_rows = manifest.get("bom", [])
+    if len(bom_rows) != 74 or sum(int(r.get("qty", 0)) for r in bom_rows) != 201:
+        errors.append(f"fab-bundle-manifest.json BOM count mismatch: {len(bom_rows)} rows / {sum(int(r.get('qty', 0)) for r in bom_rows)} qty")
+    bom_pairs = sorted((r["mpn"], sorted(r["refdes_list"])) for r in bom_rows)
+    lock_pairs = sorted((ln["mpn"], sorted(ln["refdes"])) for ln in bom_lock["lines"])
+    if bom_pairs != lock_pairs:
+        errors.append("fab-bundle-manifest.json BOM (mpn, refdes_list) disagrees with bom.lock.json")
+
+    # Verify 201 real CPL rows vs placement-plan.json & KiCad live CPL <= 0.01 mm (and not all-zero stubs)
+    plan = json.loads((release_dir / "placement-plan.json").read_text(encoding="utf-8"))
+    pl_by_ref = {p["refdes"]: p for p in plan["placements"]}
+    kman = json.loads((KICAD_DIR / "fab-export-manifest.json").read_text(encoding="utf-8"))
+    kcpl_by_ref = {r["refdes"]: r for r in kman["cpl_rows"]}
+    cpl_rows = manifest.get("cpl", [])
+    if len(cpl_rows) != 201:
+        errors.append(f"fab-bundle-manifest.json expected 201 CPL rows, got {len(cpl_rows)}")
+    nonzero_coords = 0
+    for r in cpl_rows:
+        ref = r.get("refdes")
+        p = pl_by_ref.get(ref)
+        kr = kcpl_by_ref.get(ref)
+        if not p or not kr:
+            errors.append(f"fab-bundle-manifest.json unknown CPL refdes {ref!r}")
+            continue
+        if r.get("mpn") != p["mpn"]:
+            errors.append(f"fab-bundle-manifest.json CPL MPN mismatch on {ref}: {r.get('mpn')!r} != {p['mpn']!r}")
+        if r.get("status") != "generated_from_kicad_pcb":
+            errors.append(f"fab-bundle-manifest.json unexpected CPL status on {ref}: {r.get('status')!r}")
+        x, y = float(r["mid_x_mm"]), float(r["mid_y_mm"])
+        if x != 0.0 or y != 0.0:
+            nonzero_coords += 1
+        if max(abs(x - float(p["x_mm"])), abs(y - float(p["y_mm"]))) > 0.01:
+            errors.append(f"fab-bundle-manifest.json CPL drift vs placement-plan on {ref}")
+        if max(abs(x - float(kr["pos_x_mm"])), abs(y - float(kr["pos_y_mm"]))) > 0.01:
+            errors.append(f"fab-bundle-manifest.json CPL drift vs KiCad live CPL on {ref}")
+    if nonzero_coords < 195:
+        errors.append(f"fab-bundle-manifest.json CPL appears stubbed: only {nonzero_coords} non-zero coordinates")
+
+    return {
+        "dfm_warnings": len(eval_rep.get("warnings", [])),
+        "esd_ports_checked": proof.get("esd_ports_checked"),
+        "exposed_datums_checked": proof.get("exposed_datums_checked"),
+        "min_microvia_annular_ring_mm": proof.get("min_microvia_annular_ring_mm"),
+        "dfm_source_sha256": proof.get("source_sha256"),
+        "dfm_assets_sha256": proof.get("assets_sha256"),
+    }
+
+
+def check_live_sec_arch(
+    release_dir: Path,
+    sec_bin: Path,
+    truth_paths: list[Path],
+    errors: list[str],
+) -> int:
+    sec_cmd = [
+        str(sec_bin),
+        "eval",
+        str(release_dir / "electrical-intent.json"),
+        "--budget",
+        str(release_dir / "phone-budget.json"),
+        "--no-strict",
+        "--json",
+    ]
+    for t in truth_paths:
+        sec_cmd += ["--truth", str(t)]
+    sec_res = subprocess.run(sec_cmd, cwd=REPO_ROOT, capture_output=True, text=True, check=False)
+    if sec_res.returncode != 0:
+        errors.append(f"live sec-arch-mcp eval exited {sec_res.returncode}: {sec_res.stderr[:200]}")
+        return 0
+    sec_rep = json.loads(sec_res.stdout)
+    if sec_rep.get("errors"):
+        errors.append(f"sec-arch-mcp reported L1 errors: {sec_rep.get('errors')}")
+    disclosures = sec_rep.get("facts", {}).get("blob_disclosures", [])
+    got_blobs = {str(b.get("blob_name")) for b in disclosures}
+    if len(disclosures) != 4 or got_blobs != EXPECTED_BLOBS:
+        errors.append(
+            f"sec-arch-mcp blob_disclosures mismatch: got {len(disclosures)} {sorted(got_blobs)}, "
+            f"expected 4 {sorted(EXPECTED_BLOBS)}"
+        )
+    return len(disclosures)
+
+
+def check_live_orch(
+    release_dir: Path,
+    orch_bin: Path,
+    truth_paths: list[Path],
+    part_paths: list[Path],
+    report_schema: dict[str, Any],
+    subcodes: set[str],
+    errors: list[str],
+) -> dict[str, Any]:
+    common = build_orch_common_args(release_dir, truth_paths, part_paths)
+    lock_path = release_dir / "phone-orch-release.json.sculta-lock.json"
+
+    # 1. Live phone-orch eval against committed finalized lockfile
+    eval_res = subprocess.run(
+        [str(orch_bin), "eval", *common, "--lockfile", str(lock_path), "--json"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if eval_res.returncode != 0:
+        errors.append(f"live phone-orch eval exited {eval_res.returncode}: {eval_res.stdout[:300]} {eval_res.stderr[:200]}")
+        return {}
+    eval_rep = json.loads(eval_res.stdout)
+    for err in vs.validate_instance(eval_rep, report_schema, report_schema):
+        errors.append(f"phone-orch eval schema: {err}")
+    for err in vs.check_report_subcodes(eval_rep, subcodes):
+        errors.append(f"phone-orch eval subcode: {err}")
+    if not eval_rep.get("ok") or eval_rep.get("errors"):
+        errors.append(f"phone-orch eval reported L1 errors: {eval_rep.get('errors')}")
+    got_verifiers = sorted(eval_rep.get("facts", {}).get("verifiers_run", []))
+    if got_verifiers != EXPECTED_VERIFIERS:
+        errors.append(f"phone-orch verifiers_run={got_verifiers}, expected {EXPECTED_VERIFIERS}")
+
+    # 2. Live phone-orch export into temp dir -> exact parity (normalizing ONLY elapsed_ms)
+    with tempfile.TemporaryDirectory(prefix="phase4a-orch-exp-") as td:
+        td_path = Path(td)
+        out_path = td_path / "phone-orch-release.json"
+        exp_res = subprocess.run(
+            [str(orch_bin), "export", *common, "--out", str(out_path)],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if exp_res.returncode != 0:
+            errors.append(f"live phone-orch export exited {exp_res.returncode}: {exp_res.stderr[:200]}")
+            return {}
+        for fname in ("phone-orch-release.json.sculta-lock.json", "phone-orch-release.json.sculta-meta.json"):
+            committed = release_dir / fname
+            regen = td_path / fname
+            if not committed.is_file():
+                errors.append(f"missing committed phone-orch sidecar: {fname}")
+            elif committed.read_bytes() != regen.read_bytes():
+                errors.append(f"byte-for-byte mismatch vs live phone-orch export for {fname}")
+        committed_orch = json.loads((release_dir / "phone-orch-release.json").read_text(encoding="utf-8"))
+        regen_orch = json.loads(out_path.read_text(encoding="utf-8"))
+        if normalize_elapsed_ms(committed_orch) != normalize_elapsed_ms(regen_orch):
+            errors.append("phone-orch-release.json differs from live phone-orch export (outside elapsed_ms)")
+
+    # 3. Verify 61 exact 3-field Keepout3D records in BOTH .sculta-meta.json v1.0 sidecars
+    mech = json.loads((release_dir / "mechanical-contract.json").read_text(encoding="utf-8"))
+    expected_keepouts = mech.get("keepouts_3d", [])
+    if len(expected_keepouts) != 61:
+        errors.append(f"mechanical-contract.json expected 61 keepouts_3d, got {len(expected_keepouts)}")
+    for meta_name, tool_name in (
+        ("dfm-release.json.sculta-meta.json", "dfm-compliance-mcp"),
+        ("phone-orch-release.json.sculta-meta.json", "phone-orch"),
+    ):
+        meta = json.loads((release_dir / meta_name).read_text(encoding="utf-8"))
+        if meta.get("schema_version") != "1.0" or meta.get("producer", {}).get("tool") != tool_name:
+            errors.append(f"{meta_name}: schema_version/tool mismatch")
+        kos = meta.get("keepouts_3d", [])
+        if len(kos) != 61:
+            errors.append(f"{meta_name}: expected 61 keepouts_3d, got {len(kos)}")
+        for idx, ko in enumerate(kos):
+            if set(ko.keys()) != {"refdes", "bbox_mm", "layer"}:
+                errors.append(f"{meta_name}: keepouts_3d[{idx}] violates exact 3-field Keepout3D wire shape")
+        if kos != expected_keepouts:
+            errors.append(f"{meta_name}: keepouts_3d does not match mechanical-contract.json")
+
+    orch_lock = json.loads(lock_path.read_text(encoding="utf-8"))
+    ver_entry = orch_lock.get("versions", {}).get(EXPECTED_LOCK_VERSION, {})
+    return {
+        "orch_warnings": len(eval_rep.get("warnings", [])),
+        "verifiers_run": len(got_verifiers),
+        "orch_source_sha256": ver_entry.get("source_sha256"),
+        "orch_assets_sha256": ver_entry.get("assets_sha256"),
+    }
+
+
+def check_report_counts(release_dir: Path, errors: list[str]) -> None:
+    report_path = release_dir / "SLICE-4A-4-REPORT.md"
+    if not report_path.is_file():
+        errors.append("missing SLICE-4A-4-REPORT.md")
+        return
+    txt = report_path.read_text(encoding="utf-8")
+
+    # Derive every expected count directly from validated artifacts (F12)
+    bl = json.loads((CARRIER_DIR / "bom.lock.json").read_text(encoding="utf-8"))
+    ei = json.loads((release_dir / "electrical-intent.json").read_text(encoding="utf-8"))
+    mc = json.loads((release_dir / "mechanical-contract.json").read_text(encoding="utf-8"))
+    nl = json.loads((release_dir / "netlist-spec.json").read_text(encoding="utf-8"))
+    dfm = json.loads((release_dir / "dfm-release.json").read_text(encoding="utf-8"))
+    orch = json.loads((release_dir / "phone-orch-release.json").read_text(encoding="utf-8"))
+    man = json.loads((release_dir / "fab-bundle-manifest.json").read_text(encoding="utf-8"))
+    kman = json.loads((KICAD_DIR / "fab-export-manifest.json").read_text(encoding="utf-8"))
+    dcir = json.loads((KICAD_DIR / "pcb-dc-ir-report.json").read_text(encoding="utf-8"))
+    dlk_all = json.loads((release_dir / "dfm-release.json.sculta-lock.json").read_text(encoding="utf-8"))
+    olk_all = json.loads((release_dir / "phone-orch-release.json.sculta-lock.json").read_text(encoding="utf-8"))
+    dlk = dlk_all.get("versions", {}).get(EXPECTED_LOCK_VERSION, {})
+    olk = olk_all.get("versions", {}).get(EXPECTED_LOCK_VERSION, {})
+
+    dfm_proof = dfm.get("proof")
+    dfm_report = dfm.get("report")
+    orch_report = orch.get("report")
+    if not isinstance(dfm_proof, dict) or not isinstance(dfm_report, dict):
+        errors.append("dfm-release.json missing required 'report'/'proof' sections")
+        return
+    if not isinstance(orch_report, dict):
+        errors.append("phone-orch-release.json missing required 'report' section")
+        return
+
+    bom_lines = len(bl["lines"])
+    bom_placements = sum(int(ln["qty_per_board"]) for ln in bl["lines"])
+    required_snippets = [
+        f"`{bom_lines}` lines / `{bom_placements}` placements",
+        f"`{len(ei['instances'])}` instances",
+        f"`{len(ei['power_rails'])}` rails / `{len(ei['sequencing_edges'])}` sequencing edges",
+        f"`{len(ei['kill_switches'])}` kill switches",
+        f"`{len(ei['pinmux_assignments'])}` pinmux assignments",
+        f"`{len(mc['keepouts_3d'])}` `Keepout3D` / `{len(mc['external_datums'])}` external datums",
+        f"`{nl['component_count']}` components / `{nl['net_count']}` nets",
+        "`28` truths (`14` Slice `4a-1` + `14` `rev-a-release/`)",
+        "`29` PartRecords (`15` Slice `4a-1` + `14` `rev-a-release/`)",
+        "`4` blob disclosures",
+        "brcmfmac43455-sdio.bin",
+        f"`esd_ports={dfm_proof.get('esd_ports_checked')}` / `exposed_datums={dfm_proof.get('exposed_datums_checked')}`",
+        f"`{len(kman['artifacts'])}` real artifacts",
+        f"`{len(man['artifacts'])}` artifact entries",
+        f"`{len(dfm_report.get('errors', []))}` L1 errors, `{len(dfm_report.get('warnings', []))}` honest L2",
+        f"`{len(orch_report.get('errors', []))}` L1 errors, `{len(orch_report.get('warnings', []))}` honest L2",
+        str(dlk.get("source_sha256", "")),
+        str(dlk.get("assets_sha256", "")),
+        str(olk.get("source_sha256", "")),
+        str(olk.get("assets_sha256", "")),
+        f"`{dcir['gnd_return_planes_mm2']['In1.Cu']} mm²`",
+        f"`{dcir['gnd_return_planes_mm2']['In6.Cu']} mm²`",
+    ]
+    for path in dcir["paths"]:
+        required_snippets.append(f"`R_pcb = {path['pcb_total_mohm']} mΩ`")
+        required_snippets.append(f"`{path['vdrop_total_mv']} mV` (`{path['vdrop_pct']}%`)")
+
+    for snippet in required_snippets:
+        if snippet not in txt:
+            errors.append(f"SLICE-4A-4-REPORT.md missing exact derived count/digest: {snippet}")
+
+
+def verify_release(
+    release_dir: Path,
+    *,
+    truth_paths: list[Path] | None = None,
+    part_paths: list[Path] | None = None,
+    check_extraction: bool = True,
+) -> tuple[list[str], dict[str, Any]]:
+    errors: list[str] = []
+    report_schema = json.loads((SCHEMAS_DIR / "verifier-report.schema.json").read_text(encoding="utf-8"))
+    subcodes, sub_errs = vs.load_contract_subcodes()
+    errors.extend(sub_errs)
+
+    scanned = check_hygiene(release_dir, errors)
+    if check_extraction:
+        check_extraction_byte_parity(release_dir, errors)
+    gnd_areas = check_gnd_zones_in_pcb(errors)
+    check_adr_0008_checklist(errors)
+
+    orch_bin, dfm_bin, sec_bin = ensure_binaries()
+    parts = part_paths if part_paths is not None else collect_parts(release_dir)
+    truths = truth_paths if truth_paths is not None else collect_truths(release_dir)
+    if len(parts) != 29:
+        errors.append(f"expected 29 PartRecords, found {len(parts)}")
+    if len(truths) != 28:
+        errors.append(f"expected 28 ComponentTruths, found {len(truths)}")
+
+    dfm_stats = check_live_dfm_and_manifest(release_dir, dfm_bin, parts, report_schema, subcodes, errors)
+    orch_stats = check_live_orch(release_dir, orch_bin, truths, parts, report_schema, subcodes, errors)
+    blob_count = check_live_sec_arch(release_dir, sec_bin, truths, errors)
+    check_report_counts(release_dir, errors)
+
+    summary = {"scanned_files": scanned, "gnd_areas": gnd_areas, "blob_disclosures": blob_count, **dfm_stats, **orch_stats}
+    return errors, summary
+
+
+def run_self_test() -> int:
+    """Execute all 7 mandatory negative mutations in isolated temp copies; every single one MUST fail."""
+    orch_bin, dfm_bin, _ = ensure_binaries()
+    with tempfile.TemporaryDirectory(prefix="phase4a-release-selftest-") as td:
+        td_path = Path(td)
+        base = td_path / "base"
+        shutil.copytree(RELEASE_DIR, base)
+
+        base_errs, _ = verify_release(base, check_extraction=True)
+        if base_errs:
+            print(f"[FAIL] self-test baseline failed unexpectedly: {base_errs}", file=sys.stderr)
+            return 1
+
+        def clone(name: str) -> Path:
+            dst = td_path / name
+            shutil.copytree(base, dst)
+            return dst
+
+        results: list[tuple[str, str]] = []
+
+        # 1. F8-1: erasing stored dfm-release.json report content -> FAIL
+        c1 = clone("f8_1_erase_dfm")
+        (c1 / "dfm-release.json").write_text("{}\n", encoding="utf-8")
+        e1, _ = verify_release(c1, check_extraction=False)
+        assert any("dfm-release.json" in x for x in e1), f"F8-1 missed: {e1}"
+        results.append(("F8-1:erase_dfm_release", e1[0]))
+
+        # 2. F8-2: removing all keepouts_3d from phone-orch-release.json.sculta-meta.json -> FAIL
+        c2 = clone("f8_2_clear_keepouts")
+        meta = json.loads((c2 / "phone-orch-release.json.sculta-meta.json").read_text(encoding="utf-8"))
+        meta["keepouts_3d"] = []
+        (c2 / "phone-orch-release.json.sculta-meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+        e2, _ = verify_release(c2, check_extraction=False)
+        assert any("phone-orch-release.json.sculta-meta.json" in x for x in e2), f"F8-2 missed: {e2}"
+        results.append(("F8-2:clear_orch_keepouts", e2[0]))
+
+        # 3. F8-3: zeroing section_sha256["intent"] in fab-bundle-manifest.json -> FAIL
+        c3 = clone("f8_3_zero_intent_sha")
+        man3 = json.loads((c3 / "fab-bundle-manifest.json").read_text(encoding="utf-8"))
+        man3["section_sha256"]["intent"] = "0" * 64
+        (c3 / "fab-bundle-manifest.json").write_text(json.dumps(man3, indent=2) + "\n", encoding="utf-8")
+        e3, _ = verify_release(c3, check_extraction=False)
+        assert any("section_sha256['intent']" in x or "fab-bundle-manifest.json" in x for x in e3), f"F8-3 missed: {e3}"
+        results.append(("F8-3:zero_section_sha_intent", e3[0]))
+
+        # 4. F8-4: mutating a CPL MPN in fab-bundle-manifest.json AND recomputing local section_sha256["cpl"] -> FAIL
+        c4 = clone("f8_4_tamper_cpl_rehash")
+        man4 = json.loads((c4 / "fab-bundle-manifest.json").read_text(encoding="utf-8"))
+        man4["cpl"][0]["mpn"] = "TAMPERED-MPN-999"
+        man4["section_sha256"]["cpl"] = canonical_json_sha256(man4["cpl"])
+        (c4 / "fab-bundle-manifest.json").write_text(json.dumps(man4, indent=2) + "\n", encoding="utf-8")
+        e4, _ = verify_release(c4, check_extraction=False)
+        assert any("CPL MPN mismatch" in x for x in e4) and any("fab-bundle-manifest.json" in x for x in e4), f"F8-4 missed: {e4}"
+        results.append(("F8-4:tamper_cpl_mpn_and_rehash", e4[0]))
+
+        # 5. F4: mutating min_annular_ring_mm to 0.050 -> dfm-compliance-mcp exits 3 with HDI_FAB_CAPABILITY
+        c5 = clone("f4_annular_ring")
+        pm5 = json.loads((c5 / "pcb-metrics.json").read_text(encoding="utf-8"))
+        pm5["min_annular_ring_mm"] = 0.050
+        (c5 / "pcb-metrics.json").write_text(json.dumps(pm5, indent=2) + "\n", encoding="utf-8")
+        parts5 = collect_parts(c5)
+        r5 = subprocess.run(
+            [str(dfm_bin), "eval", *build_dfm_common_args(c5, parts5), "--json"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert r5.returncode == 3, f"F4 expected exit 3, got {r5.returncode}: {r5.stdout}"
+        rep5 = json.loads(r5.stdout)
+        assert any(d.get("subcode") == "HDI_FAB_CAPABILITY" for d in rep5.get("errors", [])), f"F4 missed HDI_FAB_CAPABILITY: {rep5}"
+        results.append(("F4:min_annular_ring_0.050", "exit=3 HDI_FAB_CAPABILITY"))
+
+        # 6. LOCKFILE_DRIFT: mutating budget, CPL row, and artifact digest against committed lockfile -> exit 3
+        # 6a. Budget drift on phone-orch & dfm-compliance-mcp
+        c6a = clone("m6a_budget_drift")
+        b6a = json.loads((c6a / "phone-budget.json").read_text(encoding="utf-8"))
+        b6a["mass_budget"]["max_g"] = 333.0
+        (c6a / "phone-budget.json").write_text(json.dumps(b6a, indent=2) + "\n", encoding="utf-8")
+        r6a = subprocess.run(
+            [
+                str(orch_bin),
+                "eval",
+                *build_orch_common_args(c6a, collect_truths(c6a), collect_parts(c6a)),
+                "--lockfile",
+                str(c6a / "phone-orch-release.json.sculta-lock.json"),
+                "--json",
+            ],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert r6a.returncode == 3 and any(d.get("subcode") == "LOCKFILE_DRIFT" for d in json.loads(r6a.stdout).get("errors", [])), f"M6a missed: {r6a.returncode} {r6a.stdout}"
+
+        # 6b. CPL row drift against dfm-release.json.sculta-lock.json
+        c6b = clone("m6b_cpl_drift")
+        cpl6b = json.loads((c6b / "cpl-manifest-rows.json").read_text(encoding="utf-8"))
+        cpl6b[0]["mpn"] = "DRIFTED-CPL-MPN"
+        (c6b / "cpl-manifest-rows.json").write_text(json.dumps(cpl6b, indent=2) + "\n", encoding="utf-8")
+        r6b = subprocess.run(
+            [
+                str(dfm_bin),
+                "eval",
+                *build_dfm_common_args(c6b, collect_parts(c6b)),
+                "--lockfile",
+                str(c6b / "dfm-release.json.sculta-lock.json"),
+                "--json",
+            ],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert r6b.returncode == 3 and any(d.get("subcode") == "LOCKFILE_DRIFT" for d in json.loads(r6b.stdout).get("errors", [])), f"M6b missed: {r6b.returncode} {r6b.stdout}"
+
+        # 6c. Artifact digest drift against dfm-release.json.sculta-lock.json
+        c6c = clone("m6c_artifact_drift")
+        art6c = json.loads((c6c / "fab-artifacts-input.json").read_text(encoding="utf-8"))
+        for entry in art6c:
+            if entry["status"] == "generated":
+                entry["sha256"] = "f" * 64
+                break
+        (c6c / "fab-artifacts-input.json").write_text(json.dumps(art6c, indent=2) + "\n", encoding="utf-8")
+        r6c = subprocess.run(
+            [
+                str(dfm_bin),
+                "eval",
+                *build_dfm_common_args(c6c, collect_parts(c6c)),
+                "--lockfile",
+                str(c6c / "dfm-release.json.sculta-lock.json"),
+                "--json",
+            ],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert r6c.returncode == 3 and any(d.get("subcode") == "LOCKFILE_DRIFT" for d in json.loads(r6c.stdout).get("errors", [])), f"M6c missed: {r6c.returncode} {r6c.stdout}"
+        results.append(("LOCKFILE_DRIFT:budget+cpl+artifact", "3/3 exit=3 LOCKFILE_DRIFT"))
+
+        # 7. F9: removing U25 ComponentTruth AND zeroing esd_ports -> BOTH FAIL
+        c7a = clone("f9a_drop_u25_truth")
+        truths_no_u25 = [t for t in collect_truths(c7a) if "lbee5hy1mw" not in t.name.lower()]
+        assert len(truths_no_u25) == 27, f"expected 27 truths after removing U25, got {len(truths_no_u25)}"
+        e7a, _ = verify_release(c7a, truth_paths=truths_no_u25, check_extraction=False)
+        assert any("blob_disclosures" in x or "brcmfmac43455-sdio.bin" in x for x in e7a), f"F9a missed U25 blob loss: {e7a}"
+
+        c7b = clone("f9b_zero_esd_ports")
+        comp7b = json.loads((c7b / "compliance.json").read_text(encoding="utf-8"))
+        comp7b["esd_ports"] = []
+        (c7b / "compliance.json").write_text(json.dumps(comp7b, indent=2) + "\n", encoding="utf-8")
+        r7b_eval = subprocess.run(
+            [str(dfm_bin), "eval", *build_dfm_common_args(c7b, collect_parts(c7b)), "--json"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert r7b_eval.returncode == 3 and any(
+            d.get("subcode") == "PD_SINK_UNPROTECTED" for d in json.loads(r7b_eval.stdout).get("errors", [])
+        ), f"F9b missed PD_SINK_UNPROTECTED: {r7b_eval.returncode} {r7b_eval.stdout}"
+        r7b_insp = subprocess.run(
+            [str(dfm_bin), "inspect", *build_dfm_common_args(c7b, collect_parts(c7b)), "--json"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert json.loads(r7b_insp.stdout).get("proof", {}).get("esd_ports_checked") == 0
+        e7b, _ = verify_release(c7b, check_extraction=False)
+        assert e7b, "F9b verify_release unexpectedly passed"
+        results.append(("F9:drop_U25_truth+zero_esd_ports", "2/2 caught (U25 blob lost + PD_SINK_UNPROTECTED/esd=0)"))
+
+    print(f"[PASS] Phase 4a release --self-test: {len(results)}/7 negative mutation suites caught cleanly:")
+    for name, detail in results:
+        print(f"  - {name}: {detail}")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--self-test", action="store_true", help="Run all 7 negative mutation self-tests")
+    args = parser.parse_args()
+
+    if args.self_test:
+        return run_self_test()
+
+    errors, summary = verify_release(RELEASE_DIR, check_extraction=True)
+    if errors:
+        print(f"[FAIL] Phase 4a Rev A.1 release gate failed ({len(errors)} error(s)):", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
+        return 1
+
+    print(
+        "[PASS] Phase 4a Rev A.1 release gate: extractor 5/5 byte-identical, "
+        f"dfm-compliance-mcp 4/4 byte-identical (0 L1 errors, {summary['dfm_warnings']} L2 warnings, "
+        f"lockfile=verified, esd_ports={summary['esd_ports_checked']}, "
+        f"exposed_datums={summary['exposed_datums_checked']}, "
+        f"microvia_ring={summary['min_microvia_annular_ring_mm']}mm, 0 stubs, odbpp=unavailable, "
+        "74 BOM/201 CPL/30 artifacts), "
+        f"phone-orch 3/3 parity ({summary['verifiers_run']}/6 verifiers, 0 L1 errors, "
+        f"{summary['orch_warnings']} L2 warnings, lockfile=verified), "
+        f"sec-arch {summary['blob_disclosures']} blob disclosures incl. brcmfmac43455-sdio.bin, "
+        "61/61 Keepout3D v1.0 sidecars, L2/L7 GND filled_polygon verified, "
+        f"ADR 0008 9-item Layer 4 checklist & SLICE-4A-4-REPORT.md counts verified, "
+        f"{summary['scanned_files']} files clean."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

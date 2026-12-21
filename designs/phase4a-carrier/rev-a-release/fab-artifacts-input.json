@@ -1,0 +1,212 @@
+[
+  {
+    "kind": "bom",
+    "filename": "bom-manifest-rows.json",
+    "format": "json",
+    "status": "generated",
+    "sha256": "31357f67ebb2ae7945fda9574ed4a1a05e5d269f29e1a2a9f2d2c5a7039538e2"
+  },
+  {
+    "kind": "cpl",
+    "filename": "cpl/openphone-v1-phase4a-cpl.csv",
+    "format": "CSV",
+    "status": "generated",
+    "sha256": "c76ed94368dfd2ea18cfcd4c85b4661d95e1d9ce0a619d92460a9bfa4a8a25e0"
+  },
+  {
+    "kind": "drill_map",
+    "filename": "drill/openphone-v1-phase4a-NPTH-drl_map.gbr",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "05cc03054f43752a25c2cac33358b51196eafaf3f6620e57b466f71a9ac71fad"
+  },
+  {
+    "kind": "drill_map",
+    "filename": "drill/openphone-v1-phase4a-PTH-drl_map.gbr",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "616629e6d56b0b7881f8813dbbe318e22bae75b72c27c9222c193425bf3526e7"
+  },
+  {
+    "kind": "drill_map",
+    "filename": "drill/openphone-v1-phase4a-front-in1-drl_map.gbr",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "8e2a7efe30f1a41ac6b8cee9699311998627fff3e8b2f599b63a0bd1f2b9a31b"
+  },
+  {
+    "kind": "drill_map",
+    "filename": "drill/openphone-v1-phase4a-in1-in6-drl_map.gbr",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "dbd81d019647cb580bfd60fcd3648f08907f461973a0c52f95ae8fae6377e945"
+  },
+  {
+    "kind": "drill_map",
+    "filename": "drill/openphone-v1-phase4a-in6-back-drl_map.gbr",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "71fe2f1b22bcc7931024f911deda66c2e1f52acd34528e2d326d255783874a8b"
+  },
+  {
+    "kind": "excellon_drill",
+    "filename": "drill/openphone-v1-phase4a-NPTH.drl",
+    "format": "Excellon",
+    "status": "generated",
+    "sha256": "b72a4db3a2085635586bd4c0dc1decd55b23e65a3467541e3941af6572d97eca"
+  },
+  {
+    "kind": "excellon_drill",
+    "filename": "drill/openphone-v1-phase4a-PTH.drl",
+    "format": "Excellon",
+    "status": "generated",
+    "sha256": "24c92ce58cb6fbd3d62a5968c7d76326255f79770825a53ca089acb8e7c9eb01"
+  },
+  {
+    "kind": "excellon_drill",
+    "filename": "drill/openphone-v1-phase4a-front-in1.drl",
+    "format": "Excellon",
+    "status": "generated",
+    "sha256": "0c49db42ca6895c31e58965f757628bb659f4bbcfc281231ad5bdc0051876615"
+  },
+  {
+    "kind": "excellon_drill",
+    "filename": "drill/openphone-v1-phase4a-in1-in6.drl",
+    "format": "Excellon",
+    "status": "generated",
+    "sha256": "9fe5055475e8d8e6de9233829001890e35edfb4739b892368075c439ca598cca"
+  },
+  {
+    "kind": "excellon_drill",
+    "filename": "drill/openphone-v1-phase4a-in6-back.drl",
+    "format": "Excellon",
+    "status": "generated",
+    "sha256": "ce783d400a1114fe00fb6499d1950605ced3d1256cfc8f49880e675966860c8f"
+  },
+  {
+    "kind": "gerber",
+    "filename": "gerbers/openphone-v1-phase4a-B_Cu.gbl",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "4c7657b9a9c38c10d536e458d9c495db950cdb2eb4dd160d170f022a464a030a"
+  },
+  {
+    "kind": "gerber",
+    "filename": "gerbers/openphone-v1-phase4a-B_Mask.gbs",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "087d46ebda0f4b03d031b86f5274e8f5d510af2093cf0c64702649df4f7deb47"
+  },
+  {
+    "kind": "gerber",
+    "filename": "gerbers/openphone-v1-phase4a-B_Paste.gbp",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "b590fb559eeb9247c97ca2a171e2150958a768932ef0345aae737554173e84d8"
+  },
+  {
+    "kind": "gerber",
+    "filename": "gerbers/openphone-v1-phase4a-B_Silkscreen.gbo",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "ec8738db7e67e51543418141776393b7745c58f853c6e7ab553ac8dd918db16c"
+  },
+  {
+    "kind": "gerber",
+    "filename": "gerbers/openphone-v1-phase4a-Edge_Cuts.gm1",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "e04897d4c58c6992d161e4353f119930761b12baddd4e79310b1b2fdcbae576d"
+  },
+  {
+    "kind": "gerber",
+    "filename": "gerbers/openphone-v1-phase4a-F_Cu.gtl",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "a40b6491590ddba36fa64b6f76cdb537e4392e219a19f21619363acdc02aee13"
+  },
+  {
+    "kind": "gerber",
+    "filename": "gerbers/openphone-v1-phase4a-F_Mask.gts",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "a63ec81ffaa1978ca3329b6f24f817bbf52b7989281163e3bfed6a18d16b89fd"
+  },
+  {
+    "kind": "gerber",
+    "filename": "gerbers/openphone-v1-phase4a-F_Paste.gtp",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "135b296225b999008f41b940504774e165f91ab48dcb54a411022748f55720e7"
+  },
+  {
+    "kind": "gerber",
+    "filename": "gerbers/openphone-v1-phase4a-F_Silkscreen.gto",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "ca16c44a27243641bd0941f6db0dc60b40a5ad41b81abe2ba95c6187aa587167"
+  },
+  {
+    "kind": "gerber",
+    "filename": "gerbers/openphone-v1-phase4a-In1_Cu.g1",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "f303bad18b39675c71502ad177c88db0f22e04da52d53610b9dcd25cdeebcf4e"
+  },
+  {
+    "kind": "gerber",
+    "filename": "gerbers/openphone-v1-phase4a-In2_Cu.g2",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "863415600348d6b408030e49171585ea24f8ae76fad43cfb2023c7dac4a1af2e"
+  },
+  {
+    "kind": "gerber",
+    "filename": "gerbers/openphone-v1-phase4a-In3_Cu.g3",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "359f8056f3227701c4abf6f0d428f817f543eb93c245c43a2fd556758460e179"
+  },
+  {
+    "kind": "gerber",
+    "filename": "gerbers/openphone-v1-phase4a-In4_Cu.g4",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "3661efc2feafc1beee0c7a27336bf1cb9cc54644ffb10fecaec761c5f90b4f5f"
+  },
+  {
+    "kind": "gerber",
+    "filename": "gerbers/openphone-v1-phase4a-In5_Cu.g5",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "7915e30b1a0359e38fb077e9cc05b7f79b2b83a5651437eb5c399650e4cc53e0"
+  },
+  {
+    "kind": "gerber",
+    "filename": "gerbers/openphone-v1-phase4a-In6_Cu.g6",
+    "format": "RS-274X",
+    "status": "generated",
+    "sha256": "0df6c21d431f0596cc7ea8c982ed2b49bf87c5c2c7239a563ed32bc662b8717f"
+  },
+  {
+    "kind": "gerber_job",
+    "filename": "gerbers/openphone-v1-phase4a-job.gbrjob",
+    "format": "Gerber-Job",
+    "status": "generated",
+    "sha256": "4bcf163a96bda0a49156314faa460784951f6da8af326cf5fa94e7906e605ccf"
+  },
+  {
+    "kind": "ipc2581",
+    "filename": "ipc2581/openphone-v1-phase4a.xml",
+    "format": "IPC-2581C",
+    "status": "generated",
+    "sha256": "03e5cc3927950d333cd6cddda6cbb72cd4f7fc67790f04a648eeb47e8cf24aef"
+  },
+  {
+    "kind": "odbpp",
+    "filename": "openphone-v1-phase4a.odb.tgz",
+    "format": "ODB++",
+    "status": "unavailable",
+    "sha256": ""
+  }
+]

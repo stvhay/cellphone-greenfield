@@ -1,0 +1,943 @@
+[
+  {
+    "mpn": "0402CG180J500NT",
+    "manufacturer": "fenghua",
+    "refdes_list": [
+      "C12",
+      "C13"
+    ],
+    "qty": 2,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "0402CG220J500NT",
+    "manufacturer": "fenghua",
+    "refdes_list": [
+      "C14",
+      "C15"
+    ],
+    "qty": 2,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "0402WGF1002TCE",
+    "manufacturer": "uniroyal",
+    "refdes_list": [
+      "R10",
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15",
+      "R16",
+      "R17",
+      "R18",
+      "R19",
+      "R20",
+      "R21",
+      "R22",
+      "R23",
+      "R24",
+      "R25",
+      "R26",
+      "R27",
+      "R28",
+      "R29",
+      "R30",
+      "R4",
+      "R5"
+    ],
+    "qty": 23,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "0402WGF1003TCE",
+    "manufacturer": "uniroyal",
+    "refdes_list": [
+      "R32",
+      "R34"
+    ],
+    "qty": 2,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "0402WGF1200TCE",
+    "manufacturer": "uniroyal",
+    "refdes_list": [
+      "R37"
+    ],
+    "qty": 1,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "0402WGF2002TCE",
+    "manufacturer": "uniroyal",
+    "refdes_list": [
+      "R6",
+      "R9"
+    ],
+    "qty": 2,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "0402WGF2201TCE",
+    "manufacturer": "uniroyal",
+    "refdes_list": [
+      "R42",
+      "R43",
+      "R44",
+      "R45",
+      "R46",
+      "R47"
+    ],
+    "qty": 6,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "0402WGF4643TCE",
+    "manufacturer": "uniroyal",
+    "refdes_list": [
+      "R31"
+    ],
+    "qty": 1,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "0402WGF4701TCE",
+    "manufacturer": "uniroyal",
+    "refdes_list": [
+      "R48",
+      "R49"
+    ],
+    "qty": 2,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "0420CDMCCDS-R22MC",
+    "manufacturer": "sumida",
+    "refdes_list": [
+      "L1"
+    ],
+    "qty": 1,
+    "package": "SMD,4.4x4.2mm",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "1054500101",
+    "manufacturer": "molex",
+    "refdes_list": [
+      "J1"
+    ],
+    "qty": 1,
+    "package": "SMD",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "5001",
+    "manufacturer": "keystone",
+    "refdes_list": [
+      "TP1",
+      "TP10",
+      "TP11",
+      "TP12",
+      "TP13",
+      "TP14",
+      "TP15",
+      "TP16",
+      "TP2",
+      "TP3",
+      "TP4",
+      "TP5",
+      "TP6",
+      "TP7",
+      "TP8",
+      "TP9"
+    ],
+    "qty": 16,
+    "package": "Through-Board",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "B3P-VH(LF)(SN)",
+    "manufacturer": "jst",
+    "refdes_list": [
+      "J12"
+    ],
+    "qty": 1,
+    "package": "Through-Hole,P=3.96mm",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "BQ25890RTWR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U6"
+    ],
+    "qty": 1,
+    "package": "WQFN-24-EP(4x4)",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "aaaf1ae597123f7ee5151dcaa1f5ccaed271f64c05cdcc2c1f531dca98744400"
+  },
+  {
+    "mpn": "BWSMA-KE-Z001",
+    "manufacturer": "bat_wireless",
+    "refdes_list": [
+      "J10",
+      "J11",
+      "J9"
+    ],
+    "qty": 3,
+    "package": "Through-Hole Edge",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "CL05A105KA5NQNC",
+    "manufacturer": "samsung_electro_mechanics",
+    "refdes_list": [
+      "C64",
+      "C65",
+      "C66",
+      "C67"
+    ],
+    "qty": 4,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "CL05B104KB54PNC",
+    "manufacturer": "samsung_electro_mechanics",
+    "refdes_list": [
+      "C16",
+      "C17",
+      "C18",
+      "C19",
+      "C20",
+      "C21",
+      "C22",
+      "C23",
+      "C24",
+      "C25",
+      "C26",
+      "C27",
+      "C28",
+      "C29",
+      "C30",
+      "C31",
+      "C32",
+      "C33",
+      "C34",
+      "C35",
+      "C36",
+      "C37",
+      "C38",
+      "C39",
+      "C40",
+      "C41",
+      "C42",
+      "C43",
+      "C44",
+      "C45",
+      "C46",
+      "C47",
+      "C48",
+      "C49",
+      "C50",
+      "C51",
+      "C52",
+      "C53",
+      "C54",
+      "C55",
+      "C56",
+      "C57",
+      "C58",
+      "C59",
+      "C60",
+      "C61",
+      "C62",
+      "C63"
+    ],
+    "qty": 48,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "CL10A106KP8NNNC",
+    "manufacturer": "samsung_electro_mechanics",
+    "refdes_list": [
+      "C4",
+      "C68",
+      "C69"
+    ],
+    "qty": 3,
+    "package": "0603",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "CL10A475KO8NNNC",
+    "manufacturer": "samsung_electro_mechanics",
+    "refdes_list": [
+      "C7",
+      "C70"
+    ],
+    "qty": 2,
+    "package": "0603",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "CL10B474KA8NNNC",
+    "manufacturer": "samsung_electro_mechanics",
+    "refdes_list": [
+      "C1"
+    ],
+    "qty": 1,
+    "package": "0603",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "CL21A226MAQNNNE",
+    "manufacturer": "samsung_electro_mechanics",
+    "refdes_list": [
+      "C2",
+      "C3"
+    ],
+    "qty": 2,
+    "package": "0805",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "CL21A476MQYNNNE",
+    "manufacturer": "samsung_electro_mechanics",
+    "refdes_list": [
+      "C10",
+      "C8",
+      "C9"
+    ],
+    "qty": 3,
+    "package": "0805",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "DFE201612E-2R2M=P2",
+    "manufacturer": "murata",
+    "refdes_list": [
+      "L3"
+    ],
+    "qty": 1,
+    "package": "0806",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "EG25GGB-MINIPCIE",
+    "manufacturer": "Quectel",
+    "refdes_list": [
+      "U4"
+    ],
+    "qty": 1,
+    "package": "Module",
+    "lifecycle": "active",
+    "snapshot_sha256": "13021872031ed4c2bb5da627a30a19af44e1943eaabb6b8e4a7b11271ddfc8d9"
+  },
+  {
+    "mpn": "ES8316",
+    "manufacturer": "Everest Semiconductor",
+    "refdes_list": [
+      "U8"
+    ],
+    "qty": 1,
+    "package": "QFN-32-EP(4x4)",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "975733e816ab8716ce9f70fbb55d764b55978d920cbea10376d60b7f1c5ffd46"
+  },
+  {
+    "mpn": "FEMDNN064G-C9A61",
+    "manufacturer": "FORESEE",
+    "refdes_list": [
+      "U23"
+    ],
+    "qty": 1,
+    "package": "FBGA-153(11.5x13)",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "390dbae58a58fb5a86678062fab9394037085c45eada156bed26aeaa5947fe1b"
+  },
+  {
+    "mpn": "FH34SRJ-22S-0.5SH(50)",
+    "manufacturer": "hrs_hirose",
+    "refdes_list": [
+      "J4"
+    ],
+    "qty": 1,
+    "package": "SMD,P=0.5mm",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "FRC0402F3012TS",
+    "manufacturer": "fojan",
+    "refdes_list": [
+      "R36"
+    ],
+    "qty": 1,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "FRC0402F5231TS",
+    "manufacturer": "fojan",
+    "refdes_list": [
+      "R35"
+    ],
+    "qty": 1,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "FUSB302BMPX",
+    "manufacturer": "onsemi",
+    "refdes_list": [
+      "U7"
+    ],
+    "qty": 1,
+    "package": "WFQFN-14(2.5x2.5)",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "54fcf4e241c927e0195563dc375d6448472e0cfddc5041214dd2fb9281f67169"
+  },
+  {
+    "mpn": "GRM1555C1H102JA01D",
+    "manufacturer": "murata",
+    "refdes_list": [
+      "C5",
+      "C6"
+    ],
+    "qty": 2,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "H9HCNNNCPMMLXR-NEE",
+    "manufacturer": "SK hynix",
+    "refdes_list": [
+      "U21",
+      "U22"
+    ],
+    "qty": 2,
+    "package": "BGA-200",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1f42d0c84b7be9342b8b78143427556f64f0070f9160bea8dc150aefe8bffa49"
+  },
+  {
+    "mpn": "INA232BIDDFR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U27"
+    ],
+    "qty": 1,
+    "package": "SOT-23-THIN-8",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "5a81d2a5550f6e41b34ef101c8afbd67056df69e246a120e197ba28d7e9913e6"
+  },
+  {
+    "mpn": "INA232BIDDFR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U28"
+    ],
+    "qty": 1,
+    "package": "SOT-23-THIN-8",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "5a81d2a5550f6e41b34ef101c8afbd67056df69e246a120e197ba28d7e9913e6"
+  },
+  {
+    "mpn": "INA232BIDDFR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U30"
+    ],
+    "qty": 1,
+    "package": "SOT-23-THIN-8",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "5a81d2a5550f6e41b34ef101c8afbd67056df69e246a120e197ba28d7e9913e6"
+  },
+  {
+    "mpn": "INA232BIDDFR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U31"
+    ],
+    "qty": 1,
+    "package": "SOT-23-THIN-8",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "5a81d2a5550f6e41b34ef101c8afbd67056df69e246a120e197ba28d7e9913e6"
+  },
+  {
+    "mpn": "LBEE5HY1MW-230",
+    "manufacturer": "Murata Electronics",
+    "refdes_list": [
+      "U25"
+    ],
+    "qty": 1,
+    "package": "LGA-72(7.9x7.3)",
+    "lifecycle": "active",
+    "snapshot_sha256": "70493e2403cba3aff15985aa39d5703113e0d7d0dd61e0c3fb08889cd6ae9452"
+  },
+  {
+    "mpn": "MAX-M10S-00B",
+    "manufacturer": "u-blox",
+    "refdes_list": [
+      "U26"
+    ],
+    "qty": 1,
+    "package": "LCC-18(9.7x10.1)",
+    "lifecycle": "active",
+    "snapshot_sha256": "d6583c376b1d99231daa2659d665a3ea29791f5729a9d7f5faffac3e5f8c098d"
+  },
+  {
+    "mpn": "MIKROE-6559",
+    "manufacturer": "MikroElektronika",
+    "refdes_list": [
+      "U2"
+    ],
+    "qty": 1,
+    "package": "Unspecified",
+    "lifecycle": "active",
+    "snapshot_sha256": "e26fddc89211620294d5f14ed18fb31cd78a4abe91832793dfbe076432f2289f"
+  },
+  {
+    "mpn": "MSK12C02",
+    "manufacturer": "shou_han",
+    "refdes_list": [
+      "SW1",
+      "SW2",
+      "SW3",
+      "SW4",
+      "SW5"
+    ],
+    "qty": 5,
+    "package": "SMD,8x2.8mm",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "MWTC201610SR47MT",
+    "manufacturer": "sunlord",
+    "refdes_list": [
+      "L2"
+    ],
+    "qty": 1,
+    "package": "0806",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "PJ-320D",
+    "manufacturer": "shou_han",
+    "refdes_list": [
+      "J8"
+    ],
+    "qty": 1,
+    "package": "SMD",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "Q13FC13500004",
+    "manufacturer": "seiko_epson",
+    "refdes_list": [
+      "Y2"
+    ],
+    "qty": 1,
+    "package": "SMD3215-2P",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "RC0402FR-07140KL",
+    "manufacturer": "yageo",
+    "refdes_list": [
+      "R33"
+    ],
+    "qty": 1,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "RC0402FR-07240RL",
+    "manufacturer": "yageo",
+    "refdes_list": [
+      "R38",
+      "R39",
+      "R40",
+      "R41"
+    ],
+    "qty": 4,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "RC0402FR-0749K9L",
+    "manufacturer": "yageo",
+    "refdes_list": [
+      "R3"
+    ],
+    "qty": 1,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "RE0402BRE07301KL",
+    "manufacturer": "yageo",
+    "refdes_list": [
+      "R1"
+    ],
+    "qty": 1,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "RK3588S",
+    "manufacturer": "Rockchip",
+    "refdes_list": [
+      "U1"
+    ],
+    "qty": 1,
+    "package": "FCCSP-1253L(17x17)",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "01e50ce80c45935a78f3fb7987e08312770087a47772e9fea5735b77cddda3d0"
+  },
+  {
+    "mpn": "RK806S-5",
+    "manufacturer": "Rockchip",
+    "refdes_list": [
+      "U5"
+    ],
+    "qty": 1,
+    "package": "QFN-68(7x7)",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "7b9679a20b04ab1ea2418c75ae79664a91edfe175290e601cfb7764207ffc98f"
+  },
+  {
+    "mpn": "RLM12FTCMR002",
+    "manufacturer": "ta_i_tech",
+    "refdes_list": [
+      "RS1",
+      "RS2",
+      "RS3",
+      "RS4"
+    ],
+    "qty": 4,
+    "package": "1206",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "RT0402BRD07130KL",
+    "manufacturer": "yageo",
+    "refdes_list": [
+      "R7"
+    ],
+    "qty": 1,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "RT0402BRD0718KL",
+    "manufacturer": "yageo",
+    "refdes_list": [
+      "R8"
+    ],
+    "qty": 1,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "RT0402BRD0747KL",
+    "manufacturer": "yageo",
+    "refdes_list": [
+      "R2"
+    ],
+    "qty": 1,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "RVT1A471M0607",
+    "manufacturer": "roqang",
+    "refdes_list": [
+      "C11"
+    ],
+    "qty": 1,
+    "package": "SMD,D6.3xL7.7mm",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "SMN-303",
+    "manufacturer": "xunpu",
+    "refdes_list": [
+      "J2"
+    ],
+    "qty": 1,
+    "package": "SMD",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "SN74AUP2G14DCKR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U38",
+      "U39"
+    ],
+    "qty": 2,
+    "package": "SC-70-6",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "29712f35cd5596161b8b270e2bdfb516f0b15321f346ff69dbe9bfd64c75b589"
+  },
+  {
+    "mpn": "SN74LVC1G08DBVR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U18"
+    ],
+    "qty": 1,
+    "package": "SOT-23-5",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "f353eb416c98158cea59a8d79230a0ee768b31da3c5b0692dea965c807ff3a10"
+  },
+  {
+    "mpn": "STM32U575RIT6",
+    "manufacturer": "STMicroelectronics",
+    "refdes_list": [
+      "U3"
+    ],
+    "qty": 1,
+    "package": "64-LQFP (10x10)",
+    "lifecycle": "active",
+    "snapshot_sha256": "ab305065026ee7247be5df5bf968a2260c36658fe5a746d8b5aa20465cc3dfed"
+  },
+  {
+    "mpn": "TMUX1574PWR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U33",
+      "U34"
+    ],
+    "qty": 2,
+    "package": "TSSOP-16",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1d74a2afc0ac04c2693ae8f442f13781dbdcf7fd8f41b0dc94a13fcd56bd1542"
+  },
+  {
+    "mpn": "TPD4E05U06DQAR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "D1",
+      "D2"
+    ],
+    "qty": 2,
+    "package": "USON-10(1x2.5)",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "00f4a2cc41a399163633048c34fb64281a3547e78b7ebdd54ab0f0522cf71caa"
+  },
+  {
+    "mpn": "TPS22918DBVR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U13",
+      "U14",
+      "U15",
+      "U17",
+      "U41"
+    ],
+    "qty": 5,
+    "package": "SOT-23-6",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "cda7cc5db784b9bc4365dee98c9032431925affa922173f7d0e8af66d6ea456c"
+  },
+  {
+    "mpn": "TPS22975DSGR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U16"
+    ],
+    "qty": 1,
+    "package": "WSON-8-EP(2x2)",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "3d472925786fd0eef47dcd852ed1cd956516211319340266c0c685c2eed1d337"
+  },
+  {
+    "mpn": "TPS3808G01DBVR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U36"
+    ],
+    "qty": 1,
+    "package": "SOT-23-6",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "c8683338fcc230f5482c911462e6ebfb1de7ff352ed7338d8d99a4cafd407091"
+  },
+  {
+    "mpn": "TPS3808G18DBVR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U37"
+    ],
+    "qty": 1,
+    "package": "SOT-23-6",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "ce9355e991703ac522f22c6b7c15e20bb72174bf679af3fa6aad22290a75d9b2"
+  },
+  {
+    "mpn": "TPS62A06DRLR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U9"
+    ],
+    "qty": 1,
+    "package": "SOT-5X3-6",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "2dcb3309dc67040a71dfa1e55f87b352be8d27e07e563dc1e3e3cb0698c2ced1"
+  },
+  {
+    "mpn": "TPS63802DLAR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U29"
+    ],
+    "qty": 1,
+    "package": "VSON-10(2x3)",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "869009244c660f1d4b40118a6792bd1ae88329106426ab4a0488f78319c6b5bd"
+  },
+  {
+    "mpn": "TS3DV642A0RUAR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U40"
+    ],
+    "qty": 1,
+    "package": "WFQFN-42-EP(3.5x9)",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "dc11ee923f5f3d170b6ca8ae6ad3f0245e952f123dcfdbd7e7efee60f8d86cc4"
+  },
+  {
+    "mpn": "TS3USB221ARSER",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U10"
+    ],
+    "qty": 1,
+    "package": "UQFN-10(1.5x2)",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "17d1c5357067eae7a8c3ef6dae7c57a5a20d6ec5f591ea5df9489df804d4cd8e"
+  },
+  {
+    "mpn": "TS5A3159ADBVR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U12",
+      "U19"
+    ],
+    "qty": 2,
+    "package": "SOT-23-6",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "163bf6ecd9f96f013be4377062fe196b084d2fd6097ec32393130280bb24e2e7"
+  },
+  {
+    "mpn": "TXU0204PWR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U32",
+      "U35"
+    ],
+    "qty": 2,
+    "package": "TSSOP-14",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "aabc8dde2b3866c911146fbbd606ab911efafe0994af3ec6b6b10503d81a4e2d"
+  },
+  {
+    "mpn": "TXU0304PWR",
+    "manufacturer": "Texas Instruments",
+    "refdes_list": [
+      "U11",
+      "U20"
+    ],
+    "qty": 2,
+    "package": "TSSOP-14",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1dc24d6fadfeac07b682e8095902d0a4a6669eb080e9459b7cb585bf4130e201"
+  },
+  {
+    "mpn": "W25Q256JWEIQ",
+    "manufacturer": "Winbond Electronics",
+    "refdes_list": [
+      "U24"
+    ],
+    "qty": 1,
+    "package": "WSON-8-EP(6x8)",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "6eb16054f9d85c6c5f8a7007de3dbb77ac12df0f3cf275d4d5aacb5cce51d39c"
+  },
+  {
+    "mpn": "X322524MOB4SI",
+    "manufacturer": "yxc_crystal_oscillators",
+    "refdes_list": [
+      "Y1"
+    ],
+    "qty": 1,
+    "package": "SMD3225-4P",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  },
+  {
+    "mpn": "XF2M-3015-1A",
+    "manufacturer": "omron",
+    "refdes_list": [
+      "J3"
+    ],
+    "qty": 1,
+    "package": "SMD,P=0.5mm",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+  }
+]
