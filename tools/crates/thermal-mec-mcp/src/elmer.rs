@@ -112,7 +112,7 @@ pub struct ThermalSimResult {
     pub notes: Option<String>,
 }
 
-fn validate_safe_token(field: &str, value: &str) -> Result<(), String> {
+fn validate_safe_token(field: &str, value: &str, allow: fn(char) -> bool) -> Result<(), String> {
     if value.is_empty() {
         return Err(format!("invalid ElmerConfig.{field}: must not be empty"));
     }
@@ -126,14 +126,25 @@ fn validate_safe_token(field: &str, value: &str) -> Result<(), String> {
             "invalid ElmerConfig.{field}: must not contain whitespace or control characters"
         ));
     }
+    if !value.chars().all(allow) {
+        return Err(format!(
+            "invalid ElmerConfig.{field}: contains disallowed characters"
+        ));
+    }
     Ok(())
 }
 
-/// Validates SSH/Docker arguments in [`ElmerConfig`] to prevent option or argument injection.
+/// Validates SSH/Docker arguments and thermal parameters in [`ElmerConfig`].
 pub fn validate_elmer_config(cfg: &ElmerConfig) -> Result<(), String> {
-    validate_safe_token("host", &cfg.host)?;
-    validate_safe_token("image", &cfg.image)?;
-    validate_safe_token("memory", &cfg.memory)?;
+    validate_safe_token("host", &cfg.host, |c| {
+        c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '@' | ':')
+    })?;
+    validate_safe_token("image", &cfg.image, |c| {
+        c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '/' | ':' | '@')
+    })?;
+    validate_safe_token("memory", &cfg.memory, |c| {
+        c.is_ascii_alphanumeric() || c == '.'
+    })?;
     if cfg.cpus == 0 {
         return Err(String::from("invalid ElmerConfig.cpus: must be >= 1"));
     }
@@ -155,6 +166,16 @@ pub fn validate_elmer_config(cfg: &ElmerConfig) -> Result<(), String> {
     if !cfg.hotspot_factor.is_finite() || cfg.hotspot_factor < 1.0 {
         return Err(String::from(
             "invalid ElmerConfig.hotspot_factor: must be finite and >= 1.0",
+        ));
+    }
+    if !cfg.r_jc_cs_sust_k_w.is_finite() || cfg.r_jc_cs_sust_k_w <= 0.0 {
+        return Err(String::from(
+            "invalid ElmerConfig.r_jc_cs_sust_k_w: must be finite and > 0",
+        ));
+    }
+    if !cfg.r_jc_cs_burst_k_w.is_finite() || cfg.r_jc_cs_burst_k_w <= 0.0 {
+        return Err(String::from(
+            "invalid ElmerConfig.r_jc_cs_burst_k_w: must be finite and > 0",
         ));
     }
     Ok(())
@@ -232,6 +253,8 @@ fn build_spec_json(bundle: &ThermalMecBundle, cfg: &ElmerConfig) -> Value {
 pub fn generate_elmer_python_script(bundle: &ThermalMecBundle, cfg: &ElmerConfig) -> String {
     let spec_json = serde_json::to_string_pretty(&build_spec_json(bundle, cfg))
         .unwrap_or_else(|_| String::from("{}"));
+    // Double-JSON encode so arbitrary strings (e.g. `'''`) cannot break out of Python syntax.
+    let spec_literal = serde_json::to_string(&spec_json).unwrap_or_else(|_| String::from("\"{}\""));
 
     format!(
         r##"import json
@@ -242,7 +265,7 @@ import subprocess
 import tempfile
 import time
 
-SPEC = json.loads(r'''{spec_json}''')
+SPEC = json.loads({spec_literal})
 
 def parse_mesh_nodes(case_dir):
     header = os.path.join(case_dir, "mesh.header")
@@ -578,6 +601,8 @@ pub fn run_elmer_on_knuth(
             "run",
             "--rm",
             "-i",
+            "--network",
+            "none",
             "--cpus",
             &cpus,
             "--memory",

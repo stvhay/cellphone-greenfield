@@ -78,7 +78,7 @@ pub struct FwHilSimResult {
     pub renode_output: Option<String>,
 }
 
-fn validate_safe_arg(label: &str, value: &str) -> Result<(), String> {
+fn validate_safe_arg(label: &str, value: &str, allow: fn(char) -> bool) -> Result<(), String> {
     if value.is_empty() {
         return Err(format!("invalid HIL {label}: must not be empty"));
     }
@@ -95,14 +95,25 @@ fn validate_safe_arg(label: &str, value: &str) -> Result<(), String> {
             "invalid HIL {label} `{value}`: must not contain whitespace or control characters"
         ));
     }
+    if !value.chars().all(allow) {
+        return Err(format!(
+            "invalid HIL {label} `{value}`: contains disallowed characters"
+        ));
+    }
     Ok(())
 }
 
-/// Validates [`HilConfig`] fields to prevent SSH/Docker option injection.
+/// Validates [`HilConfig`] fields to prevent SSH/Docker option and shell injection.
 pub fn validate_hil_config(cfg: &HilConfig) -> Result<(), String> {
-    validate_safe_arg("host", &cfg.host)?;
-    validate_safe_arg("image", &cfg.image)?;
-    validate_safe_arg("memory", &cfg.memory)?;
+    validate_safe_arg("host", &cfg.host, |c| {
+        c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '@' | ':')
+    })?;
+    validate_safe_arg("image", &cfg.image, |c| {
+        c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '/' | ':' | '@')
+    })?;
+    validate_safe_arg("memory", &cfg.memory, |c| {
+        c.is_ascii_alphanumeric() || c == '.'
+    })?;
     if cfg.cpus == 0 {
         return Err(String::from("invalid HIL cpus: must be >= 1"));
     }
@@ -346,6 +357,8 @@ pub fn run_hil_on_knuth(
             "run",
             "--rm",
             "-i",
+            "--network",
+            "none",
             "--cpus",
             &cpus,
             "--memory",

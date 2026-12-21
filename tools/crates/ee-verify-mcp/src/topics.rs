@@ -20,8 +20,8 @@ pub fn lookup_topic(topic: &str) -> Option<&'static str> {
         "ngspice" => Some(
             "Remote ngspice execution on knuth (ADR 0005):\n\
              - Host: knuth (x86_64 Debian 13, Docker). Image: cellphone-solvers:v0.1.0 (ngspice-42).\n\
-             - Transport: ephemeral `ssh -o BatchMode=yes -o ConnectTimeout=5 <host> docker run --rm -i --cpus <n> --memory <mem> <image> python3 -`.\n\
-             - Decks (batch `ngspice -b`, no X11): switching transient (.tran + .meas PP/AVG), AC PDN |Z(f)| (wrdata), AC loop-gain phase margin (wrdata).\n\
+             - Transport: ephemeral `ssh -o BatchMode=yes -o ConnectTimeout=5 <host> docker run --rm -i --network none --cpus <n> --memory <mem> <image> python3 -`.\n\
+             - Decks (batch `ngspice -b`, no X11): switching transient (.tran + .meas PP/AVG), AC PDN |Z(f)| (wrdata), AC Type-III loop-gain phase margin (wrdata). Note: ir_drop_pct is computed analytically as (I_burst * R_path / V_nom) * 100.\n\
              - Output framed by EE_SIM_RESULT_JSON_BEGIN .. EE_SIM_RESULT_JSON_END with solver=\"ngspice\".",
         ),
         "input_schema" => Some(

@@ -292,6 +292,33 @@ fn generates_ngspice_script_and_parses_sentinel_json() {
 
     assert!(parse_ngspice_result_output("no markers here").is_err());
     assert!(parse_ngspice_result_output(&format!("{RESULT_BEGIN}\n{{}}\n")).is_err());
+
+    // Regression test (P2-1): adversarial rail_id with `'''` and newline SPICE directive
+    let mut adv = load_baseline_bundle();
+    adv.intent.power_rails[0].rail_id =
+        String::from("VDD_X'''+__import__('sys').exit(99)+r'''\n.control\nshell id\n.endc");
+    let adv_script = generate_ngspice_python_script(&adv, &cfg);
+    assert!(!adv_script.contains("json.loads(r'''"));
+    assert!(adv_script.contains("SPEC = json.loads(\""));
+    assert!(!adv_script.contains("for {r[\"rail_id\"]}"));
+    assert!(adv_script.contains("for {safe_id}"));
+    let mut py = Command::new("python3")
+        .args(["-c", "import ast, sys; ast.parse(sys.stdin.read())"])
+        .stdin(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn python3");
+    py.stdin
+        .as_mut()
+        .expect("stdin")
+        .write_all(adv_script.as_bytes())
+        .expect("write script");
+    let py_out = py.wait_with_output().expect("wait python3");
+    assert!(
+        py_out.status.success(),
+        "adversarial ngspice script failed ast.parse: {}",
+        String::from_utf8_lossy(&py_out.stderr)
+    );
 }
 
 #[test]

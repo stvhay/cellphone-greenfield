@@ -8,7 +8,7 @@ use phone_contract::{
 };
 use rf_mcp::{
     BandSimMetric, OpenEmsConfig, RfBundle, RfSession, RfSimResult, evaluate_rf,
-    generate_openems_python_script, rf_tools,
+    generate_openems_python_script, rf_tools, validate_openems_config,
 };
 use serde_json::{Value, json};
 
@@ -197,6 +197,63 @@ fn generates_valid_openems_python_script() {
     assert!(script.contains("battery_pack"));
     assert!(script.contains("CreateNF2FFBox"));
     assert!(script.contains("RF_SIM_RESULT_JSON_BEGIN"));
+    assert!(!script.contains("r'''"));
+
+    // Config validation blocks SSH/Docker metacharacters
+    assert!(validate_openems_config(&cfg).is_ok());
+    for bad in [
+        "knuth;id",
+        "knuth|sh",
+        "knuth$(id)",
+        "knuth`id`",
+        "-oProxy=x",
+    ] {
+        assert!(
+            validate_openems_config(&OpenEmsConfig {
+                host: String::from(bad),
+                ..Default::default()
+            })
+            .is_err()
+        );
+        assert!(
+            validate_openems_config(&OpenEmsConfig {
+                image: String::from(bad),
+                ..Default::default()
+            })
+            .is_err()
+        );
+        assert!(
+            validate_openems_config(&OpenEmsConfig {
+                memory: String::from(bad),
+                ..Default::default()
+            })
+            .is_err()
+        );
+    }
+
+    // Adversarial board_id with `'''` must remain valid Python syntax
+    let mut adv = load_baseline_bundle();
+    adv.intent.board_id = String::from("bad'''+__import__('sys').exit(99)+r'''");
+    let adv_script = generate_openems_python_script(&adv, &cfg);
+    assert!(!adv_script.contains("json.loads(r'''"));
+    assert!(adv_script.contains("SPEC = json.loads(\""));
+    let mut py = Command::new("python3")
+        .args(["-c", "import ast, sys; ast.parse(sys.stdin.read())"])
+        .stdin(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn python3");
+    py.stdin
+        .as_mut()
+        .expect("stdin")
+        .write_all(adv_script.as_bytes())
+        .expect("write script");
+    let py_out = py.wait_with_output().expect("wait python3");
+    assert!(
+        py_out.status.success(),
+        "adversarial openEMS script failed ast.parse: {}",
+        String::from_utf8_lossy(&py_out.stderr)
+    );
 }
 
 #[test]

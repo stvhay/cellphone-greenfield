@@ -183,6 +183,18 @@ fn catches_assembly_unreachable_and_allows_pull_tab_no_glue() {
         "ASSEMBLY_UNREACHABLE"
     ));
 
+    // Negated tool names like `no_weld` must not false-positive
+    let mut b_no_weld = load_baseline_bundle();
+    b_no_weld
+        .mechanical
+        .as_mut()
+        .expect("mech")
+        .assembly_sequence
+        .as_mut()
+        .expect("seq")[3]
+        .tool = Some(String::from("no_weld"));
+    assert!(evaluate_thermal_mec(&b_no_weld, true).0.is_clean());
+
     // Permanent adhesive / epoxy / weld tool
     for bad_tool in ["permanent_adhesive", "two_part_epoxy", "laser_weld"] {
         let mut bt = load_baseline_bundle();
@@ -213,17 +225,89 @@ fn catches_assembly_unreachable_and_allows_pull_tab_no_glue() {
         "ASSEMBLY_UNREACHABLE"
     ));
 
-    // Non-serviceable intermediate step blocking later serviceable part
-    let mut b3 = load_baseline_bundle();
-    b3.mechanical
+    // Verifier P2-2 repro: non-serviceable midframe installed after +z display_module does NOT
+    // block later -z serviceable parts or the earlier +z display along a different axis.
+    let mut b3_valid = load_baseline_bundle();
+    b3_valid
+        .mechanical
         .as_mut()
         .expect("mech")
-        .assembly_sequence
+        .assembly_sequence = Some(vec![
+        AssemblyStep {
+            step: 1,
+            part_id: String::from("display_module"),
+            insertion_axis: AxisDir::PosZ,
+            serviceable: true,
+            tool: Some(String::from("T4_torx")),
+        },
+        AssemblyStep {
+            step: 2,
+            part_id: String::from("midframe"),
+            insertion_axis: AxisDir::NegZ,
+            serviceable: false,
+            tool: None,
+        },
+        AssemblyStep {
+            step: 3,
+            part_id: String::from("mainboard_pcb"),
+            insertion_axis: AxisDir::NegZ,
+            serviceable: true,
+            tool: Some(String::from("T4_torx")),
+        },
+        AssemblyStep {
+            step: 4,
+            part_id: String::from("battery_pack"),
+            insertion_axis: AxisDir::NegZ,
+            serviceable: true,
+            tool: Some(String::from("pull_tab_no_glue")),
+        },
+        AssemblyStep {
+            step: 5,
+            part_id: String::from("rear_cover"),
+            insertion_axis: AxisDir::NegZ,
+            serviceable: true,
+            tool: Some(String::from("T4_torx")),
+        },
+    ]);
+    assert!(evaluate_thermal_mec(&b3_valid, true).0.is_clean());
+
+    // Non-serviceable cover installed AFTER an earlier serviceable part on the SAME axis blocks it.
+    let mut b3_blocked = load_baseline_bundle();
+    b3_blocked
+        .budget
         .as_mut()
-        .expect("seq")[1]
-        .serviceable = false;
+        .expect("budget")
+        .battery
+        .replaceable = false;
+    b3_blocked
+        .mechanical
+        .as_mut()
+        .expect("mech")
+        .assembly_sequence = Some(vec![
+        AssemblyStep {
+            step: 1,
+            part_id: String::from("midframe"),
+            insertion_axis: AxisDir::NegZ,
+            serviceable: false,
+            tool: None,
+        },
+        AssemblyStep {
+            step: 2,
+            part_id: String::from("mainboard_pcb"),
+            insertion_axis: AxisDir::NegZ,
+            serviceable: true,
+            tool: Some(String::from("T4_torx")),
+        },
+        AssemblyStep {
+            step: 3,
+            part_id: String::from("sealed_rear_cover"),
+            insertion_axis: AxisDir::NegZ,
+            serviceable: false,
+            tool: None,
+        },
+    ]);
     assert!(has_error_subcode(
-        &evaluate_thermal_mec(&b3, true).0,
+        &evaluate_thermal_mec(&b3_blocked, true).0,
         "ASSEMBLY_UNREACHABLE"
     ));
 
@@ -356,7 +440,16 @@ fn catches_thermal_limits_via_injected_sim_and_component_truth() {
 fn elmer_config_validation_script_and_sentinel_parsing() {
     assert!(validate_elmer_config(&ElmerConfig::default()).is_ok());
 
-    for bad_host in ["", "-oProxyCommand=id", "knuth bad", "knuth\nfoo"] {
+    for bad_host in [
+        "",
+        "-oProxyCommand=id",
+        "knuth bad",
+        "knuth\nfoo",
+        "knuth;id",
+        "knuth|sh",
+        "knuth$(id)",
+        "knuth`id`",
+    ] {
         let cfg = ElmerConfig {
             host: String::from(bad_host),
             ..Default::default()
@@ -366,19 +459,43 @@ fn elmer_config_validation_script_and_sentinel_parsing() {
             "expected rejection for host `{bad_host}`"
         );
     }
-    for bad_image in ["", "--privileged", "img name"] {
+    for bad_image in [
+        "",
+        "--privileged",
+        "img name",
+        "img:v1;touch/tmp/x;#",
+        "img|sh",
+        "img$(id)",
+        "img`id`",
+    ] {
         let cfg = ElmerConfig {
             image: String::from(bad_image),
             ..Default::default()
         };
         assert!(validate_elmer_config(&cfg).is_err());
     }
-    for bad_mem in ["", "-1g", "16 g", "16g\t"] {
+    for bad_mem in ["", "-1g", "16 g", "16g\t", "16g$(id)", "16g;id", "16g|sh"] {
         let cfg = ElmerConfig {
             memory: String::from(bad_mem),
             ..Default::default()
         };
         assert!(validate_elmer_config(&cfg).is_err());
+    }
+    for bad_r in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+        assert!(
+            validate_elmer_config(&ElmerConfig {
+                r_jc_cs_sust_k_w: bad_r,
+                ..Default::default()
+            })
+            .is_err()
+        );
+        assert!(
+            validate_elmer_config(&ElmerConfig {
+                r_jc_cs_burst_k_w: bad_r,
+                ..Default::default()
+            })
+            .is_err()
+        );
     }
 
     let bundle = load_baseline_bundle();
@@ -393,7 +510,8 @@ fn elmer_config_validation_script_and_sentinel_parsing() {
     assert!(script.contains("SaveScalars"));
     assert!(script.contains("Density = Real 1.0"));
     assert!(script.contains("Heat Conductivity = Real {k_eff:.6f}"));
-    assert!(script.contains("\"k_eff_w_mk\": 15.0"));
+    assert!(!script.contains("json.loads(r'''"));
+    assert!(script.contains("\\\"k_eff_w_mk\\\": 15.0"));
     assert!(script.contains("ccx"));
     assert!(script.contains("THERMAL_SIM_RESULT_JSON_BEGIN"));
     assert!(script.contains("THERMAL_SIM_RESULT_JSON_END"));

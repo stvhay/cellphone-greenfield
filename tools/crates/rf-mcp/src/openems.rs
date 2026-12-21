@@ -245,11 +245,54 @@ fn build_spec_json(bundle: &RfBundle, cfg: &OpenEmsConfig) -> Value {
     })
 }
 
+fn validate_safe_token(field: &str, value: &str, allow: fn(char) -> bool) -> Result<(), String> {
+    if value.is_empty() {
+        return Err(format!(
+            "invalid openEMS config: `{field}` must not be empty"
+        ));
+    }
+    if value.starts_with('-') {
+        return Err(format!(
+            "invalid openEMS config: `{field}` must not start with `-`"
+        ));
+    }
+    if value.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err(format!(
+            "invalid openEMS config: `{field}` must not contain whitespace or control characters"
+        ));
+    }
+    if !value.chars().all(allow) {
+        return Err(format!(
+            "invalid openEMS config: `{field}` contains disallowed characters"
+        ));
+    }
+    Ok(())
+}
+
+/// Validates SSH and Docker parameters in [`OpenEmsConfig`] to prevent option and shell injection.
+pub fn validate_openems_config(cfg: &OpenEmsConfig) -> Result<(), String> {
+    validate_safe_token("host", &cfg.host, |c| {
+        c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '@' | ':')
+    })?;
+    validate_safe_token("image", &cfg.image, |c| {
+        c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '/' | ':' | '@')
+    })?;
+    validate_safe_token("memory", &cfg.memory, |c| {
+        c.is_ascii_alphanumeric() || c == '.'
+    })?;
+    if cfg.cpus == 0 {
+        return Err(String::from("invalid openEMS config: `cpus` must be >= 1"));
+    }
+    Ok(())
+}
+
 /// Generates a deterministic self-contained Python 3 script for `openEMS` + `CSXCAD` + `scikit-rf`.
 #[must_use]
 pub fn generate_openems_python_script(bundle: &RfBundle, cfg: &OpenEmsConfig) -> String {
     let spec_json = serde_json::to_string_pretty(&build_spec_json(bundle, cfg))
         .unwrap_or_else(|_| String::from("{}"));
+    // Double-JSON encode so arbitrary strings (e.g. `'''`) cannot break out of Python syntax.
+    let spec_literal = serde_json::to_string(&spec_json).unwrap_or_else(|_| String::from("\"{}\""));
 
     format!(
         r#"import json
@@ -263,7 +306,7 @@ import CSXCAD
 from openEMS import openEMS
 from openEMS.physical_constants import C0
 
-SPEC = json.loads(r'''{spec_json}''')
+SPEC = json.loads({spec_literal})
 
 def l_match_verify(z_load, z0, freq_hz):
     r_l = max(float(np.real(z_load)), 0.5)
@@ -559,6 +602,7 @@ print("{RESULT_END}")
 
 /// Executes the generated `openEMS` + `scikit-rf` script on `knuth` via ephemeral SSH Docker.
 pub fn run_openems_on_knuth(bundle: &RfBundle, cfg: &OpenEmsConfig) -> Result<RfSimResult, String> {
+    validate_openems_config(cfg)?;
     let script = generate_openems_python_script(bundle, cfg);
     let cpus = cfg.cpus.to_string();
     let mut child = Command::new("ssh")
@@ -572,6 +616,8 @@ pub fn run_openems_on_knuth(bundle: &RfBundle, cfg: &OpenEmsConfig) -> Result<Rf
             "run",
             "--rm",
             "-i",
+            "--network",
+            "none",
             "--cpus",
             &cpus,
             "--memory",

@@ -9,7 +9,7 @@ pub mod topics;
 pub use mcp::rf_tools;
 pub use openems::{
     BandSimMetric, LMatchSuggestion, OpenEmsConfig, RfSimResult, generate_openems_python_script,
-    run_openems_on_knuth,
+    run_openems_on_knuth, validate_openems_config,
 };
 pub use rules::{
     RfBundle, RfProofGraph, TOOL_NAME, evaluate_rf, parse_input_json, suggest_l_match,

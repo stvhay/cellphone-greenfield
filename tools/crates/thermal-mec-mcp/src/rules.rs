@@ -201,11 +201,29 @@ fn is_battery_part(part_id: &str) -> bool {
     low.contains("battery") || low.contains("batt")
 }
 
+fn is_negator(tok: &str) -> bool {
+    matches!(tok, "no" | "non" | "without")
+}
+
 fn forbidden_tool(tool: &str) -> Option<&'static str> {
     let low = tool.to_ascii_lowercase();
-    ["permanent_adhesive", "epoxy", "weld"]
-        .into_iter()
-        .find(|pat| low.contains(pat))
+    let tokens: Vec<&str> = low
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|t| !t.is_empty())
+        .collect();
+    for (i, tok) in tokens.iter().enumerate() {
+        let prev_neg = i > 0 && is_negator(tokens[i - 1]);
+        if !prev_neg && *tok == "epoxy" {
+            return Some("epoxy");
+        }
+        if !prev_neg && *tok == "weld" {
+            return Some("weld");
+        }
+        if !prev_neg && *tok == "permanent" && tokens.get(i + 1) == Some(&"adhesive") {
+            return Some("permanent_adhesive");
+        }
+    }
+    None
 }
 
 fn dist3(a: [f64; 3], b: [f64; 3]) -> f64 {
@@ -426,9 +444,14 @@ pub fn evaluate_thermal_mec(
                     ));
                 }
 
-                if step.step > 1 && !step.serviceable {
-                    let blocks_later = seq[idx + 1..].iter().any(|later| later.serviceable);
-                    if blocks_later {
+                // In assembly order, later steps sit on top and are removed first.
+                // A non-serviceable step therefore blocks earlier serviceable parts installed
+                // underneath it along the same insertion axis (not later steps placed after it).
+                if !step.serviceable {
+                    let blocks_earlier = seq[..idx].iter().any(|earlier| {
+                        earlier.serviceable && earlier.insertion_axis == step.insertion_axis
+                    });
+                    if blocks_earlier {
                         assembly_clean = false;
                         diags.push(make_diag(
                             DiagnosticCode::Occlusion,
@@ -436,10 +459,10 @@ pub fn evaluate_thermal_mec(
                             Severity::Error,
                             format!("assembly.{}", step.part_id),
                             format!(
-                                "Non-serviceable assembly step {} (`{}`) blocks later serviceable parts.",
+                                "Non-serviceable assembly step {} (`{}`) blocks earlier serviceable parts along the same insertion axis.",
                                 step.step, step.part_id
                             ),
-                            "Make intermediate assembly steps serviceable or reorder behind serviceable parts.",
+                            "Make outer assembly steps serviceable or reorder earlier non-serviceable parts underneath.",
                         ));
                     }
                 }

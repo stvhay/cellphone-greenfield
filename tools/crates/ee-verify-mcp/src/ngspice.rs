@@ -265,6 +265,8 @@ fn build_spec_json(bundle: &EeBundle, cfg: &NgspiceConfig) -> Value {
 pub fn generate_ngspice_python_script(bundle: &EeBundle, cfg: &NgspiceConfig) -> String {
     let spec_json = serde_json::to_string_pretty(&build_spec_json(bundle, cfg))
         .unwrap_or_else(|_| String::from("{}"));
+    // Double-JSON encode so arbitrary rail_id/board_id strings (e.g. `'''`) cannot break out of Python.
+    let spec_literal = serde_json::to_string(&spec_json).unwrap_or_else(|_| String::from("\"{}\""));
 
     format!(
         r#"import json
@@ -275,7 +277,7 @@ import subprocess
 import tempfile
 import time
 
-SPEC = json.loads(r'''{spec_json}''')
+SPEC = json.loads({spec_literal})
 
 def run_ngspice_deck(work_dir, name, deck_text):
     deck_path = os.path.join(work_dir, name + ".cir")
@@ -335,7 +337,7 @@ def simulate_transient(work_dir, r, safe_id):
     t_step = t_per / 80.0
     t_stop = 30.0 * t_per
     t_meas_start = 26.0 * t_per
-    deck = f"""* Synchronous buck transient for {{r["rail_id"]}}
+    deck = f"""* Synchronous buck transient for {{safe_id}}
 Vin in 0 PULSE(0 {{v_in:.6g}} 0 {{t_rise:.6e}} {{t_rise:.6e}} {{t_on:.6e}} {{t_per:.6e}})
 L1 in sw {{l_ind:.6e}} IC={{i_load:.6e}}
 Rdcr sw out {{dcr:.6e}}
@@ -366,7 +368,7 @@ def simulate_pdn_ac(work_dir, r, safe_id):
     esr_mlcc = max(float(r["esr_mlcc_mohm"]) * 1e-3, 1e-5)
     esl_mlcc = max(float(r["esl_mlcc_nh"]) * 1e-9, 1e-12)
     wr_path = os.path.join(work_dir, f"{{safe_id}}_pdn.dat")
-    deck = f"""* AC PDN impedance sweep for {{r["rail_id"]}}
+    deck = f"""* AC PDN impedance sweep for {{safe_id}}
 Iac 0 out AC 1
 Rvrm out 0 {{r_path:.6e}}
 Cbulk out n_cb {{c_bulk:.6e}}
@@ -434,7 +436,7 @@ def simulate_loop_ac(work_dir, r, safe_id):
     comp_at_fc = (r_2 / r_1) * math.hypot(1.0, (2.0 * math.pi * f_cross) / w_z2)
     comp_gain = 1.0 / max(plant_at_fc * comp_at_fc, 1e-6)
     wr_path = os.path.join(work_dir, f"{{safe_id}}_loop.dat")
-    deck = f"""* Small-signal Type-III compensated buck loop-gain sweep for {{r["rail_id"]}}
+    deck = f"""* Small-signal Type-III compensated buck loop-gain sweep for {{safe_id}}
 Vin in 0 AC 1
 Emod mod 0 in 0 {{k_mod:.6e}}
 L1 mod sw {{l_ind:.6e}}
@@ -560,6 +562,8 @@ pub fn run_ngspice_on_knuth(bundle: &EeBundle, cfg: &NgspiceConfig) -> Result<Ee
             "run",
             "--rm",
             "-i",
+            "--network",
+            "none",
             "--cpus",
             &cpus,
             "--memory",
