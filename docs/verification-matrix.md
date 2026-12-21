@@ -6,10 +6,10 @@ Traceability matrix mapping concrete smartphone requirements (`REQ-*`) to quanti
 
 | ID | Requirement | Target / Limit | Verifier Tool | `code` / `subcode` | Layer | External Oracle |
 | :--- | :--- | :--- | :--- | :--- | :---: | :--- |
-| `REQ-SYS-01` | Every IC symbol pin has citation-backed datasheet/BSDL/CSV provenance | `100%` of active pins verified | `datasheet-mcp` | `ASSET_INTEGRITY` / `PINOUT_UNVERIFIED` | L1 | Source PDF page + BSDL/vendor CSV cross-check |
-| `REQ-SYS-02` | Active silicon errata affecting used peripherals are mitigated | `0` unmitigated errata | `datasheet-mcp` | `EVIDENCE_COMPLETENESS` / `ERRATA_UNMITIGATED` | L1 | Vendor errata sheet review (`L4`) |
-| `REQ-SYS-03` | No NDA-locked AP/EC/RoT silicon or disallowed blobs | AP/EC/RoT `<= O1`; Radio `<= O2` | `sec-arch-mcp` / `datasheet-mcp` | `ASSET_INTEGRITY` / `SILICON_NDA_LOCKED`, `BLOB_POLICY_VIOLATION` | L1 | Public TRM/driver audit |
-| `REQ-SYS-04` | Critical subsystems have mainline Linux/U-Boot/Zephyr drivers and stocked alternates | `0` missing critical drivers; `>= 2` distributors preferred | `datasheet-mcp` / `digikey-mcp` | `EVIDENCE_COMPLETENESS` / `DRIVER_MISSING_MAINLINE`, `REPRODUCIBILITY` / `SINGLE_SOURCE_CRITICAL` | L1 / L2 | Mainline kernel tree & distributor API snapshots |
+| `REQ-SYS-01` | Every IC symbol pin has citation-backed datasheet/BSDL/CSV provenance | `100%` of active pins verified | `electronics-part-finder` (`epf`) | `ASSET_INTEGRITY` / `PINOUT_UNVERIFIED` | L1 | Source PDF page + BSDL/vendor CSV cross-check |
+| `REQ-SYS-02` | Active silicon errata affecting used peripherals are mitigated | `0` unmitigated errata | `electronics-part-finder` (`epf`) | `EVIDENCE_COMPLETENESS` / `ERRATA_UNMITIGATED` | L1 | Vendor errata sheet review (`L4`) |
+| `REQ-SYS-03` | No NDA-locked AP/EC/RoT silicon or disallowed blobs | AP/EC/RoT `<= O1`; Radio `<= O2` | `sec-arch-mcp` / `electronics-part-finder` (`epf`) | `ASSET_INTEGRITY` / `SILICON_NDA_LOCKED`, `BLOB_POLICY_VIOLATION` | L1 | Public TRM/driver audit |
+| `REQ-SYS-04` | Critical subsystems have mainline Linux/U-Boot/Zephyr drivers and stocked alternates | `0` missing critical drivers; `>= 2` distributors preferred | `electronics-part-finder` (`epf`) | `EVIDENCE_COMPLETENESS` / `DRIVER_MISSING_MAINLINE`, `REPRODUCIBILITY` / `SINGLE_SOURCE_CRITICAL` | L1 / L2 | Mainline kernel tree & distributor API snapshots |
 
 ## Power, Sequencing & Battery Safety (`REQ-PWR`)
 
@@ -83,4 +83,4 @@ Traceability matrix mapping concrete smartphone requirements (`REQ-*`) to quanti
 | :--- | :--- | :--- | :--- | :--- | :---: | :--- |
 | `REQ-DFM-01` | All trace/space, microvia aspect ratio, annular ring, and VIPPO fit target fab | `100%` inside fab rulepack | `dfm-compliance-mcp` | `DRC_ERROR` / `HDI_FAB_CAPABILITY` | L1 | Fab vendor automated DRC upload |
 | `REQ-DFM-02` | Every exposed port/button/SIM/USB has IEC 61000-4-2 ESD protection | `±8 kV` contact / `±15 kV` air class | `dfm-compliance-mcp` | `ERC_ERROR` / `PD_SINK_UNPROTECTED` | L1 | Accredited EMC lab (`L4`) |
-| `REQ-DFM-03` | Output bundle includes reproducible IPC-2581/ODB++, BOM, CPL, and lockfile hashes | `100%` SHA-256 locked | `dfm-compliance-mcp` / `phone-orch` | `REPRODUCIBILITY` / `DTS_NETLIST_DRIFT` | L1 | `.sculta-lock.json` verification |
+| `REQ-DFM-03` | Output bundle includes reproducible IPC-2581/ODB++, BOM, CPL, and lockfile hashes | `100%` SHA-256 locked | `dfm-compliance-mcp` / `phone-orch` | `REPRODUCIBILITY` / `LOCKFILE_DRIFT` | L1 | `.sculta-lock.json` verification |

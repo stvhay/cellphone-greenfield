@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://cellphone-greenfield.local/schemas/part-record.schema.json",
   "title": "PartRecord",
-  "description": "Normalized multi-distributor electronic component record emitted by digikey-mcp.",
+  "description": "Normalized multi-distributor electronic component record emitted by electronics-part-finder (epf).",
   "type": "object",
   "additionalProperties": false,
   "required": [

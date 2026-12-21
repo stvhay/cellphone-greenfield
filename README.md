@@ -13,9 +13,8 @@ Every tool exchanging artifacts in this loop adheres to `sculta-core` protocol c
 | Tool / Repo | Status | Local Path / Binary | Role in the Phone Loop |
 | :--- | :--- | :--- | :--- |
 | **`sculta`** | Built (3D MCAD) | `/Users/hays/.local/bin/sculta`, `/Users/hays/.local/bin/sculta-mcp` | Watertight Z-up mm enclosure, midframe, internal brackets, `clearance()`, `section()`, `.step`/`.glb`/`.3mf`/`.svg`/`.png` exports |
-| **`sculta-variants`** (`sculta-core`, `Sculta-2D`, `Sculta-EDA`) | Active (`sculta-core @ 5d025df`, `sculta-doc @ 80eb661`, `sculta-2d @ 246dc5b` Phase 2.1; `Sculta-EDA` queued behind Gate 2) | `/Users/hays/Projects/sculta-variants` | Shared `sculta-core` protocol (`sculta-lint`, `sculta-meta` v1.0, `sculta-tx`, `sculta-mcp`, `sculta-proof`); `Sculta-EDA` semantic netlist, placement, KiCad/Specctra bridge, physics-proxy audit |
-| **`electronics-part-finder`** (formerly `digikey-mcp` / `partkb`) | Spec complete (`53e60ac`, `epf` / `epf-mcp`, 0 code yet) — unifies sourcing, datasheet/pinmap truth, and silicon openness | `/Users/hays/.t3/projects/electronics-part-finder` | Multi-distributor part search, lifecycle, pricing, stock, alternates, datasheet/CAD URLs, plus proposed unified `datasheet-mcp` scope (`part-record.schema.json` / reconciliation tracked in readiness report) |
-| **`datasheet-mcp`** | Planned (Phase 0) — candidate merge into `electronics-part-finder` (`epf`); see readiness report | Companion repo (`sculta-core`-aligned) | Citation-backed pinout/ballout extraction, power sequencing, errata, openness tier (`O0–O4`), mainline driver checks (`component-truth.schema.json`) |
+| **`sculta-variants`** (`sculta-core`, `Sculta-2D`, `Sculta-EDA`) | Active (`sculta-variants @ 3c692f6`, `sculta-core @ 5d025df`, `sculta-doc @ 80eb661`, `sculta-2d @ 60fd8b4` Phase 2.1; `Sculta-EDA` queued behind Gate 2) | `/Users/hays/Projects/sculta-variants` | Shared `sculta-core` protocol (`sculta-lint`, `sculta-meta` v1.0, `sculta-tx`, `sculta-mcp`, `sculta-proof`); `Sculta-EDA` semantic netlist, placement, KiCad/Specctra bridge, physics-proxy audit |
+| **`electronics-part-finder`** (`epf` / `epf-mcp`, formerly `digikey-mcp` / `partkb`) | Active (`53e60ac`, swarm `20261220-spikes-m0`, DigiKey keys in `dev-pass`) — unifies sourcing, datasheet/pinmap truth, and silicon openness ([ADR 0004](docs/adr/0004-epf-unification-and-contract-bridge.md)) | `/Users/hays/.t3/projects/electronics-part-finder` | Multi-distributor search, BOM, citation-backed pinouts/power sequencing/errata, openness/driver gating (`part-record.json` + `component-truth.json`) |
 | **`ee-verify-mcp`** | Planned (Phase 2) | Companion repo (Rust + `ngspice`/`Xyce`) | Power-tree DAG, sequencing, Li-Ion safety, transient SPICE, HDI stackup impedance, DC IR-drop/PDN impedance |
 | **`sec-arch-mcp`** | Planned (Phase 2) | Companion repo (Rust graph solver) | Trust-domain/DMA isolation, anti-back-powering kill-switch proofs, RoT boot-chain audit, tamper/debug/BadUSB PCB lints |
 | **`fw-hil-mcp`** | Planned (Phase 2) | Companion repo (Rust + `Renode`/`QEMU`) | SoC pinmux/clock solver, netlist-to-`.dts`/EC codegen, I2C/SPI address collision checks, pre-silicon virtual boot |
@@ -34,29 +33,33 @@ The v1 greenfield baseline targets a **mainline-friendly open SoC** paired with 
 No third-party Python packages are required (`scripts/validate_schemas.py` and `scripts/audit_tooling.py` use Python 3 standard library only):
 
 ```sh
-make check       # schema/fixture/parity validation + concise tooling summary
+make check       # schema/fixture/parity validation + concise tooling summary (CI-safe)
 make validate    # python3 scripts/validate_schemas.py
 make audit       # live read-only readiness probe across host, sibling repos, and binaries
+make audit-knuth # opt-in read-only SSH probe of remote x86_64 solver host knuth
 make audit-json  # structured JSON readiness snapshot
 ```
 
-The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates all 6 sample payloads in `examples/`, enforces physical/policy invariants (Z-stackup, mass, BOM, RF bands, battery energy vs. runtime profiles, `O0–O1` floor) on `examples/phone-v1.budget.json`, asserts exact 25/25 `DiagnosticCode` parity against upstream `sculta-lint/src/lib.rs` and 51/51 unique `CONTRACT.md` subcodes, and runs 6/6 negative self-tests.
+The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates all 6 sample payloads in `examples/`, enforces physical/policy invariants (Z-stackup, mass, BOM, RF bands, battery energy vs. runtime profiles, `O0–O1` floor) on `examples/phone-v1.budget.json` and differential-pair completeness on `examples/sample-component-truth.json`, asserts exact 25/25 `DiagnosticCode` parity against upstream `sculta-lint/src/lib.rs` and 52/52 unique `CONTRACT.md` subcodes, and runs 7/7 negative self-tests.
 
 ## Document Map
 
 | Path | Purpose |
 | :--- | :--- |
+| [LICENSE](LICENSE) | Apache License 2.0 (schemas, contracts, and reference docs; companion tools may use `AGPL-3.0-only`) |
 | [AGENTS.md](AGENTS.md) | Repository instructions, status snapshot, contract invariants, and check-in commands (`CLAUDE.md` imports `@AGENTS.md`) |
-| [Makefile](Makefile) | Top-level entrypoints (`check`, `validate`, `audit`, `audit-json`) |
-| [CONTRACT.md](CONTRACT.md) | Canonical protocol invariants, Z-up coordinate frame, IDs, sidecar topology, 25+51 diagnostic taxonomy, and tool I/O matrix |
+| [Makefile](Makefile) | Top-level entrypoints (`check`, `validate`, `audit`, `audit-knuth`, `audit-json`) |
+| [CONTRACT.md](CONTRACT.md) | Canonical protocol invariants, Z-up coordinate frame, IDs, sidecar topology, `epf` bridge, 25+52 diagnostic taxonomy, and tool I/O matrix |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | End-to-end pipeline diagram, v1 hardware baseline, SoC selection rubric, threat model, openness policy (`O0–O4`), build-vs-wrap matrix |
 | [ROADMAP.md](ROADMAP.md) | Phased execution plan (Phase 0–5), entry/exit gates, re-plan triggers, and empirically calibrated agent effort table |
 | [docs/verification-matrix.md](docs/verification-matrix.md) | Traceability table from quantitative requirements (`REQ-*`) to verifiers, codes, layers, and external oracles |
-| [docs/reports/2026-12-20-execution-and-tooling-readiness.md](docs/reports/2026-12-20-execution-and-tooling-readiness.md) | Initial 5-track execution plan, live tool-by-tool readiness matrix, and ranked gaps/contract drifts |
+| [docs/reports/2026-12-20-execution-and-tooling-readiness.md](docs/reports/2026-12-20-execution-and-tooling-readiness.md) | Initial 5-track execution plan, live tool-by-tool readiness matrix, ranked gaps, and follow-up resolution addendum |
 | [docs/adr/0001-v1-reference-baseline.md](docs/adr/0001-v1-reference-baseline.md) | ADR: Mainline open SoC, isolated cellular module, open RoT, Zephyr EC, and `4a` devboard-first tape-out |
 | [docs/adr/0002-sculta-protocol-alignment.md](docs/adr/0002-sculta-protocol-alignment.md) | ADR: `sculta-core` parity and strict preservation of `.sculta-meta.json` v1.0 via sibling contracts |
 | [docs/adr/0003-build-vs-wrap-solvers.md](docs/adr/0003-build-vs-wrap-solvers.md) | ADR: Custom Rust graph/policy verifiers vs. wrapped open-source physics/EM/SPICE/thermal/HIL kernels |
+| [docs/adr/0004-epf-unification-and-contract-bridge.md](docs/adr/0004-epf-unification-and-contract-bridge.md) | ADR: Unified `electronics-part-finder` (`epf`), `7-state → O0–O4` mapping, unit/envelope bridge, and `PinRecord` union |
+| [docs/adr/0005-knuth-remote-solver-execution.md](docs/adr/0005-knuth-remote-solver-execution.md) | ADR: Remote `x86_64` solver image on `knuth` via ephemeral SSH `docker run --rm` (no web UI / no Caddy proxy) |
 | [`schemas/`](schemas/) | Six JSON Schema Draft 2020-12 contracts (`part-record`, `component-truth`, `phone-budget`, `mechanical-contract`, `electrical-intent`, `verifier-report`) |
 | [`examples/`](examples/) | Six validated conformance fixtures (`phone-v1.budget`, `sample-part-record`, `sample-component-truth`, `sample-mechanical-contract`, `sample-electrical-intent`, `sample-verifier-report`) |
-| [scripts/validate_schemas.py](scripts/validate_schemas.py) | Pure-stdlib schema validator, physics/policy checker, `sculta-lint` + `CONTRACT.md` parity checks, and 6/6 negative self-tests |
-| [scripts/audit_tooling.py](scripts/audit_tooling.py) | Pure-stdlib read-only readiness probe across host runtime, sibling repos, binaries, Python packages, and `dev-pass` key names |
+| [scripts/validate_schemas.py](scripts/validate_schemas.py) | Pure-stdlib schema validator, physics/policy/diff-pair checker, `sculta-lint` + `CONTRACT.md` parity checks, and 7/7 negative self-tests |
+| [scripts/audit_tooling.py](scripts/audit_tooling.py) | Pure-stdlib read-only readiness probe across host runtime, sibling repos, binaries, Python packages, `dev-pass` key names, and opt-in `--knuth` |

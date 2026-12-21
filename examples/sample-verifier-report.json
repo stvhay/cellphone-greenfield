@@ -48,7 +48,7 @@
       "message": "GNSS receiver module currently maps to a single distributor offer in the cached part snapshot.",
       "measured": 1.0,
       "limit": 2.0,
-      "hint": "Verify a pin-compatible stocked alternate via digikey-mcp before Phase 4b tape-out."
+      "hint": "Verify a pin-compatible stocked alternate via electronics-part-finder (epf) before Phase 4b tape-out."
     }
   ],
   "metrics": {

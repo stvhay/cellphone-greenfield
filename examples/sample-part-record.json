@@ -2,7 +2,7 @@
   "schema_version": "0.1.0",
   "mpn": "STM32U575RIT6",
   "manufacturer": "STMicroelectronics",
-  "description": "Schema conformance fixture only (Zephyr EC candidate class: ARM Cortex-M33 ultra-low-power MCU) — replace with live digikey-mcp snapshot before Phase 4a tape-out.",
+  "description": "Schema conformance fixture only (Zephyr EC candidate class: ARM Cortex-M33 ultra-low-power MCU) — replace with live electronics-part-finder (epf) snapshot before Phase 4a tape-out.",
   "category": "Embedded Microcontrollers",
   "package": {
     "name": "LQFP-64 (10x10 mm)",
@@ -63,11 +63,11 @@
       "mpn": "STM32U585RIT6",
       "manufacturer": "STMicroelectronics",
       "verified": false,
-      "notes": "Fixture candidate with crypto accelerator; verify pinmap via datasheet-mcp/electronics-part-finder before substitution."
+      "notes": "Fixture candidate with crypto accelerator; verify pinmap via electronics-part-finder (epf) before substitution."
     }
   ],
   "provenance": {
-    "source_tool": "digikey-mcp",
+    "source_tool": "electronics-part-finder",
     "snapshot_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "fetched_at_utc": "2026-12-20T20:00:00Z"
   }

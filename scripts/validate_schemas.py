@@ -24,7 +24,7 @@ UPSTREAM_SCULTA_LINT = Path(
     )
 )
 DRAFT_2020_12 = "https://json-schema.org/draft/2020-12/schema"
-EXPECTED_SUBCODE_COUNT = 51
+EXPECTED_SUBCODE_COUNT = 52
 
 EXPECTED_SCHEMAS = [
     "part-record.schema.json",
@@ -346,6 +346,29 @@ def check_budget_physics_and_policy(budget: dict[str, Any]) -> list[str]:
     return errors
 
 
+def check_component_truth_invariants(truth: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    groups: dict[str, list[str]] = {}
+    for idx, pin in enumerate(truth.get("pins", [])):
+        group = pin.get("diff_pair_group")
+        polarity = pin.get("diff_polarity")
+        if group is not None:
+            if polarity not in ("P", "N"):
+                errors.append(
+                    f"DIFF_PAIR_POLARITY_INVALID(pins[{idx}] {pin.get('name')}): "
+                    f"group {group!r} requires diff_polarity 'P' or 'N', got {polarity!r}"
+                )
+            else:
+                groups.setdefault(group, []).append(polarity)
+    for group, polarities in sorted(groups.items()):
+        if sorted(polarities) != ["N", "P"]:
+            errors.append(
+                f"DIFF_PAIR_UNPAIRED({group}): expected exactly one 'P' and one 'N' pin, "
+                f"got {sorted(polarities)}"
+            )
+    return errors
+
+
 def load_contract_subcodes(contract_path: Path = CONTRACT_MD) -> tuple[dict[str, str], list[str]]:
     errors: list[str] = []
     registry: dict[str, str] = {}
@@ -404,6 +427,7 @@ def load_upstream_diagnostic_codes() -> tuple[set[str], str]:
 def run_negative_self_tests(
     schemas: dict[str, dict[str, Any]],
     budget_example: dict[str, Any],
+    truth_example: dict[str, Any],
     subcode_registry: dict[str, str],
 ) -> list[str]:
     failures: list[str] = []
@@ -500,6 +524,14 @@ def run_negative_self_tests(
     if not check_report_subcodes(bad_subcode_report, subcode_registry):
         failures.append("Negative test 6 failed: unregistered subcode was accepted")
 
+    # 7. Unpaired diff_pair_group pin in component-truth must fail invariant check
+    bad_truth = copy.deepcopy(truth_example)
+    bad_truth["pins"] = [
+        p for p in bad_truth["pins"] if p.get("diff_polarity") != "N"
+    ]
+    if not any("DIFF_PAIR_UNPAIRED" in e for e in check_component_truth_invariants(bad_truth)):
+        failures.append("Negative test 7 failed: unpaired diff_pair_group was accepted")
+
     return failures
 
 
@@ -576,7 +608,20 @@ def main() -> int:
         f"battery={energy_mwh:.0f} mWh, AP/RoT/EC <= O1)"
     )
 
-    # 4. Upstream sculta-lint DiagnosticCode parity
+    # 4. Component truth differential-pair invariants
+    truth = loaded_examples["sample-component-truth.json"]
+    truth_errs = check_component_truth_invariants(truth)
+    if truth_errs:
+        for e in truth_errs:
+            print(f"ERROR: sample-component-truth.json: {e}", file=sys.stderr)
+        return 1
+    diff_groups = sorted({p["diff_pair_group"] for p in truth["pins"] if "diff_pair_group" in p})
+    print(
+        f"[PASS] Component truth invariants ({len(truth['pins'])} pins, "
+        f"{len(diff_groups)} complete diff pair(s): {', '.join(diff_groups) or 'none'})"
+    )
+
+    # 5. Upstream sculta-lint DiagnosticCode parity
     upstream_codes, source_desc = load_upstream_diagnostic_codes()
     schema_codes = set(
         schemas["verifier-report.schema.json"]["$defs"]["diagnostic_code"]["enum"]
@@ -591,7 +636,7 @@ def main() -> int:
         return 1
     print(f"[PASS] DiagnosticCode parity: {len(schema_codes)}/25 exact match ({source_desc})")
 
-    # 5. CONTRACT.md subcode registry parity + sample verifier report subcode check
+    # 6. CONTRACT.md subcode registry parity + sample verifier report subcode check
     subcode_registry, subcode_errs = load_contract_subcodes()
     for subcode, canonical_code in sorted(subcode_registry.items()):
         if canonical_code not in upstream_codes:
@@ -613,13 +658,13 @@ def main() -> int:
         f"{len(subcode_registry)}/{EXPECTED_SUBCODE_COUNT} unique subcodes mapped to canonical DiagnosticCodes"
     )
 
-    # 6. Negative self-tests
-    neg_failures = run_negative_self_tests(schemas, budget, subcode_registry)
+    # 7. Negative self-tests
+    neg_failures = run_negative_self_tests(schemas, budget, truth, subcode_registry)
     if neg_failures:
         for f in neg_failures:
             print(f"ERROR: {f}", file=sys.stderr)
         return 1
-    print("[PASS] Negative self-tests passed (6/6 rejected invalid inputs)")
+    print("[PASS] Negative self-tests passed (7/7 rejected invalid inputs)")
 
     return 0
 

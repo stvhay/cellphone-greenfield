@@ -12,6 +12,7 @@ import argparse
 import importlib.util
 import json
 import platform
+import re
 import shutil
 import subprocess
 from datetime import datetime, timezone
@@ -32,7 +33,6 @@ PRIMARY_REPOS = [
 ]
 
 PLANNED_COMPANIONS = [
-    "datasheet-mcp",
     "ee-verify-mcp",
     "sec-arch-mcp",
     "fw-hil-mcp",
@@ -252,8 +252,50 @@ def probe_credential_names() -> dict[str, Any]:
     return {"store_present": True, "matched_entries": matched}
 
 
-def collect_report() -> dict[str, Any]:
+def probe_knuth() -> dict[str, Any]:
+    """Opt-in read-only SSH probe of remote x86_64 solver host knuth."""
+    remote_script = (
+        "echo ARCH=$(uname -m);"
+        "echo CPUS=$(nproc);"
+        "echo MEM_AVAIL=$(free -h | awk '/^Mem:/ {print $7}');"
+        "echo DISK_AVAIL=$(df -h / | awk 'NR==2 {print $4}');"
+        "echo DOCKER=$(docker --version 2>/dev/null || echo MISSING);"
+        "echo IMAGES=$(docker images --format '{{.Repository}}:{{.Tag}}' 2>/dev/null "
+        "| grep -iE 'hw-solvers|cellphone-solvers|openems|elmer' | paste -sd, - || true)"
+    )
+    try:
+        proc = subprocess.run(
+            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", "knuth", remote_script],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=8.0,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return {"reachable": False}
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return {"reachable": False}
+    kv: dict[str, str] = {}
+    for line in proc.stdout.splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            kv[k.strip()] = v.strip()
+    raw_imgs = kv.get("IMAGES", "")
+    solver_images = [img for img in raw_imgs.split(",") if img]
     return {
+        "reachable": True,
+        "arch": kv.get("ARCH"),
+        "cpus": int(kv["CPUS"]) if re.fullmatch(r"\d+", kv.get("CPUS", "")) else kv.get("CPUS"),
+        "mem_avail": kv.get("MEM_AVAIL"),
+        "disk_avail": kv.get("DISK_AVAIL"),
+        "docker_version": kv.get("DOCKER"),
+        "solver_images": solver_images,
+    }
+
+
+def collect_report(include_knuth: bool = False) -> dict[str, Any]:
+    report: dict[str, Any] = {
         "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "host": probe_host(),
         "repos": probe_repos(),
@@ -261,6 +303,9 @@ def collect_report() -> dict[str, Any]:
         "python_packages": probe_python_packages(),
         "credentials": probe_credential_names(),
     }
+    if include_knuth:
+        report["knuth"] = probe_knuth()
+    return report
 
 
 def format_summary(report: dict[str, Any]) -> str:
@@ -336,17 +381,38 @@ def format_markdown(report: dict[str, Any]) -> str:
     else:
         matched = ", ".join(f"`{m}`" for m in creds["matched_entries"])
         lines.append(f"- **dev-pass (`digikey`/`mouser`/`partkb`/`epf` names only):** {matched}")
+
+    if "knuth" in report:
+        lines.append("")
+        lines.append("## Remote Solver Host (`knuth`)")
+        lines.append("")
+        knuth = report["knuth"]
+        if not knuth.get("reachable"):
+            lines.append("- **Status:** unreachable via SSH (`BatchMode=yes`, `ConnectTimeout=3`)")
+        else:
+            imgs = ", ".join(f"`{i}`" for i in knuth.get("solver_images", [])) or "none built yet"
+            lines.append(
+                f"- **Host:** reachable | `{knuth.get('arch')}` | `{knuth.get('cpus')}` CPUs | "
+                f"RAM avail `{knuth.get('mem_avail')}` | Disk avail `{knuth.get('disk_avail')}`"
+            )
+            lines.append(f"- **Docker:** `{knuth.get('docker_version')}`")
+            lines.append(f"- **Solver images:** {imgs}")
     return "\n".join(lines)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Read-only tooling readiness audit.")
+    parser.add_argument(
+        "--knuth",
+        action="store_true",
+        help="Opt-in read-only SSH probe of remote x86_64 solver host knuth.",
+    )
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--json", action="store_true", help="Emit structured JSON report.")
     group.add_argument("--summary", action="store_true", help="Emit concise one-line summary.")
     args = parser.parse_args()
 
-    report = collect_report()
+    report = collect_report(include_knuth=args.knuth)
     if args.json:
         print(json.dumps(report, indent=2))
     elif args.summary:

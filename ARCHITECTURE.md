@@ -9,8 +9,7 @@ This document defines the closed-loop agentic pipeline, the **locked v1 referenc
 ```mermaid
 flowchart TD
   ORCH["phone-orch (phone-budget.json & System Deltas)"]
-  DIGI["digikey-mcp (part-record.json)"]
-  DATA["datasheet-mcp (component-truth.json)"]
+  EPF["electronics-part-finder / epf (part-record.json + component-truth.json)"]
   EDA["sculta-eda (electrical-intent.json + .kicad_pcb)"]
   MCAD["sculta 3D (mechanical-contract.json + .step/.glb)"]
   EE["ee-verify-mcp (Power DAG / SPICE / SI / PDN)"]
@@ -22,10 +21,9 @@ flowchart TD
   FAB["Fab + PCBA + CNC (External Physical Wait)"]
   LAB["lab-mcp (PSU / JTAG / sigrok / LibreVNA)"]
 
-  ORCH -->|"Target specs & policy"| DIGI
-  DIGI -->|"MPN, stock, alternates, datasheet URLs"| DATA
-  DATA -->|"Verified pinouts, sequencing, errata, O0-O4"| EDA
-  DATA -->|"Pinmux / voltage / drivers"| FW
+  ORCH -->|"Target specs & policy"| EPF
+  EPF -->|"Verified pinouts, stock, sequencing, errata, O0-O4"| EDA
+  EPF -->|"Pinmux / voltage / drivers"| FW
   ORCH -->|"Envelope & budgets"| MCAD
   EDA <-->|"mechanical-contract.json + .sculta-meta.json v1.0"| MCAD
 
@@ -63,14 +61,14 @@ Every loop iteration emits compact `verifier-report.json` deltas compatible with
 - **Excluded from v1:** Flagship Qualcomm Snapdragon / MediaTek Dimensity silicon (unobtainable SDKs, NDA-gated pinouts/errata, massive signed firmware walls, BGA-0.35 mm PoP packaging requiring high-volume fab minimums).
 - **Tracked for v2:** Open RISC-V application processors once mobile-class suspend power, mainline GPU/ISP support, and camera/display ecosystem maturity satisfy `REQ-PWR-*` and `REQ-SYS-*`.
 
-### 2.2 Candidate SoC Selection Rubric (Scored Live by `digikey-mcp` + `datasheet-mcp`)
+### 2.2 Candidate SoC Selection Rubric (Scored Live by `electronics-part-finder` / `epf`)
 
 Final part selection is **not hardcoded**—`phone-orch` scores these three families live using stock, price, errata, and mainline driver coverage:
 
 | Candidate Family | Strengths | Key Risks / Trade-Offs | Mainline / Openness Notes |
 | :--- | :--- | :--- | :--- |
 | **NXP i.MX8M Plus / i.MX95** | Public TRM, strong industrial lifecycle, mature mainline Linux DRM/V4L2/libcamera pathways, low-power M7/M33 helper domains, multi-source DigiKey/Mouser availability | Larger package footprint and higher idle draw than flagship phone PoPs; camera/display bridge choices need careful MIPI DSI/CSI check | Very strong documentation openness (`O0–O1` boot/kernel stack; confirm GPU/VPU firmware redistribution terms) |
-| **Rockchip RK3588S / RK3566** | Strong compute-per-watt & multimedia performance (especially RK3588S), active community mainline Linux work (Pine64 / Radxa / Collabora ecosystem), competitive BOM cost | Fast-changing stock/distributor parity outside Asian channels; certain ISP/VPU/NPU features lag vendor BSP in mainline; DRAM blob (`TPL`/`DDR init`) licensing must be checked | Requires live `datasheet-mcp` audit for `O1` vs `O2` DRAM/ATF blob status and full MIPI panel driver coverage |
+| **Rockchip RK3588S / RK3566** | Strong compute-per-watt & multimedia performance (especially RK3588S), active community mainline Linux work (Pine64 / Radxa / Collabora ecosystem), competitive BOM cost | Fast-changing stock/distributor parity outside Asian channels; certain ISP/VPU/NPU features lag vendor BSP in mainline; DRAM blob (`TPL`/`DDR init`) licensing must be checked | Requires live `epf` audit for `O1` vs `O2` DRAM/ATF blob status and full MIPI panel driver coverage |
 | **TI AM62P / AM67A** | Exhaustive public TRMs, industrial reliability, long lifecycle guarantees, crisp power-sequencing docs, strong DigiKey/Mouser stock | Smaller smartphone community footprint; modem/camera/OLED reference integration needs more bespoke DTS/driver glue | Excellent documentation transparency; verify mainline GPU/ISP readiness against v1 camera/display targets |
 
 ### 2.3 Subsystem Baseline
@@ -118,10 +116,10 @@ Following `sculta`'s 80/20 principle, build **thin, fast, pure-Rust graph/policy
 
 | Layer | Build Custom (Pure Rust / `sculta-core` MCP) | Wrap Open-Source External Kernel / Tool |
 | :--- | :--- | :--- |
-| **Sourcing & Truth** | `digikey-mcp` normalized cache + `datasheet-mcp` citation/pin/openness schema & validator | Vendor BSDL/IBIS/pinmux CSV parsers, PDF table extractors, mainline kernel driver index |
-| **ECAD / MCAD** | `Sculta-EDA` semantic IR, ERC, 2.5D placement, physics-proxy lints, `mechanical-contract` bridge | `kicad-cli` (oracle ERC/DRC), Specctra/Freerouting (`3A.1` seam), upstream 3D `sculta` |
-| **Electrical / SI / PI** | Power-tree DAG, sequencing cycle/delay solver, Li-Ion safety checker, HDI rulepack linter | `ngspice` / `Xyce` (analog/buck transient), 2D BEM/field solver (stackup $Z_0$), static DC IR-drop |
-| **RF / Antenna / SAR** | Coexistence/harmonic desense matrix, antenna keepout checker, compact invariant extractor | `openEMS` or `Palace` (3D full-wave EM & SAR), `scikit-rf` (`.s2p` pi/T matching networks) |
-| **Thermal / Mechanical** | Z-stackup RSS tolerance solver, FPC bend-radius & assembly-order checker | `Elmer` / `CalculiX` (3D steady/transient passive heat conduction + convection) |
+| **Sourcing & Truth** | Unified `electronics-part-finder` (`epf`) normalized cache, citation/pin/openness schema & validator ([ADR 0004](docs/adr/0004-epf-unification-and-contract-bridge.md)) | Vendor BSDL/IBIS/pinmux CSV parsers, PDF table extractors, mainline kernel driver index |
+| **ECAD / MCAD** | `Sculta-EDA` semantic IR, ERC, 2.5D placement, physics-proxy lints, `mechanical-contract` bridge | `kicad-cli` (oracle ERC/DRC, local), Specctra/Freerouting (`3A.1` seam, `knuth` container), upstream 3D `sculta` (local) |
+| **Electrical / SI / PI** | Power-tree DAG, sequencing cycle/delay solver, Li-Ion safety checker, HDI rulepack linter | `ngspice` (local) / `Xyce` (`knuth` container), 2D BEM/field solver (stackup $Z_0$), static DC IR-drop |
+| **RF / Antenna / SAR** | Coexistence/harmonic desense matrix, antenna keepout checker, compact invariant extractor | `openEMS` or `Palace` (`knuth` `x86_64` SSH `docker run --rm`, [ADR 0005](docs/adr/0005-knuth-remote-solver-execution.md)), `scikit-rf` (`.s2p` pi/T matching networks) |
+| **Thermal / Mechanical** | Z-stackup RSS tolerance solver, FPC bend-radius & assembly-order checker | `Elmer` / `CalculiX` (`knuth` `x86_64` SSH `docker run --rm`, [ADR 0005](docs/adr/0005-knuth-remote-solver-execution.md)) |
 | **Security** | Trust-domain/DMA reachability graph, kill-switch back-powering/bus-hang proof, trace-exposure linter | OpenTitan / Caliptra reference specs & boot-flow models |
-| **Firmware & Lab** | Pinmux/I/O-bank SAT solver, netlist-to-`.dts`/Zephyr-EC codegen, bus-address collision check | `dtc`, `Renode` / `QEMU`, `probe-rs` / OpenOCD, `sigrok`, `LibreVNA` / `NanoVNA` |
+| **Firmware & Lab** | Pinmux/I/O-bank SAT solver, netlist-to-`.dts`/Zephyr-EC codegen, bus-address collision check | `dtc` / `QEMU` (local), `Renode` (`knuth` container), `probe-rs` / OpenOCD, `sigrok`, `LibreVNA` / `NanoVNA` |

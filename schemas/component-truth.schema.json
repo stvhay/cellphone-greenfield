@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://cellphone-greenfield.local/schemas/component-truth.schema.json",
   "title": "ComponentTruth",
-  "description": "Citation-backed silicon truth model emitted by datasheet-mcp for ERC/pinmux/security/openness verification.",
+  "description": "Citation-backed silicon truth model emitted by electronics-part-finder (epf) for ERC/pinmux/security/openness verification.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -212,6 +212,8 @@
         "abs_max_v": { "type": "number" },
         "active_low": { "type": "boolean" },
         "esd_clamp_to_rail": { "type": "boolean" },
+        "diff_pair_group": { "type": "string", "minLength": 1 },
+        "diff_polarity": { "type": "string", "enum": ["P", "N", "na"] },
         "strapping_role": { "type": "string" },
         "mux_functions": {
           "type": "array",

@@ -18,7 +18,7 @@ Every tool participating in the `cellphone-greenfield` loop adopts `sculta-core`
   2. `inspect` — Read-only query over invariants, component facts, contact/power/trust graphs, or lazy reference docs via `topic`.
   3. `tx` — State snapshot control (`checkpoint`, `rollback`, `undo`, `reset`).
   4. `export` — Emit typed JSON contracts, interchange files (`.kicad_pcb`, `.step`, `.dts`, Gerber/IPC-2581), inline PNG proofs, and `.sculta-meta.json` v1.0 sidecars.
-- **External lookup and grounding tools** (`digikey-mcp`, `datasheet-mcp`) expose compact, deterministic, **read-only provenance-tagged queries** returning schema-valid `part-record` / `component-truth` JSON with SHA-256 source digests and fetch timestamps. They never mutate design state.
+- **External lookup and grounding tools** (`electronics-part-finder` / `epf`, unifying sourcing and silicon truth per [ADR 0004](docs/adr/0004-epf-unification-and-contract-bridge.md)) expose compact, deterministic, **read-only provenance-tagged queries** returning schema-valid `part-record` / `component-truth` JSON with SHA-256 source digests and fetch timestamps. They never mutate design state.
 - **Physical bench automation** (`lab-mcp`) wraps hardware I/O explicitly behind dry-run / current-limit safety guards, never claiming CoW rollback over irreversible physical actions (e.g., power-on, eFuse blowing, flash erase).
 
 ### 1.2 Process Exit Codes & Envelopes
@@ -72,12 +72,16 @@ Upstream `sculta-core/crates/sculta-meta/src/lib.rs` parses `.sculta-meta.json` 
 
 | Artifact Schema | Producer → Consumers | Primary Contents |
 | :--- | :--- | :--- |
-| [schemas/part-record.schema.json](schemas/part-record.schema.json) | `digikey-mcp` → `datasheet-mcp`, `sculta-eda`, `phone-orch` | MPN, manufacturer, package, lifecycle, RoHS/REACH, parametric specs with units, multi-distributor offers (SKU/stock/MOQ/lead-time/price breaks), datasheet/STEP/KiCad URLs, pin-compatible alternates, provenance |
-| [schemas/component-truth.schema.json](schemas/component-truth.schema.json) | `datasheet-mcp` → `sculta-eda`, `ee-verify-mcp`, `sec-arch-mcp`, `fw-hil-mcp` | Verified pin/ball map with PDF page/table provenance, power rails & sequencing edges, decoupling rules, silicon errata, openness tier (`O0–O4`) + blob inventory, mainline Linux/U-Boot/Zephyr driver matrix, 3D courtyard & height |
+| [schemas/part-record.schema.json](schemas/part-record.schema.json) | `electronics-part-finder` (`epf`) → `sculta-eda`, `phone-orch` | MPN, manufacturer, package, lifecycle, RoHS/REACH, parametric specs with units, multi-distributor offers (SKU/stock/MOQ/lead-time/price breaks), datasheet/STEP/KiCad URLs, pin-compatible alternates, provenance |
+| [schemas/component-truth.schema.json](schemas/component-truth.schema.json) | `electronics-part-finder` (`epf`) → `sculta-eda`, `ee-verify-mcp`, `sec-arch-mcp`, `fw-hil-mcp` | Verified pin/ball map (incl. `diff_pair_group` / `diff_polarity`) with PDF page/table provenance, power rails & sequencing edges, decoupling rules, silicon errata, openness tier (`O0–O4`) + blob inventory, mainline Linux/U-Boot/Zephyr driver matrix, 3D courtyard & height |
 | [schemas/phone-budget.schema.json](schemas/phone-budget.schema.json) | `phone-orch` → all synthesis & verification tools | Envelope (`x/y/z_max_mm`), Z-stackup slices + tolerances, mass & BOM targets, battery capacity & power runtime profiles, thermal limits, RF band specs & SAR ceilings, openness/security policy, HDI fab capability profile |
 | [schemas/mechanical-contract.schema.json](schemas/mechanical-contract.schema.json) | `sculta` ↔ `sculta-eda` → `rf-mcp`, `thermal-mec-mcp`, `dfm-compliance-mcp` | Board outline polygon & cutouts, mounting holes, external port/button/camera/acoustic datums, `keepouts_3d` (exact `sculta_meta::Keepout3D` shape), antenna keepouts, EMI shield cans, FPC bend routes, assembly sequence, `.sculta-meta.json` SHA-256 links |
 | [schemas/electrical-intent.schema.json](schemas/electrical-intent.schema.json) | `sculta-eda` (Stages 1–3) → `ee-verify-mcp`, `sec-arch-mcp`, `rf-mcp`, `fw-hil-mcp`, `dfm-compliance-mcp` | Hierarchical instances with deterministic UUIDs & `truth_sha256`, power rails & sequencing DAG, battery protection, high-speed buses & diff pairs, clock harmonics, RF chains, trust domains/DMA flags, kill switches & signal isolation, RoT boot chain, pinmux assignments |
 | [schemas/verifier-report.schema.json](schemas/verifier-report.schema.json) | All verifiers → `phone-orch`, agent loop | Strictly compatible with `sculta-lint::LintReport` (25 canonical `DiagnosticCode` values) plus optional domain `subcode`, extended hardware `location` (`layer`, `net`, `refdes`, `bbox_mm`), and machine-applicable `suggested_fix` |
+
+### 3.1 `electronics-part-finder` (`epf`) Bridge & Openness Mapping
+
+Per [ADR 0004](docs/adr/0004-epf-unification-and-contract-bridge.md), `epf` unifies sourcing and silicon truth in one MPN-centric repository (retiring separate `datasheet-mcp`). It stores canonical base SI units internally (`m`, `A`, `s`, `F`) and exposes read-only `{ok, data, warnings, meta}` / exit `0/2/3/4/5` discovery envelopes, converting losslessly at `epf export --schema part-record|component-truth` (suffixed units `_mm`, `_ma`, `_ms`, `_uf`) and emitting `sculta-core`-compatible `verifier-report.json` (`0/1/2/3`) at `phone-orch` and `verify-symbol` gates. Ground-truth openness states map deterministically on export: `open_no_blob` → `O0` (open RTL) or `O1` (closed RTL, public TRM + mainline open driver); `open_driver_redistributable_blob` → `O2`; `open_driver_vendor_blob` / `out_of_tree_vendor_sdk` / `nda_locked` → `O3` (blocked); `unobtainable` → `O4` (blocked); `unknown` → Layer 1 `UNKNOWN_OPENNESS` gate failure until audited.
 
 ---
 
@@ -87,9 +91,9 @@ Every diagnostic emitted by any tool MUST set `code` to one of the **25 canonica
 
 `OVERFLOW`, `COLLISION`, `CONTRAST`, `CLEARANCE`, `NEAR_GAP`, `UNCONNECTED`, `ERC_ERROR`, `DRC_ERROR`, `CLIPPING`, `TIMING`, `OCCLUSION`, `PHASE`, `LOUDNESS`, `SEAM_DISCONTINUITY`, `TYPOGRAPHY`, `ALIGNMENT`, `ASSET_INTEGRITY`, `OVERCONSTRAINED`, `CROSSING`, `LEGIBILITY`, `REPRODUCIBILITY`, `SCALE_INTEGRITY`, `EVIDENCE_COMPLETENESS`, `PERCEPTUAL_ENCODING`, `DATA_INK_HYGIENE`.
 
-Phone-specific semantics travel in the optional `subcode` field (51 defined subcodes across 7 domains). Adding new top-level `DiagnosticCode` variants upstream is intentionally deferred until verified across consumers; subcodes provide full specificity with zero breakage today.
+Phone-specific semantics travel in the optional `subcode` field (52 defined subcodes across 7 domains). Adding new top-level `DiagnosticCode` variants upstream is intentionally deferred until verified across consumers; subcodes provide full specificity with zero breakage today.
 
-### 4.1 Catalog & Silicon Truth (6)
+### 4.1 Catalog, Silicon Truth & Provenance (7)
 
 | `subcode` | Canonical `code` | Default Layer | Condition |
 | :--- | :--- | :---: | :--- |
@@ -99,6 +103,7 @@ Phone-specific semantics travel in the optional `subcode` field (51 defined subc
 | `DRIVER_MISSING_MAINLINE` | `EVIDENCE_COMPLETENESS` | L1 / L2 | Critical subsystem lacks mainline Linux, U-Boot, or Zephyr driver support |
 | `PART_EOL_NRND` | `ASSET_INTEGRITY` | L2 | Lifecycle status is `NRND`, `LTB`, `EOL`, or `Obsolete` |
 | `SINGLE_SOURCE_CRITICAL` | `REPRODUCIBILITY` | L2 | Critical part has zero stocked alternates or <2 distributors |
+| `LOCKFILE_DRIFT` | `REPRODUCIBILITY` | L1 | Release/fab bundle or `.sculta-lock.json` digest disagrees with finalized input artifact SHA-256 |
 
 ### 4.2 Power, Sequencing & Battery (10)
 
@@ -183,8 +188,7 @@ Phone-specific semantics travel in the optional `subcode` field (51 defined subc
 
 | Tool | Inputs | Outputs | External Oracle | Strictness Boundary |
 | :--- | :--- | :--- | :--- | :--- |
-| `digikey-mcp` | MPN / parametric query | `part-record.json` | Live distributor API snapshots (cached, hash-locked) | Read-only lookup; flags stale/EOL (`L2`) |
-| `datasheet-mcp` | `part-record.json`, PDF/BSDL/pinmux CSV | `component-truth.json` | Citation page check + cross-check BSDL/vendor CSV | Blocks unverified pinouts (`L1`) and policy-violating blobs (`L1`) |
+| `electronics-part-finder` (`epf`) | MPN / parametric query, PDF/BSDL/IBIS/pinmux CSV | `part-record.json`, `component-truth.json` | Live distributor API snapshots (cached, hash-locked) + citation page / BSDL / upstream repo SHA cross-checks | Read-only lookup; flags stale/EOL (`L2`), blocks unverified pinouts and policy-violating blobs (`L1`) |
 | `sculta` | Sculta-Pipe 3D script + `mechanical-contract.json` | `.step`, `.glb`, `.3mf`, `.svg`, `.png`, `.sculta-meta.json` v1.0 | Watertight manifold & `clearance()` kernel | `WT!=ok` / `NM>0` / approximate boolean (`L1` rollback) |
 | `sculta-eda` | EDA DSL, `component-truth.json`, `mechanical-contract.json`, `layout.lock.json` | `electrical-intent.json`, `.kicad_sch`/`.kicad_pcb`, Specctra `.dsn`/`.ses`, Gerber, `.sculta-meta.json` v1.0 | `kicad-cli` headless ERC/DRC (`L1`) + blind EE rubric (`L4`) | ERC/DRC/physics-proxy violations (`L1` rollback) |
 | `ee-verify-mcp` | `electrical-intent.json`, `component-truth.json`, `phone-budget.json`, `.kicad_pcb` | `verifier-report.json` + SPICE/PDN metrics | `ngspice` / `Xyce` + analytic power-tree solver | Overcurrent, cycles, sequencing, battery safety, IR/PDN (`L1`) |

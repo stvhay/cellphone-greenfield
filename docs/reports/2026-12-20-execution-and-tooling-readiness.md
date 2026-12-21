@@ -203,3 +203,20 @@ Or inspect machine-readable drift via `make audit-json`. Decisions ready wheneve
 1. **Approve `electronics-part-finder` (`epf`) unification** (merge `datasheet-mcp` into `electronics-part-finder` and apply the P0-1 mapping table).
 2. **Choose `LICENSE` + GitHub remote visibility** for `cellphone-greenfield` (and optionally `electronics-part-finder`).
 3. **Pick the first active build track:** (a) provision DigiKey/Mouser keys and start `epf` Spikes `S1–S4`, (b) start Track B `sec-arch-mcp` against fixtures, or (c) prototype the `sculta` 3D phone enclosure.
+
+---
+
+## 6. Follow-Up Resolution Addendum (`2026-12-20`)
+
+### Live Audit Deltas Since Initial Snapshot (`8e552ec`)
+- **`dev-pass` part-API credentials:** `0` → **`2`** (`projects/electronics-part-finder/digikey/client-id`, `projects/electronics-part-finder/digikey/client-secret`). Optional Mouser key remains tracked in `epf` M3.
+- **`electronics-part-finder` (`epf`):** Active swarm `20261220-spikes-m0` on `main @ 53e60ac` (`m0-core @ 794d022` with 127 passing tests, `s1-digikey @ 83c6efc` GO, `s4-openness @ 0c92372` GO; `s2`/`s3` running).
+- **`sculta-variants`:** `610689f` → **`3c692f6`** (clean tree; `sculta-2d` Phase 2.1 submodule attached).
+- **`sculta-2d`:** `246dc5b` → **`60fd8b4`** (4-tool MCP server, CLI `0/1/2/3`, CoW `tx`, Phase 2.1 integration tests).
+
+### Decisions Locked & Follow-Ups Closed
+1. **`FU-001` (`epf` unification & 6-point drift — contract side locked):** Added [ADR 0004](../adr/0004-epf-unification-and-contract-bridge.md) retiring separate `datasheet-mcp`, recording the `7-state → O0–O4` openness mapping, unit/envelope bridge, and adding optional `diff_pair_group` / `diff_polarity` to [component-truth.schema.json](../../schemas/component-truth.schema.json) (enforced by `scripts/validate_schemas.py` Negative Test 7). Reciprocal `epf` M2b/M6 updates remain queued after swarm `20261220-spikes-m0`.
+2. **`FU-002` (License & private GitHub remote — resolved):** Added **Apache-2.0** [LICENSE](../../LICENSE) (permissive for schemas/contracts; companion tools may use `AGPL-3.0-only`). Created **private** remote `stvhay/cellphone-greenfield` and pushed `main` to activate `.github/workflows/ci.yml`.
+3. **`FU-003` (Distributor API credentials — resolved):** DigiKey v4 credentials live in `dev-pass` via `electronics-part-finder` (`s1-digikey` GO).
+4. **`FU-004` (Solver container — re-targeted to `knuth` `x86_64`):** Added [ADR 0005](../adr/0005-knuth-remote-solver-execution.md). Read-only check confirmed `knuth` runs Debian 13 `x86_64` (i9-14900 24C/32T, 188 GiB RAM, ~144 GiB available, RTX 4070 Ti 12 GiB, 706 GB free, Docker `29.10.1`). Heavy/Linux-only solvers (`openEMS`, `Palace`, `ElmerSolver`, `ccx`, `Xyce`, `Renode`, `Freerouting`) target a digest-pinned `amd64` image invoked via ephemeral `ssh knuth docker run --rm` — **no web UI** and **no Caddy reverse proxy** for v1 (avoids idle RAM, auth surface, and `/srv/docker/proxy` host-wide Watchtower interrupting long solves). Fast tools stay local on macOS. Added opt-in `make audit-knuth` (`scripts/audit_tooling.py --knuth`).
+5. **`FU-005` (`LOCKFILE_DRIFT` — resolved):** Added `LOCKFILE_DRIFT` (`REPRODUCIBILITY`, Layer 1) to [CONTRACT.md](../../CONTRACT.md) §4.1 (`51` → `52` unique subcodes) and updated `REQ-DFM-03` in [docs/verification-matrix.md](../verification-matrix.md).

@@ -10,7 +10,7 @@ Designing a greenfield modern, open, secure smartphone with AI agents spans thre
 
 ## Decision
 
-1. **Application Processor (AP):** Select a **mainline-friendly industrial/embedded ARM64 SoC** scored live by `digikey-mcp` and `datasheet-mcp` across three candidate families (**NXP i.MX8M Plus / i.MX95**, **Rockchip RK3588S / RK3566**, **TI AM62P / AM67A**) requiring zero-NDA datasheets/TRMs, multi-distributor stock, and mainline Linux DRM/V4L2/ISP readiness.
+1. **Application Processor (AP):** Select a **mainline-friendly industrial/embedded ARM64 SoC** scored live by unified `electronics-part-finder` (`epf`, see [ADR 0004](0004-epf-unification-and-contract-bridge.md)) across three candidate families (**NXP i.MX8M Plus / i.MX95**, **Rockchip RK3588S / RK3566**, **TI AM62P / AM67A**) requiring zero-NDA datasheets/TRMs, multi-distributor stock, and mainline Linux DRM/V4L2/ISP readiness.
 2. **Cellular Baseband:** Use a **pre-certified discrete LTE/5G module** (M.2 or LGA) connected via **DMA-free USB** (or IOMMU-gated PCIe only if formally proven isolated), powered via an independent load switch with external MHF4 coax antenna feeds.
 3. **Root of Trust & EC:** Pair the AP with a **discrete open Hardware Root of Trust** (OpenTitan Earl Grey / Tropic01 class, `O0–O1`) and an **open-firmware Zephyr Embedded Controller** owning power sequencing, USB-PD 3.1 policy, JEITA battery supervision, and read-only kill-switch telemetry.
 4. **Hardware Privacy Switches:** Implement **5 physical anti-back-powering kill switches** (Cellular, Wi-Fi/BT, Mic, Camera, GNSS) that cut supply rails **and** isolate signal/I2C/UART/MIPI lines to block ESD-clamp back-powering and bus hangs.

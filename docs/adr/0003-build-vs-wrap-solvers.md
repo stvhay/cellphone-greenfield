@@ -12,7 +12,7 @@
 Split every companion tool cleanly at the **semantic wrapper seam**:
 
 - **Build Custom (thin pure-Rust `sculta-core` MCP servers):**
-  - Data normalization, provenance validation, and closed-world JSON schema enforcement (`digikey-mcp`, `datasheet-mcp`, `phone-orch`).
+  - Data normalization, provenance validation, and closed-world JSON schema enforcement (`electronics-part-finder` / `epf`, `phone-orch`; see [ADR 0004](0004-epf-unification-and-contract-bridge.md)).
   - Discrete graph, constraint, and policy solvers where custom smartphone semantics are compact and exact: power-tree/sequencing DAG, Li-Ion safety checks, HDI fab rulepacks, trust-domain/DMA reachability, kill-switch back-powering/bus-hang proofs, sensitive-trace exposure, SoC pinmux/I/O-bank SAT, netlist-to-`.dts`/Zephyr-EC codegen, Z-stackup RSS tolerances, and harmonic desense matrices.
   - Compact invariant extraction translating raw physics solver outputs into structured `verifier-report.json` metrics (`v_ripple_mv`, `phase_margin_deg`, `s11_db`, `sar_w_per_kg`, `skin_max_degc`) instead of waveform or mesh dumps.
 - **Wrap Proven Open-Source Kernels (stateless subprocesses behind strict adapters):**
@@ -32,4 +32,4 @@ Split every companion tool cleanly at the **semantic wrapper seam**:
 
 - Each verifier stays small, fast, auditable, and strictly bounded to `sculta-core` contracts.
 - External physics engines remain swappable behind each MCP adapter (e.g., `openEMS` → `Palace` without changing `phone-orch` or `CONTRACT.md`).
-- CI and local developer setup must track pinned versions of wrapped external binaries (documented separately in each companion repo).
+- CI and local developer setup must track pinned versions of wrapped external binaries (heavy Linux-only EM/FEM/Renode/Xyce/Freerouting kernels run on `knuth` `x86_64` via ephemeral `ssh knuth docker run --rm` per [ADR 0005](0005-knuth-remote-solver-execution.md)).

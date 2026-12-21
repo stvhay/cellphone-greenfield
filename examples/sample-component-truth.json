@@ -26,7 +26,7 @@
       "since_version": "3.7"
     },
     "libcamera_supported": false,
-    "notes": "Schema conformance fixture only — replace with live datasheet-mcp extracted silicon hash and production MPN before Phase 4a tape-out."
+    "notes": "Schema conformance fixture only — replace with live electronics-part-finder (epf) extracted silicon hash and production MPN before Phase 4a tape-out."
   },
   "pins": [
     {
@@ -77,6 +77,42 @@
         "page": 13,
         "table_ref": "Table 3.1 Pinout Assignment",
         "cross_checked_via": ["datasheet_pdf", "bsdl"]
+      }
+    },
+    {
+      "pin_id": "10",
+      "name": "USB_DP",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "diff_pair_group": "USB_FS",
+      "diff_polarity": "P",
+      "provenance": {
+        "source_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "page": 13,
+        "table_ref": "Table 3.1 Pinout Assignment",
+        "cross_checked_via": ["datasheet_pdf", "ibis"]
+      }
+    },
+    {
+      "pin_id": "11",
+      "name": "USB_DN",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "diff_pair_group": "USB_FS",
+      "diff_polarity": "N",
+      "provenance": {
+        "source_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "page": 13,
+        "table_ref": "Table 3.1 Pinout Assignment",
+        "cross_checked_via": ["datasheet_pdf", "ibis"]
       }
     },
     {
@@ -142,7 +178,7 @@
     "tj_max_degc": 105.0
   },
   "provenance": {
-    "source_tool": "datasheet-mcp",
+    "source_tool": "electronics-part-finder",
     "datasheet_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
     "revision": "fixture-r1",
     "extracted_at_utc": "2026-12-20T20:00:00Z"
