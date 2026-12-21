@@ -1,10 +1,10 @@
 # `electronics-part-finder` (`epf`) Reciprocal Handoff Contract (ADR 0004 / `FU-001`)
 
 - **Target repo:** `/Users/hays/Projects/electronics-part-finder` (same inode as `/Users/hays/.t3/projects/electronics-part-finder`)
-- **Anchored baseline:** `main @ 6459760` (`feat(core): add migration v2 silicon-truth tables, M1-M4 deps, and FU-002/FU-007 prep`)
+- **Anchored baseline:** `main @ bcf7f41` (`feat(bom): add M5 shared BOM/constraints/lockfile models and FU-014 lazy secret resolution`; M1–M4 + M3 offline `611,138`-part JLCPCB/LCSC SQLite mirror, Mouser v1 adapter, and ECAD `.kicad_mod`/STEP parser landed)
 - **Canonical schema owner:** `/Users/hays/Projects/cellphone-greenfield` (`0.1.0`)
 - **Decision record:** [ADR 0004](adr/0004-epf-unification-and-contract-bridge.md)
-- **Concurrency rule:** Do **not** apply these edits until `epf`'s active parallel wave off `6459760` (`t3/digikey-sourcing-adapter`, `t3/datasheet-quote-verification`, `t3/pinmap-parsers-verify-symbol`, `t3/silicon-openness-gate`) merges cleanly back into `main`. Apply as part of M5/M6 or a dedicated post-M4 bridge commit.
+- **Concurrency rule:** Do **not** apply these edits until `epf`'s active M5 parallel wave off `bcf7f41` (`t3/m5-pricing-lockfile`, `t3/m5-bom-audit-alternates`, `t3/m5-bom-io-adapters`) merges cleanly back into `main`. Apply as part of M6 or a dedicated post-M5 bridge commit.
 
 ---
 
@@ -19,16 +19,16 @@ All internal `epf` invariants remain untouched:
 
 ---
 
-## 2. Additive SQLite Migration v3 (`src/epf/core/db.py`) + `PinRecord` Field
+## 2. Additive SQLite Migration v4 (`src/epf/core/db.py`) + `PinRecord` Field
 
-`sec-arch-mcp` (`tools/crates/sec-arch-mcp/src/rules.rs`) cross-checks `ComponentTruth.pins[].esd_clamp_to_rail` when proving anti-back-powering kill-switch isolation (`KILLSWITCH_BACKPOWER_PATH`). `epf`'s migration v2 `pin_records` table (`6459760`) does not yet store this column.
+`sec-arch-mcp` (`tools/crates/sec-arch-mcp/src/rules.rs`) cross-checks `ComponentTruth.pins[].esd_clamp_to_rail` when proving anti-back-powering kill-switch isolation (`KILLSWITCH_BACKPOWER_PATH`). Because `epf @ 0567b05` already shipped Migration v3 (`m3_ecad_refs_and_mpn_aliases`), this column must be appended as **Migration v4**.
 
-### Exact SQL Migration v3
+### Exact SQL Migration v4
 
-Append to `MIGRATIONS` in `src/epf/core/db.py` (never rewrite migration v1 or v2):
+Append to `MIGRATIONS` in `src/epf/core/db.py` (never rewrite migrations v1, v2, or v3):
 
 ```sql
--- Migration v3: cellphone-greenfield ADR 0004 back-powering ESD clamp metadata
+-- Migration v4: cellphone-greenfield ADR 0004 back-powering ESD clamp metadata
 ALTER TABLE pin_records ADD COLUMN esd_clamp_to_rail INTEGER;
 ```
 
@@ -116,6 +116,7 @@ epf export <mpn> --package <pkg> --schema component-truth [--part-record-sha256 
 5. **Diff-pair integrity:** Every `pin_entry` declaring `diff_pair_group` must set `diff_polarity` to `"P"` or `"N"`, and every group must contain exactly one `"P"` and one `"N"` pin.
 6. **Cross-link:** Populate optional `part_record_sha256` with the lowercase 64-hex SHA-256 of the matching exported `part-record.json`.
 7. **Pin provenance:** Each `pin_entry.provenance` requires `{source_sha256, page, table_ref, cross_checked_via}` where `cross_checked_via` uses only `["datasheet_pdf", "bsdl", "ibis", "vendor_pinmux_csv", "kicad_official", "manual_verified"]`. Map `epf`'s `source_tier` cleanly and reject export with exit `3` if a pin lacks verified provenance under `--strict`.
+8. **Protocol-relative DigiKey URL normalization:** In `src/epf/sourcing/digikey.py` (`:990` `DatasheetUrl` and `:1747` `ProductUrl`), normalize `startswith("//")` to `f"https:{raw_url}"` **before** checking `startswith("/")` so protocol-relative `//mm.digikey.com/...` URLs are not mangled into `https://www.digikey.com//mm.digikey.com/...` on export.
 
 ---
 
@@ -151,6 +152,17 @@ On gate commands (`epf verify-symbol` and `epf openness check`), support `--form
 | `ACTIVE_ERRATA_ON_PIN` | `EVIDENCE_COMPLETENESS` | `ERRATA_UNMITIGATED` | L1 |
 
 *(Note: Preserve the exact `epf` defect code inside `message` or `suggested_fix` so zero specificity is lost; do **not** invent unregistered `subcode` strings.)*
+
+### 6.1 M5 BOM Lockfile Alignment (`epf.bom.lock.v1` ↔ `.sculta-lock.json` v1.0)
+
+Maintain a clean, non-overlapping division of ownership between `epf` and `cellphone-greenfield` lockfiles:
+
+| Artifact | Owner | What It Locks |
+| :--- | :--- | :--- |
+| **`bom.lock.json`** (`epf.bom.lock.v1`) | `electronics-part-finder` (`epf bom lock`) | Packaging-aware `5 / 100 / 1,000 / 10,000` build-ladder pricing, SMT attrition, MOQ/reel/JLCPCB feeder fees, offer allocations, and `PinMap`-diffed drop-in alternates (`drop_in_pin_compatible` > `footprint_compatible_repin` > `re_layout`). |
+| **`.sculta-lock.json`** (`1.0`, `VersionLockFile`) | `dfm-compliance-mcp` & `phone-orch` | System-level physics, security, firmware, RF, thermal, HDI DFM, and release hash locking (`source_sha256` + `assets_sha256` + explicit ISO-8601 `lock_date`, finalized only when `lock_status == "final"` and zero L1 errors remain). |
+
+Integration seam: `epf bom export` and `epf export --schema part-record` feed verified, sanitized `PartRecord` snapshots directly into `phone-orch` and `dfm-compliance-mcp` — neither tool tries to re-implement the other's lockfile format.
 
 ---
 
