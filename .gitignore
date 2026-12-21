@@ -7,3 +7,4 @@ reports/*.tmp
 cad/out/
 tools/target/
 .direnv/
+designs/phase4a-carrier/plates/out/

@@ -38,7 +38,8 @@ make validate    # python3 scripts/validate_schemas.py
 make cad         # build & verify 3D phone enclosure in sculta (writes gitignored cad/out/)
 make test-tools  # cargo fmt/clippy/test over tools/ (8 crates) + 7 Python schema oracles
 make phase3-dry-run # end-to-end phone-orch dry-run across all 6 native verifiers (exit 0, silent)
-make phase4a-check  # Phase 4a carrier schema/SHA-link/phone-orch gate (exit 0, honest L2 warnings)
+make phase4a-check  # Phase 4a carrier schema/SHA-link/phone-orch/BOM/offline-plates gate (exit 0, honest L2 warnings)
+make phase4a-plates # live sculta-2d XML/meta verification of the 3 Phase 4a technical plates
 make phase4a-smoke-knuth # opt-in live ngspice+ElmerSolver+dtc/QEMU/Renode checks on Phase 4a carrier
 make audit       # live read-only readiness probe across host, sibling repos, and binaries
 make audit-knuth # opt-in read-only SSH probe of remote x86_64 solver host knuth
@@ -69,6 +70,8 @@ The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates a
 | [`designs/phase4a-carrier/`](designs/phase4a-carrier/) | Phase 4a Slices `4a-1` + `4a-2` 6L non-HDI bring-up carrier bundle (`budget`, `mech`, `intent`, `datasheet-manifest.json`, 15 `PartRecord`s, 14 `ComponentTruth`s, `bom.yaml`, `constraints.yaml`, `bom.lock.json`, `SLICE-4A-2-REPORT.md`) |
 | [scripts/check_phase4a_carrier.py](scripts/check_phase4a_carrier.py) | Validates Phase 4a bundle schemas, exact MPN/instance/rail/switch/pinmux sets, manifest primary + companion PDF provenance, locked UUIDs, cross-layer overlap/containment, load-switch/shared-rail/PWM/thermal balance, physical pin backing, 119/119 negative self-tests, and `phone-orch` 6/6 gate |
 | [scripts/check_phase4a_bom.py](scripts/check_phase4a_bom.py) | Validates Slice `4a-2` `epf.bom.lock.v1` (`44` lines / `77` placements, `0` unpriced `@qty=5`, `0` bus collisions, zero private path leaks) and `FU-009` `RK3588S2` non-drop-in guard |
+| [`designs/phase4a-carrier/plates/`](designs/phase4a-carrier/plates/) | Phase 4a Slice `4a-3` `sculta-2d` technical plates (`system-architecture`, `power-tree`, `kill-switch-isolation` `.sp`/`.svg`/`.svg.sculta-meta.json` v1.0, grounded in `bom.yaml` + `SLICE-4A-2-REPORT.md`) |
+| [scripts/build_phase4a_plates.py](scripts/build_phase4a_plates.py) | Builds and verifies the 3 Phase 4a `sculta-2d` plates (`--offline`, `--check` strict `ElementTree` XML comparator, `--self-test` negative mutations + 20/20 live re-exports) |
 | [docs/plans/2026-12-20-phase4a-bringup-carrier-plan.md](docs/plans/2026-12-20-phase4a-bringup-carrier-plan.md) | Phase 4a 6L non-HDI bring-up carrier devboard plan grounded in live `epf` JLCPCB stock and `sculta-2d` Phase 2.2 capabilities |
 | [docs/epf-handoff-contract.md](docs/epf-handoff-contract.md) | Reciprocal ADR 0004 handoff spec for `epf` (`FU-001`, Migration v4, `esd_clamp_to_rail`, `ground`/`rf`, `7-state → O0–O4`, `epf export`, `--format sculta-lint`, M5 `epf.bom.lock.v1` alignment) |
 | [`examples/phase0-sourcing/`](examples/phase0-sourcing/) | 12 sanitized live DigiKey v4 `PartRecord` snapshots validated by Python & strict Rust serde |

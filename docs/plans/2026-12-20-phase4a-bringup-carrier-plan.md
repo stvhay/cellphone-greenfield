@@ -72,7 +72,7 @@ Queried read-only from `epf @ bcf7f41` offline JLCPCB/LCSC SQLite mirror (`611,1
 | `FU-008` | Formalize `PRODUCT.md` (`SHALL` vs `SHOULD`) | **Resolved** | Completed in [PRODUCT.md](../../PRODUCT.md) |
 | `FU-009` | Verify `RK3588S` (`C7422743`) stock/pinout; monitor `NXP i.MX95` | **Incorporate** | JLCPCB stock verified (`36` `RK3588S` + `157` `RK3588S2` + `1,125` `RK806S-5`); complete pinout/BSDL provenance in `4a-2` |
 | `FU-001` | Reciprocal `epf` bridge (Migration v4, `epf export`, `--format sculta-lint`) | **Incorporate** | Updated [epf-handoff-contract.md](../epf-handoff-contract.md); apply in `epf` after M5 merges (`4a-2`) |
-| `FU-010` | Non-blocking P3 polish from Phase 3 Opus PASS review | **Incorporate** | Close in `4a-3` alongside architecture plates |
+| `FU-010` | Non-blocking P3 polish from Phase 3 Opus PASS review | **Resolved** | Closed in Slice `4a-3b` (`bf53461`) alongside `sculta-2d` plates (`4a-3a`) |
 | `FU-007` | Bare-IC `TROPIC01 QFN-32` / OpenTitan supply allocation | **Defer** | Phase `4a` uses stocked `MIKROE-6559`; re-trigger before Phase `4b` HDI freeze |
 
 ---

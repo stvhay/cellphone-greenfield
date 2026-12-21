@@ -14,6 +14,7 @@ This directory holds the strictly validated `phone-contract` (`0.1.0`) JSON bund
 - `parts/` — 15 sanitized, deterministically exported `PartRecord` snapshots: 3 dated DigiKey v4 copies from `examples/phase0-sourcing/` + 12 read-only dated offline JLCPCB/LCSC SQLite mirror rows (`scripts/export_phase4a_parts.py`, zero `uuid4()` IDs, `offline_mirror_stale=true` flagged honestly).
 - `truths/` — 14 datasheet-verified `ComponentTruth` records, each carrying its matching `part_record_sha256` and verified against `datasheet-manifest.json` (`cross_checked_via: ["datasheet_pdf"]` with real page/table references; `MIKROE-6559` anchors directly to `Secure Tropic Click Schematic v101` with `ODD_TR01 Rev A.11` as companion).
 - `datasheet-manifest.json` — Independently maintained SHA-256 manifest pinning all 14 official primary PDFs plus `MIKROE-6559`'s companion `ODD_TR01 Rev A.11` PDF.
+- `plates/` — Slice `4a-3` `sculta-2d` technical plates (`system-architecture`, `power-tree`, `kill-switch-isolation` `.sp`/`.svg`/`.svg.sculta-meta.json` v1.0; `0` errors, `0` warnings, `0` crossings) grounded in `bom.yaml` and `SLICE-4A-2-REPORT.md` (parallel kill-switch fan-out, `U29.PG` → `U36./MR` restart interlock, `U38` dual Schmitt, `U17` + `U32` `3.3 V`-only GNSS, `4× INA232` `0x48–0x4b`).
 
 *Deferred to Slice `4a-2` schematic capture:* Bench current-sense shunts and test points are intentionally deferred until netlist/schematic capture (no phantom shunt instances appear in `electrical-intent.json`). Full 1,253-ball `RK3588S` BSDL/pinmux export and bare `TROPIC01` transition stay tracked for Slice `4a-2` / `FU-007`.
 
@@ -68,7 +69,9 @@ Slice `4a-1` never hides binary blobs or fabricates second distributors:
 ## Verification
 
 ```sh
-make phase4a-check        # Slice 4a-1 contract/provenance/119-test gate + Slice 4a-2 BOM/FU-009 gate (exit 0)
-make phase4a-bom-check    # Slice 4a-2 pure-stdlib BOM lockfile & FU-009 RK3588S2 guard
-make phase4a-smoke-knuth  # opt-in live ngspice + ElmerSolver + dtc+QEMU+Renode on knuth
+make phase4a-check            # Slice 4a-1 contract/119-test gate + Slice 4a-2 BOM/FU-009 + offline plates (exit 0)
+make phase4a-bom-check        # Slice 4a-2 pure-stdlib BOM lockfile & FU-009 RK3588S2 guard
+make phase4a-plates           # Slice 4a-3 live sculta-2d XML/meta verification of all 3 plates
+make phase4a-plates-self-test # Slice 4a-3 negative mutation checks + 20/20 live sculta-2d re-exports
+make phase4a-smoke-knuth      # opt-in live ngspice + ElmerSolver + dtc+QEMU+Renode on knuth
 ```
