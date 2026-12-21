@@ -4,6 +4,9 @@ members = [
     "crates/phone-contract",
     "crates/sec-arch-mcp",
     "crates/rf-mcp",
+    "crates/thermal-mec-mcp",
+    "crates/ee-verify-mcp",
+    "crates/fw-hil-mcp",
 ]
 
 [workspace.package]
