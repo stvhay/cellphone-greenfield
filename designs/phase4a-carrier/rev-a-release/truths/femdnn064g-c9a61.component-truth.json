@@ -1,0 +1,701 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "FEMDNN064G-C9A61",
+  "manufacturer": "FORESEE",
+  "role": "storage",
+  "package": "FBGA-153(11.5x13)",
+  "part_record_sha256": "b48150244def78a608e13e7c0b9640e545e660ee43d6bbc142b10ba120e65898",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "mainline",
+      "since_version": "5.15",
+      "driver_path": "drivers/mmc/host/sdhci-of-dwcmshc.c"
+    },
+    "uboot_mainline": {
+      "status": "mainline",
+      "since_version": "2023.07",
+      "driver_path": "drivers/mmc/rockchip_sdhci.c"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "64GB eMMC 5.1 (HS400) in JEDEC JESD84-B51 153-FBGA (11.5x13x1.0 mm, pin_count=153). All 33 active functional signal/power/ground balls verified from public FORESEE FEMDNN064G-58K72 Rev 1.0 family datasheet (exact -C9A61 sub-variant PDF is not hosted on JLCPCB/Longsys public web). Remaining 120 balls are NC/RFU/VSF."
+  },
+  "pins": [
+    {
+      "pin_id": "M6",
+      "name": "CLK",
+      "direction": "input",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.15,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "M6"
+    },
+    {
+      "pin_id": "M5",
+      "name": "CMD",
+      "direction": "bidir",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.15,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "M5"
+    },
+    {
+      "pin_id": "A3",
+      "name": "DAT0",
+      "direction": "bidir",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.15,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "A3"
+    },
+    {
+      "pin_id": "A4",
+      "name": "DAT1",
+      "direction": "bidir",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.15,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "A4"
+    },
+    {
+      "pin_id": "A5",
+      "name": "DAT2",
+      "direction": "bidir",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.15,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "A5"
+    },
+    {
+      "pin_id": "B2",
+      "name": "DAT3",
+      "direction": "bidir",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.15,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "B2"
+    },
+    {
+      "pin_id": "B3",
+      "name": "DAT4",
+      "direction": "bidir",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.15,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "B3"
+    },
+    {
+      "pin_id": "B4",
+      "name": "DAT5",
+      "direction": "bidir",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.15,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "B4"
+    },
+    {
+      "pin_id": "B5",
+      "name": "DAT6",
+      "direction": "bidir",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.15,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "B5"
+    },
+    {
+      "pin_id": "B6",
+      "name": "DAT7",
+      "direction": "bidir",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.15,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "B6"
+    },
+    {
+      "pin_id": "H5",
+      "name": "DS",
+      "direction": "output",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.15,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "H5"
+    },
+    {
+      "pin_id": "K5",
+      "name": "RSTN",
+      "direction": "input",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.15,
+      "active_low": true,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "K5"
+    },
+    {
+      "pin_id": "C2",
+      "name": "VDDi",
+      "direction": "passive",
+      "power_domain": "VDDI_INT",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.15,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "C2",
+      "strapping_role": "1 uF decoupling cap to GND"
+    },
+    {
+      "pin_id": "E6",
+      "name": "VCC_E6",
+      "direction": "power_in",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "E6"
+    },
+    {
+      "pin_id": "F5",
+      "name": "VCC_F5",
+      "direction": "power_in",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "F5"
+    },
+    {
+      "pin_id": "J10",
+      "name": "VCC_J10",
+      "direction": "power_in",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "J10"
+    },
+    {
+      "pin_id": "K9",
+      "name": "VCC_K9",
+      "direction": "power_in",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "K9"
+    },
+    {
+      "pin_id": "C6",
+      "name": "VCCQ_C6",
+      "direction": "power_in",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "C6"
+    },
+    {
+      "pin_id": "M4",
+      "name": "VCCQ_M4",
+      "direction": "power_in",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "M4"
+    },
+    {
+      "pin_id": "N4",
+      "name": "VCCQ_N4",
+      "direction": "power_in",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "N4"
+    },
+    {
+      "pin_id": "P3",
+      "name": "VCCQ_P3",
+      "direction": "power_in",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "P3"
+    },
+    {
+      "pin_id": "P5",
+      "name": "VCCQ_P5",
+      "direction": "power_in",
+      "power_domain": "VCCQ_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "P5"
+    },
+    {
+      "pin_id": "A6",
+      "name": "VSS_A6",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "A6"
+    },
+    {
+      "pin_id": "E7",
+      "name": "VSS_E7",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "E7"
+    },
+    {
+      "pin_id": "G5",
+      "name": "VSS_G5",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "G5"
+    },
+    {
+      "pin_id": "H10",
+      "name": "VSS_H10",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "H10"
+    },
+    {
+      "pin_id": "J5",
+      "name": "VSS_J5",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "J5"
+    },
+    {
+      "pin_id": "K8",
+      "name": "VSS_K8",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "K8"
+    },
+    {
+      "pin_id": "C4",
+      "name": "VSSQ_C4",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "C4"
+    },
+    {
+      "pin_id": "N2",
+      "name": "VSSQ_N2",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "N2"
+    },
+    {
+      "pin_id": "N5",
+      "name": "VSSQ_N5",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "N5"
+    },
+    {
+      "pin_id": "P4",
+      "name": "VSSQ_P4",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "P4"
+    },
+    {
+      "pin_id": "P6",
+      "name": "VSSQ_P6",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+        "page": 8,
+        "table_ref": "\u00a76.1/\u00a76.2 FBGA153 Ball Array & Signal Descriptions (pp.4-5 / PDF pp.8-9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "P6"
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VDD_3V3_IO",
+      "v_nom_v": 3.3,
+      "v_min_v": 2.7,
+      "v_max_v": 3.6,
+      "i_typ_ma": 120.0,
+      "i_max_ma": 250.0,
+      "max_ripple_mvpp": 100.0
+    },
+    {
+      "name": "VCCQ_1V8",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.7,
+      "v_max_v": 1.95,
+      "i_typ_ma": 120.0,
+      "i_max_ma": 250.0,
+      "max_ripple_mvpp": 50.0
+    }
+  ],
+  "decoupling_rules": [
+    {
+      "pin_id": "C2",
+      "min_capacitance_uf": 1.0,
+      "max_distance_mm": 3.0,
+      "dielectric": "X5R/X7R"
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 12.1,
+    "courtyard_y_mm": 13.6,
+    "max_height_mm": 1.0,
+    "tj_max_degc": 85.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+    "revision": "FORESEE FEMDNN064G-58K72 Rev 1.0 (2020-03-25, JESD84-B51 153-FBGA Family Ref)",
+    "extracted_at_utc": "2026-12-21T21:15:00Z"
+  }
+}

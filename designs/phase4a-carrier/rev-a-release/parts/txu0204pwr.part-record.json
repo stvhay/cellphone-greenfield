@@ -1,0 +1,75 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TXU0204PWR",
+  "manufacturer": "Texas Instruments",
+  "category": "Voltage Level Translators",
+  "package": {
+    "name": "TSSOP-14",
+    "mounting": "smd",
+    "pin_count": 14,
+    "pitch_mm": 0.65,
+    "body_mm": [
+      5.0,
+      4.4,
+      1.2
+    ]
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "LCSC",
+      "sku": "C4363888",
+      "in_stock_qty": 1474,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 1.0589
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 0.8704
+        },
+        {
+          "qty": 30,
+          "unit_price_usd": 0.7671
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 0.6508
+        },
+        {
+          "qty": 500,
+          "unit_price_usd": 0.5983
+        },
+        {
+          "qty": 1000,
+          "unit_price_usd": 0.5737
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline sqlite ro)",
+    "snapshot_sha256": "aabc8dde2b3866c911146fbbd606ab911efafe0994af3ec6b6b10503d81a4e2d",
+    "fetched_at_utc": "2026-12-10T17:50:49Z"
+  },
+  "description": "-40\u2103~+125\u2103 1 1.08V~5.5V 1.08V~5.5V 200Mbps 4 Level translator Power-off protection\u3001Output enable high-impedance SPI\u3001JTAG\u3001UART Tri-State Unidirectional TSSOP-14 Translators, Level Shifters ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://www.ti.com/lit/ds/symlink/txu0204.pdf"
+  }
+}

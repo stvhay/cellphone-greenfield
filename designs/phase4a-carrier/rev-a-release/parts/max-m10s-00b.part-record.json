@@ -1,0 +1,118 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "MAX-M10S-00B",
+  "manufacturer": "u-blox",
+  "category": "GNSS Receivers",
+  "package": {
+    "name": "LCC-18(9.7x10.1)",
+    "mounting": "module",
+    "pin_count": 18,
+    "pitch_mm": 1.1,
+    "body_mm": [
+      10.1,
+      9.7,
+      2.5
+    ]
+  },
+  "lifecycle": "active",
+  "offers": [
+    {
+      "distributor": "LCSC",
+      "sku": "C4153167",
+      "in_stock_qty": 205,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 10.787
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 10.5427
+        },
+        {
+          "qty": 12,
+          "unit_price_usd": 10.5427
+        },
+        {
+          "qty": 14,
+          "unit_price_usd": 10.5427
+        },
+        {
+          "qty": 16,
+          "unit_price_usd": 10.5427
+        },
+        {
+          "qty": 18,
+          "unit_price_usd": 10.5427
+        }
+      ]
+    },
+    {
+      "distributor": "DigiKey",
+      "sku": "672-MAX-M10S-00BCT-ND",
+      "in_stock_qty": 16776,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 11.15
+        }
+      ],
+      "lead_time_days": 140
+    },
+    {
+      "distributor": "DigiKey",
+      "sku": "672-MAX-M10S-00BDKR-ND",
+      "in_stock_qty": 16776,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 11.15
+        }
+      ],
+      "lead_time_days": 140
+    },
+    {
+      "distributor": "DigiKey",
+      "sku": "672-MAX-M10S-00BTR-ND",
+      "in_stock_qty": 14500,
+      "moq": 500,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 500,
+          "unit_price_usd": 9.1125
+        }
+      ],
+      "lead_time_days": 140
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline sqlite ro)",
+    "snapshot_sha256": "d6583c376b1d99231daa2659d665a3ea29791f5729a9d7f5faffac3e5f8c098d",
+    "fetched_at_utc": "2026-12-06T12:00:17Z"
+  },
+  "description": "LCC-18(9.7x10.1) GNSS Modules ROHS",
+  "compliance": {
+    "rohs": "compliant",
+    "reach": "unaffected"
+  },
+  "assets": {
+    "datasheet_url": "https://content.u-blox.com/sites/default/files/MAX-M10S_DataSheet_UBX-20035208.pdf"
+  }
+}

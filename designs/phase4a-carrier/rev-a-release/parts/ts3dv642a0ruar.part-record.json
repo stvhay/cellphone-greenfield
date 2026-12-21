@@ -1,0 +1,75 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TS3DV642A0RUAR",
+  "manufacturer": "Texas Instruments",
+  "category": "High-Speed Signal Switches",
+  "package": {
+    "name": "WFQFN-42-EP(3.5x9)",
+    "mounting": "qfn",
+    "pin_count": 42,
+    "pitch_mm": 0.5,
+    "body_mm": [
+      9.0,
+      3.5,
+      0.8
+    ]
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "LCSC",
+      "sku": "C157482",
+      "in_stock_qty": 3616,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 1.4031
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 1.2212
+        },
+        {
+          "qty": 30,
+          "unit_price_usd": 1.1196
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 1.0065
+        },
+        {
+          "qty": 500,
+          "unit_price_usd": 0.9016
+        },
+        {
+          "qty": 1000,
+          "unit_price_usd": 0.8786
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline sqlite ro)",
+    "snapshot_sha256": "dc11ee923f5f3d170b6ca8ae6ad3f0245e952f123dcfdbd7e7efee60f8d86cc4",
+    "fetched_at_utc": "2026-10-16T15:45:48Z"
+  },
+  "description": "-40\u2103~+85\u2103 0.5pF 100us 12 2.6V~4.5V 2:1 40ps 6.5\u03a9 7.5GHz WFQFN-42-EP(3.5x9) Analog Switches, Multiplexers ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf"
+  }
+}

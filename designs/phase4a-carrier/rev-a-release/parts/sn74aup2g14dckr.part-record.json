@@ -1,0 +1,75 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "SN74AUP2G14DCKR",
+  "manufacturer": "Texas Instruments",
+  "category": "Logic Gates (Dual Schmitt Inverter)",
+  "package": {
+    "name": "SC-70-6",
+    "mounting": "smd",
+    "pin_count": 6,
+    "pitch_mm": 0.65,
+    "body_mm": [
+      2.0,
+      1.25,
+      1.1
+    ]
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "LCSC",
+      "sku": "C139318",
+      "in_stock_qty": 5107,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 0.2695
+        },
+        {
+          "qty": 50,
+          "unit_price_usd": 0.2117
+        },
+        {
+          "qty": 150,
+          "unit_price_usd": 0.1833
+        },
+        {
+          "qty": 500,
+          "unit_price_usd": 0.1581
+        },
+        {
+          "qty": 3000,
+          "unit_price_usd": 0.1512
+        },
+        {
+          "qty": 6000,
+          "unit_price_usd": 0.1469
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline sqlite ro)",
+    "snapshot_sha256": "29712f35cd5596161b8b270e2bdfb516f0b15321f346ff69dbe9bfd64c75b589",
+    "fetched_at_utc": "2026-10-16T08:37:10Z"
+  },
+  "description": "-40\u2103~+85\u2103 100mV~880mV 2 450mV 4mA 4mA 500nA 6.2ns@3.3V,30pF 600mV~2.29V 74AUP 800mV~3.6V Power shutdown protection\u3001Noise suppression function Schmitt trigger SC-70-6 Inverters ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://www.ti.com/lit/ds/symlink/sn74aup2g14.pdf"
+  }
+}

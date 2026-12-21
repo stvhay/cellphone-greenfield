@@ -1,0 +1,626 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "LBEE5HY1MW-230",
+  "manufacturer": "Murata Electronics",
+  "role": "wifi_bt_radio",
+  "package": "LGA-72(7.9x7.3)",
+  "part_record_sha256": "f1de81e65701a524e152bad54c6350b3d2553206d339b4d3aefeeec7b5ee0d7c",
+  "openness": {
+    "tier": "O2",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": [
+      {
+        "name": "brcmfmac43455-sdio.bin",
+        "redistributable": true,
+        "signed": false,
+        "purpose": "CYW43455 WLAN ARM coprocessor runtime firmware shipped in linux-firmware WHENCE[89] (commit 69bc1ab24120d05e10f9a223f7ef49a517d0cbf1, lines 3217-3369); paired with Murata Type 1MW NVRAM .txt calibration and BT .hcd from Murata/Infineon redistributable packages. Strictly isolated over zero-DMA SDIO 3.0 + HCI UART behind kill_sw_wifi (U29/U36/U37/U13/U33/U34/U35).",
+        "severity": "B2",
+        "execution_stage": "runtime_isolated_coprocessor",
+        "target_unit": "cyw43455_wlan_bt_coprocessor",
+        "dma_capable": false,
+        "license_spdx": "LicenseRef-LICENCE.broadcom-bcm43xx",
+        "source_url": "https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/tree/WHENCE?id=69bc1ab24120d05e10f9a223f7ef49a517d0cbf1#n3217"
+      }
+    ]
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "mainline",
+      "since_version": "4.15",
+      "driver_path": "drivers/net/wireless/broadcom/brcm80211/brcmfmac/sdio.c"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "Murata Type 1MW (Infineon/Cypress CYW43455) 802.11ac + BT 5.0 combo module over zero-DMA SDIO 3.0 + HCI UART. \u00a74/\u00a75: VBAT=3.2-4.2V (abs max 5.0V), VIO=1.62-3.63V (abs max 3.9V); \u00a78: VBAT rise >=40us, VIO must not precede VBAT, WL_REG_ON/BT_REG_ON stay LOW >=2 sleep clocks (~61us) after VBAT & VIO reach 90%. \u00a713 Reference Circuit (p.41 / PDF p.42) shows external 2.2uH inductor between SR_VLX (pin 28) and VIN_LDO (pin 25) for internal CBUCK."
+  },
+  "pins": [
+    {
+      "pin_id": "8",
+      "name": "BT_REG_ON",
+      "direction": "input",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "9",
+      "name": "WL_REG_ON",
+      "direction": "input",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "10",
+      "name": "GND_10",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "11",
+      "name": "VIO",
+      "direction": "power_in",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": 0.0,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "14",
+      "name": "SDIO_DATA0",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "15",
+      "name": "SDIO_CMD",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "16",
+      "name": "SDIO_DATA1",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "17",
+      "name": "SDIO_DATA2",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "18",
+      "name": "SDIO_DATA3",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "19",
+      "name": "GND_19",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "20",
+      "name": "SDIO_CLK",
+      "direction": "input",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "21",
+      "name": "GND_21",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "22",
+      "name": "VBAT_LDO",
+      "direction": "power_in",
+      "power_domain": "VDD_WIFI_VBAT_3V7",
+      "abs_min_v": 0.0,
+      "abs_max_v": 5.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "23",
+      "name": "VBAT_SR",
+      "direction": "power_in",
+      "power_domain": "VDD_WIFI_VBAT_3V7",
+      "abs_min_v": 0.0,
+      "abs_max_v": 5.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "24",
+      "name": "SR_PVSS",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "25",
+      "name": "VIN_LDO",
+      "direction": "power_in",
+      "power_domain": "VDD_WIFI_CBUCK",
+      "abs_min_v": 0.0,
+      "abs_max_v": 2.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "28",
+      "name": "SR_VLX",
+      "direction": "power_out",
+      "power_domain": "VDD_WIFI_CBUCK",
+      "abs_min_v": 0.0,
+      "abs_max_v": 5.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "30",
+      "name": "LPO_IN",
+      "direction": "input",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "31",
+      "name": "GPIO_7",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 9,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "strapping_role": "SDIO voltage strap: NC=1.8V, 10kOhm PD=3.3V"
+    },
+    {
+      "pin_id": "40",
+      "name": "BT_DEV_WAKE",
+      "direction": "input",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 10,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "41",
+      "name": "BT_HOST_WAKE",
+      "direction": "output",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 10,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "45",
+      "name": "BT_UART_RXD",
+      "direction": "input",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 10,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "46",
+      "name": "BT_UART_TXD",
+      "direction": "output",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 10,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "47",
+      "name": "BT_UART_RTS_N",
+      "direction": "output",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": true,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 10,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "48",
+      "name": "BT_UART_CTS_N",
+      "direction": "input",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": true,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 10,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "49",
+      "name": "GND_49",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 10,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "50",
+      "name": "ANT",
+      "direction": "rf",
+      "power_domain": "RF_50OHM",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 10,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "51",
+      "name": "GND_51",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 10,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "57",
+      "name": "JTAG_SEL",
+      "direction": "input",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.9,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 10,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "strapping_role": "Tie to GND when JTAG/SWD unused"
+    },
+    {
+      "pin_id": "66",
+      "name": "GND_66",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+        "page": 10,
+        "table_ref": "\u00a77.2/\u00a77.3 Pin Layout & Descriptions (pp.7-9 / PDF pp.8-10); \u00a74/\u00a75 (p.5 / PDF p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VDD_WIFI_VBAT_3V7",
+      "v_nom_v": 3.7,
+      "v_min_v": 3.2,
+      "v_max_v": 4.2,
+      "i_typ_ma": 150.0,
+      "i_max_ma": 550.0,
+      "max_ripple_mvpp": 50.0
+    },
+    {
+      "name": "VDD_WIFI_VIO_1V8",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.62,
+      "v_max_v": 1.98,
+      "i_typ_ma": 10.0,
+      "i_max_ma": 20.0,
+      "max_ripple_mvpp": 50.0
+    }
+  ],
+  "sequencing_edges": [
+    {
+      "before_rail": "VDD_WIFI_VBAT_3V7",
+      "after_rail": "VDD_WIFI_VIO_1V8",
+      "min_delay_ms": 0.04,
+      "direction": "both"
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 8.5,
+    "courtyard_y_mm": 7.9,
+    "max_height_mm": 1.1,
+    "tj_max_degc": 75.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e",
+    "revision": "SP-HY1MW-N (Preliminary)",
+    "extracted_at_utc": "2026-12-21T21:15:00Z"
+  }
+}

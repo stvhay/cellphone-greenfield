@@ -1,0 +1,350 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TMUX1574PWR",
+  "manufacturer": "Texas Instruments",
+  "role": "bus_isolator",
+  "package": "TSSOP-16",
+  "part_record_sha256": "2cb3b06d450a5c7aec9fec266685ff8ea69c397c5c3a2350ee1f71159bdbf795",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "4-channel 2:1 SPDT 2GHz 2Ohm bidirectional switch with Fail-Safe Logic and Powered-Off Protection up to 3.6V (U33/U34 isolating Wi-Fi SDIO CLK/CMD/D0-D3 + WL_REG_ON/BT_REG_ON, powered from VDD_WIFI_VIO_1V8)."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "SEL",
+      "direction": "input",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Configuration and Functions (pp.3-4); \u00a76.1/\u00a76.3/\u00a76.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "strapping_role": "Tied LOW via 10kOhm to select Port A"
+    },
+    {
+      "pin_id": "2",
+      "name": "S1A",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Configuration and Functions (pp.3-4); \u00a76.1/\u00a76.3/\u00a76.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "S1B",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Configuration and Functions (pp.3-4); \u00a76.1/\u00a76.3/\u00a76.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "D1",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Configuration and Functions (pp.3-4); \u00a76.1/\u00a76.3/\u00a76.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "S2A",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Configuration and Functions (pp.3-4); \u00a76.1/\u00a76.3/\u00a76.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "S2B",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Configuration and Functions (pp.3-4); \u00a76.1/\u00a76.3/\u00a76.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "D2",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Configuration and Functions (pp.3-4); \u00a76.1/\u00a76.3/\u00a76.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "8",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Configuration and Functions (pp.3-4); \u00a76.1/\u00a76.3/\u00a76.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "9",
+      "name": "D3",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Configuration and Functions (pp.3-4); \u00a76.1/\u00a76.3/\u00a76.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "10",
+      "name": "S3B",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Configuration and Functions (pp.3-4); \u00a76.1/\u00a76.3/\u00a76.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "11",
+      "name": "S3A",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Configuration and Functions (pp.3-4); \u00a76.1/\u00a76.3/\u00a76.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "12",
+      "name": "D4",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Configuration and Functions (pp.3-4); \u00a76.1/\u00a76.3/\u00a76.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "13",
+      "name": "S4B",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Configuration and Functions (pp.3-4); \u00a76.1/\u00a76.3/\u00a76.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "14",
+      "name": "S4A",
+      "direction": "bidir",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Configuration and Functions (pp.3-4); \u00a76.1/\u00a76.3/\u00a76.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "15",
+      "name": "EN_N",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": true,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Configuration and Functions (pp.3-4); \u00a76.1/\u00a76.3/\u00a76.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "16",
+      "name": "VDD",
+      "direction": "power_in",
+      "power_domain": "VDD_WIFI_VIO_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Configuration and Functions (pp.3-4); \u00a76.1/\u00a76.3/\u00a76.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VDD_WIFI_VIO_1V8",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.5,
+      "v_max_v": 5.5,
+      "i_typ_ma": 0.01,
+      "i_max_ma": 25.0,
+      "max_ripple_mvpp": 50.0
+    }
+  ],
+  "decoupling_rules": [
+    {
+      "pin_id": "16",
+      "min_capacitance_uf": 0.1,
+      "max_distance_mm": 3.0,
+      "dielectric": "X7R"
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 5.6,
+    "courtyard_y_mm": 7.0,
+    "max_height_mm": 1.2,
+    "thermal_theta_ja_degc_per_w": 117.4,
+    "tj_max_degc": 150.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28",
+    "revision": "SCDS391C (Dec. 2019)",
+    "extracted_at_utc": "2026-12-21T21:15:00Z"
+  }
+}

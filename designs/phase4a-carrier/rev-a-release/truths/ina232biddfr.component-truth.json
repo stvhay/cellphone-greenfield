@@ -1,0 +1,202 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "INA232BIDDFR",
+  "manufacturer": "Texas Instruments",
+  "role": "sensor",
+  "package": "SOT-23-THIN-8",
+  "part_record_sha256": "b1aaf15c8713fb14d15f7514b70b7f7f451b53b08fe8cf638d01077d567341d4",
+  "openness": {
+    "tier": "O0",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "mainline",
+      "since_version": "6.1",
+      "driver_path": "drivers/hwmon/ina2xx.c"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "mainline",
+      "since_version": "3.6",
+      "driver_path": "drivers/sensor/ti/ina2xx/ina230.c"
+    },
+    "libcamera_supported": false,
+    "notes": "48V 16-bit I2C current/voltage/power monitor (B-variant 7-bit addresses 0x48/0x49/0x4a/0x4b via A0=GND/VS/SDA/SCL on ec_i2c1; VS=1.7-5.5V native 1.8V I2C, VIH_min=0.9V). When A0=SDA (U30 0x4a), add 100ns address-MSB hold per TI SBOSAA2."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "IN+",
+      "direction": "input",
+      "power_domain": "VSENSE_CM",
+      "abs_min_v": -0.3,
+      "abs_max_v": 50.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "681ab74ffec4b3b19e30363ca9be52adc75fad089d3ddad59204ebfd52574153",
+        "page": 3,
+        "table_ref": "\u00a75 Table 5-1 Pin Functions (p.3); \u00a76.1/\u00a76.3/\u00a76.4 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "IN-",
+      "direction": "input",
+      "power_domain": "VSENSE_CM",
+      "abs_min_v": -0.3,
+      "abs_max_v": 50.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "681ab74ffec4b3b19e30363ca9be52adc75fad089d3ddad59204ebfd52574153",
+        "page": 3,
+        "table_ref": "\u00a75 Table 5-1 Pin Functions (p.3); \u00a76.1/\u00a76.3/\u00a76.4 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "681ab74ffec4b3b19e30363ca9be52adc75fad089d3ddad59204ebfd52574153",
+        "page": 3,
+        "table_ref": "\u00a75 Table 5-1 Pin Functions (p.3); \u00a76.1/\u00a76.3/\u00a76.4 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "VS",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "681ab74ffec4b3b19e30363ca9be52adc75fad089d3ddad59204ebfd52574153",
+        "page": 3,
+        "table_ref": "\u00a75 Table 5-1 Pin Functions (p.3); \u00a76.1/\u00a76.3/\u00a76.4 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "SCL",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "681ab74ffec4b3b19e30363ca9be52adc75fad089d3ddad59204ebfd52574153",
+        "page": 3,
+        "table_ref": "\u00a75 Table 5-1 Pin Functions (p.3); \u00a76.1/\u00a76.3/\u00a76.4 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "SDA",
+      "direction": "open_drain",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "681ab74ffec4b3b19e30363ca9be52adc75fad089d3ddad59204ebfd52574153",
+        "page": 3,
+        "table_ref": "\u00a75 Table 5-1 Pin Functions (p.3); \u00a76.1/\u00a76.3/\u00a76.4 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "A0",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "681ab74ffec4b3b19e30363ca9be52adc75fad089d3ddad59204ebfd52574153",
+        "page": 3,
+        "table_ref": "\u00a75 Table 5-1 Pin Functions (p.3); \u00a76.1/\u00a76.3/\u00a76.4 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "strapping_role": "I2C addr B-variant: GND=0x48, VS=0x49, SDA=0x4a, SCL=0x4b"
+    },
+    {
+      "pin_id": "8",
+      "name": "ALERT",
+      "direction": "open_drain",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": true,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "681ab74ffec4b3b19e30363ca9be52adc75fad089d3ddad59204ebfd52574153",
+        "page": 3,
+        "table_ref": "\u00a75 Table 5-1 Pin Functions (p.3); \u00a76.1/\u00a76.3/\u00a76.4 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.7,
+      "v_max_v": 5.5,
+      "i_typ_ma": 0.3,
+      "i_max_ma": 0.5,
+      "max_ripple_mvpp": 50.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 3.4,
+    "courtyard_y_mm": 3.2,
+    "max_height_mm": 1.1,
+    "thermal_theta_ja_degc_per_w": 146.8,
+    "tj_max_degc": 150.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "681ab74ffec4b3b19e30363ca9be52adc75fad089d3ddad59204ebfd52574153",
+    "revision": "SBOSAA2 (Dec. 2022)",
+    "extracted_at_utc": "2026-12-21T21:15:00Z"
+  }
+}

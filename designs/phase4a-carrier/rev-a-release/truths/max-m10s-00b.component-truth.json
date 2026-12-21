@@ -1,0 +1,382 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "MAX-M10S-00B",
+  "manufacturer": "u-blox",
+  "role": "gnss_receiver",
+  "package": "LCC-18(9.7x10.1)",
+  "part_record_sha256": "8a3de551a2a055e73553a9b714b9222c6ff102289da60abcc439c2b650a7e156",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "partial",
+      "since_version": "5.10",
+      "driver_path": "drivers/gnss/ubx.c"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "mainline",
+      "since_version": "3.7",
+      "driver_path": "drivers/gnss/gnss_u_blox_m10.c"
+    },
+    "libcamera_supported": false,
+    "notes": "Concurrent multi-GNSS receiver (ROM SPG 5.10, zero-DMA UART NMEA/UBX). Configured 3.3V-only (VIO_SEL pin 15 OPEN -> V_IO=2.70-3.60V tied with VCC to VDD_GNSS_3V3 from U17 TPS22918DBVR, isolated from 1.8V AP UART/RESET_N/TIMEPULSE via U32 TXU0204PWR). Table 11 (p.10): PIOs must not be driven when VCC=V_IO=0V."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "GND_1",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "TXD",
+      "direction": "output",
+      "power_domain": "VDD_GNSS_3V3",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "RXD",
+      "direction": "input",
+      "power_domain": "VDD_GNSS_3V3",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "TIMEPULSE",
+      "direction": "output",
+      "power_domain": "VDD_GNSS_3V3",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "EXTINT",
+      "direction": "input",
+      "power_domain": "VDD_GNSS_3V3",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "V_BCKP",
+      "direction": "power_in",
+      "power_domain": "VDD_GNSS_3V3",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "V_IO",
+      "direction": "power_in",
+      "power_domain": "VDD_GNSS_3V3",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "8",
+      "name": "VCC",
+      "direction": "power_in",
+      "power_domain": "VDD_GNSS_3V3",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "9",
+      "name": "RESET_N",
+      "direction": "input",
+      "power_domain": "VDD_GNSS_3V3",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": true,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "10",
+      "name": "GND_10",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "11",
+      "name": "RF_IN",
+      "direction": "rf",
+      "power_domain": "RF_50OHM",
+      "abs_min_v": -5.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "12",
+      "name": "GND_12",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "13",
+      "name": "LNA_EN",
+      "direction": "output",
+      "power_domain": "VDD_GNSS_3V3",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "14",
+      "name": "VCC_RF",
+      "direction": "power_out",
+      "power_domain": "VDD_GNSS_3V3",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "15",
+      "name": "VIO_SEL",
+      "direction": "input",
+      "power_domain": "VDD_GNSS_3V3",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "strapping_role": "OPEN=3.3V V_IO (selected), GND=1.8V V_IO"
+    },
+    {
+      "pin_id": "16",
+      "name": "SDA",
+      "direction": "bidir",
+      "power_domain": "VDD_GNSS_3V3",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "17",
+      "name": "SCL",
+      "direction": "input",
+      "power_domain": "VDD_GNSS_3V3",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "18",
+      "name": "SAFEBOOT_N",
+      "direction": "input",
+      "power_domain": "VDD_GNSS_3V3",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": true,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+        "page": 9,
+        "table_ref": "Table 10 MAX-M10S Pin Assignment (p.9); Table 12/13 (pp.11-12)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "strapping_role": "Leave open for normal boot; internally tied to TIMEPULSE via 1kOhm"
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VDD_GNSS_3V3",
+      "v_nom_v": 3.3,
+      "v_min_v": 2.7,
+      "v_max_v": 3.6,
+      "i_typ_ma": 12.0,
+      "i_max_ma": 120.0,
+      "max_ripple_mvpp": 50.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 10.7,
+    "courtyard_y_mm": 10.3,
+    "max_height_mm": 2.7,
+    "tj_max_degc": 85.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec",
+    "revision": "UBX-20035208 - R08",
+    "extracted_at_utc": "2026-12-21T21:15:00Z"
+  }
+}

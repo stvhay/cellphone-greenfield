@@ -1,0 +1,170 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TPS3808G01DBVR",
+  "manufacturer": "Texas Instruments",
+  "role": "pmic",
+  "package": "SOT-23-6",
+  "part_record_sha256": "326bdd3ce1f7d090ef7557494af3973f763b2d8390e31e245c7a4cee59b1631c",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "Adjustable voltage supervisor (VIT=0.405V +/-2% -40..+125C, CT=OPEN t_d1=12-28ms, SBVS050N). U36 monitors VDD_WIFI_VBAT_3V7 via R7=130kOhm/R8=18kOhm (+/-0.1%) divider (VIT_nom=3.3300V exact); /MR wired-AND of SW2 via R5=10kOhm + U29.PG."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "RESET_N",
+      "direction": "open_drain",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 7.0,
+      "active_low": true,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83",
+        "page": 4,
+        "table_ref": "\u00a75 Table 5-1 Pin Functions (p.4); \u00a76.1/\u00a76.3/\u00a76.4/\u00a76.5 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83",
+        "page": 4,
+        "table_ref": "\u00a75 Table 5-1 Pin Functions (p.4); \u00a76.1/\u00a76.3/\u00a76.4/\u00a76.5 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "MR_N",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 7.0,
+      "active_low": true,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83",
+        "page": 4,
+        "table_ref": "\u00a75 Table 5-1 Pin Functions (p.4); \u00a76.1/\u00a76.3/\u00a76.4/\u00a76.5 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "CT",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.15,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83",
+        "page": 4,
+        "table_ref": "\u00a75 Table 5-1 Pin Functions (p.4); \u00a76.1/\u00a76.3/\u00a76.4/\u00a76.5 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "strapping_role": "Leave OPEN for fixed 20ms typ (12-28ms guaranteed) delay"
+    },
+    {
+      "pin_id": "5",
+      "name": "SENSE",
+      "direction": "input",
+      "power_domain": "VDD_WIFI_VBAT_3V7",
+      "abs_min_v": -0.3,
+      "abs_max_v": 7.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83",
+        "page": 4,
+        "table_ref": "\u00a75 Table 5-1 Pin Functions (p.4); \u00a76.1/\u00a76.3/\u00a76.4/\u00a76.5 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "VDD",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 7.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83",
+        "page": 4,
+        "table_ref": "\u00a75 Table 5-1 Pin Functions (p.4); \u00a76.1/\u00a76.3/\u00a76.4/\u00a76.5 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.7,
+      "v_max_v": 6.5,
+      "i_typ_ma": 0.0024,
+      "i_max_ma": 0.006,
+      "max_ripple_mvpp": 50.0
+    }
+  ],
+  "decoupling_rules": [
+    {
+      "pin_id": "6",
+      "min_capacitance_uf": 0.1,
+      "max_distance_mm": 3.0,
+      "dielectric": "X7R"
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 3.2,
+    "courtyard_y_mm": 3.2,
+    "max_height_mm": 1.45,
+    "thermal_theta_ja_degc_per_w": 180.9,
+    "tj_max_degc": 150.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83",
+    "revision": "SBVS050N (Aug. 2026)",
+    "extracted_at_utc": "2026-12-21T21:15:00Z"
+  }
+}
