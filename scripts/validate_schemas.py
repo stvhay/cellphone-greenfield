@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -15,10 +16,15 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCHEMAS_DIR = REPO_ROOT / "schemas"
 EXAMPLES_DIR = REPO_ROOT / "examples"
+CONTRACT_MD = REPO_ROOT / "CONTRACT.md"
 UPSTREAM_SCULTA_LINT = Path(
-    "/Users/hays/Projects/sculta-variants/sculta-core/crates/sculta-lint/src/lib.rs"
+    os.environ.get(
+        "SCULTA_LINT_RS",
+        "/Users/hays/Projects/sculta-variants/sculta-core/crates/sculta-lint/src/lib.rs",
+    )
 )
 DRAFT_2020_12 = "https://json-schema.org/draft/2020-12/schema"
+EXPECTED_SUBCODE_COUNT = 51
 
 EXPECTED_SCHEMAS = [
     "part-record.schema.json",
@@ -31,7 +37,10 @@ EXPECTED_SCHEMAS = [
 
 EXAMPLE_SCHEMA_MAP = {
     "phone-v1.budget.json": "phone-budget.schema.json",
+    "sample-part-record.json": "part-record.schema.json",
     "sample-component-truth.json": "component-truth.schema.json",
+    "sample-mechanical-contract.json": "mechanical-contract.schema.json",
+    "sample-electrical-intent.json": "electrical-intent.schema.json",
     "sample-verifier-report.json": "verifier-report.schema.json",
 }
 
@@ -324,6 +333,54 @@ def check_budget_physics_and_policy(budget: dict[str, Any]) -> list[str]:
                 f"BLOB_POLICY_VIOLATION: {critical_role} allows tier {tier} (max permitted is O1)"
             )
 
+    energy_mwh = budget["battery"]["min_capacity_mah"] * budget["battery"]["nominal_v"]
+    for profile in budget["power_profiles"]:
+        required_mwh = profile["avg_power_mw"] * profile["min_runtime_hours"]
+        if required_mwh > energy_mwh + 1e-6:
+            errors.append(
+                f"POWER_BUDGET_OVERFLOW({profile['state']}): "
+                f"{profile['avg_power_mw']:.1f} mW * {profile['min_runtime_hours']:.1f} h "
+                f"= {required_mwh:.1f} mWh > battery energy {energy_mwh:.1f} mWh"
+            )
+
+    return errors
+
+
+def load_contract_subcodes(contract_path: Path = CONTRACT_MD) -> tuple[dict[str, str], list[str]]:
+    errors: list[str] = []
+    registry: dict[str, str] = {}
+    if not contract_path.is_file():
+        return registry, [f"Missing contract file: {contract_path}"]
+    text = contract_path.read_text(encoding="utf-8")
+    pattern = re.compile(r"^\|\s*`([A-Z][A-Z0-9_]+)`\s*\|\s*`([A-Z][A-Z0-9_]+)`\s*\|", re.MULTILINE)
+    for match in pattern.finditer(text):
+        subcode, canonical_code = match.group(1), match.group(2)
+        if subcode in registry:
+            errors.append(f"Duplicate subcode in {contract_path.name}: {subcode}")
+        else:
+            registry[subcode] = canonical_code
+    if len(registry) != EXPECTED_SUBCODE_COUNT:
+        errors.append(
+            f"Expected {EXPECTED_SUBCODE_COUNT} unique subcodes in {contract_path.name}, "
+            f"found {len(registry)}"
+        )
+    return registry, errors
+
+
+def check_report_subcodes(report: dict[str, Any], registry: dict[str, str]) -> list[str]:
+    errors: list[str] = []
+    for bucket in ("errors", "warnings"):
+        for idx, diag in enumerate(report.get(bucket, [])):
+            subcode = diag.get("subcode")
+            if subcode is None:
+                continue
+            if subcode not in registry:
+                errors.append(f"{bucket}[{idx}]: unregistered subcode {subcode!r}")
+            elif diag.get("code") != registry[subcode]:
+                errors.append(
+                    f"{bucket}[{idx}]: subcode {subcode!r} must map to canonical code "
+                    f"{registry[subcode]!r}, got {diag.get('code')!r}"
+                )
     return errors
 
 
@@ -345,7 +402,9 @@ def load_upstream_diagnostic_codes() -> tuple[set[str], str]:
 
 
 def run_negative_self_tests(
-    schemas: dict[str, dict[str, Any]], budget_example: dict[str, Any]
+    schemas: dict[str, dict[str, Any]],
+    budget_example: dict[str, Any],
+    subcode_registry: dict[str, str],
 ) -> list[str]:
     failures: list[str] = []
 
@@ -410,6 +469,37 @@ def run_negative_self_tests(
     ):
         failures.append("Negative test 4 failed: extra Keepout3D property was accepted")
 
+    # 5. Impossible power-profile runtime must fail battery energy check
+    bad_power_budget = copy.deepcopy(budget_example)
+    bad_power_budget["power_profiles"].append(
+        {
+            "state": "impossible_burst",
+            "avg_power_mw": 5000.0,
+            "min_runtime_hours": 10.0,
+        }
+    )
+    if not any(
+        "POWER_BUDGET_OVERFLOW" in e for e in check_budget_physics_and_policy(bad_power_budget)
+    ):
+        failures.append("Negative test 5 failed: POWER_BUDGET_OVERFLOW was not detected")
+
+    # 6. Unregistered subcode must fail CONTRACT.md subcode registry check
+    bad_subcode_report = {
+        "ok": False,
+        "strict_failed": True,
+        "summary": {"errors": 1, "warnings": 0},
+        "errors": [
+            {
+                "code": "ERC_ERROR",
+                "subcode": "TOTALLY_MADE_UP_SUBCODE",
+                "severity": "error",
+                "message": "Unregistered subcode test",
+            }
+        ],
+    }
+    if not check_report_subcodes(bad_subcode_report, subcode_registry):
+        failures.append("Negative test 6 failed: unregistered subcode was accepted")
+
     return failures
 
 
@@ -439,7 +529,16 @@ def main() -> int:
         return 1
     print(f"[PASS] Loaded and validated {len(schemas)} Draft 2020-12 JSON Schemas")
 
-    # 2. Validate examples
+    # 2. Validate examples (assert 6/6 schema coverage)
+    if set(EXAMPLE_SCHEMA_MAP.values()) != set(EXPECTED_SCHEMAS):
+        uncovered = sorted(set(EXPECTED_SCHEMAS) - set(EXAMPLE_SCHEMA_MAP.values()))
+        extra = sorted(set(EXAMPLE_SCHEMA_MAP.values()) - set(EXPECTED_SCHEMAS))
+        print(
+            f"ERROR: Example coverage mismatch: uncovered={uncovered}, extra={extra}",
+            file=sys.stderr,
+        )
+        return 1
+
     loaded_examples: dict[str, dict[str, Any]] = {}
     for ex_name, schema_name in EXAMPLE_SCHEMA_MAP.items():
         ex_path = EXAMPLES_DIR / ex_name
@@ -469,11 +568,12 @@ def main() -> int:
     z_nom = sum(layer["nominal_mm"] for layer in budget["z_stackup"])
     z_tol = sum(layer["tol_plus_mm"] for layer in budget["z_stackup"])
     mass_sum = sum(sub["mass_g"] for sub in budget["mass_budget"]["subsystems"])
+    energy_mwh = budget["battery"]["min_capacity_mah"] * budget["battery"]["nominal_v"]
     print(
         f"[PASS] Budget physics/policy checks "
         f"(Z={z_nom:.2f}+{z_tol:.2f}={z_nom + z_tol:.2f} mm <= {budget['envelope']['z_max_mm']:.2f} mm, "
         f"mass={mass_sum:.1f} g <= {budget['mass_budget']['max_g']:.1f} g, "
-        f"AP/RoT/EC <= O1)"
+        f"battery={energy_mwh:.0f} mWh, AP/RoT/EC <= O1)"
     )
 
     # 4. Upstream sculta-lint DiagnosticCode parity
@@ -491,13 +591,35 @@ def main() -> int:
         return 1
     print(f"[PASS] DiagnosticCode parity: {len(schema_codes)}/25 exact match ({source_desc})")
 
-    # 5. Negative self-tests
-    neg_failures = run_negative_self_tests(schemas, budget)
+    # 5. CONTRACT.md subcode registry parity + sample verifier report subcode check
+    subcode_registry, subcode_errs = load_contract_subcodes()
+    for subcode, canonical_code in sorted(subcode_registry.items()):
+        if canonical_code not in upstream_codes:
+            subcode_errs.append(
+                f"Subcode {subcode!r} maps to unknown canonical code {canonical_code!r}"
+            )
+    report_subcode_errs = check_report_subcodes(
+        loaded_examples["sample-verifier-report.json"], subcode_registry
+    )
+    subcode_errs.extend(
+        f"sample-verifier-report.json: {err}" for err in report_subcode_errs
+    )
+    if subcode_errs:
+        for e in subcode_errs:
+            print(f"ERROR: {e}", file=sys.stderr)
+        return 1
+    print(
+        f"[PASS] CONTRACT.md subcode registry parity: "
+        f"{len(subcode_registry)}/{EXPECTED_SUBCODE_COUNT} unique subcodes mapped to canonical DiagnosticCodes"
+    )
+
+    # 6. Negative self-tests
+    neg_failures = run_negative_self_tests(schemas, budget, subcode_registry)
     if neg_failures:
         for f in neg_failures:
             print(f"ERROR: {f}", file=sys.stderr)
         return 1
-    print("[PASS] Negative self-tests passed (4/4 rejected invalid inputs)")
+    print("[PASS] Negative self-tests passed (6/6 rejected invalid inputs)")
 
     return 0
 

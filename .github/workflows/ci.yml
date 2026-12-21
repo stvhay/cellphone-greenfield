@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    name: Schemas & Audit Script (ubuntu-latest)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Validate JSON Schemas, fixtures, invariants, and subcode parity
+        run: python3 scripts/validate_schemas.py
+
+      - name: Smoke-test tooling readiness probe
+        run: python3 scripts/audit_tooling.py --json > /dev/null

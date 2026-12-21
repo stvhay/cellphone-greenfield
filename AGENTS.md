@@ -1,0 +1,51 @@
+# `cellphone-greenfield` Repository Instructions
+
+Canonical cross-tool interface contract, Draft 2020-12 JSON Schemas, v1 reference baseline, verification matrix, live tooling-readiness audit, and phased roadmap for **agent-native design of a modern, open, secure smartphone**.
+
+## Current Status Snapshot (`2026-12-20`)
+
+- **Phase 0 contract spine:** Complete in this repository (`6/6` Draft 2020-12 schemas, `6/6` example fixtures, pure-stdlib validator, `25/25` `sculta-lint::DiagnosticCode` parity, `51/51` `CONTRACT.md` subcodes).
+- **Live sibling status:**
+  - `sculta` (`0.4.8-dev`) and `sculta-mcp` installed at `/Users/hays/.local/bin/`. `solidcraft-cli` (`0.68.0`) available as auxiliary CAD.
+  - `/Users/hays/Projects/sculta-variants`: `sculta-core @ 5d025df`, `sculta-doc @ 80eb661`, `sculta-2d @ 246dc5b` (Phase 2.1 active; Gate 2 open — `Sculta-EDA` Stage 3A is queued behind Gate 2).
+  - `/Users/hays/.t3/projects/electronics-part-finder`: `53e60ac` (formerly `digikey-mcp` / `partkb` at `3c9f1b4`; renamed to **`epf` / `epf-mcp`**, spec complete unifying sourcing + datasheet/pinmap truth + silicon openness; **0 implementation code yet**). Reconciliation with planned `datasheet-mcp` is an open decision tracked in the readiness report.
+  - Planned companion repos (`ee-verify-mcp`, `sec-arch-mcp`, `fw-hil-mcp`, `rf-mcp`, `thermal-mec-mcp`, `dfm-compliance-mcp`, `phone-orch`, `lab-mcp`): not yet created.
+- **Run `make audit` at every check-in** to refresh live binary, repo SHA, Python package, and credential-name readiness.
+
+## Canonical Document Map
+
+1. [README.md](README.md) — Charter, ecosystem table, quickstart, and document index
+2. [CONTRACT.md](CONTRACT.md) — Protocol invariants, Z-up mm frame, IDs, sidecars, `25+51` diagnostic registry, and tool I/O matrix
+3. [ARCHITECTURE.md](ARCHITECTURE.md) — Closed-loop pipeline, locked v1 hardware baseline, threat model, `O0–O4` policy, build-vs-wrap matrix
+4. [ROADMAP.md](ROADMAP.md) — Phases 0–5, entry/exit gates, re-plan triggers, and `effort-calibration` estimates
+5. [docs/verification-matrix.md](docs/verification-matrix.md) — `REQ-*` traceability table to verifiers, codes, layers, and oracles
+6. [docs/adr/0001-v1-reference-baseline.md](docs/adr/0001-v1-reference-baseline.md) — Mainline open SoC, isolated baseband, open RoT, Zephyr EC, `4a → 4b` tape-out
+7. [docs/adr/0002-sculta-protocol-alignment.md](docs/adr/0002-sculta-protocol-alignment.md) — `sculta-core` alignment and `.sculta-meta.json` v1.0 preservation
+8. [docs/adr/0003-build-vs-wrap-solvers.md](docs/adr/0003-build-vs-wrap-solvers.md) — Custom Rust verifiers vs. wrapped open-source physics kernels
+9. [docs/reports/2026-12-20-execution-and-tooling-readiness.md](docs/reports/2026-12-20-execution-and-tooling-readiness.md) — Initial 5-track execution report, readiness matrix, and ranked gaps
+10. [`schemas/`](schemas/) & [`examples/`](examples/) — Draft 2020-12 contracts and validated conformance fixtures
+
+## Non-Negotiable Contract Invariants
+
+- **`sculta-core` 4-verb MCP & exit codes:** Stateful synthesis/verifier tools expose `eval`, `inspect`, `tx`, `export` (`< 1,000` schema tokens/tool), exit codes `0/1/2/3`, silent-when-clean `LintReport`, and atomic CoW rollback on Layer 1 errors.
+- **`.sculta-meta.json` v1.0 untouched:** Never inject incompatible fields or bump `schema_version` from `"1.0"`. Keep `keepouts_3d` in exact `sculta_meta::Keepout3D` shape (`{refdes, bbox_mm, layer}` only).
+- **Exact diagnostic parity:** Preserve exact `25/25` `sculta-lint::DiagnosticCode` variants in `schemas/verifier-report.schema.json` and `51/51` unique registered subcodes in `CONTRACT.md` §4 (zero duplicates).
+- **Coordinate frame & units:** `right_handed_z_up_pcb_top_center` with explicit unit suffixes (`_mm`, `_ma`, `_ms`, etc.) and lowercase 64-hex `sha256` provenance links.
+- **Openness & NDA boundaries:** AP boot/OS, RoT, and EC must stay `<= O1` (`O0` preferred); `O2` permitted only for isolated peripherals behind hardware boundaries + kill switches; `O3`/`O4` blocked. Never commit or leak project-scoped NDA artifacts or credentials.
+- **Safe probing:** Never run `sculta-mcp --version` (blocks on stdio JSON-RPC) and never call `pass show` in audit scripts.
+
+## Verification & Reassessment Commands
+
+```sh
+make check       # validate_schemas.py + concise tooling summary (CI-safe)
+make validate    # pure-stdlib JSON Schema, fixture, physics/policy, and parity checks
+make audit       # read-only live Markdown report of host, sibling repos, binaries, and dev-pass key names
+make audit-json  # structured JSON output from audit_tooling.py
+```
+
+## Git & Workspace Conventions
+
+- Use Conventional Commits (`docs:`, `feat:`, `fix:`, `chore:`, `docs,chore:`).
+- Global git config enforces signed commits (`commit.gpgsign = true`, `format.signoff = true`). In non-interactive shells, prefix `git commit` with `SSH_AUTH_SOCK="$HOME/.1password/agent.sock"`. Never bypass signing.
+- Keep `.agents/FOLLOWUPS.md` and `.t3/` untracked (gitignored).
+- Never push to a remote or add a `LICENSE` file without explicit user confirmation.

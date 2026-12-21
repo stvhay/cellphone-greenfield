@@ -87,7 +87,7 @@ Every diagnostic emitted by any tool MUST set `code` to one of the **25 canonica
 
 `OVERFLOW`, `COLLISION`, `CONTRAST`, `CLEARANCE`, `NEAR_GAP`, `UNCONNECTED`, `ERC_ERROR`, `DRC_ERROR`, `CLIPPING`, `TIMING`, `OCCLUSION`, `PHASE`, `LOUDNESS`, `SEAM_DISCONTINUITY`, `TYPOGRAPHY`, `ALIGNMENT`, `ASSET_INTEGRITY`, `OVERCONSTRAINED`, `CROSSING`, `LEGIBILITY`, `REPRODUCIBILITY`, `SCALE_INTEGRITY`, `EVIDENCE_COMPLETENESS`, `PERCEPTUAL_ENCODING`, `DATA_INK_HYGIENE`.
 
-Phone-specific semantics travel in the optional `subcode` field (53 defined subcodes across 7 domains). Adding new top-level `DiagnosticCode` variants upstream is intentionally deferred until verified across consumers; subcodes provide full specificity with zero breakage today.
+Phone-specific semantics travel in the optional `subcode` field (51 defined subcodes across 7 domains). Adding new top-level `DiagnosticCode` variants upstream is intentionally deferred until verified across consumers; subcodes provide full specificity with zero breakage today.
 
 ### 4.1 Catalog & Silicon Truth (6)
 

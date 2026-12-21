@@ -1,0 +1,230 @@
+{
+  "schema_version": "0.1.0",
+  "contract_id": "openphone-v1-evt1-mech-fixture",
+  "units": "mm",
+  "coord_frame": "right_handed_z_up_pcb_top_center",
+  "pcb_thickness_mm": 0.8,
+  "board_outline_mm": {
+    "outer_polygon": [
+      [-32.5, -62.0],
+      [32.5, -62.0],
+      [32.5, 62.0],
+      [-32.5, 62.0]
+    ],
+    "cutouts": [
+      [
+        [-28.0, -56.0],
+        [28.0, -56.0],
+        [28.0, -8.0],
+        [-28.0, -8.0]
+      ]
+    ]
+  },
+  "mounting_holes": [
+    {
+      "id": "mh_bl",
+      "center_mm": [-29.0, -58.5],
+      "drill_d_mm": 1.6,
+      "keepout_d_mm": 3.4,
+      "plated": true
+    },
+    {
+      "id": "mh_br",
+      "center_mm": [29.0, -58.5],
+      "drill_d_mm": 1.6,
+      "keepout_d_mm": 3.4,
+      "plated": true
+    },
+    {
+      "id": "mh_tl",
+      "center_mm": [-29.0, 58.5],
+      "drill_d_mm": 1.6,
+      "keepout_d_mm": 3.4,
+      "plated": true
+    },
+    {
+      "id": "mh_tr",
+      "center_mm": [29.0, 58.5],
+      "drill_d_mm": 1.6,
+      "keepout_d_mm": 3.4,
+      "plated": true
+    }
+  ],
+  "external_datums": [
+    {
+      "id": "port_usb_c",
+      "kind": "usb_c",
+      "center_mm": [0.0, -76.0, -1.5],
+      "axis": "-y",
+      "aperture_mm": [9.4, 3.6],
+      "tolerance_mm": 0.15
+    },
+    {
+      "id": "btn_power",
+      "kind": "power_button",
+      "center_mm": [36.5, 22.0, -1.2],
+      "axis": "+x",
+      "aperture_mm": [9.5, 2.4],
+      "tolerance_mm": 0.15
+    },
+    {
+      "id": "btn_volume",
+      "kind": "volume_button",
+      "center_mm": [36.5, 40.0, -1.2],
+      "axis": "+x",
+      "aperture_mm": [18.0, 2.4],
+      "tolerance_mm": 0.15
+    },
+    {
+      "id": "sw_privacy_bank",
+      "kind": "kill_switch",
+      "center_mm": [-36.5, 28.0, -1.2],
+      "axis": "-x",
+      "aperture_mm": [32.0, 4.2],
+      "tolerance_mm": 0.2
+    },
+    {
+      "id": "cam_rear_main",
+      "kind": "rear_camera",
+      "center_mm": [-16.0, 52.0, -4.1],
+      "axis": "-z",
+      "aperture_mm": [13.5, 13.5],
+      "tolerance_mm": 0.2
+    },
+    {
+      "id": "cam_front",
+      "kind": "front_camera",
+      "center_mm": [0.0, 68.0, 3.1],
+      "axis": "+z",
+      "aperture_mm": [6.0, 6.0],
+      "tolerance_mm": 0.15
+    },
+    {
+      "id": "mic_primary",
+      "kind": "microphone",
+      "center_mm": [-15.0, -76.0, -1.6],
+      "axis": "-y",
+      "aperture_mm": [1.8, 1.8],
+      "tolerance_mm": 0.15
+    },
+    {
+      "id": "spk_main",
+      "kind": "speaker",
+      "center_mm": [16.0, -76.0, -1.6],
+      "axis": "-y",
+      "aperture_mm": [12.0, 2.2],
+      "tolerance_mm": 0.2
+    },
+    {
+      "id": "rf_slit_top",
+      "kind": "antenna_slit",
+      "center_mm": [0.0, 76.0, -1.0],
+      "axis": "+y",
+      "aperture_mm": [1.5, 3.0],
+      "tolerance_mm": 0.1
+    }
+  ],
+  "keepouts_3d": [
+    {
+      "refdes": "U1",
+      "bbox_mm": [-8.0, 12.0, 0.0, 8.0, 28.0, 1.35],
+      "layer": "top"
+    },
+    {
+      "refdes": "J1",
+      "bbox_mm": [-4.7, -62.0, -2.9, 4.7, -54.5, 0.7],
+      "layer": "bottom"
+    },
+    {
+      "refdes": "U4",
+      "bbox_mm": [-24.0, 30.0, -3.2, -2.0, 52.0, -0.8],
+      "layer": "bottom"
+    }
+  ],
+  "antenna_keepouts": [
+    {
+      "id": "ant_keepout_top_lte",
+      "bbox_mm": [-30.0, 55.0, -4.0, 30.0, 75.5, 2.5],
+      "banned_materials": ["copper", "aluminum", "steel_fastener", "emi_shield", "battery"]
+    },
+    {
+      "id": "ant_keepout_bottom_div",
+      "bbox_mm": [-30.0, -75.5, -4.0, -10.0, -61.0, 2.5],
+      "banned_materials": ["copper", "emi_shield", "battery"]
+    }
+  ],
+  "emi_shield_cans": [
+    {
+      "id": "shield_ap_pmic",
+      "bbox_mm": [-12.0, 8.0, 0.0, 16.0, 36.0, 1.35],
+      "layer": "top",
+      "grounded_fence_pitch_mm": 1.2
+    },
+    {
+      "id": "shield_baseband",
+      "bbox_mm": [-25.5, 28.5, -3.2, -0.5, 53.5, -0.8],
+      "layer": "bottom",
+      "grounded_fence_pitch_mm": 1.0
+    }
+  ],
+  "fpc_routes": [
+    {
+      "id": "fpc_display_dsi",
+      "from_ref": "J2",
+      "to_ref": "DISP1",
+      "min_bend_radius_mm": 0.6,
+      "actual_min_radius_mm": 0.85,
+      "waypoints_mm": [
+        [20.0, 10.0, 0.2],
+        [26.0, 10.0, 1.1],
+        [26.0, 0.0, 1.9],
+        [0.0, 0.0, 2.0]
+      ]
+    },
+    {
+      "id": "fpc_battery",
+      "from_ref": "J3",
+      "to_ref": "BAT1",
+      "min_bend_radius_mm": 0.5,
+      "actual_min_radius_mm": 0.75,
+      "waypoints_mm": [
+        [0.0, -6.5, -0.8],
+        [0.0, -12.0, -1.6],
+        [0.0, -16.0, -2.0]
+      ]
+    }
+  ],
+  "assembly_sequence": [
+    {
+      "step": 1,
+      "part_id": "midframe_6061",
+      "insertion_axis": "-z",
+      "serviceable": false
+    },
+    {
+      "step": 2,
+      "part_id": "mainboard_8l",
+      "insertion_axis": "-z",
+      "serviceable": true,
+      "tool": "T4_torx"
+    },
+    {
+      "step": 3,
+      "part_id": "battery_pack_4500mah",
+      "insertion_axis": "-z",
+      "serviceable": true,
+      "tool": "pull_tab_no_glue"
+    },
+    {
+      "step": 4,
+      "part_id": "rear_cover_rf_transparent",
+      "insertion_axis": "-z",
+      "serviceable": true,
+      "tool": "T4_torx"
+    }
+  ],
+  "upstream_meta_sha256": {
+    "mcad_sculta_meta": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "ecad_sculta_meta": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  }
+}

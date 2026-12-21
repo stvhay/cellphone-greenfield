@@ -13,9 +13,9 @@ Every tool exchanging artifacts in this loop adheres to `sculta-core` protocol c
 | Tool / Repo | Status | Local Path / Binary | Role in the Phone Loop |
 | :--- | :--- | :--- | :--- |
 | **`sculta`** | Built (3D MCAD) | `/Users/hays/.local/bin/sculta`, `/Users/hays/.local/bin/sculta-mcp` | Watertight Z-up mm enclosure, midframe, internal brackets, `clearance()`, `section()`, `.step`/`.glb`/`.3mf`/`.svg`/`.png` exports |
-| **`sculta-variants`** (`sculta-core`, `Sculta-EDA`) | Active (`610689f`; `Sculta-EDA` planned Stage 3A) | `/Users/hays/Projects/sculta-variants` | Shared `sculta-core` protocol (`sculta-lint`, `sculta-meta` v1.0, `sculta-tx`, `sculta-mcp`, `sculta-proof`); `Sculta-EDA` semantic netlist, placement, KiCad/Specctra bridge, physics-proxy audit |
-| **`digikey-mcp`** | Stub (`7e0a264`) | `/Users/hays/.t3/projects/digikey-mcp` | Multi-distributor part search, lifecycle, pricing, stock, alternates, and datasheet/CAD URL discovery (`part-record.schema.json`) |
-| **`datasheet-mcp`** | Planned (Phase 0) | Companion repo (`sculta-core`-aligned) | Citation-backed pinout/ballout extraction, power sequencing, errata, openness tier (`O0–O4`), mainline driver checks (`component-truth.schema.json`) |
+| **`sculta-variants`** (`sculta-core`, `Sculta-2D`, `Sculta-EDA`) | Active (`sculta-core @ 5d025df`, `sculta-doc @ 80eb661`, `sculta-2d @ 246dc5b` Phase 2.1; `Sculta-EDA` queued behind Gate 2) | `/Users/hays/Projects/sculta-variants` | Shared `sculta-core` protocol (`sculta-lint`, `sculta-meta` v1.0, `sculta-tx`, `sculta-mcp`, `sculta-proof`); `Sculta-EDA` semantic netlist, placement, KiCad/Specctra bridge, physics-proxy audit |
+| **`electronics-part-finder`** (formerly `digikey-mcp` / `partkb`) | Spec complete (`53e60ac`, `epf` / `epf-mcp`, 0 code yet) — unifies sourcing, datasheet/pinmap truth, and silicon openness | `/Users/hays/.t3/projects/electronics-part-finder` | Multi-distributor part search, lifecycle, pricing, stock, alternates, datasheet/CAD URLs, plus proposed unified `datasheet-mcp` scope (`part-record.schema.json` / reconciliation tracked in readiness report) |
+| **`datasheet-mcp`** | Planned (Phase 0) — candidate merge into `electronics-part-finder` (`epf`); see readiness report | Companion repo (`sculta-core`-aligned) | Citation-backed pinout/ballout extraction, power sequencing, errata, openness tier (`O0–O4`), mainline driver checks (`component-truth.schema.json`) |
 | **`ee-verify-mcp`** | Planned (Phase 2) | Companion repo (Rust + `ngspice`/`Xyce`) | Power-tree DAG, sequencing, Li-Ion safety, transient SPICE, HDI stackup impedance, DC IR-drop/PDN impedance |
 | **`sec-arch-mcp`** | Planned (Phase 2) | Companion repo (Rust graph solver) | Trust-domain/DMA isolation, anti-back-powering kill-switch proofs, RoT boot-chain audit, tamper/debug/BadUSB PCB lints |
 | **`fw-hil-mcp`** | Planned (Phase 2) | Companion repo (Rust + `Renode`/`QEMU`) | SoC pinmux/clock solver, netlist-to-`.dts`/EC codegen, I2C/SPI address collision checks, pre-silicon virtual boot |
@@ -31,25 +31,32 @@ The v1 greenfield baseline targets a **mainline-friendly open SoC** paired with 
 
 ## Quickstart & Validation
 
-No third-party Python packages are required (`scripts/validate_schemas.py` uses Python 3 standard library only):
+No third-party Python packages are required (`scripts/validate_schemas.py` and `scripts/audit_tooling.py` use Python 3 standard library only):
 
 ```sh
-python3 scripts/validate_schemas.py
+make check       # schema/fixture/parity validation + concise tooling summary
+make validate    # python3 scripts/validate_schemas.py
+make audit       # live read-only readiness probe across host, sibling repos, and binaries
+make audit-json  # structured JSON readiness snapshot
 ```
 
-The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates all sample payloads in `examples/`, enforces physical/policy invariants on `examples/phone-v1.budget.json`, asserts exact 25/25 `DiagnosticCode` parity against upstream `sculta-lint/src/lib.rs`, and runs negative self-tests.
+The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates all 6 sample payloads in `examples/`, enforces physical/policy invariants (Z-stackup, mass, BOM, RF bands, battery energy vs. runtime profiles, `O0–O1` floor) on `examples/phone-v1.budget.json`, asserts exact 25/25 `DiagnosticCode` parity against upstream `sculta-lint/src/lib.rs` and 51/51 unique `CONTRACT.md` subcodes, and runs 6/6 negative self-tests.
 
 ## Document Map
 
 | Path | Purpose |
 | :--- | :--- |
-| [CONTRACT.md](CONTRACT.md) | Canonical protocol invariants, Z-up coordinate frame, IDs, sidecar topology, 25+53 diagnostic taxonomy, and tool I/O matrix |
+| [AGENTS.md](AGENTS.md) | Repository instructions, status snapshot, contract invariants, and check-in commands (`CLAUDE.md` imports `@AGENTS.md`) |
+| [Makefile](Makefile) | Top-level entrypoints (`check`, `validate`, `audit`, `audit-json`) |
+| [CONTRACT.md](CONTRACT.md) | Canonical protocol invariants, Z-up coordinate frame, IDs, sidecar topology, 25+51 diagnostic taxonomy, and tool I/O matrix |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | End-to-end pipeline diagram, v1 hardware baseline, SoC selection rubric, threat model, openness policy (`O0–O4`), build-vs-wrap matrix |
 | [ROADMAP.md](ROADMAP.md) | Phased execution plan (Phase 0–5), entry/exit gates, re-plan triggers, and empirically calibrated agent effort table |
 | [docs/verification-matrix.md](docs/verification-matrix.md) | Traceability table from quantitative requirements (`REQ-*`) to verifiers, codes, layers, and external oracles |
+| [docs/reports/2026-12-20-execution-and-tooling-readiness.md](docs/reports/2026-12-20-execution-and-tooling-readiness.md) | Initial 5-track execution plan, live tool-by-tool readiness matrix, and ranked gaps/contract drifts |
 | [docs/adr/0001-v1-reference-baseline.md](docs/adr/0001-v1-reference-baseline.md) | ADR: Mainline open SoC, isolated cellular module, open RoT, Zephyr EC, and `4a` devboard-first tape-out |
 | [docs/adr/0002-sculta-protocol-alignment.md](docs/adr/0002-sculta-protocol-alignment.md) | ADR: `sculta-core` parity and strict preservation of `.sculta-meta.json` v1.0 via sibling contracts |
 | [docs/adr/0003-build-vs-wrap-solvers.md](docs/adr/0003-build-vs-wrap-solvers.md) | ADR: Custom Rust graph/policy verifiers vs. wrapped open-source physics/EM/SPICE/thermal/HIL kernels |
 | [`schemas/`](schemas/) | Six JSON Schema Draft 2020-12 contracts (`part-record`, `component-truth`, `phone-budget`, `mechanical-contract`, `electrical-intent`, `verifier-report`) |
-| [`examples/`](examples/) | Validated sample budget, grounded component truth record, and `sec-arch-mcp` verifier report |
-| [scripts/validate_schemas.py](scripts/validate_schemas.py) | Pure-stdlib schema validator, physics/policy checker, `sculta-lint` parity check, and negative self-tests |
+| [`examples/`](examples/) | Six validated conformance fixtures (`phone-v1.budget`, `sample-part-record`, `sample-component-truth`, `sample-mechanical-contract`, `sample-electrical-intent`, `sample-verifier-report`) |
+| [scripts/validate_schemas.py](scripts/validate_schemas.py) | Pure-stdlib schema validator, physics/policy checker, `sculta-lint` + `CONTRACT.md` parity checks, and 6/6 negative self-tests |
+| [scripts/audit_tooling.py](scripts/audit_tooling.py) | Pure-stdlib read-only readiness probe across host runtime, sibling repos, binaries, Python packages, and `dev-pass` key names |

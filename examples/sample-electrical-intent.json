@@ -1,0 +1,304 @@
+{
+  "schema_version": "0.1.0",
+  "board_id": "openphone-v1-evt1-intent-fixture",
+  "source_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "instances": [
+    {
+      "hierarchical_id": "ap.core.U1",
+      "refdes": "U1",
+      "uuid": "00000000-0000-5000-8000-000000000001",
+      "mpn": "SOC-MAINLINE-REF",
+      "truth_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "trust_domain": "dom_ap",
+      "power_mw_sustained": 1800.0,
+      "power_mw_burst": 4200.0
+    },
+    {
+      "hierarchical_id": "security.rot.U2",
+      "refdes": "U2",
+      "uuid": "00000000-0000-5000-8000-000000000002",
+      "mpn": "OPENTITAN-EARL-GREY-REF",
+      "truth_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "trust_domain": "dom_rot",
+      "power_mw_sustained": 25.0,
+      "power_mw_burst": 80.0
+    },
+    {
+      "hierarchical_id": "ec.ctrl.U3",
+      "refdes": "U3",
+      "uuid": "00000000-0000-5000-8000-000000000003",
+      "mpn": "STM32U575RIT6",
+      "trust_domain": "dom_ec",
+      "power_mw_sustained": 15.0,
+      "power_mw_burst": 60.0
+    },
+    {
+      "hierarchical_id": "radio.baseband.U4",
+      "refdes": "U4",
+      "uuid": "00000000-0000-5000-8000-000000000004",
+      "mpn": "LTE-MOD-ISOLATED-REF",
+      "trust_domain": "dom_baseband",
+      "power_mw_sustained": 350.0,
+      "power_mw_burst": 2200.0
+    },
+    {
+      "hierarchical_id": "power.pmic.U5",
+      "refdes": "U5",
+      "uuid": "00000000-0000-5000-8000-000000000005",
+      "mpn": "PMIC-MAIN-REF",
+      "trust_domain": "dom_ec",
+      "power_mw_sustained": 120.0,
+      "power_mw_burst": 350.0
+    }
+  ],
+  "power_rails": [
+    {
+      "rail_id": "1V8_AON",
+      "source_ref": "power.pmic.U5",
+      "v_nom_v": 1.8,
+      "v_tol_pct": 3.0,
+      "i_rated_ma": 600.0,
+      "load_ma_steady": 85.0,
+      "load_ma_burst": 220.0,
+      "max_ir_drop_pct": 2.0,
+      "switching_freq_mhz": 2.2,
+      "sinks": ["security.rot.U2", "ec.ctrl.U3"]
+    },
+    {
+      "rail_id": "VDD_SOC",
+      "source_ref": "power.pmic.U5",
+      "v_nom_v": 0.95,
+      "v_tol_pct": 3.0,
+      "i_rated_ma": 4500.0,
+      "load_ma_steady": 1200.0,
+      "load_ma_burst": 3400.0,
+      "max_ir_drop_pct": 3.0,
+      "switching_freq_mhz": 2.2,
+      "sinks": ["ap.core.U1"]
+    },
+    {
+      "rail_id": "VBAT_BB",
+      "source_ref": "power.pmic.U5",
+      "v_nom_v": 3.85,
+      "v_tol_pct": 5.0,
+      "i_rated_ma": 3000.0,
+      "load_ma_steady": 180.0,
+      "load_ma_burst": 1900.0,
+      "max_ir_drop_pct": 3.0,
+      "sinks": ["radio.baseband.U4"]
+    }
+  ],
+  "sequencing_edges": [
+    {
+      "from_rail": "1V8_AON",
+      "to_rail": "VDD_SOC",
+      "mechanism": "ec_gpio",
+      "delay_ms": 5.0
+    },
+    {
+      "from_rail": "VDD_SOC",
+      "to_rail": "VBAT_BB",
+      "mechanism": "pgood",
+      "delay_ms": 12.0
+    }
+  ],
+  "battery_protection": {
+    "ovp": true,
+    "uvp": true,
+    "ocp": true,
+    "ntc_jeita": true,
+    "secondary_protector": true,
+    "usb_pd_ovp_clamp": true
+  },
+  "high_speed_buses": [
+    {
+      "bus_id": "dram_lpddr4x",
+      "protocol": "lpddr4x",
+      "z0_ohm": 80.0,
+      "max_skew_ps": 15.0,
+      "max_uncoupled_mm": 2.0,
+      "diff_pairs": [
+        { "net_p": "DRAM_CK_P", "net_n": "DRAM_CK_N" }
+      ]
+    },
+    {
+      "bus_id": "disp_dsi0",
+      "protocol": "mipi_dsi",
+      "z0_ohm": 100.0,
+      "max_skew_ps": 10.0,
+      "max_uncoupled_mm": 1.5,
+      "diff_pairs": [
+        { "net_p": "DSI0_CLK_P", "net_n": "DSI0_CLK_N" },
+        { "net_p": "DSI0_D0_P", "net_n": "DSI0_D0_N" }
+      ]
+    },
+    {
+      "bus_id": "bb_usb2",
+      "protocol": "usb2",
+      "z0_ohm": 90.0,
+      "max_skew_ps": 25.0,
+      "max_uncoupled_mm": 3.0,
+      "diff_pairs": [
+        { "net_p": "BB_USB_DP", "net_n": "BB_USB_DM" }
+      ]
+    }
+  ],
+  "clock_harmonics_mhz": [
+    {
+      "source_id": "clk_ap_24m",
+      "fundamental_mhz": 24.0,
+      "max_order": 5
+    },
+    {
+      "source_id": "clk_ec_32k",
+      "fundamental_mhz": 0.032768,
+      "max_order": 3
+    }
+  ],
+  "rf_chains": [
+    {
+      "chain_id": "rf_lte_main",
+      "antenna_id": "ant_top_main",
+      "radio_ref": "radio.baseband.U4",
+      "z0_ohm": 50.0,
+      "matching_topology": "pi",
+      "bands": ["lte_low_band", "lte_mid_high_band"]
+    },
+    {
+      "chain_id": "rf_wifi_dual",
+      "antenna_id": "ant_top_wifi",
+      "radio_ref": "ap.core.U1",
+      "z0_ohm": 50.0,
+      "matching_topology": "t",
+      "bands": ["wifi_2g4", "wifi_5g"]
+    },
+    {
+      "chain_id": "rf_gnss_rx",
+      "antenna_id": "ant_top_gnss",
+      "radio_ref": "radio.baseband.U4",
+      "z0_ohm": 50.0,
+      "matching_topology": "l",
+      "bands": ["gnss_l1"]
+    }
+  ],
+  "trust_domains": [
+    { "domain_id": "dom_ap", "class": "ap_rich_os", "untrusted": false },
+    { "domain_id": "dom_rot", "class": "root_of_trust", "untrusted": false },
+    { "domain_id": "dom_ec", "class": "embedded_controller", "untrusted": false },
+    { "domain_id": "dom_baseband", "class": "baseband", "untrusted": true },
+    { "domain_id": "dom_wifi", "class": "wifi_bt", "untrusted": true },
+    { "domain_id": "dom_gnss", "class": "gnss", "untrusted": true },
+    { "domain_id": "dom_av", "class": "sensors_av", "untrusted": false }
+  ],
+  "bus_links": [
+    {
+      "link_id": "link_ap_baseband_usb",
+      "from_domain": "dom_ap",
+      "to_domain": "dom_baseband",
+      "bus_type": "usb2",
+      "dma_capable": false,
+      "iommu_gated": false,
+      "layer_class": "inner"
+    },
+    {
+      "link_id": "link_ap_rot_spi",
+      "from_domain": "dom_ap",
+      "to_domain": "dom_rot",
+      "bus_type": "spi",
+      "dma_capable": false,
+      "iommu_gated": false,
+      "layer_class": "buried_shielded"
+    },
+    {
+      "link_id": "link_ec_pmic_i2c",
+      "from_domain": "dom_ec",
+      "to_domain": "dom_ec",
+      "bus_type": "i2c",
+      "dma_capable": false,
+      "iommu_gated": false,
+      "layer_class": "inner",
+      "shared_bus_address": "0x25"
+    }
+  ],
+  "kill_switches": [
+    {
+      "switch_id": "kill_sw_cell",
+      "domain": "cellular",
+      "cut_rails": ["VBAT_BB"],
+      "isolated_signals": ["BB_USB_DP", "BB_USB_DM", "BB_UART_TX", "BB_UART_RX"],
+      "unisolated_signals": [],
+      "ec_telemetry_readonly": true
+    },
+    {
+      "switch_id": "kill_sw_wifi",
+      "domain": "wifi_bt",
+      "cut_rails": ["VDD_WIFI_3V3"],
+      "isolated_signals": ["WIFI_SDIO_CLK", "WIFI_SDIO_CMD", "BT_UART_TX"],
+      "unisolated_signals": [],
+      "ec_telemetry_readonly": true
+    },
+    {
+      "switch_id": "kill_sw_mic",
+      "domain": "microphone",
+      "cut_rails": ["VDD_MIC_1V8"],
+      "isolated_signals": ["MIC_PDM_CLK", "MIC_PDM_DATA"],
+      "unisolated_signals": [],
+      "ec_telemetry_readonly": true
+    },
+    {
+      "switch_id": "kill_sw_cam",
+      "domain": "camera",
+      "cut_rails": ["VDD_CAM_2V8", "VDD_CAM_1V2"],
+      "isolated_signals": ["CAM_I2C_SDA", "CAM_I2C_SCL", "CAM_CSI_CLK_P", "CAM_CSI_CLK_N"],
+      "unisolated_signals": [],
+      "ec_telemetry_readonly": true
+    },
+    {
+      "switch_id": "kill_sw_gnss",
+      "domain": "gnss",
+      "cut_rails": ["VDD_GNSS_1V8"],
+      "isolated_signals": ["GNSS_UART_TX", "GNSS_UART_RX"],
+      "unisolated_signals": [],
+      "ec_telemetry_readonly": true
+    }
+  ],
+  "rot_boot_chain": {
+    "rot_ref": "security.rot.U2",
+    "ap_ref": "ap.core.U1",
+    "measured_boot": true,
+    "anti_rollback_counters": true,
+    "debug_fuse_locked": true,
+    "boot_flash_layer": "buried_shielded"
+  },
+  "pinmux_assignments": [
+    {
+      "pad_id": "PAD_I2C1_SCL",
+      "peripheral": "power.pmic.U5",
+      "signal": "I2C1_SCL",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "ALT1_I2C1",
+      "bus_id": "i2c1",
+      "i2c_addr_7bit": "0x25"
+    },
+    {
+      "pad_id": "PAD_I2C1_SDA",
+      "peripheral": "power.pmic.U5",
+      "signal": "I2C1_SDA",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "ALT1_I2C1",
+      "bus_id": "i2c1",
+      "i2c_addr_7bit": "0x25"
+    },
+    {
+      "pad_id": "PAD_SPI0_SCK",
+      "peripheral": "security.rot.U2",
+      "signal": "SPI_DEV_SCK",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "ALT0_SPI0",
+      "bus_id": "spi0"
+    }
+  ]
+}
