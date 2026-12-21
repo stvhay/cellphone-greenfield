@@ -63,7 +63,8 @@ fn positive_baseline_passes_clean_and_silent() {
     assert!(proof.battery_safe);
     assert!(proof.pd_sink_protected);
     assert_eq!(proof.solver_backend, "analytic");
-    assert_eq!(proof.rails_checked, 3);
+    assert_eq!(proof.rails_checked, bundle.intent.power_rails.len());
+    assert_eq!(proof.rails_checked, 8);
     assert_eq!(proof.truths_matched, 1);
 
     let vdd_soc = proof

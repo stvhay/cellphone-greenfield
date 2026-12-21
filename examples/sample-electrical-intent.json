@@ -86,6 +86,61 @@
       "load_ma_burst": 1900.0,
       "max_ir_drop_pct": 3.0,
       "sinks": ["radio.baseband.U4"]
+    },
+    {
+      "rail_id": "VDD_WIFI_3V3",
+      "source_ref": "power.pmic.U5",
+      "v_nom_v": 3.3,
+      "v_tol_pct": 3.0,
+      "i_rated_ma": 1500.0,
+      "load_ma_steady": 150.0,
+      "load_ma_burst": 550.0,
+      "max_ir_drop_pct": 3.0,
+      "sinks": []
+    },
+    {
+      "rail_id": "VDD_MIC_1V8",
+      "source_ref": "power.pmic.U5",
+      "v_nom_v": 1.8,
+      "v_tol_pct": 3.0,
+      "i_rated_ma": 300.0,
+      "load_ma_steady": 10.0,
+      "load_ma_burst": 40.0,
+      "max_ir_drop_pct": 2.0,
+      "sinks": []
+    },
+    {
+      "rail_id": "VDD_CAM_2V8",
+      "source_ref": "power.pmic.U5",
+      "v_nom_v": 2.8,
+      "v_tol_pct": 3.0,
+      "i_rated_ma": 500.0,
+      "load_ma_steady": 80.0,
+      "load_ma_burst": 350.0,
+      "max_ir_drop_pct": 3.0,
+      "sinks": []
+    },
+    {
+      "rail_id": "VDD_CAM_1V2",
+      "source_ref": "power.pmic.U5",
+      "v_nom_v": 1.2,
+      "v_tol_pct": 3.0,
+      "i_rated_ma": 500.0,
+      "load_ma_steady": 60.0,
+      "load_ma_burst": 300.0,
+      "max_ir_drop_pct": 3.0,
+      "sinks": []
+    },
+    {
+      "rail_id": "VDD_GNSS_1V8",
+      "source_ref": "power.pmic.U5",
+      "v_nom_v": 1.8,
+      "v_tol_pct": 3.0,
+      "i_rated_ma": 400.0,
+      "load_ma_steady": 35.0,
+      "load_ma_burst": 120.0,
+      "max_ir_drop_pct": 2.0,
+      "sinks": []
     }
   ],
   "sequencing_edges": [

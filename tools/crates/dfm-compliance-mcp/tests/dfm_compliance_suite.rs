@@ -598,3 +598,73 @@ fn mcp_4verb_surface_fits_token_budget_and_handles_jsonrpc() {
     let parsed: Value = serde_json::from_str(text).expect("parse topic payload");
     assert_eq!(parsed["topic"], "fab_rulepacks");
 }
+
+#[test]
+fn draft_reexport_removes_stale_lockfile_and_forces_unfinalized_manifest_lock_date() {
+    let dir = temp_test_dir("stale-lock-and-draft-date");
+    let out_path = dir.join("dfm.json");
+    let lock_path = dir.join("dfm.json.sculta-lock.json");
+    let manifest_path = dir.join("fab-bundle-manifest.json");
+
+    // Manifest lock_date must be "unfinalized" unless lock_status == Some("final").
+    let mut draft_with_date = baseline_bundle();
+    draft_with_date.lock_status = Some(String::from("draft"));
+    draft_with_date.lock_date = Some(String::from("2026-12-20"));
+    assert_eq!(
+        build_fab_manifest(&draft_with_date).lock_date,
+        "unfinalized"
+    );
+
+    let mut none_with_date = baseline_bundle();
+    none_with_date.lock_status = None;
+    none_with_date.lock_date = Some(String::from("2026-12-20"));
+    assert_eq!(build_fab_manifest(&none_with_date).lock_date, "unfinalized");
+
+    let mut final_with_date = baseline_bundle();
+    final_with_date.lock_status = Some(String::from("final"));
+    final_with_date.lock_date = Some(String::from("2026-12-20"));
+    assert_eq!(build_fab_manifest(&final_with_date).lock_date, "2026-12-20");
+
+    // 1. Final export creates lockfile and records lock_date in manifest.
+    let mut s_final = DfmSession::new();
+    assert_eq!(
+        s_final
+            .eval_json(&serde_json::to_string(&final_with_date).expect("ser"), true)
+            .0,
+        0
+    );
+    s_final
+        .export_to_path(&out_path, false, true)
+        .expect("final export");
+    assert!(lock_path.is_file());
+
+    // 2. Draft re-export removes stale lockfile, reports flag, and writes unfinalized manifest date.
+    let mut s_draft = DfmSession::new();
+    assert_eq!(
+        s_draft
+            .eval_json(
+                &serde_json::to_string(&draft_with_date).expect("ser"),
+                false
+            )
+            .0,
+        0
+    );
+    let res1 = s_draft
+        .export_to_path(&out_path, false, true)
+        .expect("draft re-export");
+    assert!(!lock_path.exists());
+    assert!(res1["lockfile"].is_null());
+    assert_eq!(res1["stale_lockfile_removed"], json!(true));
+    let manifest_val: Value =
+        serde_json::from_str(&std::fs::read_to_string(&manifest_path).expect("read manifest"))
+            .expect("parse manifest");
+    assert_eq!(manifest_val["lock_date"], json!("unfinalized"));
+
+    // 3. Second draft export omits stale_lockfile_removed.
+    let res2 = s_draft
+        .export_to_path(&out_path, false, true)
+        .expect("second draft export");
+    assert!(res2.get("stale_lockfile_removed").is_none());
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

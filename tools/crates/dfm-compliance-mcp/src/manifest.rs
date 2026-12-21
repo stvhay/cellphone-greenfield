@@ -73,11 +73,15 @@ pub fn build_fab_manifest(bundle: &DfmBundle) -> FabBundleManifest {
     let source_sha256 = compute_source_sha256(bundle);
     let assets_sha256 = compute_assets_sha256(bundle);
     let revision = resolve_lock_version(bundle);
-    let lock_date = bundle
-        .lock_date
-        .as_deref()
-        .unwrap_or("unfinalized")
-        .to_string();
+    let lock_date = if bundle.lock_status.as_deref() == Some("final") {
+        bundle
+            .lock_date
+            .as_deref()
+            .unwrap_or("unfinalized")
+            .to_string()
+    } else {
+        String::from("unfinalized")
+    };
     let device_id = bundle
         .budget
         .as_ref()

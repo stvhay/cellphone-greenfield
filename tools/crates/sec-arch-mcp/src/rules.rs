@@ -339,6 +339,12 @@ pub fn evaluate_security(
         }
     }
 
+    let defined_rails: BTreeSet<&str> = intent
+        .power_rails
+        .iter()
+        .map(|r| r.rail_id.as_str())
+        .collect();
+
     for sw in &intent.kill_switches {
         let mut clean = true;
         if sw.cut_rails.is_empty() {
@@ -360,6 +366,39 @@ pub fn evaluate_security(
                 Some(1.0),
                 None,
             ));
+        }
+        for rail_id in &sw.cut_rails {
+            if !defined_rails.contains(rail_id.as_str()) {
+                clean = false;
+                diags.push(with_details(
+                    make_error(
+                        DiagnosticCode::ErcError,
+                        "KILLSWITCH_BACKPOWER_PATH",
+                        format!("security.{}", sw.switch_id),
+                        format!(
+                            "Kill switch `{}` ({}) references undefined rail `{rail_id}` not declared in `power_rails`.",
+                            sw.switch_id,
+                            sw.domain.as_str()
+                        ),
+                        format!(
+                            "Declare `{rail_id}` in `power_rails` with its load-switch source, or update `cut_rails` on `{}` to reference an existing switched rail.",
+                            sw.switch_id
+                        ),
+                    ),
+                    None,
+                    Some(0.0),
+                    Some(1.0),
+                    Some(SuggestedFix {
+                        action: String::from("declare_kill_switch_rail"),
+                        params: json!({
+                            "switch_id": sw.switch_id,
+                            "domain": sw.domain.as_str(),
+                            "missing_rail_id": rail_id
+                        }),
+                        target_file: None,
+                    }),
+                ));
+            }
         }
         for sig in &sw.unisolated_signals {
             clean = false;

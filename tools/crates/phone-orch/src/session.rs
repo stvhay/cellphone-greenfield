@@ -305,10 +305,22 @@ impl OrchSession {
         };
         let lock_written = if let Some(l_text) = lock_text {
             std::fs::write(&lock_path, l_text).map_err(|e| e.to_string())?;
-            Some(lock_path)
+            Some(lock_path.clone())
         } else {
             None
         };
+        let mut stale_lockfile_removed = false;
+        if lockfile_skipped_reason.is_some() {
+            match std::fs::remove_file(&lock_path) {
+                Ok(()) => stale_lockfile_removed = true,
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => {
+                    return Err(format!(
+                        "failed to remove stale lockfile `{lock_path}`: {e}"
+                    ));
+                }
+            }
+        }
 
         let mut result = json!({
             "exported": out_str,
@@ -317,6 +329,9 @@ impl OrchSession {
         });
         if let Some(reason) = lockfile_skipped_reason {
             result["lockfile_skipped_reason"] = json!(reason);
+        }
+        if stale_lockfile_removed {
+            result["stale_lockfile_removed"] = json!(true);
         }
         Ok(result)
     }

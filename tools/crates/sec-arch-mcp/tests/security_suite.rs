@@ -531,3 +531,31 @@ fn surfaces_rk3588s_b1_b2_ap_blob_exceptions_and_blocks_b3_dma_or_rot_b2() {
     assert!(!rot_proof.openness_policy_pass);
     assert!(has_subcode(&rot_rep, "BLOB_POLICY_VIOLATION"));
 }
+
+#[test]
+fn catches_killswitch_undefined_cut_rail() {
+    let mut bundle = load_baseline_bundle();
+    let wifi_sw = bundle
+        .intent
+        .kill_switches
+        .iter_mut()
+        .find(|s| s.domain == KillSwitchDomain::WifiBt)
+        .expect("wifi kill switch");
+    wifi_sw.cut_rails.push(String::from("VDD_DOES_NOT_EXIST"));
+
+    let (report, proof) = evaluate_security(&bundle, true);
+    assert!(report.has_errors());
+    assert!(report.strict_failed);
+    assert!(report.errors.iter().any(|d| {
+        d.code == phone_contract::DiagnosticCode::ErcError
+            && d.subcode.as_deref() == Some("KILLSWITCH_BACKPOWER_PATH")
+            && d.target.as_deref() == Some("security.kill_sw_wifi")
+            && d.message.contains("VDD_DOES_NOT_EXIST")
+    }));
+    let audit = proof
+        .kill_switch_audit
+        .iter()
+        .find(|a| a.switch_id == "kill_sw_wifi")
+        .expect("wifi audit entry");
+    assert!(!audit.clean);
+}

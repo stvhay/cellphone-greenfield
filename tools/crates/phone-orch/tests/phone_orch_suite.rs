@@ -786,3 +786,261 @@ fn mcp_four_verb_contract_token_budget_and_export_sidecars() {
 
     let _ = std::fs::remove_dir_all(&tmp_dir);
 }
+
+#[test]
+fn registered_subcodes_match_contract_md_exact_52() {
+    use std::collections::BTreeSet;
+
+    let contract_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../CONTRACT.md");
+    let contract = std::fs::read_to_string(&contract_path).expect("read CONTRACT.md");
+
+    let mut in_sec4 = false;
+    let mut from_contract = BTreeSet::new();
+    for line in contract.lines() {
+        if line.starts_with("## 4. ") {
+            in_sec4 = true;
+            continue;
+        }
+        if in_sec4 && line.starts_with("## 5. ") {
+            break;
+        }
+        if !in_sec4 || !line.starts_with("| `") {
+            continue;
+        }
+        if let Some(rest) = line.strip_prefix("| `")
+            && let Some((code, _)) = rest.split_once('`')
+            && code
+                .bytes()
+                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+        {
+            assert!(
+                from_contract.insert(code.to_string()),
+                "duplicate subcode `{code}` in CONTRACT.md §4"
+            );
+        }
+    }
+
+    assert_eq!(
+        from_contract.len(),
+        52,
+        "expected exactly 52 subcodes in CONTRACT.md §4, got {}",
+        from_contract.len()
+    );
+
+    let mut from_rust = BTreeSet::new();
+    for &code in phone_orch::runner::REGISTERED_SUBCODES {
+        assert!(
+            from_rust.insert(code.to_string()),
+            "duplicate subcode `{code}` in REGISTERED_SUBCODES"
+        );
+    }
+
+    assert_eq!(from_rust, from_contract);
+}
+
+#[test]
+fn same_verifier_distinct_messages_preserved_and_cross_verifier_deduped() {
+    // Same verifier (`dfm-compliance-mcp`) emitting width AND height overrun on the same target
+    // (`mechanical.board_outline_mm`) must preserve BOTH diagnostics.
+    let mut bundle = load_baseline_bundle();
+    if let Some(mech) = bundle.mechanical.as_mut() {
+        mech.board_outline_mm.outer_polygon =
+            vec![[-45.0, 0.0], [45.0, 0.0], [45.0, 175.0], [-45.0, 175.0]];
+    }
+    let (outline_report, _) = evaluate_orch(&bundle, false);
+    let outline_errs: Vec<_> = outline_report
+        .errors
+        .iter()
+        .filter(|d| {
+            d.subcode.as_deref() == Some("HDI_FAB_CAPABILITY")
+                && d.target.as_deref() == Some("mechanical.board_outline_mm")
+        })
+        .collect();
+    assert_eq!(
+        outline_errs.len(),
+        2,
+        "expected both width and height outline errors preserved, got {:?}",
+        outline_errs
+    );
+    assert_ne!(outline_errs[0].message, outline_errs[1].message);
+
+    // Different sources (`external:0` vs `external:1`) sharing `(code, subcode, target)` must dedup
+    // and keep the first diagnostic.
+    let mut cross = load_baseline_bundle();
+    let d1 = Diagnostic {
+        code: DiagnosticCode::DrcError,
+        subcode: Some(String::from("HDI_FAB_CAPABILITY")),
+        severity: Severity::Error,
+        target: Some(String::from("shared.target")),
+        location: None,
+        message: String::from("first external message"),
+        measured: None,
+        limit: None,
+        hint: None,
+        suggested_fix: None,
+    };
+    let mut d2 = d1.clone();
+    d2.message = String::from("second external message");
+    cross.external_reports = vec![
+        VerifierReport::from_diagnostics("ext-a", false, None, vec![d1]),
+        VerifierReport::from_diagnostics("ext-b", false, None, vec![d2]),
+    ];
+    let (cross_rep, _) = evaluate_orch(&cross, false);
+    let shared_errs: Vec<_> = cross_rep
+        .errors
+        .iter()
+        .filter(|d| d.target.as_deref() == Some("shared.target"))
+        .collect();
+    assert_eq!(shared_errs.len(), 1);
+    assert_eq!(shared_errs[0].message, "first external message");
+}
+
+#[test]
+fn delta_summary_tracks_none_subcodes() {
+    let mut session = OrchSession::new();
+    let clean = load_baseline_bundle();
+    assert_eq!(
+        session
+            .eval_json(&serde_json::to_string(&clean).expect("ser"), false)
+            .0,
+        0
+    );
+
+    let mut mass_fail = clean.clone();
+    mass_fail.budget.mass_budget.max_g = 100.0;
+    assert_eq!(
+        session
+            .eval_json(&serde_json::to_string(&mass_fail).expect("ser"), false)
+            .0,
+        3
+    );
+    let fail_proof = session.state().last_proof.clone().expect("proof");
+    assert_eq!(fail_proof.delta.delta_errors, 1);
+    assert_eq!(
+        fail_proof.delta.newly_introduced_subcodes,
+        vec!["code:OVERFLOW"]
+    );
+
+    assert_eq!(
+        session
+            .eval_json(&serde_json::to_string(&clean).expect("ser"), true)
+            .0,
+        0
+    );
+    let fix_proof = session.state().last_proof.clone().expect("proof");
+    assert_eq!(fix_proof.delta.delta_errors, -1);
+    assert_eq!(fix_proof.delta.resolved_subcodes, vec!["code:OVERFLOW"]);
+}
+
+#[test]
+fn external_report_unknown_subcode_emits_evidence_completeness_error() {
+    let mut bundle = load_baseline_bundle();
+    let bogus_a = Diagnostic {
+        code: DiagnosticCode::ErcError,
+        subcode: Some(String::from("TOTALLY_FAKE_SUBCODE")),
+        severity: Severity::Warning,
+        target: Some(String::from("net.foo")),
+        location: None,
+        message: String::from("unregistered subcode A"),
+        measured: None,
+        limit: None,
+        hint: None,
+        suggested_fix: None,
+    };
+    let bogus_b = Diagnostic {
+        code: DiagnosticCode::ErcError,
+        subcode: Some(String::from("KILL_SWITCH_BACKPOWER")),
+        severity: Severity::Error,
+        target: Some(String::from("kill_sw_cell")),
+        location: None,
+        message: String::from("unregistered subcode B"),
+        measured: None,
+        limit: None,
+        hint: None,
+        suggested_fix: None,
+    };
+    bundle.external_reports = vec![VerifierReport::from_diagnostics(
+        "third-party",
+        false,
+        None,
+        vec![bogus_a, bogus_b],
+    )];
+
+    let (report, _) = evaluate_orch(&bundle, true);
+    assert!(report.has_errors());
+    assert!(report.strict_failed);
+    let ev_errs: Vec<_> = report
+        .errors
+        .iter()
+        .filter(|d| d.code == DiagnosticCode::EvidenceCompleteness)
+        .collect();
+    assert_eq!(
+        ev_errs.len(),
+        2,
+        "expected 2 EvidenceCompleteness errors, got {:?}",
+        ev_errs
+    );
+    assert!(ev_errs.iter().all(|d| d.subcode.is_none()));
+    assert!(
+        ev_errs
+            .iter()
+            .any(|d| d.message.contains("TOTALLY_FAKE_SUBCODE") && d.message.contains("net.foo"))
+    );
+    assert!(
+        ev_errs
+            .iter()
+            .any(|d| d.message.contains("KILL_SWITCH_BACKPOWER")
+                && d.message.contains("kill_sw_cell"))
+    );
+}
+
+#[test]
+fn draft_reexport_removes_stale_lockfile_and_reports_flag() {
+    let tmp_dir =
+        std::env::temp_dir().join(format!("phone-orch-stale-lock-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+    let out_path = tmp_dir.join("report.json");
+    let lock_path = tmp_dir.join("report.json.sculta-lock.json");
+
+    // 1. Final export writes lockfile.
+    let mut final_b = load_baseline_bundle();
+    final_b.lock_status = Some(String::from("final"));
+    final_b.lock_date = Some(String::from("2026-12-20"));
+    let mut s_final = OrchSession::new();
+    assert_eq!(
+        s_final
+            .eval_json(&serde_json::to_string(&final_b).expect("ser"), true)
+            .0,
+        0
+    );
+    s_final
+        .export_to_path(&out_path, false, true)
+        .expect("final export");
+    assert!(lock_path.is_file());
+
+    // 2. Draft re-export to same path removes stale lockfile and sets stale_lockfile_removed=true.
+    let mut draft_b = load_baseline_bundle();
+    draft_b.lock_status = Some(String::from("draft"));
+    draft_b.lock_date = Some(String::from("2026-12-20"));
+    let mut s_draft = OrchSession::new();
+    assert_eq!(
+        s_draft
+            .eval_json(&serde_json::to_string(&draft_b).expect("ser"), false)
+            .0,
+        0
+    );
+    let res1 = s_draft
+        .export_to_path(&out_path, false, true)
+        .expect("draft re-export");
+    assert!(!lock_path.exists());
+    assert!(res1["lockfile"].is_null());
+    assert_eq!(res1["stale_lockfile_removed"], json!(true));
+
+    // 3. Repeating draft export when no stale lockfile exists omits stale_lockfile_removed.
+    let res2 = s_draft
+        .export_to_path(&out_path, false, true)
+        .expect("second draft export");
+    assert!(res2.get("stale_lockfile_removed").is_none());
+
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+}
