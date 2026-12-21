@@ -126,8 +126,8 @@ Replacing `10 mΩ` shunts with **`RS1–RS4` = `RLM12FTCMR002`** (`2 mΩ ±1% 1 
 
 ## 5. Rev A.1 Expansion Addendum (Phase 4a Stage A1: `F2`/`F3` Parts & `rev-a-release/` Truth Pack)
 
-**Revision:** `rev-a` → **`rev-a.1`** (`bom.yaml` SHA-256 `a7f9e6bce78b...`, `bom.lock.json` `epf.bom.lock.v1`)
-**Line / Placement Delta:** `44` lines / `77` placements → **`73` lines / `199` placements** (`+29` lines, `+122` placements), preserving all 44 original Slice `4a-2` lines and the `FU-009` `RK3588S2` hardware exclusion.
+**Revision:** `rev-a` → **`rev-a.1`** (`bom.yaml` SHA-256 `71a7e303c906...`, `bom.lock.json` `epf.bom.lock.v1`)
+**Line / Placement Delta:** `44` lines / `77` placements → **`74` lines / `201` placements** (`+30` lines, `+124` placements; Stage A1 added `+29` lines / `+122` placements, Stage A3 added `+1` line / `+2` placements for `U25` internal CBUCK `L3` + `C70`), preserving all 44 original Slice `4a-2` lines and the `FU-009` `RK3588S2` hardware exclusion.
 
 ### 5.1 User-Approved `F2` Hardware Additions (`+4` placements, `+2` new lines)
 
@@ -138,9 +138,13 @@ Replacing `10 mΩ` shunts with **`RS1–RS4` = `RLM12FTCMR002`** (`2 mΩ ±1% 1 
 | **`U41`** *(joined with `U13/14/15/17`)* | `TPS22918DBVR` (`C131941`) | `SOT-23-6` | Dedicated `VDD_CAM_1V8` load switch (`1V8_AON` → `VDD_CAM_1V8` for `J4`, `ON = kill_sw_cam`), eliminating always-on `1V8_AON` feed to `J4`. |
 | **`J12`** | `B3P-VH(LF)(SN)` (`C160316`) | `Through-Hole,P=3.96mm` | JST 3-pin `3.96 mm` `10 A` battery header (`VBAT`, `BAT_NTC`, `GND`) for `U6` (`BQ25890RTWR`), `> 2×` margin above `4.8 A` simultaneous burst. |
 
-### 5.2 Stocked JLCPCB Discrete Passives (`F3`: `+27` lines, `+118` placements — `R1..R49`, `C1..C69`)
+### 5.2 Stocked JLCPCB Discrete Passives (`F3`: `+28` lines, `+120` placements — `L3`, `R1..R49`, `C1..C70`)
 
-Every discrete resistor (`16` lines / `49` placements) and capacitor (`11` lines / `69` placements) was queried read-only from `jlcpcb.sqlite` with `stock_qty > 500` (prioritizing JLCPCB `basic` parts to minimize feeder fees):
+Every discrete inductor (`L3`), resistor (`16` lines / `49` placements), and capacitor (`11` lines / `70` placements) was queried read-only from `jlcpcb.sqlite` with `stock_qty > 500` (prioritizing JLCPCB `basic` parts to minimize feeder fees):
+
+- **`U25` (`LBEE5HY1MW-230`, Murata `SP-HY1MW-N` §13 Reference Circuit internal CBUCK):**
+  - **`L3 = 2.2 µH ±20%`** (`DFE201612E-2R2M=P2`, Murata Electronics, `C337893`, `0806` shielded metal-alloy, `1.8 A` RMS / `2.4 A` sat, `116 mΩ` DCR, `35,609` pcs mirror stock; alt `WPN201610H2R2MT` `C97005`) connecting `U25.SR_VLX` (pin 28) → `U25.VIN_LDO` (pin 25).
+  - **`C70 = 4.7 µF 16 V X5R ±10%`** (`CL10A475KO8NNNC`, `C19666`, `0603` JLCPCB basic, appended to `C7,C70` line) bypassing `U25.VIN_LDO` (pin 25) to `GND`.
 
 - **`U29` (`TPS63802DLAR`, `SLVSEU9D` `VFB = 0.500 V ±1%` forced-PWM, `IFB <= 100 nA`, `R2 <= 100 kΩ`):**
   - **`R1 = 301 kΩ ±0.1%`** (`RE0402BRE07301KL`, `C2936623`, 0402) / **`R2 = 47 kΩ ±0.1%`** (`RT0402BRD0747KL`, `C728561`, 0402):
@@ -165,14 +169,14 @@ Every discrete resistor (`16` lines / `49` placements) and capacitor (`11` lines
 
 ### 5.3 Rev A.1 Pricing Delta (`bom.lock.json`, `pcba: jlcpcb`)
 
-| Metric (`qty=5`) | Slice `4a-2` (`rev-a`, `44` lines / `77` parts) | Stage A1 (`rev-a.1`, `73` lines / `199` parts) | Delta |
+| Metric (`qty=5`) | Slice `4a-2` (`rev-a`, `44` lines / `77` parts) | Stage A3 (`rev-a.1`, `74` lines / `201` parts) | Delta |
 | :--- | :---: | :---: | :---: |
-| **Priced lines `@qty=5`** | `44 / 44` (`0` unpriced, `0` bus collisions) | **`73 / 73`** (`0` unpriced, `0` bus collisions) | **`+29` lines (`+122` parts)** |
-| **Amortized / Board (`@qty=5`)** | `$437.02` | **`$440.88`** (`$440.88035`) | **`+$3.86 / bd`** |
-| **Amortized / Board (`@qty=100`, partial `70/73`)** | `$184.74` (`41/44`) | **`$187.21`** (`$187.21195`, `70/73`) | **`+$2.47 / bd`** |
-| **`epf` Pack-Min Cash Outlay (`@qty=5`)** | `$11,962.42` | **`$12,027.48`** (`$12,027.4764`) | **`+$65.06`** |
-| **MOQ-1 (`BULK`/`TRAY`) Outlay (`@qty=5`)** | `$2,460.72` (`$492.14/bd`) | **`$2,525.78`** (`$505.16/bd`; `$2,516.78` deduped feeder) | **`+$65.06` (`+$13.01/bd`)** |
-| **PCBA Extended Feeder Fees (`@qty=5`)** | `$114.00` (`35` unique ext SKUs = `$105.00`) | **`$156.00`** (`49` unique ext SKUs = `$147.00`) | **`+$42.00`** (`+14` ext SKUs) |
+| **Priced lines `@qty=5`** | `44 / 44` (`0` unpriced, `0` bus collisions) | **`74 / 74`** (`0` unpriced, `0` bus collisions) | **`+30` lines (`+124` parts)** |
+| **Amortized / Board (`@qty=5`)** | `$437.02` | **`$441.07`** (`$441.06615`) | **`+$4.05 / bd`** |
+| **Amortized / Board (`@qty=100`, partial `71/74`)** | `$184.74` (`41/44`) | **`$187.36`** (`$187.36235`, `71/74`) | **`+$2.62 / bd`** |
+| **`epf` Pack-Min Cash Outlay (`@qty=5`)** | `$11,962.42` | **`$12,031.41`** (`$12,031.40540`) | **`+$68.99`** |
+| **MOQ-1 (`BULK`/`TRAY`) Outlay (`@qty=5`)** | `$2,460.72` (`$492.14/bd`) | **`$2,529.71`** (`$505.94/bd`; `$2,520.71` deduped feeder) | **`+$68.99` (`+$13.80/bd`)** |
+| **PCBA Extended Feeder Fees (`@qty=5`)** | `$114.00` (`35` unique ext SKUs = `$105.00`) | **`$159.00`** (`50` unique ext SKUs = `$150.00`) | **`+$45.00`** (`+15` ext SKUs) |
 
 ### 5.4 PDF-Verified `rev-a-release/` Truth Pack (`14` Active ICs, Closing `F1`/`F9`)
 

@@ -1,0 +1,1145 @@
+{
+  "schema_version": "0.1.0",
+  "contract_id": "openphone-v1-phase4a-carrier-rev-a1-mech",
+  "units": "mm",
+  "coord_frame": "right_handed_z_up_pcb_top_center",
+  "pcb_thickness_mm": 1.6,
+  "board_outline_mm": {
+    "outer_polygon": [
+      [
+        -75.0,
+        -50.0
+      ],
+      [
+        75.0,
+        -50.0
+      ],
+      [
+        75.0,
+        50.0
+      ],
+      [
+        -75.0,
+        50.0
+      ]
+    ]
+  },
+  "mounting_holes": [
+    {
+      "id": "mh_bl",
+      "center_mm": [
+        -70.0,
+        -45.0
+      ],
+      "drill_d_mm": 3.2,
+      "keepout_d_mm": 6.0,
+      "plated": true
+    },
+    {
+      "id": "mh_br",
+      "center_mm": [
+        70.0,
+        -45.0
+      ],
+      "drill_d_mm": 3.2,
+      "keepout_d_mm": 6.0,
+      "plated": true
+    },
+    {
+      "id": "mh_tl",
+      "center_mm": [
+        -70.0,
+        45.0
+      ],
+      "drill_d_mm": 3.2,
+      "keepout_d_mm": 6.0,
+      "plated": true
+    },
+    {
+      "id": "mh_tr",
+      "center_mm": [
+        70.0,
+        45.0
+      ],
+      "drill_d_mm": 3.2,
+      "keepout_d_mm": 6.0,
+      "plated": true
+    }
+  ],
+  "external_datums": [
+    {
+      "id": "port_usb_c",
+      "kind": "usb_c",
+      "center_mm": [
+        0.0,
+        -50.0,
+        1.6
+      ],
+      "axis": "-y",
+      "aperture_mm": [
+        9.4,
+        3.6
+      ],
+      "tolerance_mm": 0.2
+    },
+    {
+      "id": "btn_power",
+      "kind": "power_button",
+      "center_mm": [
+        75.0,
+        -10.0,
+        1.5
+      ],
+      "axis": "+x",
+      "aperture_mm": [
+        6.0,
+        4.0
+      ],
+      "tolerance_mm": 0.2
+    },
+    {
+      "id": "btn_volume",
+      "kind": "volume_button",
+      "center_mm": [
+        75.0,
+        -22.0,
+        1.5
+      ],
+      "axis": "+x",
+      "aperture_mm": [
+        10.0,
+        4.0
+      ],
+      "tolerance_mm": 0.2
+    },
+    {
+      "id": "sw_kill_cellular",
+      "kind": "kill_switch",
+      "center_mm": [
+        -75.0,
+        24.0,
+        1.8
+      ],
+      "axis": "-x",
+      "aperture_mm": [
+        8.8,
+        4.0
+      ],
+      "tolerance_mm": 0.2
+    },
+    {
+      "id": "sw_kill_wifi_bt",
+      "kind": "kill_switch",
+      "center_mm": [
+        -75.0,
+        12.0,
+        1.8
+      ],
+      "axis": "-x",
+      "aperture_mm": [
+        8.8,
+        4.0
+      ],
+      "tolerance_mm": 0.2
+    },
+    {
+      "id": "sw_kill_mic",
+      "kind": "kill_switch",
+      "center_mm": [
+        -75.0,
+        0.0,
+        1.8
+      ],
+      "axis": "-x",
+      "aperture_mm": [
+        8.8,
+        4.0
+      ],
+      "tolerance_mm": 0.2
+    },
+    {
+      "id": "sw_kill_cam",
+      "kind": "kill_switch",
+      "center_mm": [
+        -75.0,
+        -12.0,
+        1.8
+      ],
+      "axis": "-x",
+      "aperture_mm": [
+        8.8,
+        4.0
+      ],
+      "tolerance_mm": 0.2
+    },
+    {
+      "id": "sw_kill_gnss",
+      "kind": "kill_switch",
+      "center_mm": [
+        -75.0,
+        -24.0,
+        1.8
+      ],
+      "axis": "-x",
+      "aperture_mm": [
+        8.8,
+        4.0
+      ],
+      "tolerance_mm": 0.2
+    },
+    {
+      "id": "sim_tray",
+      "kind": "sim_tray",
+      "center_mm": [
+        75.0,
+        18.0,
+        1.6
+      ],
+      "axis": "+x",
+      "aperture_mm": [
+        15.5,
+        2.2
+      ],
+      "tolerance_mm": 0.2
+    },
+    {
+      "id": "mic_trrs_jack",
+      "kind": "microphone",
+      "center_mm": [
+        -55.0,
+        -50.0,
+        2.5
+      ],
+      "axis": "-y",
+      "aperture_mm": [
+        7.0,
+        5.5
+      ],
+      "tolerance_mm": 0.25
+    },
+    {
+      "id": "ant_sma_lte",
+      "kind": "antenna_slit",
+      "center_mm": [
+        -45.0,
+        50.0,
+        3.0
+      ],
+      "axis": "+y",
+      "aperture_mm": [
+        10.4,
+        8.5
+      ],
+      "tolerance_mm": 0.25
+    },
+    {
+      "id": "ant_sma_wifi",
+      "kind": "antenna_slit",
+      "center_mm": [
+        0.0,
+        50.0,
+        3.0
+      ],
+      "axis": "+y",
+      "aperture_mm": [
+        10.4,
+        8.5
+      ],
+      "tolerance_mm": 0.25
+    },
+    {
+      "id": "ant_sma_gnss",
+      "kind": "antenna_slit",
+      "center_mm": [
+        45.0,
+        50.0,
+        3.0
+      ],
+      "axis": "+y",
+      "aperture_mm": [
+        10.4,
+        8.5
+      ],
+      "tolerance_mm": 0.25
+    }
+  ],
+  "keepouts_3d": [
+    {
+      "refdes": "C11",
+      "bbox_mm": [
+        -46.8,
+        -28.8,
+        0.0,
+        -39.2,
+        -21.2,
+        8.2
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "D1",
+      "bbox_mm": [
+        -5.6,
+        -39.9,
+        0.0,
+        -2.4,
+        -38.1,
+        1.0
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "D2",
+      "bbox_mm": [
+        2.4,
+        -39.9,
+        0.0,
+        5.6,
+        -38.1,
+        1.0
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "J1",
+      "bbox_mm": [
+        -5.0,
+        -50.0,
+        0.0,
+        5.0,
+        -41.0,
+        3.6
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "J10",
+      "bbox_mm": [
+        -5.2,
+        41.0,
+        0.0,
+        5.2,
+        50.0,
+        8.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "J11",
+      "bbox_mm": [
+        39.8,
+        41.0,
+        0.0,
+        50.2,
+        50.0,
+        8.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "J12",
+      "bbox_mm": [
+        50.6,
+        -41.75,
+        0.0,
+        63.4,
+        -32.25,
+        10.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "J2",
+      "bbox_mm": [
+        59.9,
+        10.25,
+        0.0,
+        74.9,
+        25.75,
+        2.2
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "J3",
+      "bbox_mm": [
+        -35.0,
+        -49.0,
+        0.0,
+        -15.0,
+        -42.0,
+        2.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "J4",
+      "bbox_mm": [
+        17.5,
+        -48.6,
+        0.0,
+        32.5,
+        -42.4,
+        1.8
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "J8",
+      "bbox_mm": [
+        -58.5,
+        -50.0,
+        0.0,
+        -51.5,
+        -35.0,
+        5.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "J9",
+      "bbox_mm": [
+        -50.2,
+        41.0,
+        0.0,
+        -39.8,
+        50.0,
+        8.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "L1",
+      "bbox_mm": [
+        -35.7,
+        -30.6,
+        0.0,
+        -30.3,
+        -25.4,
+        2.4
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "L2",
+      "bbox_mm": [
+        -14.9,
+        33.8,
+        0.0,
+        -12.1,
+        36.2,
+        1.4
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "L3",
+      "bbox_mm": [
+        5.8,
+        34.3,
+        0.0,
+        8.6,
+        36.7,
+        1.6
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "SW1",
+      "bbox_mm": [
+        -74.8,
+        19.6,
+        0.0,
+        -71.2,
+        28.4,
+        2.6
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "SW2",
+      "bbox_mm": [
+        -74.8,
+        7.6,
+        0.0,
+        -71.2,
+        16.4,
+        2.6
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "SW3",
+      "bbox_mm": [
+        -74.8,
+        -4.4,
+        0.0,
+        -71.2,
+        4.4,
+        2.6
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "SW4",
+      "bbox_mm": [
+        -74.8,
+        -16.4,
+        0.0,
+        -71.2,
+        -7.6,
+        2.6
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "SW5",
+      "bbox_mm": [
+        -74.8,
+        -28.4,
+        0.0,
+        -71.2,
+        -19.6,
+        2.6
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U1",
+      "bbox_mm": [
+        -11.5,
+        -4.5,
+        0.0,
+        7.5,
+        14.5,
+        12.0
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U10",
+      "bbox_mm": [
+        -25.7,
+        17.6,
+        0.0,
+        -23.3,
+        20.4,
+        1.2
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U11",
+      "bbox_mm": [
+        12.4,
+        -12.4,
+        0.0,
+        19.6,
+        -6.6,
+        1.6
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U12",
+      "bbox_mm": [
+        -63.8,
+        -32.3,
+        0.0,
+        -60.2,
+        -28.7,
+        1.8
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U13",
+      "bbox_mm": [
+        -10.8,
+        27.7,
+        0.0,
+        -7.2,
+        31.3,
+        1.8
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U14",
+      "bbox_mm": [
+        -50.3,
+        -35.3,
+        0.0,
+        -46.7,
+        -31.7,
+        1.8
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U15",
+      "bbox_mm": [
+        13.2,
+        -38.3,
+        0.0,
+        16.8,
+        -34.7,
+        1.8
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U16",
+      "bbox_mm": [
+        13.5,
+        -43.0,
+        0.0,
+        16.5,
+        -40.0,
+        1.4
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U17",
+      "bbox_mm": [
+        52.2,
+        31.2,
+        0.0,
+        55.8,
+        34.8,
+        1.8
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U18",
+      "bbox_mm": [
+        4.7,
+        -18.8,
+        0.0,
+        8.3,
+        -15.2,
+        1.8
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U19",
+      "bbox_mm": [
+        -63.8,
+        -37.3,
+        0.0,
+        -60.2,
+        -33.7,
+        1.8
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U2",
+      "bbox_mm": [
+        22.0,
+        -28.5,
+        0.0,
+        68.0,
+        0.5,
+        14.0
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U20",
+      "bbox_mm": [
+        12.4,
+        -20.4,
+        0.0,
+        19.6,
+        -14.6,
+        1.6
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U21",
+      "bbox_mm": [
+        9.4,
+        1.65,
+        0.0,
+        20.6,
+        17.35,
+        1.8
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U22",
+      "bbox_mm": [
+        -24.6,
+        -2.85,
+        0.0,
+        -13.4,
+        12.85,
+        1.8
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U23",
+      "bbox_mm": [
+        23.15,
+        4.4,
+        0.0,
+        35.85,
+        18.6,
+        1.6
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U24",
+      "bbox_mm": [
+        39.5,
+        8.0,
+        0.0,
+        48.5,
+        15.0,
+        1.4
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U25",
+      "bbox_mm": [
+        -5.0,
+        30.1,
+        0.0,
+        5.0,
+        38.9,
+        2.0
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U26",
+      "bbox_mm": [
+        39.5,
+        27.3,
+        0.0,
+        50.5,
+        38.7,
+        3.0
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U27",
+      "bbox_mm": [
+        34.7,
+        -34.8,
+        0.0,
+        38.3,
+        -31.2,
+        1.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U28",
+      "bbox_mm": [
+        -29.3,
+        -28.8,
+        0.0,
+        -25.7,
+        -25.2,
+        1.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U29",
+      "bbox_mm": [
+        -11.0,
+        33.0,
+        0.0,
+        -8.0,
+        37.0,
+        1.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U3",
+      "bbox_mm": [
+        -8.7,
+        -33.2,
+        0.0,
+        4.7,
+        -19.8,
+        2.0
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U30",
+      "bbox_mm": [
+        -16.3,
+        -11.3,
+        0.0,
+        -12.7,
+        -7.7,
+        1.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U31",
+      "bbox_mm": [
+        8.7,
+        -11.3,
+        0.0,
+        12.3,
+        -7.7,
+        1.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U32",
+      "bbox_mm": [
+        29.4,
+        30.1,
+        0.0,
+        36.6,
+        35.9,
+        1.6
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U33",
+      "bbox_mm": [
+        -8.6,
+        19.1,
+        0.0,
+        -1.4,
+        24.9,
+        1.6
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U34",
+      "bbox_mm": [
+        0.4,
+        19.1,
+        0.0,
+        7.6,
+        24.9,
+        1.6
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U35",
+      "bbox_mm": [
+        9.9,
+        26.6,
+        0.0,
+        17.1,
+        32.4,
+        1.6
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U36",
+      "bbox_mm": [
+        -20.3,
+        33.2,
+        0.0,
+        -16.7,
+        36.8,
+        1.8
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U37",
+      "bbox_mm": [
+        -20.3,
+        28.2,
+        0.0,
+        -16.7,
+        31.8,
+        1.8
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U38",
+      "bbox_mm": [
+        -14.9,
+        28.1,
+        0.0,
+        -12.1,
+        30.9,
+        1.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U39",
+      "bbox_mm": [
+        -67.9,
+        10.6,
+        0.0,
+        -65.1,
+        13.4,
+        1.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U4",
+      "bbox_mm": [
+        -63.0,
+        -19.0,
+        0.0,
+        -27.0,
+        39.0,
+        10.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U40",
+      "bbox_mm": [
+        20.0,
+        -40.25,
+        0.0,
+        30.0,
+        -35.75,
+        1.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U41",
+      "bbox_mm": [
+        33.7,
+        -45.8,
+        0.0,
+        37.3,
+        -42.2,
+        1.8
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U5",
+      "bbox_mm": [
+        -6.2,
+        -16.2,
+        0.0,
+        2.2,
+        -7.8,
+        2.0
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U6",
+      "bbox_mm": [
+        40.4,
+        -39.6,
+        0.0,
+        45.6,
+        -34.4,
+        2.0
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U7",
+      "bbox_mm": [
+        7.75,
+        -44.75,
+        0.0,
+        11.25,
+        -41.25,
+        1.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U8",
+      "bbox_mm": [
+        -57.6,
+        -31.6,
+        0.0,
+        -52.4,
+        -26.4,
+        1.5
+      ],
+      "layer": "top"
+    },
+    {
+      "refdes": "U9",
+      "bbox_mm": [
+        -34.2,
+        -24.2,
+        0.0,
+        -31.8,
+        -21.8,
+        1.5
+      ],
+      "layer": "top"
+    }
+  ],
+  "antenna_keepouts": [
+    {
+      "id": "rf_keepout_lte",
+      "bbox_mm": [
+        -56.0,
+        50.5,
+        -2.0,
+        -34.0,
+        58.5,
+        8.0
+      ],
+      "banned_materials": [
+        "copper",
+        "aluminum",
+        "steel_fastener",
+        "emi_shield",
+        "battery"
+      ]
+    },
+    {
+      "id": "rf_keepout_wifi",
+      "bbox_mm": [
+        -11.0,
+        50.5,
+        -2.0,
+        11.0,
+        58.5,
+        8.0
+      ],
+      "banned_materials": [
+        "copper",
+        "aluminum",
+        "steel_fastener",
+        "emi_shield",
+        "battery"
+      ]
+    },
+    {
+      "id": "rf_keepout_gnss",
+      "bbox_mm": [
+        34.0,
+        50.5,
+        -2.0,
+        56.0,
+        58.5,
+        8.0
+      ],
+      "banned_materials": [
+        "copper",
+        "aluminum",
+        "steel_fastener",
+        "emi_shield",
+        "battery"
+      ]
+    }
+  ],
+  "emi_shield_cans": [
+    {
+      "id": "shield_pmic_power",
+      "bbox_mm": [
+        -18.0,
+        -19.0,
+        0.0,
+        13.0,
+        -6.5,
+        3.5
+      ],
+      "layer": "top",
+      "grounded_fence_pitch_mm": 2.0
+    },
+    {
+      "id": "shield_baseband_zone",
+      "bbox_mm": [
+        -64.5,
+        -20.5,
+        0.0,
+        -25.5,
+        40.5,
+        11.0
+      ],
+      "layer": "top",
+      "grounded_fence_pitch_mm": 2.0
+    }
+  ],
+  "fpc_routes": [
+    {
+      "id": "fpc_dsi0",
+      "from_ref": "ap.core.U1",
+      "to_ref": "display.conn.J3",
+      "min_bend_radius_mm": 1.5,
+      "actual_min_radius_mm": 3.0
+    },
+    {
+      "id": "fpc_csi0",
+      "from_ref": "ap.core.U1",
+      "to_ref": "camera.csi_hdr.J4",
+      "min_bend_radius_mm": 1.5,
+      "actual_min_radius_mm": 3.0
+    },
+    {
+      "id": "fpc_batt",
+      "from_ref": "power.charger.U6",
+      "to_ref": "power.batt_conn.J12",
+      "min_bend_radius_mm": 2.0,
+      "actual_min_radius_mm": 4.0
+    }
+  ],
+  "assembly_sequence": [
+    {
+      "step": 1,
+      "part_id": "standoffs_m3_4x",
+      "insertion_axis": "-z",
+      "serviceable": true,
+      "tool": "hex_nut_driver_5.5mm"
+    },
+    {
+      "step": 2,
+      "part_id": "pcb_8l_hdi_carrier",
+      "insertion_axis": "+z",
+      "serviceable": true,
+      "tool": "torx_t6"
+    },
+    {
+      "step": 3,
+      "part_id": "battery_pack_bench_j12",
+      "insertion_axis": "+z",
+      "serviceable": true,
+      "tool": "hand_plug"
+    },
+    {
+      "step": 4,
+      "part_id": "eg25g_minipcie_module",
+      "insertion_axis": "+z",
+      "serviceable": true,
+      "tool": "torx_t4"
+    },
+    {
+      "step": 5,
+      "part_id": "mikroe_6559_rot_click",
+      "insertion_axis": "+z",
+      "serviceable": true,
+      "tool": "hand_socket"
+    }
+  ],
+  "upstream_meta_sha256": {}
+}

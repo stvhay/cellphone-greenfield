@@ -1,5 +1,5 @@
 {
-  "bom_sha256": "a7f9e6bce78ba78e08006a07cbbb1cd03aaa0afa15f578e96f8d75cbcc91bf31",
+  "bom_sha256": "71a7e303c9065ac735b010926b932dff096a67f646a68f33455063c61693202e",
   "build_quantities": [
     5,
     100
@@ -881,14 +881,15 @@
       "ecad_readiness": null,
       "is_custom_nda": false,
       "lifecycle_status": "unknown",
-      "line_id": "C7",
+      "line_id": "C7,C70",
       "manufacturer_norm": "samsung_electro_mechanics",
       "mpn": "CL10A475KO8NNNC",
       "openness_class": "unknown",
       "pinmap_content_hash": null,
-      "qty_per_board": 1,
+      "qty_per_board": 2,
       "refdes": [
-        "C7"
+        "C7",
+        "C70"
       ],
       "risk_flags": [
         "MISSING_ECAD",
@@ -907,17 +908,17 @@
           "lead_time_weeks": null,
           "manufacturer_norm": "samsung_electro_mechanics",
           "mpn": "CL10A475KO8NNNC",
-          "order_qty": 110,
+          "order_qty": 210,
           "packaging_type": "UNKNOWN",
-          "parts_cost": "2.3540",
+          "parts_cost": "4.4940",
           "pcba_feeder_fee": "0",
           "pcba_tier": "basic",
           "provider": "lcsc",
           "reel_fee": "0",
-          "required_qty": 110,
+          "required_qty": 210,
           "source_scope": "global",
           "stock_qty": 2948420,
-          "total_outlay": "2.3540",
+          "total_outlay": "4.4940",
           "unit_price": "0.0214",
           "used_alternate": false
         },
@@ -930,28 +931,28 @@
           "lead_time_weeks": null,
           "manufacturer_norm": "samsung_electro_mechanics",
           "mpn": "CL10A475KO8NNNC",
-          "order_qty": 15,
+          "order_qty": 20,
           "packaging_type": "UNKNOWN",
-          "parts_cost": "0.4455",
+          "parts_cost": "0.5940",
           "pcba_feeder_fee": "0",
           "pcba_tier": "basic",
           "provider": "lcsc",
           "reel_fee": "0",
-          "required_qty": 15,
+          "required_qty": 20,
           "source_scope": "global",
           "stock_qty": 2948420,
-          "total_outlay": "0.4455",
+          "total_outlay": "0.5940",
           "unit_price": "0.0297",
           "used_alternate": false
         }
       },
       "tier_amortized_per_board": {
-        "100": "0.0214",
-        "5": "0.0297"
+        "100": "0.0428",
+        "5": "0.0594"
       },
       "tier_cash_outlay": {
-        "100": "2.3540",
-        "5": "0.4455"
+        "100": "4.4940",
+        "5": "0.5940"
       },
       "unpriced_tiers": [],
       "verdict": "UNKNOWN_OPENNESS"
@@ -1765,6 +1766,86 @@
       "tier_cash_outlay": {
         "100": "9.3500",
         "5": "3.3815"
+      },
+      "unpriced_tiers": [],
+      "verdict": "UNKNOWN_OPENNESS"
+    },
+    {
+      "active_claims_sha256": null,
+      "dnp": false,
+      "ecad_readiness": null,
+      "is_custom_nda": false,
+      "lifecycle_status": "unknown",
+      "line_id": "L3",
+      "manufacturer_norm": "murata",
+      "mpn": "DFE201612E-2R2M=P2",
+      "openness_class": "unknown",
+      "pinmap_content_hash": null,
+      "qty_per_board": 1,
+      "refdes": [
+        "L3"
+      ],
+      "risk_flags": [
+        "MISSING_ECAD",
+        "STALE_COMMERCIAL_DATA",
+        "UNKNOWN_OPENNESS"
+      ],
+      "scope": "global",
+      "tier_allocations": {
+        "100": {
+          "currency": "USD",
+          "distributor_sku": "C337893",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-17T21:26:13Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "murata",
+          "mpn": "DFE201612E-2R2M=P2",
+          "order_qty": 100,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "12.900",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 100,
+          "source_scope": "global",
+          "stock_qty": 35609,
+          "total_outlay": "15.900",
+          "unit_price": "0.129",
+          "used_alternate": false
+        },
+        "5": {
+          "currency": "USD",
+          "distributor_sku": "C337893",
+          "excess_qty": 0,
+          "fetched_at": "2026-10-17T21:26:13Z",
+          "is_stale": true,
+          "lead_time_weeks": null,
+          "manufacturer_norm": "murata",
+          "mpn": "DFE201612E-2R2M=P2",
+          "order_qty": 5,
+          "packaging_type": "UNKNOWN",
+          "parts_cost": "0.7805",
+          "pcba_feeder_fee": "3.00",
+          "pcba_tier": "extended",
+          "provider": "lcsc",
+          "reel_fee": "0",
+          "required_qty": 5,
+          "source_scope": "global",
+          "stock_qty": 35609,
+          "total_outlay": "3.7805",
+          "unit_price": "0.1561",
+          "used_alternate": false
+        }
+      },
+      "tier_amortized_per_board": {
+        "100": "0.129",
+        "5": "0.1561"
+      },
+      "tier_cash_outlay": {
+        "100": "15.900",
+        "5": "3.7805"
       },
       "unpriced_tiers": [],
       "verdict": "UNKNOWN_OPENNESS"
@@ -5988,17 +6069,17 @@
       "verdict": "UNKNOWN_OPENNESS"
     }
   ],
-  "locked_at": "2026-12-21T21:13:11.334825Z",
+  "locked_at": "2026-12-21T21:26:39.145776Z",
   "pcba_profile": "jlcpcb",
   "project_name": "openphone-v1-phase4a-carrier",
   "revision": "rev-a.1",
   "schema_version": "epf.bom.lock.v1",
   "tier_totals_amortized": {
-    "100": "187.21195",
-    "5": "440.88035"
+    "100": "187.36235",
+    "5": "441.06615"
   },
   "tier_totals_outlay": {
-    "100": "19354.03460",
-    "5": "12027.47640"
+    "100": "19372.07460",
+    "5": "12031.40540"
   }
 }

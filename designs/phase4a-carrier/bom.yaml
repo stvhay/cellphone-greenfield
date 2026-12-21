@@ -441,6 +441,21 @@ lines:
       lcsc: C6807737
     notes: "Shielded 0.47uH 4.4A RMS / 6.5A sat 26mOhm DCR inductor for U29 per TPS63802DLAR SLVSEU9D §8.3 (0.37-0.57uH effective inductance)."
 
+  - refdes: [L3]
+    mpn: DFE201612E-2R2M=P2
+    manufacturer: Murata Electronics
+    package_code: "0806"
+    category: Power Inductor
+    group: power
+    value: 2.2uH
+    preferred_skus:
+      lcsc: C337893
+    approved_alternates:
+      - mpn: WPN201610H2R2MT
+        manufacturer: Sunlord
+        notes: "2.2uH 1.45A RMS / 2.15A sat 170mOhm DCR 0806 shielded inductor (C97005)."
+    notes: "Rev A.1 Stage A3: Shielded 2.2uH 1.8A RMS / 2.4A sat 116mOhm DCR metal-alloy inductor for U25 LBEE5HY1MW-230 internal CBUCK (SR_VLX pin 28 -> VIN_LDO pin 25 per Murata SP-HY1MW-N §13 Reference Circuit)."
+
   - refdes: [TP1, TP2, TP3, TP4, TP5, TP6, TP7, TP8, TP9, TP10, TP11, TP12, TP13, TP14, TP15, TP16]
     mpn: "5001"
     manufacturer: Keystone
@@ -776,7 +791,7 @@ lines:
       lcsc: C76947
     notes: "2x 1nF 50V C0G +/-5% 0402: C5=U13.ON stagger RC cap (with R10=10kOhm, ~12.8us), C6=U13.CT slew-rate cap (CT=1000pF, 0.96ms typ rise)."
 
-  - refdes: [C7]
+  - refdes: [C7, C70]
     mpn: CL10A475KO8NNNC
     manufacturer: Samsung Electro Mechanics
     package_code: "0603"
@@ -785,7 +800,7 @@ lines:
     value: 4.7uF
     preferred_skus:
       lcsc: C19666
-    notes: "U13 VDD_WIFI_VIO_1V8 output capacitor (4.7uF 16V X5R +/-10% 0603, JLCPCB basic; C_VIO<=4.7uF max -> <=1.02ms full discharge <0.05V)."
+    notes: "2x 4.7uF 16V X5R +/-10% 0603 (JLCPCB basic): C7=U13 VDD_WIFI_VIO_1V8 output capacitor (C_VIO<=4.7uF max -> <=1.02ms full discharge <0.05V), C70=U25 LBEE5HY1MW-230 VIN_LDO (pin 25) CBUCK output bypass capacitor per Murata SP-HY1MW-N §13 Reference Circuit."
 
   - refdes: [C8, C9, C10]
     mpn: CL21A476MQYNNNE

@@ -25,8 +25,8 @@ REV_A_TRUTHS_DIR = REV_A_RELEASE_DIR / "truths"
 
 FORBIDDEN_PATH_TOKENS = ("/Users/", "/home/", "file://", "\\\\")
 FORBIDDEN_BUS_FLAGS = frozenset({"I2C_ADDRESS_COLLISION", "IO_VOLTAGE_DOMAIN_MISMATCH"})
-EXPECTED_MIN_LINES = 73
-EXPECTED_MIN_PLACEMENTS = 199
+EXPECTED_MIN_LINES = 74
+EXPECTED_MIN_PLACEMENTS = 201
 FORBIDDEN_LINE_IDS = frozenset({"J5,J6,J7"})
 EXPECTED_CORE_LINE_IDS = frozenset(
     {
@@ -65,6 +65,7 @@ EXPECTED_CORE_LINE_IDS = frozenset(
         "RS1,RS2,RS3,RS4",
         "L1",
         "L2",
+        "L3",
         "Y1",
         "Y2",
         "J1",
@@ -96,7 +97,8 @@ EXPECTED_KEY_PASSIVE_LINES: dict[str, tuple[str, str]] = {
     "C1": ("CL10B474KA8NNNC", "C1623"),
     "C2,C3": ("CL21A226MAQNNNE", "C45783"),
     "C5,C6": ("GRM1555C1H102JA01D", "C76947"),
-    "C7": ("CL10A475KO8NNNC", "C19666"),
+    "C7,C70": ("CL10A475KO8NNNC", "C19666"),
+    "L3": ("DFE201612E-2R2M=P2", "C337893"),
     "C10,C8,C9": ("CL21A476MQYNNNE", "C16780"),
     "C11": ("RVT1A471M0607", "C335982"),
     "C12,C13": ("0402CG180J500NT", "C1549"),
@@ -243,11 +245,11 @@ def main() -> int:
                 dups = sorted({r for r in all_refdes if all_refdes.count(r) > 1})
                 errors.append(f"bom.lock.json duplicate RefDes found: {dups}")
             ref_set = set(all_refdes)
-            for req_ref in ("U39", "U40", "U41", "J12"):
+            for req_ref in ("U39", "U40", "U41", "J12", "L3", "C70"):
                 if req_ref not in ref_set:
-                    errors.append(f"bom.lock.json missing Rev A.1 F2 RefDes {req_ref!r}")
+                    errors.append(f"bom.lock.json missing Rev A.1 RefDes {req_ref!r}")
             missing_r = [f"R{i}" for i in range(1, 50) if f"R{i}" not in ref_set]
-            missing_c = [f"C{i}" for i in range(1, 70) if f"C{i}" not in ref_set]
+            missing_c = [f"C{i}" for i in range(1, 71) if f"C{i}" not in ref_set]
             if missing_r:
                 errors.append(f"bom.lock.json missing resistor RefDes: {missing_r}")
             if missing_c:
