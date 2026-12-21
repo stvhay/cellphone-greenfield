@@ -1,3 +1,15 @@
-//! `dfm-compliance-mcp` — placeholder scaffold replaced during Phase 3 closeout.
+//! `dfm-compliance-mcp` library entrypoints.
 
-pub const TOOL_NAME: &str = "dfm-compliance-mcp";
+pub mod manifest;
+pub mod mcp;
+pub mod rules;
+pub mod session;
+pub mod topics;
+
+pub use manifest::{FabBundleManifest, build_fab_manifest};
+pub use mcp::dfm_tools;
+pub use rules::{
+    ComplianceChecks, DfmBundle, DfmProofGraph, EsdPort, PcbDfmMetrics, TOOL_NAME, evaluate_dfm,
+    parse_input_json,
+};
+pub use session::{DfmSession, DfmState};

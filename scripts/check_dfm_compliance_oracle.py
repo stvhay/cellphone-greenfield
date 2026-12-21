@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Cross-language oracle check: validate live dfm-compliance-mcp JSON outputs against
+schemas/verifier-report.schema.json and CONTRACT.md's 52-subcode registry.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+BIN_PATH = REPO_ROOT / "tools" / "target" / "debug" / "dfm-compliance-mcp"
+EXAMPLES = REPO_ROOT / "examples"
+SCHEMA_PATH = REPO_ROOT / "schemas" / "verifier-report.schema.json"
+
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+import validate_schemas  # noqa: E402
+
+EXPECTED_ERRORS = {
+    "HDI_FAB_CAPABILITY",
+    "PD_SINK_UNPROTECTED",
+    "BATT_SAFETY_MISSING",
+    "LOCKFILE_DRIFT",
+}
+EXPECTED_WARNINGS = {
+    "PART_EOL_NRND",
+    "SINGLE_SOURCE_CRITICAL",
+}
+
+
+def main() -> int:
+    if not BIN_PATH.is_file():
+        print(f"ERROR: missing binary {BIN_PATH}; run cargo test/build first", file=sys.stderr)
+        return 1
+
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    subcodes, sub_errs = validate_schemas.load_contract_subcodes()
+    if sub_errs:
+        for e in sub_errs:
+            print(f"ERROR: {e}", file=sys.stderr)
+        return 1
+
+    budget = json.loads((EXAMPLES / "phone-v1.budget.json").read_text(encoding="utf-8"))
+    intent = json.loads((EXAMPLES / "sample-electrical-intent.json").read_text(encoding="utf-8"))
+    mech = json.loads((EXAMPLES / "sample-mechanical-contract.json").read_text(encoding="utf-8"))
+    part = json.loads((EXAMPLES / "sample-part-record.json").read_text(encoding="utf-8"))
+
+    # 1. Clean baseline bundle -> exit 0 + silent-when-clean + schema valid
+    clean_bundle = {
+        "budget": budget,
+        "intent": intent,
+        "mechanical": mech,
+        "part_records": [part],
+    }
+    clean_proc = subprocess.run(
+        [str(BIN_PATH), "eval", "-"],
+        input=json.dumps(clean_bundle),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        check=False,
+    )
+    if clean_proc.returncode != 0:
+        print(
+            f"ERROR: clean baseline exited {clean_proc.returncode}: {clean_proc.stdout} {clean_proc.stderr}",
+            file=sys.stderr,
+        )
+        return 1
+    clean_report = json.loads(clean_proc.stdout)
+    errs = validate_schemas.validate_instance(clean_report, schema, schema)
+    errs.extend(validate_schemas.check_report_subcodes(clean_report, subcodes))
+    if errs:
+        print(f"ERROR: clean report failed oracle: {errs}", file=sys.stderr)
+        return 1
+    for omitted in ("tool", "errors", "warnings"):
+        if omitted in clean_report:
+            print(f"ERROR: clean report must omit `{omitted}` per silent-when-clean", file=sys.stderr)
+            return 1
+
+    # 2. Mutated failing bundle emitting all 6 subcodes (4 errors + 2 warnings) -> exit 3
+    fail_budget = json.loads(json.dumps(budget))
+    fail_budget["fab_profile"]["vendor_class"] = "standard_4l_6l"
+    fail_budget["fab_profile"]["vippo_allowed"] = True
+
+    fail_intent = json.loads(json.dumps(intent))
+    fail_intent["battery_protection"]["usb_pd_ovp_clamp"] = False
+    fail_intent["battery_protection"]["ovp"] = False
+
+    fail_part = json.loads(json.dumps(part))
+    fail_part["lifecycle"] = "eol"
+    fail_part["offers"] = fail_part["offers"][:1]
+
+    fail_bundle = {
+        "budget": fail_budget,
+        "intent": fail_intent,
+        "mechanical": mech,
+        "part_records": [fail_part],
+        "lock_version": "0.1.0",
+        "lock_status": "final",
+        "lock_date": "2026-12-20",
+        "lockfile": {
+            "schema_version": "1.0",
+            "tool": "dfm-compliance-mcp",
+            "versions": {
+                "0.1.0": {
+                    "date": "2026-12-20",
+                    "source_sha256": "0" * 64,
+                    "assets_sha256": "1" * 64,
+                }
+            },
+        },
+    }
+
+    fail_proc = subprocess.run(
+        [str(BIN_PATH), "eval", "-"],
+        input=json.dumps(fail_bundle),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        check=False,
+    )
+    if fail_proc.returncode != 3:
+        print(
+            f"ERROR: failing payload exited {fail_proc.returncode} (expected 3): {fail_proc.stdout}",
+            file=sys.stderr,
+        )
+        return 1
+    fail_report = json.loads(fail_proc.stdout)
+    errs = validate_schemas.validate_instance(fail_report, schema, schema)
+    errs.extend(validate_schemas.check_report_subcodes(fail_report, subcodes))
+    if errs:
+        print(f"ERROR: failing report failed oracle: {errs}", file=sys.stderr)
+        return 1
+
+    emitted_errors = {d["subcode"] for d in fail_report.get("errors", []) if "subcode" in d}
+    emitted_warnings = {d["subcode"] for d in fail_report.get("warnings", []) if "subcode" in d}
+    if not EXPECTED_ERRORS.issubset(emitted_errors):
+        print(
+            f"ERROR: missing expected error subcodes: {sorted(EXPECTED_ERRORS - emitted_errors)}",
+            file=sys.stderr,
+        )
+        return 1
+    if not EXPECTED_WARNINGS.issubset(emitted_warnings):
+        print(
+            f"ERROR: missing expected warning subcodes: {sorted(EXPECTED_WARNINGS - emitted_warnings)}",
+            file=sys.stderr,
+        )
+        return 1
+
+    print(
+        f"[PASS] dfm-compliance-mcp Python schema oracle: clean=exit 0 (silent), "
+        f"fail=exit 3 (errors={', '.join(sorted(emitted_errors))}; "
+        f"warnings={', '.join(sorted(emitted_warnings))})"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

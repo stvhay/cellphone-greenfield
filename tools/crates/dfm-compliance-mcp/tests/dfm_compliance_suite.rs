@@ -1,0 +1,432 @@
+//! Integration test suite for `dfm-compliance-mcp`.
+
+use std::path::PathBuf;
+
+use dfm_compliance_mcp::{
+    ComplianceChecks, DfmBundle, DfmSession, EsdPort, PcbDfmMetrics, TOOL_NAME, build_fab_manifest,
+    dfm_tools, evaluate_dfm, parse_input_json,
+};
+use phone_contract::budget::StackupType;
+use phone_contract::part::LifecycleStatus;
+use phone_contract::{
+    DiagnosticCode, ElectricalIntent, MAX_SCHEMA_TOKENS_PER_TOOL, MechanicalContract, PartRecord,
+    PhoneBudget, ScultaMeta, TxAction, VersionLockEntry, VersionLockFile, handle_jsonrpc_value,
+    validate_tool_suite,
+};
+use serde_json::{Value, json};
+
+fn examples_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../examples")
+}
+
+fn load_budget() -> PhoneBudget {
+    let raw =
+        std::fs::read_to_string(examples_dir().join("phone-v1.budget.json")).expect("read budget");
+    serde_json::from_str(&raw).expect("parse budget")
+}
+
+fn load_intent() -> ElectricalIntent {
+    let raw = std::fs::read_to_string(examples_dir().join("sample-electrical-intent.json"))
+        .expect("read intent");
+    serde_json::from_str(&raw).expect("parse intent")
+}
+
+fn load_mech() -> MechanicalContract {
+    let raw = std::fs::read_to_string(examples_dir().join("sample-mechanical-contract.json"))
+        .expect("read mech");
+    serde_json::from_str(&raw).expect("parse mech")
+}
+
+fn load_part() -> PartRecord {
+    let raw =
+        std::fs::read_to_string(examples_dir().join("sample-part-record.json")).expect("read part");
+    serde_json::from_str(&raw).expect("parse part")
+}
+
+fn baseline_bundle() -> DfmBundle {
+    DfmBundle {
+        budget: Some(load_budget()),
+        intent: Some(load_intent()),
+        mechanical: Some(load_mech()),
+        part_records: vec![load_part()],
+        ..Default::default()
+    }
+}
+
+fn temp_test_dir(name: &str) -> PathBuf {
+    let dir =
+        std::env::temp_dir().join(format!("dfm-compliance-mcp-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+    dir
+}
+
+#[test]
+fn clean_v1_baseline_is_silent_when_clean() {
+    let bundle = baseline_bundle();
+    let (report, proof) = evaluate_dfm(&bundle, true);
+    assert!(report.ok, "errors: {:?}", report.errors);
+    assert!(report.is_clean(), "warnings: {:?}", report.warnings);
+    assert!(proof.rulepack_known);
+    assert_eq!(proof.vendor_class, "jlcpcb_pcbway_eurocircuits_hdi");
+
+    let compact = report.to_compact_json();
+    assert_eq!(compact["ok"], true);
+    assert_eq!(compact["strict_failed"], false);
+    assert!(compact.get("tool").is_none());
+    assert!(compact.get("errors").is_none());
+    assert!(compact.get("warnings").is_none());
+}
+
+#[test]
+fn parse_accepts_bare_budget_and_intent_and_rejects_empty() {
+    let raw_budget =
+        std::fs::read_to_string(examples_dir().join("phone-v1.budget.json")).expect("read budget");
+    let b = parse_input_json(&raw_budget).expect("bare budget parses");
+    assert!(b.budget.is_some());
+    assert!(b.intent.is_none());
+
+    let raw_intent = std::fs::read_to_string(examples_dir().join("sample-electrical-intent.json"))
+        .expect("read intent");
+    let i = parse_input_json(&raw_intent).expect("bare intent parses");
+    assert!(i.intent.is_some());
+    assert!(i.budget.is_none());
+
+    assert!(parse_input_json("{}").is_err());
+    assert!(parse_input_json("[]").is_err());
+}
+
+#[test]
+fn rulepack_and_pcb_metrics_violations_emit_hdi_fab_capability() {
+    // Unknown vendor class
+    let mut b = baseline_bundle();
+    if let Some(budget) = b.budget.as_mut() {
+        budget.fab_profile.vendor_class = String::from("mystery_fab");
+    }
+    let (r, p) = evaluate_dfm(&b, true);
+    assert!(!r.ok);
+    assert!(!p.rulepack_known);
+    assert!(r.errors.iter().any(|d| d.code == DiagnosticCode::DrcError
+        && d.subcode.as_deref() == Some("HDI_FAB_CAPABILITY")));
+
+    // standard_4l_6l rejects 10L 2+N+2 + vippo + tight trace/space
+    let mut b2 = baseline_bundle();
+    if let Some(budget) = b2.budget.as_mut() {
+        budget.fab_profile.vendor_class = String::from("standard_4l_6l");
+        budget.fab_profile.stackup_type = StackupType::TwoPlusNPlusTwo;
+        budget.fab_profile.vippo_allowed = true;
+    }
+    b2.pcb_metrics = Some(PcbDfmMetrics {
+        min_trace_mm: Some(0.06),
+        min_space_mm: Some(0.06),
+        min_microvia_drill_mm: Some(0.08),
+        min_annular_ring_mm: Some(0.05),
+        microvia_depth_mm: Some(0.12),
+        microvia_aspect_ratio_max: Some(1.3),
+        has_vippo: Some(true),
+        layer_count: Some(12),
+        board_thickness_mm: Some(1.2),
+    });
+    let (r2, _) = evaluate_dfm(&b2, true);
+    assert!(r2.errors.len() >= 10, "got {} errors", r2.errors.len());
+    assert!(
+        r2.errors
+            .iter()
+            .all(|d| d.subcode.as_deref() == Some("HDI_FAB_CAPABILITY"))
+    );
+
+    // Mechanical outline overflow & thin mounting hole ring
+    let mut b3 = baseline_bundle();
+    if let Some(mech) = b3.mechanical.as_mut() {
+        mech.pcb_thickness_mm = 1.6;
+        mech.board_outline_mm.outer_polygon =
+            vec![[-40.0, 0.0], [40.0, 0.0], [40.0, 160.0], [-40.0, 160.0]];
+        mech.mounting_holes[0].drill_d_mm = 0.15;
+        mech.mounting_holes[0].keepout_d_mm = 0.20;
+    }
+    let (r3, _) = evaluate_dfm(&b3, true);
+    assert!(
+        r3.errors.len() >= 5,
+        "expected thickness + x + y + drill + ring errors, got {:?}",
+        r3.errors
+    );
+}
+
+#[test]
+fn any_layer_hdi_tier1_accepts_aggressive_geometry() {
+    let mut b = baseline_bundle();
+    if let Some(budget) = b.budget.as_mut() {
+        budget.fab_profile.vendor_class = String::from("any_layer_hdi_tier1");
+        budget.fab_profile.layer_count = 14;
+        budget.fab_profile.stackup_type = StackupType::AnyLayerHdi;
+        budget.fab_profile.board_thickness_mm = 0.6;
+        budget.fab_profile.min_trace_mm = 0.05;
+        budget.fab_profile.min_space_mm = 0.05;
+        budget.fab_profile.min_microvia_drill_mm = 0.075;
+        budget.fab_profile.min_annular_ring_mm = Some(0.05);
+        budget.fab_profile.vippo_allowed = true;
+    }
+    if let Some(mech) = b.mechanical.as_mut() {
+        mech.pcb_thickness_mm = 0.6;
+    }
+    b.pcb_metrics = Some(PcbDfmMetrics {
+        min_trace_mm: Some(0.05),
+        min_space_mm: Some(0.05),
+        min_microvia_drill_mm: Some(0.075),
+        min_annular_ring_mm: Some(0.05),
+        microvia_depth_mm: Some(0.075),
+        microvia_aspect_ratio_max: Some(1.0),
+        has_vippo: Some(true),
+        layer_count: Some(14),
+        board_thickness_mm: Some(0.6),
+    });
+    let (r, p) = evaluate_dfm(&b, true);
+    assert!(r.is_clean(), "errors: {:?}", r.errors);
+    assert!(p.rulepack_known);
+}
+
+#[test]
+fn esd_and_exposed_datum_coverage_emit_pd_sink_unprotected() {
+    let mut b = baseline_bundle();
+    if let Some(intent) = b.intent.as_mut() {
+        intent.battery_protection.usb_pd_ovp_clamp = false;
+    }
+    b.compliance = Some(ComplianceChecks {
+        esd_ports: Some(vec![EsdPort {
+            port_id: String::from("port_usb_c"),
+            kind: Some(String::from("usb_c")),
+            has_tvs: false,
+            contact_kv: 4.0,
+            air_kv: 8.0,
+        }]),
+        require_all_exposed_datums: Some(true),
+        iec_62133_2: Some(true),
+        un_38_3: Some(true),
+        fcc_ce_sar_tested: Some(true),
+        min_esd_contact_kv: Some(8.0),
+        min_esd_air_kv: Some(15.0),
+    });
+    let (r, p) = evaluate_dfm(&b, true);
+    assert!(!r.ok);
+    assert_eq!(p.esd_ports_checked, 1);
+    assert!(p.exposed_datums_checked >= 5);
+    assert!(
+        r.errors
+            .iter()
+            .filter(|d| d.subcode.as_deref() == Some("PD_SINK_UNPROTECTED"))
+            .count()
+            >= 5
+    );
+    assert!(r.errors.iter().all(|d| d.code == DiagnosticCode::ErcError));
+}
+
+#[test]
+fn battery_safety_emits_one_error_per_missing_flag_plus_certs() {
+    let mut b = baseline_bundle();
+    if let Some(intent) = b.intent.as_mut() {
+        intent.battery_protection.ovp = false;
+        intent.battery_protection.uvp = false;
+        intent.battery_protection.ocp = false;
+        intent.battery_protection.ntc_jeita = false;
+        intent.battery_protection.secondary_protector = false;
+    }
+    b.compliance = Some(ComplianceChecks {
+        iec_62133_2: Some(false),
+        un_38_3: Some(false),
+        ..Default::default()
+    });
+    let (r, _) = evaluate_dfm(&b, true);
+    let batt_errs: Vec<_> = r
+        .errors
+        .iter()
+        .filter(|d| d.subcode.as_deref() == Some("BATT_SAFETY_MISSING"))
+        .collect();
+    assert_eq!(batt_errs.len(), 7);
+}
+
+#[test]
+fn lockfile_roundtrip_passes_and_drift_fails() {
+    let mut b = baseline_bundle();
+    b.lock_date = Some(String::from("2026-12-20"));
+    let (clean_r, clean_p) = evaluate_dfm(&b, true);
+    assert!(clean_r.is_clean());
+
+    let mut lock = VersionLockFile::new(TOOL_NAME);
+    lock.record_finalized(
+        &clean_p.lock_version,
+        VersionLockEntry {
+            date: String::from("2026-12-20"),
+            source_sha256: clean_p.source_sha256.clone(),
+            assets_sha256: clean_p.assets_sha256.clone(),
+        },
+    )
+    .expect("record finalized");
+    b.lockfile = Some(lock);
+
+    let (ok_r, ok_p) = evaluate_dfm(&b, true);
+    assert!(ok_r.is_clean(), "errors: {:?}", ok_r.errors);
+    assert!(ok_p.lockfile_verified);
+
+    // Mutate input without bumping version -> LOCKFILE_DRIFT
+    if let Some(budget) = b.budget.as_mut() {
+        budget.mass_budget.max_g = 220.0;
+    }
+    let (drift_r, drift_p) = evaluate_dfm(&b, true);
+    assert!(!drift_r.ok);
+    assert!(!drift_p.lockfile_verified);
+    assert!(
+        drift_r
+            .errors
+            .iter()
+            .any(|d| d.code == DiagnosticCode::Reproducibility
+                && d.subcode.as_deref() == Some("LOCKFILE_DRIFT"))
+    );
+}
+
+#[test]
+fn part_lifecycle_and_single_source_emit_l2_warnings_only() {
+    let mut b = baseline_bundle();
+    b.part_records[0].lifecycle = LifecycleStatus::Nrnd;
+    b.part_records[0].offers.truncate(1);
+    let (r, _) = evaluate_dfm(&b, true);
+    assert!(r.ok, "warnings must not fail ok");
+    assert!(!r.strict_failed);
+    assert_eq!(r.warnings.len(), 2);
+    let subs: Vec<_> = r
+        .warnings
+        .iter()
+        .filter_map(|w| w.subcode.as_deref())
+        .collect();
+    assert!(subs.contains(&"PART_EOL_NRND"));
+    assert!(subs.contains(&"SINGLE_SOURCE_CRITICAL"));
+
+    // Verified pin-compatible alternate clears SINGLE_SOURCE_CRITICAL
+    let mut b2 = b.clone();
+    if let Some(alts) = b2.part_records[0].pin_compatible_alternates.as_mut() {
+        alts[0].verified = true;
+    }
+    let (r2, _) = evaluate_dfm(&b2, true);
+    assert!(r2.ok);
+    assert_eq!(r2.warnings.len(), 1);
+    assert_eq!(r2.warnings[0].subcode.as_deref(), Some("PART_EOL_NRND"));
+}
+
+#[test]
+fn cow_rollback_and_export_artifacts_work_end_to_end() {
+    let mut session = DfmSession::new();
+    let clean = baseline_bundle();
+    let clean_raw = serde_json::to_string(&clean).expect("serialize clean");
+
+    let (code, _) = session.eval_json(&clean_raw, true);
+    assert_eq!(code, 0);
+    session
+        .tx(TxAction::Checkpoint, Some(String::from("good")))
+        .expect("checkpoint");
+    let good_sha = session
+        .state()
+        .last_proof
+        .as_ref()
+        .expect("proof")
+        .source_sha256
+        .clone();
+
+    let mut bad = clean.clone();
+    if let Some(intent) = bad.intent.as_mut() {
+        intent.battery_protection.ovp = false;
+    }
+    let bad_raw = serde_json::to_string(&bad).expect("serialize bad");
+    let (bad_code, _) = session.eval_json(&bad_raw, true);
+    assert_eq!(bad_code, 3);
+    assert_eq!(
+        session
+            .state()
+            .last_proof
+            .as_ref()
+            .expect("proof")
+            .source_sha256,
+        good_sha,
+        "strict L1 failure must roll back CoW state"
+    );
+
+    // Export normal filename -> fab-bundle-manifest.json
+    let dir = temp_test_dir("export");
+    let out = dir.join("report.json");
+    let res = session
+        .export_to_path(&out, true, true)
+        .expect("export bundle");
+    let manifest_path = dir.join("fab-bundle-manifest.json");
+    assert!(out.is_file());
+    assert!(manifest_path.is_file());
+    assert!(dir.join("report.json.sculta-lock.json").is_file());
+    assert!(dir.join("report.json.sculta-meta.json").is_file());
+    assert_eq!(
+        res["manifest"].as_str(),
+        Some(manifest_path.display().to_string().as_str())
+    );
+
+    // Verify ScultaMeta v1.0 preserves exact Keepout3D records
+    let meta_raw =
+        std::fs::read_to_string(dir.join("report.json.sculta-meta.json")).expect("read meta");
+    let meta: ScultaMeta = serde_json::from_str(&meta_raw).expect("parse meta");
+    meta.validate().expect("meta valid");
+    assert_eq!(meta.keepouts_3d.len(), 7);
+
+    // Verify Lockfile v1.0 validates
+    let lock_raw =
+        std::fs::read_to_string(dir.join("report.json.sculta-lock.json")).expect("read lock");
+    let lock = VersionLockFile::from_json_str(&lock_raw).expect("lock valid");
+    assert_eq!(lock.tool, TOOL_NAME);
+
+    // Exporting directly to fab-bundle-manifest.json writes sibling *.fab-manifest.json
+    let out_collide = dir.join("fab-bundle-manifest.json");
+    session
+        .export_to_path(&out_collide, false, false)
+        .expect("export non-colliding");
+    assert!(dir.join("fab-bundle-manifest.fab-manifest.json").is_file());
+
+    // Determinism check for manifest
+    let m1 = build_fab_manifest(&clean);
+    let m2 = build_fab_manifest(&clean);
+    assert_eq!(m1, m2);
+    assert_eq!(m1.lock_date, "2026-12-20");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn mcp_4verb_surface_fits_token_budget_and_handles_jsonrpc() {
+    let tools = dfm_tools();
+    let tokens = validate_tool_suite(&tools, MAX_SCHEMA_TOKENS_PER_TOOL)
+        .expect("4-verb MCP tool suite valid and within token budget");
+    assert!(
+        tokens <= MAX_SCHEMA_TOKENS_PER_TOOL,
+        "tools/list estimated tokens {tokens} > {MAX_SCHEMA_TOKENS_PER_TOOL}"
+    );
+
+    let mut session = DfmSession::new();
+    let list_resp = handle_jsonrpc_value(
+        &mut session,
+        json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }),
+    )
+    .expect("tools/list response");
+    assert_eq!(
+        list_resp["result"]["tools"].as_array().map(Vec::len),
+        Some(4)
+    );
+
+    let topic_resp = handle_jsonrpc_value(
+        &mut session,
+        json!({
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": { "name": "inspect", "arguments": { "topic": "fab_rulepacks" } }
+        }),
+    )
+    .expect("inspect topic response");
+    let text = topic_resp["result"]["content"][0]["text"]
+        .as_str()
+        .expect("text");
+    let parsed: Value = serde_json::from_str(text).expect("parse topic payload");
+    assert_eq!(parsed["topic"], "fab_rulepacks");
+}
