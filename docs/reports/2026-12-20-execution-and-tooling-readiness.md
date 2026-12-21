@@ -220,3 +220,12 @@ Or inspect machine-readable drift via `make audit-json`. Decisions ready wheneve
 3. **`FU-003` (Distributor API credentials — resolved):** DigiKey v4 credentials live in `dev-pass` via `electronics-part-finder` (`s1-digikey` GO).
 4. **`FU-004` (Solver container — re-targeted to `knuth` `x86_64`):** Added [ADR 0005](../adr/0005-knuth-remote-solver-execution.md). Read-only check confirmed `knuth` runs Debian 13 `x86_64` (i9-14900 24C/32T, 188 GiB RAM, ~144 GiB available, RTX 4070 Ti 12 GiB, 706 GB free, Docker `29.10.1`). Heavy/Linux-only solvers (`openEMS`, `Palace`, `ElmerSolver`, `ccx`, `Xyce`, `Renode`, `Freerouting`) target a digest-pinned `amd64` image invoked via ephemeral `ssh knuth docker run --rm` — **no web UI** and **no Caddy reverse proxy** for v1 (avoids idle RAM, auth surface, and `/srv/docker/proxy` host-wide Watchtower interrupting long solves). Fast tools stay local on macOS. Added opt-in `make audit-knuth` (`scripts/audit_tooling.py --knuth`).
 5. **`FU-005` (`LOCKFILE_DRIFT` — resolved):** Added `LOCKFILE_DRIFT` (`REPRODUCIBILITY`, Layer 1) to [CONTRACT.md](../../CONTRACT.md) §4.1 (`51` → `52` unique subcodes) and updated `REQ-DFM-03` in [docs/verification-matrix.md](../verification-matrix.md).
+
+---
+
+## 7. Track A Milestone: 3D Enclosure Prototype (`#2`, `2026-12-20`)
+
+Built [cad/phone-v1-enclosure.sculta](../../cad/phone-v1-enclosure.sculta) + [scripts/build_mcad_proof.py](../../scripts/build_mcad_proof.py) (`make cad`) in `sculta 0.4.8-dev`:
+- **Packaging defect caught immediately:** Early fixture `examples/sample-mechanical-contract.json` sized the battery cutout at `56 × 48 × 3.2 mm` (`8.6 cm³`, `~1,450 mAh`) — physically unable to fit the locked `4,500 mAh @ 3.85 V` pack. Replaced with a split-cavity layout (upper 8L HDI mainboard `65.0 × 42.0 mm`, central `63.5 × 79.0 × 5.15 mm` battery bay = **`25,835 mm³` / `~4,530 mAh`**, lower `56.0 × 10.5 mm` USB-C/audio sub-PCB).
+- **Verified geometry:** `15/15` watertight manifold parts in `16.71 ms`, `boolean_approximate=false`, body envelope `73.00 × 152.00 × 9.05 mm` (`<= 9.80 mm`), `9/9` explicit `clearance()` checks `>= 0.15 mm`, `11/11` `FlushContact` seams, zero `INTERSECTION`/`COLLISION`/`OVERLAP`/`NEAR_GAP` findings, zero camera bump, `rear_camera_module` welded to `1` solid shell after initial visual+lint review.
+- **Contract outputs:** Emits `.sculta-meta.json` v1.0 (exact `Keepout3D` shape) and validated `mechanical-contract.json`, synced to [examples/sample-mechanical-contract.json](../../examples/sample-mechanical-contract.json).

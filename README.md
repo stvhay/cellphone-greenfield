@@ -35,6 +35,7 @@ No third-party Python packages are required (`scripts/validate_schemas.py` and `
 ```sh
 make check       # schema/fixture/parity validation + concise tooling summary (CI-safe)
 make validate    # python3 scripts/validate_schemas.py
+make cad         # build & verify 3D phone enclosure in sculta (writes gitignored cad/out/)
 make audit       # live read-only readiness probe across host, sibling repos, and binaries
 make audit-knuth # opt-in read-only SSH probe of remote x86_64 solver host knuth
 make audit-json  # structured JSON readiness snapshot
@@ -48,7 +49,7 @@ The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates a
 | :--- | :--- |
 | [LICENSE](LICENSE) | Apache License 2.0 (schemas, contracts, and reference docs; companion tools may use `AGPL-3.0-only`) |
 | [AGENTS.md](AGENTS.md) | Repository instructions, status snapshot, contract invariants, and check-in commands (`CLAUDE.md` imports `@AGENTS.md`) |
-| [Makefile](Makefile) | Top-level entrypoints (`check`, `validate`, `audit`, `audit-knuth`, `audit-json`) |
+| [Makefile](Makefile) | Top-level entrypoints (`check`, `validate`, `cad`, `audit`, `audit-knuth`, `audit-json`) |
 | [CONTRACT.md](CONTRACT.md) | Canonical protocol invariants, Z-up coordinate frame, IDs, sidecar topology, `epf` bridge, 25+52 diagnostic taxonomy, and tool I/O matrix |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | End-to-end pipeline diagram, v1 hardware baseline, SoC selection rubric, threat model, openness policy (`O0–O4`), build-vs-wrap matrix |
 | [ROADMAP.md](ROADMAP.md) | Phased execution plan (Phase 0–5), entry/exit gates, re-plan triggers, and empirically calibrated agent effort table |
@@ -63,3 +64,5 @@ The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates a
 | [`examples/`](examples/) | Six validated conformance fixtures (`phone-v1.budget`, `sample-part-record`, `sample-component-truth`, `sample-mechanical-contract`, `sample-electrical-intent`, `sample-verifier-report`) |
 | [scripts/validate_schemas.py](scripts/validate_schemas.py) | Pure-stdlib schema validator, physics/policy/diff-pair checker, `sculta-lint` + `CONTRACT.md` parity checks, and 7/7 negative self-tests |
 | [scripts/audit_tooling.py](scripts/audit_tooling.py) | Pure-stdlib read-only readiness probe across host runtime, sibling repos, binaries, Python packages, `dev-pass` key names, and opt-in `--knuth` |
+| [`cad/phone-v1-enclosure.sculta`](cad/phone-v1-enclosure.sculta) | Parametric `sculta` 3D enclosure & split-cavity internal packaging model (`73.0 × 152.0 × 9.05 mm`, `4,530 mAh` battery bay, 5 kill switches, 4 RF slits) |
+| [scripts/build_mcad_proof.py](scripts/build_mcad_proof.py) | Runs `sculta` strict mechanical critique, exports `.glb`/`.step`/`.svg`/PNG proofs, strict `.sculta-meta.json` v1.0 sidecar, and validated `mechanical-contract.json` (`--sync-example`) |

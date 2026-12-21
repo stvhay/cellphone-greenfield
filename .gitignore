@@ -4,3 +4,4 @@ __pycache__/
 .agents/FOLLOWUPS.md
 .t3/
 reports/*.tmp
+cad/out/

@@ -5,6 +5,7 @@ Canonical cross-tool interface contract, Draft 2020-12 JSON Schemas, v1 referenc
 ## Current Status Snapshot (`2026-12-20`)
 
 - **Phase 0 contract spine:** Complete in this repository (`6/6` Draft 2020-12 schemas, `6/6` example fixtures, pure-stdlib validator, `25/25` `sculta-lint::DiagnosticCode` parity, `52/52` `CONTRACT.md` subcodes incl. `LOCKFILE_DRIFT`, `7/7` negative self-tests).
+- **3D MCAD enclosure prototype (`#2`):** Complete in [`cad/phone-v1-enclosure.sculta`](cad/phone-v1-enclosure.sculta) + [scripts/build_mcad_proof.py](scripts/build_mcad_proof.py) (`make cad`: 15 watertight manifold parts in ~17 ms, `boolean_approximate=false`, `73.0 × 152.0 × 9.05 mm` body, `25.84 cm³` / ~4,530 mAh split-cavity battery bay, 9/9 clearances `>= 0.15 mm`, synced to [examples/sample-mechanical-contract.json](examples/sample-mechanical-contract.json)).
 - **Live sibling status:**
   - `sculta` (`0.4.8-dev`) and `sculta-mcp` installed at `/Users/hays/.local/bin/`. `solidcraft-cli` (`0.68.0`) available as auxiliary CAD.
   - `/Users/hays/Projects/sculta-variants` (`3c692f6`): `sculta-core @ 5d025df`, `sculta-doc @ 80eb661`, `sculta-2d @ 60fd8b4` (Phase 2.1 submodule attached, 4-tool MCP server + CLI `0/1/2/3` live; Gate 2 open — `Sculta-EDA` Stage 3A is queued behind Gate 2).
@@ -42,6 +43,7 @@ Canonical cross-tool interface contract, Draft 2020-12 JSON Schemas, v1 referenc
 ```sh
 make check       # validate_schemas.py + concise tooling summary (CI-safe)
 make validate    # pure-stdlib JSON Schema, fixture, physics/policy, diff-pair, and parity checks
+make cad         # build & verify 3D phone enclosure via sculta (writes gitignored cad/out/)
 make audit       # read-only live Markdown report of host, sibling repos, binaries, and dev-pass key names
 make audit-knuth # opt-in read-only SSH probe of remote x86_64 solver host knuth
 make audit-json  # structured JSON output from audit_tooling.py
