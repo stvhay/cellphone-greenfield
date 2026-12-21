@@ -20,8 +20,8 @@ Every tool exchanging artifacts in this loop adheres to `sculta-core` protocol c
 | **`fw-hil-mcp`** | Built (Phase 2, `tools/crates/fw-hil-mcp`, Apache-2.0) | `tools/crates/fw-hil-mcp` (wraps `knuth` `dtc`/`QEMU`/`Renode`) | SoC pinmux/bank/address checks, deterministic `.dts`/Zephyr EC codegen, pre-silicon virtual boot |
 | **`rf-mcp`** | Built (Phase 3, `tools/crates/rf-mcp`, Apache-2.0) | `tools/crates/rf-mcp` (wraps `knuth` `openEMS` + `scikit-rf`) | Antenna keepouts, harmonic desense, remote 3D FDTD `openEMS` $S_{11}$/efficiency/isolation/SAR, `scikit-rf` L-section matching |
 | **`thermal-mec-mcp`** | Built (Phase 3, `tools/crates/thermal-mec-mcp`, Apache-2.0) | `tools/crates/thermal-mec-mcp` (wraps `knuth` `ElmerSolver`/`CalculiX`) | Skin/junction/battery passive thermal simulation, RSS tolerance stackup, FPC bend-radius, assembly reach, and acoustic sealing checks |
-| **`dfm-compliance-mcp`** | Planned (Phase 3) | Companion repo (Rust rulepacks) | HDI fab capability checks (microvias, VIPPO, annular rings), IPC-2581/ODB++/BOM/CPL export, ESD/battery/regulatory pre-compliance |
-| **`phone-orch`** | Planned (Phase 3) | Companion repo (Rust coordinator) | Master budget/requirements evaluator (`phone-budget.schema.json`), incremental verifier dispatch, system-level delta reporting |
+| **`dfm-compliance-mcp`** | Built (Phase 3, `tools/crates/dfm-compliance-mcp`, Apache-2.0) | `tools/crates/dfm-compliance-mcp` | HDI fab capability checks (microvias, VIPPO, annular rings), IPC-2581/ODB++/BOM/CPL manifest export, ESD/battery/regulatory pre-compliance, sourcing-risk warnings, `.sculta-lock.json` v1.0 |
+| **`phone-orch`** | Built (Phase 3, `tools/crates/phone-orch`, Apache-2.0) | `tools/crates/phone-orch` | Master budget/requirements evaluator (`phone-budget.schema.json`), native in-process execution of all 6 verifiers, SHA-256 fingerprint cache, system-level delta reporting, `.sculta-lock.json` v1.0 |
 | **`lab-mcp`** | Planned (Phase 5) | Companion repo (`probe-rs`/`sigrok`/`LibreVNA`) | Bench PSU current-limited first power-on, USB-PD capture, JTAG/SWD flashing, UART/logic capture, VNA $S_{11}$ re-matching |
 
 ## v1 Reference Phone Decision (Locked)
@@ -36,7 +36,8 @@ No third-party Python packages are required (`scripts/validate_schemas.py` and `
 make check       # schema/fixture/parity validation + concise tooling summary (CI-safe)
 make validate    # python3 scripts/validate_schemas.py
 make cad         # build & verify 3D phone enclosure in sculta (writes gitignored cad/out/)
-make test-tools  # cargo fmt/clippy/test over tools/ (6 crates) + 5 Python schema oracles
+make test-tools  # cargo fmt/clippy/test over tools/ (8 crates) + 7 Python schema oracles
+make phase3-dry-run # end-to-end phone-orch dry-run across all 6 native verifiers (exit 0, silent)
 make audit       # live read-only readiness probe across host, sibling repos, and binaries
 make audit-knuth # opt-in read-only SSH probe of remote x86_64 solver host knuth
 make smoke-knuth       # opt-in 10-solver functional smoke test on knuth (ADR 0005)
@@ -75,11 +76,13 @@ The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates a
 | [`examples/`](examples/) | Six validated conformance fixtures (`phone-v1.budget`, `sample-part-record`, `sample-component-truth`, `sample-mechanical-contract`, `sample-electrical-intent`, `sample-verifier-report`) |
 | [scripts/validate_schemas.py](scripts/validate_schemas.py) | Pure-stdlib schema validator, physics/policy/diff-pair checker, `sculta-lint` + `CONTRACT.md` parity checks, and 8/8 negative self-tests |
 | [scripts/audit_tooling.py](scripts/audit_tooling.py) | Pure-stdlib read-only readiness probe across host runtime, sibling repos, binaries, Python packages, `dev-pass` key names, and opt-in `--knuth` |
-| [`tools/`](tools/) | Apache-2.0 Rust workspace (`phone-contract`, `sec-arch-mcp`, `rf-mcp`, `thermal-mec-mcp`, `ee-verify-mcp`, and `fw-hil-mcp`) |
+| [`tools/`](tools/) | Apache-2.0 Rust workspace (`phone-contract`, `sec-arch-mcp`, `rf-mcp`, `thermal-mec-mcp`, `ee-verify-mcp`, `fw-hil-mcp`, `dfm-compliance-mcp`, and `phone-orch`) |
 | [scripts/check_rf_mcp_oracle.py](scripts/check_rf_mcp_oracle.py) | Cross-language oracle validating live `rf-mcp` stdout JSON (exit `0` & exit `3`) against `verifier-report.schema.json` + 52-subcode registry |
 | [scripts/check_thermal_mec_oracle.py](scripts/check_thermal_mec_oracle.py) | Cross-language oracle validating live `thermal-mec-mcp` stdout JSON (exit `0` & exit `3`) against `verifier-report.schema.json` + 52-subcode registry |
 | [scripts/check_ee_verify_oracle.py](scripts/check_ee_verify_oracle.py) | Cross-language oracle validating live `ee-verify-mcp` stdout JSON (exit `0` & exit `3`) against `verifier-report.schema.json` + 52-subcode registry |
 | [scripts/check_fw_hil_oracle.py](scripts/check_fw_hil_oracle.py) | Cross-language oracle validating live `fw-hil-mcp` stdout JSON (exit `0` & exit `3`) against `verifier-report.schema.json` + 52-subcode registry |
+| [scripts/check_dfm_compliance_oracle.py](scripts/check_dfm_compliance_oracle.py) | Cross-language oracle validating live `dfm-compliance-mcp` stdout JSON (exit `0` & exit `3`, all 6 §4 subcodes) against `verifier-report.schema.json` + 52-subcode registry |
+| [scripts/check_phone_orch_oracle.py](scripts/check_phone_orch_oracle.py) | Cross-language oracle validating live `phone-orch` stdout JSON (exit `0` 6/6 native verifiers & exit `3`), lockfile drift, and MCP token budget |
 | [`solvers/`](solvers/) | Digest-pinned `x86_64` batch solver image recipe (`Dockerfile`, `smoke_test.sh`, `IMAGE_LOCK.json`) for `knuth` ([ADR 0005](docs/adr/0005-knuth-remote-solver-execution.md)) |
 | [scripts/run_knuth_solver.sh](scripts/run_knuth_solver.sh) | Ephemeral SSH `docker run --rm` wrapper for `cellphone-solvers:v0.1.0` on `knuth` (`make smoke-knuth`) |
 | [`cad/phone-v1-enclosure.sculta`](cad/phone-v1-enclosure.sculta) | Parametric `sculta` 3D enclosure & split-cavity internal packaging model (`73.0 × 152.0 × 9.05 mm`, `4,530 mAh` battery bay, 5 kill switches, 4 RF slits) |

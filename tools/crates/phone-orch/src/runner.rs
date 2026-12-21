@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Instant;
 
+use dfm_compliance_mcp::{DfmBundle, evaluate_dfm};
 use ee_verify_mcp::{EeBundle, evaluate_ee};
 use fw_hil_mcp::{FwHilBundle, evaluate_fw_hil};
 use phone_contract::{Diagnostic, Severity, VerifierReport};
@@ -154,40 +155,37 @@ pub fn parse_only_filter(
     Ok(Some(set))
 }
 
-fn dfm_external_reports(bundle: &OrchBundle) -> Vec<&VerifierReport> {
-    bundle
-        .external_reports
-        .iter()
-        .filter(|r| r.tool.as_deref() == Some(VerifierKind::DfmCompliance.tool_name()))
-        .collect()
-}
-
-/// Isolated DFM compliance hook.
+/// Isolated native DFM compliance runner.
 ///
-/// Consumes matching `dfm-compliance-mcp` entries from `bundle.external_reports` so the
-/// coordinator can swap in native `dfm_compliance_mcp::evaluate_dfm` during merge.
-fn run_dfm_compliance(bundle: &OrchBundle, strict: bool) -> Option<VerifierReport> {
-    let matches = dfm_external_reports(bundle);
-    if matches.is_empty() {
-        return None;
-    }
-    let mut diags = Vec::new();
-    let mut elapsed_ms = 0_u64;
-    let mut any_elapsed = false;
-    for rep in matches {
-        diags.extend(rep.errors.iter().cloned());
-        diags.extend(rep.warnings.iter().cloned());
-        if let Some(ms) = rep.summary.elapsed_ms {
-            elapsed_ms += ms;
-            any_elapsed = true;
-        }
-    }
-    Some(VerifierReport::from_diagnostics(
-        VerifierKind::DfmCompliance.tool_name(),
-        strict,
-        any_elapsed.then_some(elapsed_ms),
-        diags,
-    ))
+/// Only forwards `lockfile` when explicitly owned by `dfm-compliance-mcp`; `phone-orch`'s own
+/// lockfile hashes include `truths` and are verified in master rules.
+fn run_dfm_compliance(bundle: &OrchBundle, strict: bool) -> VerifierReport {
+    let dfm_lockfile = bundle
+        .lockfile
+        .as_ref()
+        .filter(|lf| lf.tool == dfm_compliance_mcp::TOOL_NAME)
+        .cloned();
+    let dfm_bundle = DfmBundle {
+        budget: Some(bundle.budget.clone()),
+        intent: bundle.intent.clone(),
+        mechanical: bundle.mechanical.clone(),
+        pcb_metrics: None,
+        compliance: None,
+        part_records: bundle.part_records.clone(),
+        lockfile: dfm_lockfile.clone(),
+        lock_version: dfm_lockfile
+            .as_ref()
+            .and_then(|_| bundle.lock_version.clone()),
+        lock_status: dfm_lockfile
+            .as_ref()
+            .and_then(|_| bundle.lock_status.clone()),
+        lock_date: dfm_lockfile.as_ref().and_then(|_| bundle.lock_date.clone()),
+        assets_sha256: dfm_lockfile
+            .as_ref()
+            .and_then(|_| bundle.assets_sha256.clone()),
+    };
+    let (report, _proof) = evaluate_dfm(&dfm_bundle, strict);
+    report
 }
 
 fn verifier_fingerprint(kind: VerifierKind, bundle: &OrchBundle) -> String {
@@ -223,7 +221,10 @@ fn verifier_fingerprint(kind: VerifierKind, bundle: &OrchBundle) -> String {
             "truths": &bundle.truths,
         }),
         VerifierKind::DfmCompliance => {
-            let dfm_reports = dfm_external_reports(bundle);
+            let dfm_lockfile = bundle
+                .lockfile
+                .as_ref()
+                .filter(|lf| lf.tool == dfm_compliance_mcp::TOOL_NAME);
             json!({
                 "envelope": &budget.envelope,
                 "fab_profile": &budget.fab_profile,
@@ -231,8 +232,11 @@ fn verifier_fingerprint(kind: VerifierKind, bundle: &OrchBundle) -> String {
                 "intent": &bundle.intent,
                 "mechanical": &bundle.mechanical,
                 "part_records": &bundle.part_records,
-                "lockfile": &bundle.lockfile,
-                "external_dfm_reports": dfm_reports,
+                "lockfile": dfm_lockfile,
+                "lock_version": dfm_lockfile.and(bundle.lock_version.as_deref()),
+                "lock_status": dfm_lockfile.and(bundle.lock_status.as_deref()),
+                "lock_date": dfm_lockfile.and(bundle.lock_date.as_deref()),
+                "assets_sha256": dfm_lockfile.and(bundle.assets_sha256.as_deref()),
             })
         }
     };
@@ -327,10 +331,10 @@ fn run_single_verifier(
             let (report, _proof) = evaluate_thermal_mec(&tm_bundle, false);
             (String::from("ran"), Some(report))
         }
-        VerifierKind::DfmCompliance => match run_dfm_compliance(bundle, false) {
-            Some(report) => (String::from("external"), Some(report)),
-            None => (String::from("external_pending"), None),
-        },
+        VerifierKind::DfmCompliance => {
+            let report = run_dfm_compliance(bundle, false);
+            (String::from("ran"), Some(report))
+        }
     }
 }
 
@@ -560,12 +564,9 @@ pub fn evaluate_orch_with_cache(
         }
     }
 
-    // Ingest non-DFM external reports (DFM external reports are already handled above).
+    // Ingest all external reports uniformly (e.g., pre-computed PCB metrics or third-party audits).
     let mut external_reports_ingested = 0_usize;
     for ext in &bundle.external_reports {
-        if ext.tool.as_deref() == Some(VerifierKind::DfmCompliance.tool_name()) {
-            continue;
-        }
         external_reports_ingested += 1;
         for diag in ext.errors.iter().chain(ext.warnings.iter()) {
             append_dedup_diag(

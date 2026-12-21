@@ -232,6 +232,7 @@ name = "phone-orch"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "dfm-compliance-mcp",
  "ee-verify-mcp",
  "fw-hil-mcp",
  "phone-contract",

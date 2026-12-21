@@ -58,3 +58,8 @@ jobs:
           python3 scripts/check_thermal_mec_oracle.py
           python3 scripts/check_ee_verify_oracle.py
           python3 scripts/check_fw_hil_oracle.py
+          python3 scripts/check_dfm_compliance_oracle.py
+          python3 scripts/check_phone_orch_oracle.py
+
+      - name: Run Phase 3 orchestrator dry-run
+        run: make phase3-dry-run

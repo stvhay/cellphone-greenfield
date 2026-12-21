@@ -33,7 +33,7 @@ def main() -> int:
             print(f"ERROR: {e}", file=sys.stderr)
         return 1
 
-    # 1. Clean baseline payload via CLI flags -> exit 0, silent-clean, all 5 native verifiers run
+    # 1. Clean baseline payload via CLI flags -> exit 0, silent-clean, all 6 native verifiers run
     clean_proc = subprocess.run(
         [
             str(BIN_PATH),
@@ -45,6 +45,8 @@ def main() -> int:
             str(EXAMPLES / "sample-mechanical-contract.json"),
             "--truth",
             str(EXAMPLES / "sample-component-truth.json"),
+            "--part",
+            str(EXAMPLES / "sample-part-record.json"),
         ],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -69,10 +71,17 @@ def main() -> int:
         return 1
     verifiers_run = sorted(clean_report.get("facts", {}).get("verifiers_run", []))
     expected_verifiers = sorted(
-        ["sec-arch-mcp", "ee-verify-mcp", "fw-hil-mcp", "rf-mcp", "thermal-mec-mcp"]
+        [
+            "dfm-compliance-mcp",
+            "ee-verify-mcp",
+            "fw-hil-mcp",
+            "rf-mcp",
+            "sec-arch-mcp",
+            "thermal-mec-mcp",
+        ]
     )
     if verifiers_run != expected_verifiers:
-        print(f"ERROR: expected all 5 native verifiers {expected_verifiers}, got {verifiers_run}", file=sys.stderr)
+        print(f"ERROR: expected all 6 native verifiers {expected_verifiers}, got {verifiers_run}", file=sys.stderr)
         return 1
 
     # 2. Export lockfile, then construct a multi-domain failing bundle -> exit 3
@@ -89,6 +98,8 @@ def main() -> int:
                 str(EXAMPLES / "sample-mechanical-contract.json"),
                 "--truth",
                 str(EXAMPLES / "sample-component-truth.json"),
+                "--part",
+                str(EXAMPLES / "sample-part-record.json"),
                 "--out",
                 str(out_path),
             ],
@@ -107,9 +118,10 @@ def main() -> int:
     mech = json.loads((EXAMPLES / "sample-mechanical-contract.json").read_text(encoding="utf-8"))
     truth = json.loads((EXAMPLES / "sample-component-truth.json").read_text(encoding="utf-8"))
 
-    # Inject master budget overflow + sec-arch failure + ee-verify failure + lockfile drift
+    # Inject master budget overflow + sec-arch + ee-verify + dfm-compliance + lockfile drift
     budget["envelope"]["z_max_mm"] = 8.0
     budget["mass_budget"]["max_g"] = 100.0
+    budget["fab_profile"]["vendor_class"] = "unknown_fab_rulepack"
     intent["rot_boot_chain"]["debug_fuse_locked"] = False
     intent["battery_protection"]["usb_pd_ovp_clamp"] = False
 
@@ -144,7 +156,12 @@ def main() -> int:
         return 1
 
     emitted_subs = sorted({d["subcode"] for d in fail_report.get("errors", []) if "subcode" in d})
-    required_subs = {"Z_STACKUP_OVERFLOW", "LOCKFILE_DRIFT", "DEBUG_PORT_UNFUSED"}
+    required_subs = {
+        "Z_STACKUP_OVERFLOW",
+        "LOCKFILE_DRIFT",
+        "DEBUG_PORT_UNFUSED",
+        "HDI_FAB_CAPABILITY",
+    }
     missing = required_subs - set(emitted_subs)
     if missing:
         print(f"ERROR: failing report missing expected subcodes {sorted(missing)}; got {emitted_subs}", file=sys.stderr)
@@ -177,7 +194,7 @@ def main() -> int:
         return 1
 
     print(
-        f"[PASS] phone-orch Python schema oracle: clean=exit 0 (silent, 5/5 native verifiers), "
+        f"[PASS] phone-orch Python schema oracle: clean=exit 0 (silent, 6/6 native verifiers), "
         f"fail=exit 3 ({', '.join(emitted_subs)}), "
         f"mcp_tools_chars={len(tools_serialized)} (~{est_tokens} tokens)"
     )

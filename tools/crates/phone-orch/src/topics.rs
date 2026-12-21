@@ -19,7 +19,7 @@ pub fn lookup_topic(topic: &str) -> Option<&'static str> {
              - fw-hil-mcp (alias: fw-hil): native in-process; needs intent.\n\
              - rf-mcp (alias: rf): native in-process; needs intent (+ optional mechanical).\n\
              - thermal-mec-mcp (alias: thermal-mec): native in-process; needs intent or mechanical.\n\
-             - dfm-compliance-mcp (alias: dfm): external report ingestion via external_reports[] (external_pending if absent).",
+             - dfm-compliance-mcp (alias: dfm): native in-process; runs on budget (+ optional intent/mechanical/part_records/DFM-owned lockfile).",
         ),
         "input_schema" => Some(
             "Accepted JSON input for eval/inspect/export:\n\

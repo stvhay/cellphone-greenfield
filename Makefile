@@ -1,4 +1,4 @@
-.PHONY: check validate cad test-tools audit audit-knuth audit-json smoke-knuth rf-smoke-knuth thermal-smoke-knuth ee-smoke-knuth fw-smoke-knuth
+.PHONY: check validate cad test-tools phase3-dry-run audit audit-knuth audit-json smoke-knuth rf-smoke-knuth thermal-smoke-knuth ee-smoke-knuth fw-smoke-knuth
 
 CARGO_RUN := $(shell if command -v rustc >/dev/null 2>&1; then echo "cargo"; else echo "nix develop --command cargo"; fi)
 
@@ -20,6 +20,15 @@ test-tools:
 	python3 scripts/check_thermal_mec_oracle.py
 	python3 scripts/check_ee_verify_oracle.py
 	python3 scripts/check_fw_hil_oracle.py
+	python3 scripts/check_dfm_compliance_oracle.py
+	python3 scripts/check_phone_orch_oracle.py
+
+phase3-dry-run:
+	@set -e; \
+	out=$$(mktemp); trap "rm -f $$out" EXIT; \
+	$(CARGO_RUN) run --quiet --manifest-path tools/Cargo.toml -p phone-orch -- eval examples/phone-v1.budget.json --intent examples/sample-electrical-intent.json --mech examples/sample-mechanical-contract.json --truth examples/sample-component-truth.json --part examples/sample-part-record.json --json > "$$out"; \
+	cat "$$out"; \
+	python3 -c 'import json,sys; sys.path.insert(0,"scripts"); import validate_schemas as vs; s=json.load(open("schemas/verifier-report.schema.json")); r=json.load(open(sys.argv[1])); reg,re=vs.load_contract_subcodes(); errs=re+vs.validate_instance(r,s,s)+vs.check_report_subcodes(r,reg); assert not errs, errs; assert r.get("ok") is True and r.get("strict_failed") is False, r; assert "tool" not in r and "errors" not in r and "warnings" not in r, r; expected=["dfm-compliance-mcp","ee-verify-mcp","fw-hil-mcp","rf-mcp","sec-arch-mcp","thermal-mec-mcp"]; got=sorted(r.get("facts",{}).get("verifiers_run",[])); assert got==expected, got; print("[PASS] phase3-dry-run: phone-orch evaluated all 6 native verifiers cleanly (exit 0, silent)")' "$$out"
 
 audit:
 	python3 scripts/audit_tooling.py

@@ -63,7 +63,7 @@ fn load_sample_part() -> PartRecord {
 }
 
 #[test]
-fn baseline_runs_all_five_native_verifiers_silent_clean() {
+fn baseline_runs_all_six_native_verifiers_silent_clean() {
     let bundle = load_baseline_bundle();
     let (report, proof) = evaluate_orch(&bundle, true);
     assert!(
@@ -89,6 +89,7 @@ fn baseline_runs_all_five_native_verifiers_silent_clean() {
         "fw-hil-mcp",
         "rf-mcp",
         "thermal-mec-mcp",
+        "dfm-compliance-mcp",
     ] {
         assert!(
             proof.verifiers_run.iter().any(|v| v == expected),
@@ -96,19 +97,19 @@ fn baseline_runs_all_five_native_verifiers_silent_clean() {
             proof.verifiers_run
         );
     }
-    assert_eq!(proof.verifiers_run.len(), 5);
-    assert_eq!(proof.verifiers_skipped, vec!["dfm-compliance-mcp"]);
+    assert_eq!(proof.verifiers_run.len(), 6);
+    assert!(proof.verifiers_skipped.is_empty());
     let dfm = proof
         .verifier_details
         .iter()
         .find(|d| d.verifier == VerifierKind::DfmCompliance)
         .expect("dfm detail entry");
-    assert_eq!(dfm.status, "external_pending");
+    assert_eq!(dfm.status, "ran");
     assert_eq!(proof.lockfile_status, "none");
 }
 
 #[test]
-fn bare_phone_budget_auto_wraps_and_skips_missing_inputs() {
+fn bare_phone_budget_auto_wraps_and_runs_dfm_only() {
     let raw =
         std::fs::read_to_string(examples_dir().join("phone-v1.budget.json")).expect("read fixture");
     let bundle = parse_input_json(&raw).expect("bare PhoneBudget parses");
@@ -116,8 +117,8 @@ fn bare_phone_budget_auto_wraps_and_skips_missing_inputs() {
     assert!(bundle.mechanical.is_none());
     let (report, proof) = evaluate_orch(&bundle, true);
     assert!(report.is_clean());
-    assert!(proof.verifiers_run.is_empty());
-    assert_eq!(proof.verifiers_skipped.len(), 6);
+    assert_eq!(proof.verifiers_run, vec!["dfm-compliance-mcp"]);
+    assert_eq!(proof.verifiers_skipped.len(), 5);
 }
 
 #[test]
@@ -260,29 +261,71 @@ fn fingerprint_cache_selective_invalidation_and_force_all() {
 
     let (r1, p1) = evaluate_orch_with_cache(&bundle, true, &mut cache, None);
     assert!(r1.is_clean());
-    assert_eq!(p1.verifiers_run.len(), 5);
+    assert_eq!(p1.verifiers_run.len(), 6);
     assert!(p1.verifiers_cached.is_empty());
 
-    // Second run with identical bundle hits cache for all 5 verifiers.
+    // Second run with identical bundle hits cache for all 6 verifiers.
     let (_r2, p2) = evaluate_orch_with_cache(&bundle, true, &mut cache, Some(&r1));
     assert!(p2.verifiers_run.is_empty());
-    assert_eq!(p2.verifiers_cached.len(), 5);
+    assert_eq!(p2.verifiers_cached.len(), 6);
 
     // Mutate only security_policy -> only sec-arch-mcp re-runs.
     bundle.budget.security_policy.max_killswitch_leak_ua = Some(25.0);
     let (_r3, p3) = evaluate_orch_with_cache(&bundle, true, &mut cache, Some(&r1));
     assert_eq!(p3.verifiers_run, vec!["sec-arch-mcp"]);
-    assert_eq!(p3.verifiers_cached.len(), 4);
+    assert_eq!(p3.verifiers_cached.len(), 5);
 
-    // force_all re-runs all 5 even without changes.
-    bundle.force_all = true;
+    // Mutate only fab_profile -> only dfm-compliance-mcp re-runs.
+    bundle.budget.fab_profile.min_trace_mm = 0.08;
     let (_r4, p4) = evaluate_orch_with_cache(&bundle, true, &mut cache, Some(&r1));
-    assert_eq!(p4.verifiers_run.len(), 5);
-    assert!(p4.verifiers_cached.is_empty());
+    assert_eq!(p4.verifiers_run, vec!["dfm-compliance-mcp"]);
+    assert_eq!(p4.verifiers_cached.len(), 5);
+
+    // force_all re-runs all 6 even without changes.
+    bundle.force_all = true;
+    let (_r5, p5) = evaluate_orch_with_cache(&bundle, true, &mut cache, Some(&r1));
+    assert_eq!(p5.verifiers_run.len(), 6);
+    assert!(p5.verifiers_cached.is_empty());
 }
 
 #[test]
-fn external_reports_ingest_dfm_without_double_counting_and_other_reports() {
+fn native_dfm_catches_fab_capability_and_part_warnings() {
+    let mut bundle = load_baseline_bundle();
+    bundle.budget.fab_profile.vendor_class = String::from("nonexistent_fab_rulepack");
+
+    let mut part = load_sample_part();
+    part.lifecycle = phone_contract::part::LifecycleStatus::Nrnd;
+    part.offers.truncate(1);
+    part.pin_compatible_alternates = Some(Vec::new());
+    bundle.part_records = vec![part];
+
+    let (report, proof) = evaluate_orch(&bundle, true);
+    assert!(report.has_errors());
+    assert!(
+        proof
+            .verifiers_run
+            .iter()
+            .any(|v| v == "dfm-compliance-mcp")
+    );
+    assert!(report.errors.iter().any(|d| {
+        d.code == DiagnosticCode::DrcError && d.subcode.as_deref() == Some("HDI_FAB_CAPABILITY")
+    }));
+    assert!(
+        report
+            .warnings
+            .iter()
+            .any(|d| d.subcode.as_deref() == Some("PART_EOL_NRND"))
+    );
+    assert!(
+        report
+            .warnings
+            .iter()
+            .any(|d| d.subcode.as_deref() == Some("SINGLE_SOURCE_CRITICAL"))
+    );
+}
+
+#[test]
+fn external_reports_ingest_uniformly_alongside_native_dfm() {
     let mut bundle = load_baseline_bundle();
     let dfm_diag = Diagnostic {
         code: DiagnosticCode::DrcError,
@@ -316,7 +359,7 @@ fn external_reports_ingest_dfm_without_double_counting_and_other_reports() {
 
     bundle.external_reports = vec![dfm_report, other_report];
     let (report, proof) = evaluate_orch(&bundle, true);
-    assert_eq!(proof.external_reports_ingested, 1);
+    assert_eq!(proof.external_reports_ingested, 2);
     assert_eq!(report.errors.len(), 1);
     assert_eq!(
         report.errors[0].subcode.as_deref(),
@@ -332,8 +375,8 @@ fn external_reports_ingest_dfm_without_double_counting_and_other_reports() {
         .iter()
         .find(|d| d.verifier == VerifierKind::DfmCompliance)
         .expect("dfm detail");
-    assert_eq!(dfm.status, "external");
-    assert_eq!(dfm.errors, 1);
+    assert_eq!(dfm.status, "ran");
+    assert_eq!(dfm.errors, 0);
 }
 
 #[test]
