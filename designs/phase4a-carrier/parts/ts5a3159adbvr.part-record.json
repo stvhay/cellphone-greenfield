@@ -1,0 +1,69 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TS5A3159ADBVR",
+  "manufacturer": "Texas Instruments",
+  "category": "Analog Switches",
+  "package": {
+    "name": "SOT-23-6",
+    "mounting": "smd",
+    "pin_count": 6
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "LCSC",
+      "sku": "C128405",
+      "in_stock_qty": 14939,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 0.6967
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 0.5688
+        },
+        {
+          "qty": 30,
+          "unit_price_usd": 0.5033
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 0.441
+        },
+        {
+          "qty": 500,
+          "unit_price_usd": 0.3902
+        },
+        {
+          "qty": 1000,
+          "unit_price_usd": 0.3705
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline sqlite ro)",
+    "snapshot_sha256": "163bf6ecd9f96f013be4377062fe196b084d2fd6097ec32393130280bb24e2e7",
+    "fetched_at_utc": "2026-10-16T08:07:40Z"
+  },
+  "description": "-40\u2103~+85\u2103 1 1.65V~5.5V 100MHz 12ns 12ns 2:1 55pF 700m\u03a9 Bidirectional analog channel\u3001Glitch-free switching SOT-23-6 Analog Switches, Multiplexers ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://www.ti.com/cn/lit/ds/symlink/ts5a3159a.pdf"
+  }
+}

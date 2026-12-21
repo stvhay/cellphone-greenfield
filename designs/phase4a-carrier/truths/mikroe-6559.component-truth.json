@@ -22,141 +22,131 @@
       "status": "partial"
     },
     "libcamera_supported": false,
-    "notes": "Staged Phase 4a RoT Click board carrying open-silicon TROPIC01; bare QFN-32 / OpenTitan allocation tracked in FU-007. Preliminary Slice 4a-1 contract truth."
+    "notes": "MIKROE-6559 (42.9 x 25.4 mm Click board) powers TROPIC01 at 3.3 V with 3.3 V SPI logic on mikroBUS pins 3/4/5/6 (CS/SCK/MISO/MOSI) and pin 7 (+3.3V), interfaced to 1.8 V EC SPI1 via TXU0304PWR (U11). Per companion ODD_TR01 Rev A.11 §7 (p.27), the GPO pin interrupt (mikroBUS pin 15) is unavailable in Start-up mode on TR01-B2/C2 silicon; AP reset-hold is owned by STM32U575RIT6 PB0 (EC_PB0_AP_RST_REL_H) through SN74LVC1G08DBVR (U18), keeping RK806 RESETB isolated."
   },
   "pins": [
     {
-      "pin_id": "1",
-      "name": "VDD_1V8",
+      "pin_id": "7",
+      "name": "VDD_3V3",
       "direction": "power_in",
-      "power_domain": "1V8_AON",
+      "power_domain": "VDD_3V3_IO",
       "abs_min_v": -0.3,
-      "abs_max_v": 2.1,
+      "abs_max_v": 3.6,
       "active_low": false,
       "esd_clamp_to_rail": false,
       "provenance": {
-        "source_sha256": "e26fddc89211620294d5f14ed18fb31cd78a4abe91832793dfbe076432f2289f",
+        "source_sha256": "5eb1e91bebb3694eaf34aad0fd4f3570d2135e9b7944a600f0f6fa178483c2f0",
         "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "table_ref": "Secure Tropic Click schematic v101 mikroBUS pin 7 (+3.3V) -> TROPIC01 QFN32 VCC pins 1/11/24 (p.1); ODD_TR01 Rev A.11 Table 1/§9.1/Table 19",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     },
     {
-      "pin_id": "2",
-      "name": "SPI_DEV_SCK",
-      "direction": "input",
-      "power_domain": "1V8_AON",
-      "abs_min_v": -0.3,
-      "abs_max_v": 2.1,
+      "pin_id": "8",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
       "active_low": false,
-      "esd_clamp_to_rail": true,
-      "mux_functions": ["ALT0_SPI0"],
+      "esd_clamp_to_rail": false,
       "provenance": {
-        "source_sha256": "e26fddc89211620294d5f14ed18fb31cd78a4abe91832793dfbe076432f2289f",
+        "source_sha256": "5eb1e91bebb3694eaf34aad0fd4f3570d2135e9b7944a600f0f6fa178483c2f0",
         "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "table_ref": "Secure Tropic Click schematic v101 mikroBUS pin 8 (GND) -> TROPIC01 QFN32 GND pins 2/12/23 (p.1); ODD_TR01 Rev A.11 Table 1",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     },
     {
       "pin_id": "3",
-      "name": "SPI_DEV_MOSI",
+      "name": "SPI_CSN",
       "direction": "input",
-      "power_domain": "1V8_AON",
+      "power_domain": "VDD_3V3_IO",
       "abs_min_v": -0.3,
-      "abs_max_v": 2.1,
-      "active_low": false,
+      "abs_max_v": 3.6,
+      "active_low": true,
       "esd_clamp_to_rail": true,
-      "mux_functions": ["ALT0_SPI0"],
+      "mux_functions": ["SPI_3V3", "SPI_CSN"],
       "provenance": {
-        "source_sha256": "e26fddc89211620294d5f14ed18fb31cd78a4abe91832793dfbe076432f2289f",
+        "source_sha256": "5eb1e91bebb3694eaf34aad0fd4f3570d2135e9b7944a600f0f6fa178483c2f0",
         "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "table_ref": "Secure Tropic Click schematic v101 mikroBUS pin 3 (CS) -> TROPIC01 QFN32 pin 8 SPI_CSN (p.1); ODD_TR01 Rev A.11 Table 1/§9.5",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     },
     {
       "pin_id": "4",
-      "name": "SPI_DEV_MISO",
-      "direction": "output",
-      "power_domain": "1V8_AON",
+      "name": "SPI_SCK",
+      "direction": "input",
+      "power_domain": "VDD_3V3_IO",
       "abs_min_v": -0.3,
-      "abs_max_v": 2.1,
+      "abs_max_v": 3.6,
       "active_low": false,
       "esd_clamp_to_rail": true,
-      "mux_functions": ["ALT0_SPI0"],
+      "mux_functions": ["SPI_3V3", "SPI_SCK"],
       "provenance": {
-        "source_sha256": "e26fddc89211620294d5f14ed18fb31cd78a4abe91832793dfbe076432f2289f",
+        "source_sha256": "5eb1e91bebb3694eaf34aad0fd4f3570d2135e9b7944a600f0f6fa178483c2f0",
         "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "table_ref": "Secure Tropic Click schematic v101 mikroBUS pin 4 (SCK) -> TROPIC01 QFN32 pin 7 SPI_SCK (p.1); ODD_TR01 Rev A.11 Table 1/§9.5",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     },
     {
       "pin_id": "5",
-      "name": "SPI_DEV_CS_N",
-      "direction": "input",
-      "power_domain": "1V8_AON",
+      "name": "SPI_SDO",
+      "direction": "output",
+      "power_domain": "VDD_3V3_IO",
       "abs_min_v": -0.3,
-      "abs_max_v": 2.1,
-      "active_low": true,
+      "abs_max_v": 3.6,
+      "active_low": false,
       "esd_clamp_to_rail": true,
-      "mux_functions": ["ALT0_SPI0"],
+      "mux_functions": ["SPI_3V3", "SPI_SDO"],
       "provenance": {
-        "source_sha256": "e26fddc89211620294d5f14ed18fb31cd78a4abe91832793dfbe076432f2289f",
+        "source_sha256": "5eb1e91bebb3694eaf34aad0fd4f3570d2135e9b7944a600f0f6fa178483c2f0",
         "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "table_ref": "Secure Tropic Click schematic v101 mikroBUS pin 5 (CIPO/MISO) -> TROPIC01 QFN32 pin 6 SPI_SDO (p.1); ODD_TR01 Rev A.11 Table 1/§9.5",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     },
     {
       "pin_id": "6",
-      "name": "AP_RST_L",
-      "direction": "open_drain",
-      "power_domain": "1V8_AON",
+      "name": "SPI_SDI",
+      "direction": "input",
+      "power_domain": "VDD_3V3_IO",
       "abs_min_v": -0.3,
-      "abs_max_v": 2.1,
-      "active_low": true,
+      "abs_max_v": 3.6,
+      "active_low": false,
       "esd_clamp_to_rail": true,
-      "strapping_role": "holds_ap_reset_until_verified_boot",
+      "mux_functions": ["SPI_3V3", "SPI_SDI"],
       "provenance": {
-        "source_sha256": "e26fddc89211620294d5f14ed18fb31cd78a4abe91832793dfbe076432f2289f",
+        "source_sha256": "5eb1e91bebb3694eaf34aad0fd4f3570d2135e9b7944a600f0f6fa178483c2f0",
         "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "table_ref": "Secure Tropic Click schematic v101 mikroBUS pin 6 (COPI/MOSI) -> TROPIC01 QFN32 pin 5 SPI_SDI (p.1); ODD_TR01 Rev A.11 Table 1/§9.5",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     }
   ],
   "power_rails": [
     {
-      "name": "1V8_AON",
-      "v_nom_v": 1.8,
-      "v_min_v": 1.71,
-      "v_max_v": 1.89,
-      "i_typ_ma": 15.0,
-      "i_max_ma": 50.0,
-      "max_ripple_mvpp": 30.0
-    }
-  ],
-  "sequencing_edges": [
-    {
-      "before_rail": "1V8_AON",
-      "after_rail": "VDD_LOGIC_0V75",
-      "min_delay_ms": 2.0,
-      "max_delay_ms": 50.0,
-      "direction": "power_up"
+      "name": "VDD_3V3_IO",
+      "v_nom_v": 3.3,
+      "v_min_v": 3.0,
+      "v_max_v": 3.6,
+      "i_typ_ma": 12.0,
+      "i_max_ma": 30.0,
+      "max_ripple_mvpp": 50.0
     }
   ],
   "body_bounds_mm": {
-    "courtyard_x_mm": 28.6,
+    "courtyard_x_mm": 42.9,
     "courtyard_y_mm": 25.4,
     "max_height_mm": 12.0,
     "tj_max_degc": 85.0
   },
   "provenance": {
-    "source_tool": "cellphone-greenfield/phase4a-1-preliminary",
-    "datasheet_sha256": "e26fddc89211620294d5f14ed18fb31cd78a4abe91832793dfbe076432f2289f",
-    "revision": "phase4a-1-preliminary",
-    "extracted_at_utc": "2026-12-21T04:45:00Z"
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "5eb1e91bebb3694eaf34aad0fd4f3570d2135e9b7944a600f0f6fa178483c2f0",
+    "revision": "Secure Tropic Click Schematic v101 + ODD_TR01 Rev A.11",
+    "extracted_at_utc": "2026-12-21T05:00:00Z"
   }
 }

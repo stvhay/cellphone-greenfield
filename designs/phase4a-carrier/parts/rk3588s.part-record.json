@@ -44,15 +44,6 @@
       ]
     }
   ],
-  "provenance": {
-    "source_tool": "electronics-part-finder (jlcpcb offline mirror)",
-    "snapshot_sha256": "05798ab0a8b8c8e30fc2746ec1fb5458c2be4405ffc3cbe4926be083e295a93c",
-    "fetched_at_utc": "2026-09-21T17:25:53Z"
-  },
-  "description": "FCCSP-1253L(17x17) Microcontrollers (MCU/MPU/SOC) ROHS",
-  "compliance": {
-    "rohs": "compliant"
-  },
   "parametric_specs": [
     {
       "key": "offline_mirror_stale",
@@ -63,6 +54,15 @@
       "value": "extended"
     }
   ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline sqlite ro)",
+    "snapshot_sha256": "01e50ce80c45935a78f3fb7987e08312770087a47772e9fea5735b77cddda3d0",
+    "fetched_at_utc": "2026-09-21T17:25:53Z"
+  },
+  "description": "FCCSP-1253L(17x17) Microcontrollers (MCU/MPU/SOC) ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
   "assets": {
     "datasheet_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8590903245009203200"
   },

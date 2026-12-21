@@ -44,15 +44,6 @@
       ]
     }
   ],
-  "provenance": {
-    "source_tool": "electronics-part-finder (jlcpcb offline mirror)",
-    "snapshot_sha256": "89793835463dd5b0388b2cee68a11ac04d347017a166bce96c49c7bdba63fccb",
-    "fetched_at_utc": "2026-10-11T09:52:14Z"
-  },
-  "description": "QFN-68(7x7) Power Management - Specialized ROHS",
-  "compliance": {
-    "rohs": "compliant"
-  },
   "parametric_specs": [
     {
       "key": "offline_mirror_stale",
@@ -63,6 +54,15 @@
       "value": "extended"
     }
   ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline sqlite ro)",
+    "snapshot_sha256": "7b9679a20b04ab1ea2418c75ae79664a91edfe175290e601cfb7764207ffc98f",
+    "fetched_at_utc": "2026-10-11T09:52:14Z"
+  },
+  "description": "QFN-68(7x7) Power Management - Specialized ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
   "pin_compatible_alternates": [
     {
       "mpn": "RK806M-2",

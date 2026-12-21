@@ -4,7 +4,7 @@
   "manufacturer": "Rockchip",
   "role": "application_processor",
   "package": "FCCSP-1253L(17x17)",
-  "part_record_sha256": "b5d2409d21c4b5bb9ea24e586ab7b4ef606cd9b9c03584ba575441ef712c95ff",
+  "part_record_sha256": "47e5294a44010696d1bc1da3e5915435855f6abda848c2156e83d170f85e7074",
   "openness": {
     "tier": "O1",
     "nda_required": false,
@@ -48,30 +48,30 @@
       "status": "not_applicable"
     },
     "libcamera_supported": false,
-    "notes": "Preliminary Slice 4a-1 contract truth — verify full 1,253-ball pinout, BSDL, and TRM table references in Slice 4a-2 via epf."
+    "notes": "Key power, USB2 host, reset, and ground balls verified against Rockchip RK3588S Datasheet Rev 1.1; full 1,253-ball BSDL/pinmux export and RK3588S2 compatibility check tracked for Slice 4a-2."
   },
   "pins": [
     {
-      "pin_id": "A1",
-      "ball_coord": "A1",
-      "name": "VDD_LOGIC_0V75",
+      "pin_id": "H27",
+      "ball_coord": "H27",
+      "name": "VDD_LOGIC_1",
       "direction": "power_in",
       "power_domain": "VDD_LOGIC_0V75",
       "abs_min_v": -0.3,
-      "abs_max_v": 1.0,
+      "abs_max_v": 0.95,
       "active_low": false,
       "esd_clamp_to_rail": false,
       "provenance": {
-        "source_sha256": "05798ab0a8b80000000000000000000000000000000000000000000000000000",
-        "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 24,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.24); Table 3-1 Absolute ratings (p.30)",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     },
     {
-      "pin_id": "B1",
-      "ball_coord": "B1",
-      "name": "VDD_CPU_BIG_0V85",
+      "pin_id": "M24",
+      "ball_coord": "M24",
+      "name": "VDD_CPU_BIG0_1",
       "direction": "power_in",
       "power_domain": "VDD_CPU_BIG_0V85",
       "abs_min_v": -0.3,
@@ -79,54 +79,71 @@
       "active_low": false,
       "esd_clamp_to_rail": false,
       "provenance": {
-        "source_sha256": "05798ab0a8b80000000000000000000000000000000000000000000000000000",
-        "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 25,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.25); Table 3-1 Absolute ratings (p.30)",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     },
     {
-      "pin_id": "C1",
-      "ball_coord": "C1",
-      "name": "USB_DP",
+      "pin_id": "AV6",
+      "ball_coord": "AV6",
+      "name": "USB20_HOST0_DM",
       "direction": "bidir",
       "power_domain": "1V8_AON",
       "abs_min_v": -0.3,
       "abs_max_v": 3.6,
       "active_low": false,
       "esd_clamp_to_rail": true,
-      "diff_pair_group": "USB2_HOST",
-      "diff_polarity": "P",
-      "provenance": {
-        "source_sha256": "05798ab0a8b80000000000000000000000000000000000000000000000000000",
-        "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
-      }
-    },
-    {
-      "pin_id": "C2",
-      "ball_coord": "C2",
-      "name": "USB_DN",
-      "direction": "bidir",
-      "power_domain": "1V8_AON",
-      "abs_min_v": -0.3,
-      "abs_max_v": 3.6,
-      "active_low": false,
-      "esd_clamp_to_rail": true,
-      "diff_pair_group": "USB2_HOST",
+      "diff_pair_group": "BB_USB2",
       "diff_polarity": "N",
       "provenance": {
-        "source_sha256": "05798ab0a8b80000000000000000000000000000000000000000000000000000",
-        "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 27,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.27)",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     },
     {
-      "pin_id": "D1",
-      "ball_coord": "D1",
-      "name": "VSS",
+      "pin_id": "AW6",
+      "ball_coord": "AW6",
+      "name": "USB20_HOST0_DP",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "diff_pair_group": "BB_USB2",
+      "diff_polarity": "P",
+      "provenance": {
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 28,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.28)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "V42",
+      "ball_coord": "V42",
+      "name": "NPOR",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": true,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 28,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.28)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "A1",
+      "ball_coord": "A1",
+      "name": "VSS_1",
       "direction": "ground",
       "power_domain": "GND",
       "abs_min_v": -0.1,
@@ -134,10 +151,241 @@
       "active_low": false,
       "esd_clamp_to_rail": false,
       "provenance": {
-        "source_sha256": "05798ab0a8b80000000000000000000000000000000000000000000000000000",
-        "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 21,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.21)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "M37",
+      "ball_coord": "M37",
+      "name": "SPI0_CLK_M2",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["SPI0_M2", "SPI0_CLK_M2"],
+      "provenance": {
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 25,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.25, GPIO1_B3_d on VCCIO1_1V8)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "M38",
+      "ball_coord": "M38",
+      "name": "SPI0_MOSI_M2",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["SPI0_M2", "SPI0_MOSI_M2"],
+      "provenance": {
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 26,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.26, GPIO1_B2_d on VCCIO1_1V8)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "G39",
+      "ball_coord": "G39",
+      "name": "SPI0_MISO_M2",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["SPI0_M2", "SPI0_MISO_M2"],
+      "provenance": {
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 24,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.24, GPIO1_B1_d on VCCIO1_1V8)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "M39",
+      "ball_coord": "M39",
+      "name": "SPI0_CS0_M2",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": true,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["SPI0_M2", "SPI0_CS0_M2"],
+      "provenance": {
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 26,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.26, GPIO1_B4_u on VCCIO1_1V8)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "H31",
+      "ball_coord": "H31",
+      "name": "VCCIO1_1V8",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 1.98,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 24,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.24); Table 3-1 Absolute ratings (p.30); Table 3-2 (p.31, 1.65-1.95 V)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "N37",
+      "ball_coord": "N37",
+      "name": "PMUIO1_1V8_1",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 1.98,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 26,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.26); Table 3-1 Absolute ratings (p.30); Table 3-2 (p.31, 1.65-1.95 V)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "V37",
+      "ball_coord": "V37",
+      "name": "PMUIO2_1V8_1",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 3.63,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 28,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.28); Table 3-1 Absolute ratings (p.30); Table 3-2 (p.31, 1.8 V mode 1.65-1.95 V)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "N41",
+      "ball_coord": "N41",
+      "name": "I2C3_SCL_M0",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["I2C3_M0", "I2C3_SCL_M0"],
+      "provenance": {
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 26,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.26, GPIO1_C1_z on VCCIO1_1V8)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "R38",
+      "ball_coord": "R38",
+      "name": "I2C3_SDA_M0",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["I2C3_M0", "I2C3_SDA_M0"],
+      "provenance": {
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 27,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.27, GPIO1_C0_z on VCCIO1_1V8)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "Y39",
+      "ball_coord": "Y39",
+      "name": "SPI2_CLK_M2",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["SPI2_M2", "SPI2_CLK_M2"],
+      "provenance": {
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 29,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.29, GPIO0_A5_d on PMUIO1/2_1V8)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "W39",
+      "ball_coord": "W39",
+      "name": "SPI2_MOSI_M2",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["SPI2_M2", "SPI2_MOSI_M2"],
+      "provenance": {
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 28,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.28, GPIO0_A6_z on PMUIO1/2_1V8)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "Y38",
+      "ball_coord": "Y38",
+      "name": "SPI2_MISO_M2",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["SPI2_M2", "SPI2_MISO_M2"],
+      "provenance": {
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 29,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.29, GPIO0_B3_z on PMUIO1/2_1V8)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "W40",
+      "ball_coord": "W40",
+      "name": "SPI2_CS0_M2",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": true,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["SPI2_M2", "SPI2_CS0_M2"],
+      "provenance": {
+        "source_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+        "page": 28,
+        "table_ref": "Table 2-1 Pin Number Order Information (p.28, GPIO0_B1_z on PMUIO1/2_1V8)",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     }
   ],
@@ -145,8 +393,8 @@
     {
       "name": "VDD_LOGIC_0V75",
       "v_nom_v": 0.75,
-      "v_min_v": 0.7,
-      "v_max_v": 0.82,
+      "v_min_v": 0.675,
+      "v_max_v": 0.825,
       "i_typ_ma": 1200.0,
       "i_max_ma": 3200.0,
       "max_ripple_mvpp": 30.0
@@ -154,32 +402,48 @@
     {
       "name": "VDD_CPU_BIG_0V85",
       "v_nom_v": 0.85,
-      "v_min_v": 0.78,
-      "v_max_v": 0.95,
+      "v_min_v": 0.55,
+      "v_max_v": 1.05,
       "i_typ_ma": 1100.0,
       "i_max_ma": 4000.0,
+      "max_ripple_mvpp": 35.0
+    },
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.65,
+      "v_max_v": 1.95,
+      "i_typ_ma": 20.0,
+      "i_max_ma": 60.0,
       "max_ripple_mvpp": 35.0
     }
   ],
   "sequencing_edges": [
     {
-      "before_rail": "1V8_AON",
-      "after_rail": "VDD_LOGIC_0V75",
-      "min_delay_ms": 1.0,
+      "before_rail": "VDD_LOGIC_0V75",
+      "after_rail": "VDD_CPU_BIG_0V85",
+      "min_delay_ms": 0.0,
       "max_delay_ms": 50.0,
       "direction": "power_up"
     },
     {
       "before_rail": "VDD_LOGIC_0V75",
-      "after_rail": "VDD_CPU_BIG_0V85",
-      "min_delay_ms": 1.0,
+      "after_rail": "1V8_AON",
+      "min_delay_ms": 0.9,
+      "max_delay_ms": 50.0,
+      "direction": "power_up"
+    },
+    {
+      "before_rail": "1V8_AON",
+      "after_rail": "VDD_3V3_IO",
+      "min_delay_ms": 0.9,
       "max_delay_ms": 50.0,
       "direction": "power_up"
     }
   ],
   "decoupling_rules": [
     {
-      "pin_id": "A1",
+      "pin_id": "H27",
       "min_capacitance_uf": 22.0,
       "max_distance_mm": 2.0,
       "dielectric": "X5R"
@@ -189,13 +453,13 @@
     "courtyard_x_mm": 18.0,
     "courtyard_y_mm": 18.0,
     "max_height_mm": 1.4,
-    "thermal_theta_ja_degc_per_w": 12.0,
+    "thermal_theta_ja_degc_per_w": 8.2,
     "tj_max_degc": 105.0
   },
   "provenance": {
-    "source_tool": "cellphone-greenfield/phase4a-1-preliminary",
-    "datasheet_sha256": "05798ab0a8b80000000000000000000000000000000000000000000000000000",
-    "revision": "phase4a-1-preliminary",
-    "extracted_at_utc": "2026-12-21T04:45:00Z"
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+    "revision": "Rev 1.1 (Jan. 2022)",
+    "extracted_at_utc": "2026-12-21T05:00:00Z"
   }
 }

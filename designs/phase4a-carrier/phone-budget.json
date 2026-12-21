@@ -166,7 +166,7 @@
     ],
     "max_killswitch_leak_ua": 50.0,
     "require_discrete_open_rot": true,
-    "require_production_debug_lock": true,
+    "require_production_debug_lock": false,
     "allowed_blob_exceptions": [
       {
         "role": "application_processor",

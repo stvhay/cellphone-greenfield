@@ -35,30 +35,46 @@
       "status": "not_applicable"
     },
     "libcamera_supported": false,
-    "notes": "Isolated over USB2 (qmi_wwan + option serial, zero AP DMA) behind hardware cellular kill switch. Preliminary Slice 4a-1 contract truth."
+    "notes": "Isolated over USB2 (qmi_wwan + option serial, zero AP DMA) via TS3USB221ARSER (U10) behind physical cellular kill switch controlling dedicated 3.3 V buck TPS62A06DRLR (U9). Quectel Hardware Design V1.3 §3.5 (p.22 / PDF p.23) requires 3.0-3.6 V (typ 3.3 V), >= 3.5 A peak hardware supply sizing for 2G TX, and >= 470 uF low-ESR bulk bypass. Table 25 (pp.45-48 / PDF pp.46-49) labels the 1,114 mA LTE-FDD B7 (@23.6 dBm, GNSS off) entry as Typ., NOT a guaranteed upper bound. Under OpenPhone LTE-only anti-2G-downgrade policy (AT+QCFG=\"nwscanmode\",3), 1,200 mA is modeled as an assumed LTE-only design cap pending Phase 4a bench qualification across B1-B28, 3:1 VSWR mismatch, and max temp via the Slice 4a-2 VCC_3V3_BB shunt (with EC TX power/thermal throttle fallback if measured worst-case exceeds 1.20 A), while preserving 3.5 A hardware sizing. Quectel Hardware Design V1.3 (p.15) specifies module operating temperature -35 to +75 C (3GPP compliant) and extended temperature -40 to +80 C, and does not publish a silicon Tj_max rating; body_bounds_mm.tj_max_degc=85.0 is an assumed thermal-proxy limit for thermal-mec-mcp's lumped 12 K/W burst model pending Phase 4a bench thermal verification against the +75/+80 C module operating/extended envelope."
   },
   "pins": [
     {
       "pin_id": "2",
-      "name": "VBAT_BB",
+      "name": "VCC_3V3",
       "direction": "power_in",
-      "power_domain": "VBAT_BB",
+      "power_domain": "VCC_3V3_BB",
       "abs_min_v": -0.3,
-      "abs_max_v": 4.5,
+      "abs_max_v": 3.6,
       "active_low": false,
       "esd_clamp_to_rail": false,
       "provenance": {
-        "source_sha256": "13021872031ed4c2bb5da627a30a19af44e1943eaabb6b8e4a7b11271ddfc8d9",
-        "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "source_sha256": "1f2790205cf1437a82f5a084b5c96f86855bd0cd9b1bb41379f4248d2950b938",
+        "page": 23,
+        "table_ref": "Table 6 Definition of VCC_3V3 and GND Pins (p.23, pins 2/39/41/52)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "39",
+      "name": "VCC_3V3_39",
+      "direction": "power_in",
+      "power_domain": "VCC_3V3_BB",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "1f2790205cf1437a82f5a084b5c96f86855bd0cd9b1bb41379f4248d2950b938",
+        "page": 23,
+        "table_ref": "Table 6 Definition of VCC_3V3 and GND Pins (p.23)",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     },
     {
       "pin_id": "36",
-      "name": "USB_DN",
+      "name": "USB_DM",
       "direction": "bidir",
-      "power_domain": "VDD_USB",
+      "power_domain": "VCC_3V3_BB",
       "abs_min_v": -0.3,
       "abs_max_v": 3.6,
       "active_low": false,
@@ -66,17 +82,17 @@
       "diff_pair_group": "BB_USB2",
       "diff_polarity": "N",
       "provenance": {
-        "source_sha256": "13021872031ed4c2bb5da627a30a19af44e1943eaabb6b8e4a7b11271ddfc8d9",
-        "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "source_sha256": "1f2790205cf1437a82f5a084b5c96f86855bd0cd9b1bb41379f4248d2950b938",
+        "page": 26,
+        "table_ref": "Table 8 Pin Definition of USB Interface (p.26, internal USB 2.0 PHY signaling)",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     },
     {
       "pin_id": "38",
       "name": "USB_DP",
       "direction": "bidir",
-      "power_domain": "VDD_USB",
+      "power_domain": "VCC_3V3_BB",
       "abs_min_v": -0.3,
       "abs_max_v": 3.6,
       "active_low": false,
@@ -84,34 +100,66 @@
       "diff_pair_group": "BB_USB2",
       "diff_polarity": "P",
       "provenance": {
-        "source_sha256": "13021872031ed4c2bb5da627a30a19af44e1943eaabb6b8e4a7b11271ddfc8d9",
-        "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "source_sha256": "1f2790205cf1437a82f5a084b5c96f86855bd0cd9b1bb41379f4248d2950b938",
+        "page": 26,
+        "table_ref": "Table 8 Pin Definition of USB Interface (p.26, internal USB 2.0 PHY signaling)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "20",
+      "name": "W_DISABLE_N",
+      "direction": "input",
+      "power_domain": "VCC_3V3_BB",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": true,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "1f2790205cf1437a82f5a084b5c96f86855bd0cd9b1bb41379f4248d2950b938",
+        "page": 20,
+        "table_ref": "Table 4 Pin Description (p.20, active-low airplane mode control)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "22",
+      "name": "PERST_N",
+      "direction": "input",
+      "power_domain": "VCC_3V3_BB",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": true,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "1f2790205cf1437a82f5a084b5c96f86855bd0cd9b1bb41379f4248d2950b938",
+        "page": 20,
+        "table_ref": "Table 4 Pin Description (p.20, active-low fundamental reset)",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     }
   ],
   "power_rails": [
     {
-      "name": "VBAT_BB",
-      "v_nom_v": 3.85,
-      "v_min_v": 3.3,
-      "v_max_v": 4.3,
-      "i_typ_ma": 180.0,
-      "i_max_ma": 2000.0,
-      "max_ripple_mvpp": 150.0
+      "name": "VCC_3V3_BB",
+      "v_nom_v": 3.3,
+      "v_min_v": 3.0,
+      "v_max_v": 3.6,
+      "i_typ_ma": 220.0,
+      "i_max_ma": 3500.0,
+      "max_ripple_mvpp": 100.0
     }
   ],
   "body_bounds_mm": {
     "courtyard_x_mm": 30.0,
     "courtyard_y_mm": 51.0,
-    "max_height_mm": 5.0,
+    "max_height_mm": 4.9,
     "tj_max_degc": 85.0
   },
   "provenance": {
-    "source_tool": "cellphone-greenfield/phase4a-1-preliminary",
-    "datasheet_sha256": "13021872031ed4c2bb5da627a30a19af44e1943eaabb6b8e4a7b11271ddfc8d9",
-    "revision": "phase4a-1-preliminary",
-    "extracted_at_utc": "2026-12-21T04:45:00Z"
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "1f2790205cf1437a82f5a084b5c96f86855bd0cd9b1bb41379f4248d2950b938",
+    "revision": "V1.3 (2021-09-28)",
+    "extracted_at_utc": "2026-12-21T05:00:00Z"
   }
 }

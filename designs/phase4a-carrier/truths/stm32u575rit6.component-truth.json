@@ -24,11 +24,11 @@
       "driver_path": "soc/st/stm32/stm32u5x"
     },
     "libcamera_supported": false,
-    "notes": "Preliminary Slice 4a-1 contract truth — verify full 64-pin CubeMX CSV / datasheet provenance in Slice 4a-2."
+    "notes": "Verified non-SMPS LQFP64 pinout per ST DS13737 Rev 10. Owns EC_PB0_AP_RST_REL_H (PB0, active-high release into SN74LVC1G08DBVR U18 input B with external 10 kOhm pull-down for fail-closed AP NPOR hold until RoT attestation — never directly pulls RK806 RESETB low), break-before-make RoT SPI arbitration via PB1_ROT_EC_OE (pin 27 -> U11.OE) and PB2_ROT_AP_OE (pin 28 -> U20.OE) with external 10 kOhm pull-downs, I2C1 (BQ25890RTWR 0x6a), I2C3 (FUSB302BMPX 0x22), and SPI1 (via TXU0304PWR U11 to MIKROE-6559). FT_xx pin abs_max_v=5.5 V is a conservative nominal-powered limit per DS13737 Table 29 p.154 (supply-dependent min(min(VDD,VDDA,VDDUSB,VDDIO2)+4.0, 6.0) = 5.8 V at 1.8 V nominal; 4.0 V unpowered)."
   },
   "pins": [
     {
-      "pin_id": "1",
+      "pin_id": "64",
       "name": "VDD",
       "direction": "power_in",
       "power_domain": "1V8_AON",
@@ -37,14 +37,14 @@
       "active_low": false,
       "esd_clamp_to_rail": false,
       "provenance": {
-        "source_sha256": "ab305065026ee7247be5df5bf968a2260c36658fe5a746d8b5aa20465cc3dfed",
-        "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "source_sha256": "f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345",
+        "page": 93,
+        "table_ref": "Figure 12 LQFP64 pinout (p.93, pins 19/32/64); Table 29 (p.154); Table 32 (p.156)",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     },
     {
-      "pin_id": "12",
+      "pin_id": "63",
       "name": "VSS",
       "direction": "ground",
       "power_domain": "GND",
@@ -53,10 +53,200 @@
       "active_low": false,
       "esd_clamp_to_rail": false,
       "provenance": {
-        "source_sha256": "ab305065026ee7247be5df5bf968a2260c36658fe5a746d8b5aa20465cc3dfed",
-        "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "source_sha256": "f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345",
+        "page": 93,
+        "table_ref": "Figure 12 LQFP64 pinout (p.93, pins 18/31/47/63)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "58",
+      "name": "PB6",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["AF4_I2C1", "I2C1_SCL"],
+      "provenance": {
+        "source_sha256": "f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345",
+        "page": 133,
+        "table_ref": "Figure 12 (p.93); Table 27 Alternate function AF0 to AF7 PB6=I2C1_SCL (p.133)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "59",
+      "name": "PB7",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["AF4_I2C1", "I2C1_SDA"],
+      "provenance": {
+        "source_sha256": "f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345",
+        "page": 133,
+        "table_ref": "Figure 12 (p.93); Table 27 Alternate function AF0 to AF7 PB7=I2C1_SDA (p.133)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "8",
+      "name": "PC0",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["AF4_I2C3", "I2C3_SCL"],
+      "provenance": {
+        "source_sha256": "f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345",
+        "page": 134,
+        "table_ref": "Figure 12 (p.93); Table 27 Alternate function AF0 to AF7 PC0=I2C3_SCL (p.134)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "9",
+      "name": "PC1",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["AF4_I2C3", "I2C3_SDA"],
+      "provenance": {
+        "source_sha256": "f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345",
+        "page": 134,
+        "table_ref": "Figure 12 (p.93); Table 27 Alternate function AF0 to AF7 PC1=I2C3_SDA (p.134)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "26",
+      "name": "PB0_AP_RST_REL_H",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 4.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "strapping_role": "external_10k_pulldown_holds_ap_npor_low_until_rot_attestation",
+      "mux_functions": ["GPIO_PP"],
+      "provenance": {
+        "source_sha256": "f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345",
+        "page": 110,
+        "table_ref": "Figure 12 LQFP64 pinout pin 26 PB0 (p.93); Table 26 PB0 TT_ha (p.110); Table 29 (p.154)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "27",
+      "name": "PB1_ROT_EC_OE",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "strapping_role": "external_10k_pulldown_fail_closed_low_gates_u11_oe",
+      "mux_functions": ["GPIO_PP"],
+      "provenance": {
+        "source_sha256": "f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345",
+        "page": 111,
+        "table_ref": "Table 26 STM32U575xx pin definitions (p.111, LQFP64 pins 27-28); Figure 12 LQFP64 pinout (p.93); Table 29 (p.154, FT_xx supply-dependent 5.8 V at 1.8 V nominal; 5.5 V conservative powered limit)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "28",
+      "name": "PB2_ROT_AP_OE",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "strapping_role": "external_10k_pulldown_fail_closed_low_gates_u20_oe",
+      "mux_functions": ["GPIO_PP"],
+      "provenance": {
+        "source_sha256": "f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345",
+        "page": 111,
+        "table_ref": "Table 26 STM32U575xx pin definitions (p.111, LQFP64 pins 27-28); Figure 12 LQFP64 pinout (p.93); Table 29 (p.154, FT_xx supply-dependent 5.8 V at 1.8 V nominal; 5.5 V conservative powered limit)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "20",
+      "name": "PA4",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 4.0,
+      "active_low": true,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["AF5_SPI1", "SPI1_NSS"],
+      "provenance": {
+        "source_sha256": "f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345",
+        "page": 109,
+        "table_ref": "Figure 12 LQFP64 (p.93); Table 26 PA4 TT_ha (p.109); Table 27 AF5=SPI1_NSS (p.132); Table 29 (p.154)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "21",
+      "name": "PA5",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 4.0,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["AF5_SPI1", "SPI1_SCK"],
+      "provenance": {
+        "source_sha256": "f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345",
+        "page": 109,
+        "table_ref": "Figure 12 LQFP64 (p.93); Table 26 PA5 TT_a (p.109); Table 27 AF5=SPI1_SCK (p.132); Table 29 (p.154)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "22",
+      "name": "PA6",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["AF5_SPI1", "SPI1_MISO"],
+      "provenance": {
+        "source_sha256": "f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345",
+        "page": 109,
+        "table_ref": "Figure 12 LQFP64 (p.93); Table 26 PA6 FT_ha (p.109); Table 27 AF5=SPI1_MISO (p.132); Table 29 (p.154, FT_xx supply-dependent 5.8 V at 1.8 V nominal; 5.5 V conservative powered limit)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "23",
+      "name": "PA7",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["AF5_SPI1", "SPI1_MOSI"],
+      "provenance": {
+        "source_sha256": "f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345",
+        "page": 110,
+        "table_ref": "Figure 12 LQFP64 (p.93); Table 26 PA7 FT_fha (p.110); Table 27 AF5=SPI1_MOSI (p.132); Table 29 (p.154, FT_xx supply-dependent 5.8 V at 1.8 V nominal; 5.5 V conservative powered limit)",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     }
   ],
@@ -65,7 +255,7 @@
       "name": "1V8_AON",
       "v_nom_v": 1.8,
       "v_min_v": 1.71,
-      "v_max_v": 1.89,
+      "v_max_v": 3.6,
       "i_typ_ma": 12.0,
       "i_max_ma": 40.0,
       "max_ripple_mvpp": 35.0
@@ -79,9 +269,9 @@
     "tj_max_degc": 105.0
   },
   "provenance": {
-    "source_tool": "cellphone-greenfield/phase4a-1-preliminary",
-    "datasheet_sha256": "ab305065026ee7247be5df5bf968a2260c36658fe5a746d8b5aa20465cc3dfed",
-    "revision": "phase4a-1-preliminary",
-    "extracted_at_utc": "2026-12-21T04:45:00Z"
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345",
+    "revision": "DS13737 Rev 10",
+    "extracted_at_utc": "2026-12-21T05:00:00Z"
   }
 }

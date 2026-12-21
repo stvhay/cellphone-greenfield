@@ -1,0 +1,135 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "SN74LVC1G08DBVR",
+  "manufacturer": "Texas Instruments",
+  "role": "bus_isolator",
+  "package": "SOT-23-5",
+  "part_record_sha256": "48eaabbeefe5a57d67725d67da30af2b04b6efe91fea39daca55a24646764b5a",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "Unidirectional 2-input AND reset gate isolating RK806S-5 bidirectional RESETB (input A, pin 1) from EC PB0 active-high release (input B, pin 2, external 10 kOhm pull-down = fail-closed LOW at POR) before driving RK3588S NPOR (output Y, pin 4). Prevents EC reset-hold from triggering a PMIC restart per RK806 §4.1.4."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "A",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "627e4419b28215e00ddec21405c2cf1b0193d870ccae0f8768475da620bc1cf4",
+        "page": 3,
+        "table_ref": "§4 Pin Configuration and Functions DBV (p.3); §5.1/§5.3 (p.4-5)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "B",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "strapping_role": "external_10k_pulldown_fail_closed_low",
+      "mux_functions": ["GPIO_PP", "B"],
+      "provenance": {
+        "source_sha256": "627e4419b28215e00ddec21405c2cf1b0193d870ccae0f8768475da620bc1cf4",
+        "page": 3,
+        "table_ref": "§4 Pin Configuration and Functions DBV (p.3); §5.1/§5.3 (p.4-5)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "Y",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "627e4419b28215e00ddec21405c2cf1b0193d870ccae0f8768475da620bc1cf4",
+        "page": 3,
+        "table_ref": "§4 Pin Configuration and Functions DBV (p.3); §5.1 VO=VCC+0.5V active / 6.5V Hi-Z Ioff (p.4)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "VCC",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "627e4419b28215e00ddec21405c2cf1b0193d870ccae0f8768475da620bc1cf4",
+        "page": 3,
+        "table_ref": "§4 Pin Configuration and Functions DBV (p.3); §5.1/§5.3 (p.4-5)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "627e4419b28215e00ddec21405c2cf1b0193d870ccae0f8768475da620bc1cf4",
+        "page": 3,
+        "table_ref": "§4 Pin Configuration and Functions DBV (p.3)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.65,
+      "v_max_v": 5.5,
+      "i_typ_ma": 0.01,
+      "i_max_ma": 1.0,
+      "max_ripple_mvpp": 50.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 3.2,
+    "courtyard_y_mm": 3.2,
+    "max_height_mm": 1.45,
+    "thermal_theta_ja_degc_per_w": 357.1,
+    "tj_max_degc": 125.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "627e4419b28215e00ddec21405c2cf1b0193d870ccae0f8768475da620bc1cf4",
+    "revision": "TI SCES217AA (Aug. 2026)",
+    "extracted_at_utc": "2026-12-21T05:00:00Z"
+  }
+}

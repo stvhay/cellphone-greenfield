@@ -164,22 +164,42 @@
     },
     {
       "refdes": "U2",
-      "bbox_mm": [22.0, -34.0, 0.0, 62.0, -8.0, 14.0],
+      "bbox_mm": [19.0, -35.0, 0.0, 64.0, -7.0, 14.0],
       "layer": "top"
     },
     {
       "refdes": "U4",
-      "bbox_mm": [-62.0, -2.0, 0.0, -28.0, 32.0, 10.5],
+      "bbox_mm": [-64.0, -24.0, 0.0, -28.0, 34.0, 10.5],
       "layer": "top"
     },
     {
       "refdes": "U5",
-      "bbox_mm": [-12.0, -18.0, 0.0, -2.0, -8.0, 2.0],
+      "bbox_mm": [-12.0, -20.0, 0.0, -2.0, -10.0, 2.0],
       "layer": "top"
     },
     {
       "refdes": "U6",
       "bbox_mm": [4.0, -30.0, 0.0, 14.0, -20.0, 2.0],
+      "layer": "top"
+    },
+    {
+      "refdes": "U9",
+      "bbox_mm": [-22.0, -24.0, 0.0, -16.0, -18.0, 2.0],
+      "layer": "top"
+    },
+    {
+      "refdes": "U11",
+      "bbox_mm": [10.0, -12.0, 0.0, 18.0, -4.0, 2.0],
+      "layer": "top"
+    },
+    {
+      "refdes": "U18",
+      "bbox_mm": [2.0, -8.5, 0.0, 6.0, -4.5, 2.0],
+      "layer": "top"
+    },
+    {
+      "refdes": "U20",
+      "bbox_mm": [-10.0, -30.0, 0.0, -2.0, -22.0, 2.0],
       "layer": "top"
     },
     {
@@ -212,14 +232,14 @@
   ],
   "emi_shield_cans": [
     {
-      "id": "shield_soc_pmic",
-      "bbox_mm": [-16.0, -20.0, 0.0, 16.0, 26.0, 3.5],
+      "id": "shield_pmic_power",
+      "bbox_mm": [-24.0, -32.0, 0.0, 18.5, -3.5, 3.5],
       "layer": "top",
       "grounded_fence_pitch_mm": 2.0
     },
     {
       "id": "shield_baseband_zone",
-      "bbox_mm": [-64.0, -4.0, 0.0, -26.0, 34.0, 3.5],
+      "bbox_mm": [-66.0, -26.0, 0.0, -26.0, 36.0, 11.0],
       "layer": "top",
       "grounded_fence_pitch_mm": 2.0
     }
@@ -235,7 +255,7 @@
     {
       "id": "fpc_csi0",
       "from_ref": "ap.core.U1",
-      "to_ref": "camera.conn.J4",
+      "to_ref": "camera.csi_hdr.J4",
       "min_bend_radius_mm": 1.5,
       "actual_min_radius_mm": 3.0
     },

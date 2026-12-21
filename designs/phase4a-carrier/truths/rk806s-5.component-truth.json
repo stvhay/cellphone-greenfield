@@ -4,7 +4,7 @@
   "manufacturer": "Rockchip",
   "role": "pmic",
   "package": "QFN-68(7x7)",
-  "part_record_sha256": "b5b5cff8826276ac5d674780c042defee4ac96b1e2bf701bd7ca9f4236819f69",
+  "part_record_sha256": "4cfc9c2b6d31c2c97dfbde9893077c81b5c31a3f1e5afd7284305ae2d9643b9e",
   "openness": {
     "tier": "O1",
     "nda_required": false,
@@ -25,86 +25,457 @@
       "status": "not_applicable"
     },
     "libcamera_supported": false,
-    "notes": "Companion SPI PMIC for RK3588S. Preliminary Slice 4a-1 contract truth — verify full 68-pin QFN map & default OTP rail voltages in Slice 4a-2."
+    "notes": "Verified against Rockchip RK806S Datasheet Rev 1.5 (Jul. 2024): §2.1 (p.12) lists orderable RK806S-5; pins[] is a verified bring-up subset of the 68-pin QFN pending full 68-pin schematic capture in Slice 4a-2. Table 4-3 (p.31) defines RK806S-5 (master) hardware POR defaults & nominal 1 ms/slot sequence (§3.3 p.19: 0.96-1.04 ms/slot): BUCK1 (0.85 V, 6.5 A, Slot 2 -> VDD_CPU_BIG_0V85), BUCK2 (0.75 V, 5.0 A, Slot 2 -> VDD_LOGIC_0V75), BUCK8 (1.80 V, 3.0 A, Slot 3 -> 1V8_AON), PLDO6/VCCIO pin 20 (1.80 V, 300 mA per §3.3 p.24, Slot 3 -> internal PMIC_VCCIO_1V8 strictly separate from 1V8_AON), BUCK9 (3.0 A, Slot 4, FB9 ext divider 140 kOhm / 100 kOhm on 0.5 V ref -> VDD_CAM_1V2_PRE 1.20 V), BUCK4 (3.30 V, 5.0 A, Slot 5 -> VDD_3V3_IO), BUCK6 (3.0 A, Slot 7, FB6 ext divider 460 kOhm / 100 kOhm on 0.5 V ref -> VDD_CAM_2V8_PRE 2.80 V), RESETB Slot 12. §3.3 (pp.19-22) CCM switching frequency (Vin-Vout>1.5 V): 2.07/2.30/2.53 MHz min/typ/max (modeled at 2.3 MHz typical). Aggregate 84% steady / 82% burst converter efficiencies are conservative engineering assumptions pending Phase 4a load characterization (not datasheet guarantees), yielding 613 mW steady / 1,937 mW burst losses (< 2.0 W §3.2 p.17 max package dissipation) matched by U5 thermal powers (620 / 1,940 mW). §4.1.8 (p.32): CS pin 18 floating/GND at POR selects SPI (3-wire default; host writes reg 0xE8[2]=1 for 4-wire mode, reg 0xE9[5]=1 for MISO_PAD_OE, and appends two trailing dummy bytes). Controlled by RK3588S SPI2_M2 under mainline drivers/mfd/rk8xx-spi.c. §4.1.4 (p.28): bidirectional RESETB (pin 40) triggers a PMIC restart if pulled low in ON/SLEEP and is isolated from EC reset-hold via SN74LVC1G08DBVR (U18)."
   },
   "pins": [
     {
-      "pin_id": "1",
-      "name": "VCC_SYS",
+      "pin_id": "21",
+      "name": "VCCA",
       "direction": "power_in",
-      "power_domain": "VSYS_3V85",
+      "power_domain": "VSYS_NVDC",
       "abs_min_v": -0.3,
       "abs_max_v": 5.5,
       "active_low": false,
       "esd_clamp_to_rail": false,
       "provenance": {
-        "source_sha256": "89793835463d0000000000000000000000000000000000000000000000000000",
-        "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16); §3.2 Recommended Operating Conditions (p.17)",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     },
     {
-      "pin_id": "10",
-      "name": "SPI_PMIC_SCK",
+      "pin_id": "52",
+      "name": "VCC1",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16); §3.2 Recommended Operating Conditions (p.17)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "53",
+      "name": "VCC1_B",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16, parallel VCC1); §3.2 Recommended Operating Conditions (p.17)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "33",
+      "name": "VCC2",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16); §3.2 Recommended Operating Conditions (p.17)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "34",
+      "name": "VCC2_B",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16, parallel VCC2); §3.2 Recommended Operating Conditions (p.17)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "22",
+      "name": "VCC4",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16); §3.2 Recommended Operating Conditions (p.17)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "28",
+      "name": "VCC6",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16); §3.2 Recommended Operating Conditions (p.17)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "VCC8",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16); §3.2 Recommended Operating Conditions (p.17)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "1",
+      "name": "VCC9",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16); §3.2 Recommended Operating Conditions (p.17)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "50",
+      "name": "SW1",
+      "direction": "power_out",
+      "power_domain": "VDD_CPU_BIG_0V85",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16); §3.1 SWx abs max (p.17); Table 4-3 BUCK1 6.5 A / 0.85 V / Slot 2 (p.31)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "51",
+      "name": "SW1_B",
+      "direction": "power_out",
+      "power_domain": "VDD_CPU_BIG_0V85",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16, parallel SW1); §3.1 SWx abs max (p.17); Table 4-3 BUCK1 (p.31)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "35",
+      "name": "SW2",
+      "direction": "power_out",
+      "power_domain": "VDD_LOGIC_0V75",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16); §3.1 SWx abs max (p.17); Table 4-3 BUCK2 5.0 A / 0.75 V / Slot 2 (p.31)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "36",
+      "name": "SW2_B",
+      "direction": "power_out",
+      "power_domain": "VDD_LOGIC_0V75",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16, parallel SW2); §3.1 SWx abs max (p.17); Table 4-3 BUCK2 (p.31)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "23",
+      "name": "SW4",
+      "direction": "power_out",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16); §3.1 SWx abs max (p.17); Table 4-3 BUCK4 5.0 A / 3.30 V / Slot 5 (p.31)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "29",
+      "name": "SW6",
+      "direction": "power_out",
+      "power_domain": "VDD_CAM_2V8_PRE",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16); §3.1 SWx abs max (p.17); Table 4-3 BUCK6 3.0 A / FB6 ext divider 460k/100k=2.80 V on 0.5 V ref / Slot 7 (p.31)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "30",
+      "name": "VOUT6",
       "direction": "input",
+      "power_domain": "VDD_CAM_2V8_PRE",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15, BUCK6 output feedback sense)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "31",
+      "name": "FB6",
+      "direction": "input",
+      "power_domain": "FB_DIV",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15, BUCK6 external divider 460k/100k -> 2.80 V on 0.5 V ref)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "SW8",
+      "direction": "power_out",
       "power_domain": "1V8_AON",
       "abs_min_v": -0.3,
-      "abs_max_v": 2.1,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16); §3.1 SWx abs max (p.17); Table 4-3 BUCK8 3.0 A / 1.80 V / Slot 3 (p.31)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "68",
+      "name": "SW9",
+      "direction": "power_out",
+      "power_domain": "VDD_CAM_1V2_PRE",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "§2.7 Pinout Number Order (p.15-16); §3.1 SWx abs max (p.17); Table 4-3 BUCK9 3.0 A / FB9 ext divider 140k/100k=1.20 V on 0.5 V ref / Slot 4 (p.31)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "67",
+      "name": "VOUT9",
+      "direction": "input",
+      "power_domain": "VDD_CAM_1V2_PRE",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "§2.7 Pinout Number Order (p.16, BUCK9 output feedback sense)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "66",
+      "name": "FB9",
+      "direction": "input",
+      "power_domain": "FB_DIV",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "§2.7 Pinout Number Order (p.16, BUCK9 external divider 140k/100k -> 1.20 V on 0.5 V ref)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "20",
+      "name": "VCCIO",
+      "direction": "power_out",
+      "power_domain": "PMIC_VCCIO_1V8",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15); §3.3 VCCIO/PLDO6 300 mA max (p.24); Table 4-3 PLDO6 1.80 V / Slot 3 (p.31); internal PMIC SPI/I2C domain only",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "15",
+      "name": "MOSI",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.4,
       "active_low": false,
       "esd_clamp_to_rail": true,
-      "mux_functions": ["ALT0_SPI2"],
+      "mux_functions": ["SPI2_M2", "MOSI"],
       "provenance": {
-        "source_sha256": "89793835463d0000000000000000000000000000000000000000000000000000",
-        "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15); §3.2 (p.17); §4.1.8 3-wire default / 4-wire via 0xE8[2]=1 + 0xE9[5]=1 + 2 dummy bytes (p.32)",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     },
     {
-      "pin_id": "11",
-      "name": "SPI_PMIC_MOSI",
-      "direction": "input",
+      "pin_id": "16",
+      "name": "MISO",
+      "direction": "bidir",
       "power_domain": "1V8_AON",
       "abs_min_v": -0.3,
-      "abs_max_v": 2.1,
+      "abs_max_v": 3.4,
       "active_low": false,
       "esd_clamp_to_rail": true,
-      "mux_functions": ["ALT0_SPI2"],
+      "mux_functions": ["SPI2_M2", "MISO"],
       "provenance": {
-        "source_sha256": "89793835463d0000000000000000000000000000000000000000000000000000",
-        "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15); §3.2 (p.17); §4.1.8 4-wire SPI MISO_PAD_OE=0xE9[5]=1 + 2 dummy bytes (p.32)",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     },
     {
-      "pin_id": "12",
-      "name": "SPI_PMIC_CS_N",
+      "pin_id": "17",
+      "name": "CLK",
       "direction": "input",
       "power_domain": "1V8_AON",
       "abs_min_v": -0.3,
-      "abs_max_v": 2.1,
+      "abs_max_v": 3.4,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": ["SPI2_M2", "CLK"],
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15); §3.2 Recommended Operating Conditions (p.17)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "18",
+      "name": "CS",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
       "active_low": true,
       "esd_clamp_to_rail": true,
-      "mux_functions": ["ALT0_SPI2"],
+      "strapping_role": "floating_or_gnd_selects_spi_mode",
+      "mux_functions": ["SPI2_M2", "CS"],
       "provenance": {
-        "source_sha256": "89793835463d0000000000000000000000000000000000000000000000000000",
-        "page": 1,
-        "table_ref": "Slice 4a-1 preliminary placeholder (verify in Slice 4a-2)",
-        "cross_checked_via": ["manual_verified"]
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15); §4.1.8 SPI mode select (p.32)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "40",
+      "name": "RESETB",
+      "direction": "open_drain",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.5,
+      "active_low": true,
+      "esd_clamp_to_rail": false,
+      "mux_functions": ["RESETB"],
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "§2.7 Pinout Number Order (p.15); §4.1.4 bidirectional RESETB triggers PMIC restart if pulled low in ON/SLEEP (p.28) — buffered unidirectionally into SN74LVC1G08DBVR (U18) input A",
+        "cross_checked_via": ["datasheet_pdf"]
       }
     }
   ],
   "power_rails": [
     {
-      "name": "VSYS_3V85",
-      "v_nom_v": 3.85,
-      "v_min_v": 3.3,
-      "v_max_v": 4.5,
-      "i_typ_ma": 900.0,
-      "i_max_ma": 4500.0,
-      "max_ripple_mvpp": 120.0
+      "name": "VSYS_NVDC",
+      "v_nom_v": 3.9,
+      "v_min_v": 2.7,
+      "v_max_v": 5.5,
+      "i_typ_ma": 1150.0,
+      "i_max_ma": 3400.0,
+      "max_ripple_mvpp": 150.0
     }
   ],
   "body_bounds_mm": {
@@ -115,9 +486,9 @@
     "tj_max_degc": 125.0
   },
   "provenance": {
-    "source_tool": "cellphone-greenfield/phase4a-1-preliminary",
-    "datasheet_sha256": "89793835463d0000000000000000000000000000000000000000000000000000",
-    "revision": "phase4a-1-preliminary",
-    "extracted_at_utc": "2026-12-21T04:45:00Z"
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+    "revision": "Rev 1.5 (Jul. 2024)",
+    "extracted_at_utc": "2026-12-21T05:00:00Z"
   }
 }

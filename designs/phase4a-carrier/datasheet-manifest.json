@@ -1,0 +1,112 @@
+{
+  "schema_version": "0.1.0",
+  "bundle_id": "openphone-v1-phase4a-carrier",
+  "documents": [
+    {
+      "mpn": "RK3588S",
+      "document_id": "Rockchip RK3588S Datasheet",
+      "revision": "Rev 1.1 (Jan. 2022)",
+      "url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8590903245009203200",
+      "sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44"
+    },
+    {
+      "mpn": "RK806S-5",
+      "document_id": "Rockchip RK806S Datasheet",
+      "revision": "Rev 1.5 (Jul. 2024)",
+      "url": "https://rockchip.fr/RK806S%20datasheet%20V1.5.pdf",
+      "sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141"
+    },
+    {
+      "mpn": "EG25GGB-MINIPCIE",
+      "document_id": "Quectel EG25-G Mini PCIe Hardware Design",
+      "revision": "V1.3 (2021-09-28)",
+      "url": "https://quectel.com/content/uploads/2021/03/Quectel_EG25-G_Mini_PCIe_Hardware_Design_V1.3.pdf",
+      "sha256": "1f2790205cf1437a82f5a084b5c96f86855bd0cd9b1bb41379f4248d2950b938"
+    },
+    {
+      "mpn": "MIKROE-6559",
+      "document_id": "Secure Tropic Click Schematic v101",
+      "revision": "v101",
+      "url": "https://download.mikroe.com/documents/add-on-boards/click/secure-tropic-click/secure-tropic-click-schematic.pdf",
+      "sha256": "5eb1e91bebb3694eaf34aad0fd4f3570d2135e9b7944a600f0f6fa178483c2f0",
+      "companion_documents": [
+        {
+          "document_id": "Tropic Square ODD_TR01 Datasheet",
+          "revision": "Rev A.11",
+          "url": "https://raw.githubusercontent.com/tropicsquare/tropic01/main/doc/datasheet/ODD_TR01_datasheet_vA_11.pdf",
+          "sha256": "ae647fa59ace0f386d3e964ab6dc476fcc6b6ac584932f5a8bab360478a7978a"
+        }
+      ]
+    },
+    {
+      "mpn": "STM32U575RIT6",
+      "document_id": "ST DS13737",
+      "revision": "Rev 10",
+      "url": "https://www.st.com/resource/en/datasheet/stm32u575ri.pdf",
+      "sha256": "f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345"
+    },
+    {
+      "mpn": "BQ25890RTWR",
+      "document_id": "TI SLUSC86D",
+      "revision": "Rev D (Oct. 2022)",
+      "url": "https://www.ti.com/lit/ds/symlink/bq25890.pdf",
+      "sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb"
+    },
+    {
+      "mpn": "FUSB302BMPX",
+      "document_id": "onsemi FUSB302B-D",
+      "revision": "Rev 5 (Aug. 2021)",
+      "url": "https://www.onsemi.com/download/data-sheet/pdf/fusb302b-d.pdf",
+      "sha256": "4cdb4874aee1292b5686c151c2c1fdc3c10a454dd40e656155a54e38aa33a5d7"
+    },
+    {
+      "mpn": "ES8316",
+      "document_id": "Everest Semiconductor ES8316",
+      "revision": "Rev 6.0 (Sep. 2018)",
+      "url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588883895215394816",
+      "sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923"
+    },
+    {
+      "mpn": "TPS62A06DRLR",
+      "document_id": "TI SLUSET0A",
+      "revision": "Rev A (Jun. 2023)",
+      "url": "https://www.ti.com/lit/ds/symlink/tps62a06.pdf",
+      "sha256": "64383dc84dc949e900455cdae53f129a272eff6ed0747b072eedf61c410abb12"
+    },
+    {
+      "mpn": "TS3USB221ARSER",
+      "document_id": "TI SCDS277C",
+      "revision": "Rev C (Oct. 2024)",
+      "url": "https://www.ti.com/lit/ds/symlink/ts3usb221a.pdf",
+      "sha256": "cccebf8c10df605133d24bd3ab3abeb97a19dbf539d3465b53562fc19f7a242e"
+    },
+    {
+      "mpn": "TXU0304PWR",
+      "document_id": "TI SCES935A",
+      "revision": "Rev A (Nov. 2021)",
+      "url": "https://www.ti.com/lit/ds/symlink/txu0304.pdf",
+      "sha256": "acdced0f699bb7873520626328c6e8e9aa8db412067e22ffe8a4bd33b6892aac"
+    },
+    {
+      "mpn": "TS5A3159ADBVR",
+      "document_id": "TI SCDS200F",
+      "revision": "Rev F (Jan. 2018)",
+      "url": "https://www.ti.com/lit/ds/symlink/ts5a3159a.pdf",
+      "sha256": "79be598907dfe7ba85c0bcd091caea54385da12e10f4c1b5c8178177ad274d54"
+    },
+    {
+      "mpn": "TPS22918DBVR",
+      "document_id": "TI SLVSD76C",
+      "revision": "Rev C (Jul. 2017)",
+      "url": "https://www.ti.com/lit/ds/symlink/tps22918.pdf",
+      "sha256": "766d8364c068a616f89506ab8bc777162d8716edc8a6a5d939ebdf4ed2aeb046"
+    },
+    {
+      "mpn": "SN74LVC1G08DBVR",
+      "document_id": "TI SCES217AA",
+      "revision": "Rev AA (Aug. 2026)",
+      "url": "https://www.ti.com/lit/ds/symlink/sn74lvc1g08.pdf",
+      "sha256": "627e4419b28215e00ddec21405c2cf1b0193d870ccae0f8768475da620bc1cf4"
+    }
+  ]
+}

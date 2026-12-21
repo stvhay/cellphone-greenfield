@@ -1,0 +1,150 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TPS62A06DRLR",
+  "manufacturer": "Texas Instruments",
+  "role": "pmic",
+  "package": "SOT-5X3-6",
+  "part_record_sha256": "bb0d2bf266db9364ba838518af835af2921fa078e1726e20e183e19f370632a2",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "Dedicated 6 A, 2.2 MHz synchronous buck regulating VSYS_NVDC (3.30-4.50 V) to VCC_3V3_BB (3.3 V ± 5%) for EG25-G mini-PCIe, paired with a 0.22 uH shielded power inductor (0.22 uH inductance per SLUSET0A Table 9-3 p.11, which specifies LC combinations only; <=15 mOhm max DCR and >=8 A saturation are engineering selections). TI Table 9-3 validates up to 3x47 uF ceramic COUT whereas Quectel §3.5 requires >=470 uF bulk bypass at U4; Phase 4a bring-up must qualify soft-start inrush (HICCUP threshold) and loop stability (feedforward cap / ESR damping across 3x47 uF local MLCC + 470 uF modem bulk cap). SLUSET0A p.5 specifies RDSON(HS)=15 mOhm typical at VIN=5 V, TJ=25C with NO guaranteed datasheet maximum at low VIN or high TJ; design budget applies a conservative 2.5x allowance (37.5 mOhm) + 15 mOhm max inductor DCR + 15 mOhm VOUT PCB routing = 67.5 mOhm total buck-path resistance (to be bench-characterized in Phase 4a; no worst-case low-VIN datasheet maximum claimed). Under OpenPhone LTE-only security profile (AT+QCFG=\"nwscanmode\",3 disabling 2G GSM downgrade; Quectel Table 25 p.48 / PDF p.49 lists 1,114 mA LTE-FDD B7 as Typ., GNSS off — 1,200 mA is an assumed LTE-only design cap pending Phase 4a bench qualification across B1-B28, 3:1 VSWR, and max temp with EC TX throttle fallback), total VBAT_SENSE->U4.VCC_3V3 drop at simultaneous 4.80 A VSYS + 1.20 A LTE burst is 0.1632 + 0.0810 = 0.2442 V, leaving 3.306 V at VBAT_SENSE=3.55 V (+171 mV above 3.135 V = 3.3 V - 5%; at VSYS=3.387 V, U9 may remain in PWM mode (VIN(MIN)=3.363 V per §8.3.2 Eq. 1) drawing 4,499 mA combined on VSYS_NVDC (+301 mA electrical VSYS_NVDC headroom vs 4,800 mA — equivalent to ~1.47 A short-pulse electrical transient in 88% PWM, or 4,370 mA / +430 mA electrical headroom if U9 enters 100% duty mode; steady/burst modem current remains capped at the assumed 1.20 A (3.96 W) OpenPhone LTE-only design cap (thermal-mec-mcp models an assumed 85 C proxy limit since Quectel V1.3 p.15 specifies +75 C operating / +80 C extended module temperature rather than a silicon Tj_max))). 6 A rating + >=470 uF low-ESR bulk cap retains hardware sizing for Quectel §3.5 3.5 A 2G bench bursts (requiring VBAT_SENSE >= 3.60 V or USB-PD adapter; bench characterization required before claiming worst-case 2G battery-only dropout). EN pin 4 gated by kill_sw_cell."
+  },
+  "pins": [
+    {
+      "pin_id": "3",
+      "name": "VIN",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "64383dc84dc949e900455cdae53f129a272eff6ed0747b072eedf61c410abb12",
+        "page": 3,
+        "table_ref": "Table 6-1 Pin Functions (p.3); §7.1/§7.3 (p.4)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "SW",
+      "direction": "output",
+      "power_domain": "VCC_3V3_BB",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.8,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "64383dc84dc949e900455cdae53f129a272eff6ed0747b072eedf61c410abb12",
+        "page": 3,
+        "table_ref": "Table 6-1 Pin Functions (p.3); §7.1 SW DC VIN+0.3V (p.4)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "EN",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "strapping_role": "gated_by_kill_sw_cell",
+      "provenance": {
+        "source_sha256": "64383dc84dc949e900455cdae53f129a272eff6ed0747b072eedf61c410abb12",
+        "page": 3,
+        "table_ref": "Table 6-1 Pin Functions (p.3); §7.1/§7.3 (p.4)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "FB",
+      "direction": "input",
+      "power_domain": "FB_DIV",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "64383dc84dc949e900455cdae53f129a272eff6ed0747b072eedf61c410abb12",
+        "page": 3,
+        "table_ref": "Table 6-1 Pin Functions (p.3); §7.1 FB 0.6V divider node (p.4)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "PG",
+      "direction": "open_drain",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "64383dc84dc949e900455cdae53f129a272eff6ed0747b072eedf61c410abb12",
+        "page": 3,
+        "table_ref": "Table 6-1 Pin Functions (p.3); §7.1/§7.3 (p.4)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "1",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "64383dc84dc949e900455cdae53f129a272eff6ed0747b072eedf61c410abb12",
+        "page": 3,
+        "table_ref": "Table 6-1 Pin Functions (p.3)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VSYS_NVDC",
+      "v_nom_v": 3.9,
+      "v_min_v": 2.5,
+      "v_max_v": 5.5,
+      "i_typ_ma": 220.0,
+      "i_max_ma": 3600.0,
+      "max_ripple_mvpp": 150.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 2.2,
+    "courtyard_y_mm": 2.2,
+    "max_height_mm": 0.6,
+    "thermal_theta_ja_degc_per_w": 137.5,
+    "tj_max_degc": 125.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "64383dc84dc949e900455cdae53f129a272eff6ed0747b072eedf61c410abb12",
+    "revision": "SLUSET0A (Jun. 2023)",
+    "extracted_at_utc": "2026-12-21T05:00:00Z"
+  }
+}

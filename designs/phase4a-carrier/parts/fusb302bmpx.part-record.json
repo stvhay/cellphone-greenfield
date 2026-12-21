@@ -44,15 +44,6 @@
       ]
     }
   ],
-  "provenance": {
-    "source_tool": "electronics-part-finder (jlcpcb offline mirror)",
-    "snapshot_sha256": "4391c09173bcda13e7ed624ccb14da7d1d2523ccc1525eb8fbf03ad01ea8a5fa",
-    "fetched_at_utc": "2026-10-16T08:15:10Z"
-  },
-  "description": "-40\u2103~+125\u2103 2.8V~5.5V 25uA Controller USB 3.1 WFQFN-14(2.5x2.5) USB Converters ROHS",
-  "compliance": {
-    "rohs": "compliant"
-  },
   "parametric_specs": [
     {
       "key": "offline_mirror_stale",
@@ -63,6 +54,15 @@
       "value": "extended"
     }
   ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline sqlite ro)",
+    "snapshot_sha256": "54fcf4e241c927e0195563dc375d6448472e0cfddc5041214dd2fb9281f67169",
+    "fetched_at_utc": "2026-10-16T08:15:10Z"
+  },
+  "description": "-40\u2103~+125\u2103 2.8V~5.5V 25uA Controller USB 3.1 WFQFN-14(2.5x2.5) USB Converters ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
   "assets": {
     "datasheet_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588884167978831872"
   }

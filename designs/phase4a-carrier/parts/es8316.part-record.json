@@ -44,15 +44,6 @@
       ]
     }
   ],
-  "provenance": {
-    "source_tool": "electronics-part-finder (jlcpcb offline mirror)",
-    "snapshot_sha256": "da41a69a4211f86b5503bdd93cf203c56ae3a8734f3d8567c4a624889e0135f6",
-    "fetched_at_utc": "2026-10-17T21:52:15Z"
-  },
-  "description": "-40\u2103~+85\u2103 1.8V~3.3V 2 24 26MHz 96000Hz Audio Analog-to-Digital Converter\u3001Audio Decoder I2S QFN-32-EP(4x4) ADCs/DACs - Special Purpose ROHS",
-  "compliance": {
-    "rohs": "compliant"
-  },
   "parametric_specs": [
     {
       "key": "offline_mirror_stale",
@@ -63,6 +54,15 @@
       "value": "extended"
     }
   ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline sqlite ro)",
+    "snapshot_sha256": "975733e816ab8716ce9f70fbb55d764b55978d920cbea10376d60b7f1c5ffd46",
+    "fetched_at_utc": "2026-10-17T21:52:15Z"
+  },
+  "description": "-40\u2103~+85\u2103 1.8V~3.3V 2 24 26MHz 96000Hz Audio Analog-to-Digital Converter\u3001Audio Decoder I2S QFN-32-EP(4x4) ADCs/DACs - Special Purpose ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
   "assets": {
     "datasheet_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588883895215394816"
   }

@@ -3,18 +3,20 @@
 
 Reads:
   - 3 existing sanitized DigiKey v4 snapshots from examples/phase0-sourcing/
-  - 6 offline JLCPCB/LCSC parts read-only via electronics-part-finder (epf)
+  - 12 offline JLCPCB/LCSC rows read-only directly from jlcpcb.sqlite (?mode=ro)
 
-This script is an opt-in refresh helper (never invoked in CI). All generated
-JSON files are validated against schemas/part-record.schema.json before writing.
+This script is an opt-in refresh helper (never invoked in CI). It never invokes
+the `epf` CLI or opens `kb.sqlite` (no writes, no migrations, no uuid4() IDs).
+All generated JSON files are validated against schemas/part-record.schema.json
+in memory before any destination file is written.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-import shutil
-import subprocess
+import math
+import sqlite3
 import sys
 from pathlib import Path
 from typing import Any
@@ -22,7 +24,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PHASE0_DIR = REPO_ROOT / "examples" / "phase0-sourcing"
 OUT_DIR = REPO_ROOT / "designs" / "phase4a-carrier" / "parts"
-EPF_BIN = Path("/Users/hays/Projects/electronics-part-finder/.venv/bin/epf")
+JLCPCB_DB = Path("/Users/hays/.local/share/epf/catalogs/jlcpcb.sqlite")
 SCHEMA_PATH = REPO_ROOT / "schemas" / "part-record.schema.json"
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
@@ -35,9 +37,10 @@ PHASE0_COPIES: list[tuple[str, str]] = [
     ("st-stm32u575rit6.part-record.json", "stm32u575rit6.part-record.json"),
 ]
 
-# Offline JLCPCB/LCSC parts to fetch read-only from epf.
+# Offline JLCPCB/LCSC parts queried read-only by exact lcsc_code.
 JLCPCB_PARTS: list[dict[str, Any]] = [
     {
+        "lcsc_code": "C7422743",
         "mpn": "RK3588S",
         "filename": "rk3588s.part-record.json",
         "manufacturer_override": "Rockchip",
@@ -54,6 +57,7 @@ JLCPCB_PARTS: list[dict[str, Any]] = [
         ],
     },
     {
+        "lcsc_code": "C49174044",
         "mpn": "RK806S-5",
         "filename": "rk806s-5.part-record.json",
         "manufacturer_override": "Rockchip",
@@ -70,6 +74,17 @@ JLCPCB_PARTS: list[dict[str, Any]] = [
         ],
     },
     {
+        "lcsc_code": "C130451",
+        "mpn": "BQ25890RTWR",
+        "filename": "bq25890rtwr.part-record.json",
+        "manufacturer_override": "Texas Instruments",
+        "category": "Battery Management / Chargers",
+        "mounting": "qfn",
+        "pin_count": 24,
+        "alternates": [],
+    },
+    {
+        "lcsc_code": "C132291",
         "mpn": "FUSB302BMPX",
         "filename": "fusb302bmpx.part-record.json",
         "manufacturer_override": "onsemi",
@@ -79,15 +94,7 @@ JLCPCB_PARTS: list[dict[str, Any]] = [
         "alternates": [],
     },
     {
-        "mpn": "BQ25792RQMR",
-        "filename": "bq25792rqmr.part-record.json",
-        "manufacturer_override": "Texas Instruments",
-        "category": "Battery Management / Chargers",
-        "mounting": "qfn",
-        "pin_count": 29,
-        "alternates": [],
-    },
-    {
+        "lcsc_code": "C365735",
         "mpn": "ES8316",
         "filename": "es8316.part-record.json",
         "manufacturer_override": "Everest Semiconductor",
@@ -97,6 +104,7 @@ JLCPCB_PARTS: list[dict[str, Any]] = [
         "alternates": [],
     },
     {
+        "lcsc_code": "C138714",
         "mpn": "TPD4E05U06DQAR",
         "filename": "tpd4e05u06dqar.part-record.json",
         "manufacturer_override": "Texas Instruments",
@@ -105,19 +113,101 @@ JLCPCB_PARTS: list[dict[str, Any]] = [
         "pin_count": 10,
         "alternates": [],
     },
+    {
+        "lcsc_code": "C22365365",
+        "mpn": "TPS62A06DRLR",
+        "filename": "tps62a06drlr.part-record.json",
+        "manufacturer_override": "Texas Instruments",
+        "category": "DC-DC Buck Regulators",
+        "mounting": "smd",
+        "pin_count": 6,
+        "alternates": [],
+    },
+    {
+        "lcsc_code": "C128396",
+        "mpn": "TS3USB221ARSER",
+        "filename": "ts3usb221arser.part-record.json",
+        "manufacturer_override": "Texas Instruments",
+        "category": "USB Switches / Bus Isolators",
+        "mounting": "qfn",
+        "pin_count": 10,
+        "alternates": [],
+    },
+    {
+        "lcsc_code": "C4364118",
+        "mpn": "TXU0304PWR",
+        "filename": "txu0304pwr.part-record.json",
+        "manufacturer_override": "Texas Instruments",
+        "category": "Voltage Level Translators",
+        "mounting": "smd",
+        "pin_count": 14,
+        "alternates": [],
+    },
+    {
+        "lcsc_code": "C128405",
+        "mpn": "TS5A3159ADBVR",
+        "filename": "ts5a3159adbvr.part-record.json",
+        "manufacturer_override": "Texas Instruments",
+        "category": "Analog Switches",
+        "mounting": "smd",
+        "pin_count": 6,
+        "alternates": [],
+    },
+    {
+        "lcsc_code": "C131941",
+        "mpn": "TPS22918DBVR",
+        "filename": "tps22918dbvr.part-record.json",
+        "manufacturer_override": "Texas Instruments",
+        "category": "Load Switches",
+        "mounting": "smd",
+        "pin_count": 6,
+        "alternates": [],
+    },
+    {
+        "lcsc_code": "C7666",
+        "mpn": "SN74LVC1G08DBVR",
+        "filename": "sn74lvc1g08dbvr.part-record.json",
+        "manufacturer_override": "Texas Instruments",
+        "category": "Logic Gates (Single AND)",
+        "mounting": "smd",
+        "pin_count": 5,
+        "alternates": [],
+    },
 ]
 
-_ALLOWED_LIFECYCLES = {"active", "nrnd", "ltb", "eol", "obsolete", "preview", "unknown"}
+_PROJECTION_COLUMNS = (
+    "lcsc_code",
+    "mpn_display",
+    "manufacturer_display",
+    "package_code",
+    "pcba_tier",
+    "stock_qty",
+    "moq",
+    "order_multiple",
+    "price_breaks_json",
+    "rohs_status",
+    "datasheet_url",
+    "description",
+    "fetched_at",
+)
+
+
+def _reject_non_finite_constant(const: str) -> Any:
+    raise ValueError(f"non-finite JSON constant: {const}")
 
 
 def canonical_sha256(obj: Any) -> str:
-    raw = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+    raw = json.dumps(
+        obj, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False
+    ).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
 
 
 def normalize_utc_whole_seconds(raw_ts: str) -> str:
     text = raw_ts.strip()
-    if text.endswith("Z"):
+    if text.endswith("+00:00"):
+        text = text[:-6]
+    elif text.endswith("Z"):
         text = text[:-1]
     if "." in text:
         text = text.split(".", 1)[0]
@@ -126,37 +216,98 @@ def normalize_utc_whole_seconds(raw_ts: str) -> str:
     raise ValueError(f"unexpected timestamp format: {raw_ts!r}")
 
 
-def fetch_epf_jlcpcb_part(mpn: str) -> dict[str, Any]:
-    proc = subprocess.run(
-        [str(EPF_BIN), "part", "get", mpn, "--source", "jlcpcb", "--json"],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        check=False,
+def query_jlcpcb_row(conn: sqlite3.Connection, lcsc_code: str) -> dict[str, Any]:
+    cols_sql = ", ".join(_PROJECTION_COLUMNS)
+    cur = conn.execute(
+        f"SELECT {cols_sql} FROM jlc_parts WHERE lcsc_code = ?",
+        (lcsc_code,),
     )
-    if proc.returncode != 0:
-        raise RuntimeError(f"epf part get {mpn} failed ({proc.returncode}): {proc.stderr.strip()}")
-    payload = json.loads(proc.stdout)
-    if not payload.get("ok") or not isinstance(payload.get("data"), dict):
-        raise RuntimeError(f"unexpected epf payload for {mpn}: {proc.stdout[:400]}")
-    return payload["data"]
+    row = cur.fetchone()
+    if row is None:
+        raise RuntimeError(f"lcsc_code {lcsc_code} not found in {JLCPCB_DB}")
+    return dict(zip(_PROJECTION_COLUMNS, row))
 
 
-def convert_epf_to_part_record(data: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
-    part = data["part"]
-    offers_in = data.get("offers") or []
-    if not offers_in:
-        raise RuntimeError(f"no offers returned for {spec['mpn']}")
+def convert_row_to_part_record(
+    row: dict[str, Any],
+    spec: dict[str, Any],
+    provider_meta: str,
+) -> dict[str, Any]:
+    if provider_meta.strip().lower() != "lcsc":
+        raise RuntimeError(f"unexpected catalog_meta provider: {provider_meta!r}")
 
-    lifecycle_raw = str(part.get("lifecycle_status") or "unknown").strip().lower()
-    lifecycle = lifecycle_raw if lifecycle_raw in _ALLOWED_LIFECYCLES else "unknown"
+    sku = str(row.get("lcsc_code") or "").strip()
+    if not sku or not sku.startswith("C") or len(sku) <= 1:
+        raise RuntimeError(f"invalid LCSC SKU for {spec['mpn']}: {sku!r}")
 
-    manufacturer_raw = str(part.get("manufacturer_display") or "").strip()
-    manufacturer = spec["manufacturer_override"] if (
-        not manufacturer_raw or manufacturer_raw.lower() == "everest semi everest semiconductor"
-    ) else manufacturer_raw
+    mpn_display = str(row.get("mpn_display") or "").strip()
+    if mpn_display != spec["mpn"]:
+        raise RuntimeError(f"MPN mismatch for {sku}: db={mpn_display!r} expected={spec['mpn']!r}")
 
-    pkg_name = str(part.get("package_code") or "Unspecified").strip()
+    fetched_raw = str(row.get("fetched_at") or "").strip()
+    if not fetched_raw:
+        raise RuntimeError(f"missing fetched_at for {sku}")
+    fetched_at_utc = normalize_utc_whole_seconds(fetched_raw)
+
+    price_breaks_raw = row.get("price_breaks_json")
+    if not price_breaks_raw:
+        raise RuntimeError(f"missing price_breaks_json for {sku}")
+    parsed_pbs = json.loads(str(price_breaks_raw), parse_constant=_reject_non_finite_constant)
+    if not isinstance(parsed_pbs, list) or not parsed_pbs:
+        raise RuntimeError(f"empty price_breaks_json for {sku}")
+
+    price_breaks: list[dict[str, Any]] = []
+    for pb in parsed_pbs:
+        if not isinstance(pb, dict):
+            raise RuntimeError(f"invalid price break entry for {sku}: {pb!r}")
+        raw_qty = pb.get("qty")
+        if isinstance(raw_qty, bool) or not isinstance(raw_qty, int):
+            raise RuntimeError(f"invalid qty for {sku}: {raw_qty!r}")
+        raw_price = pb.get("unit_price")
+        if isinstance(raw_price, bool) or not isinstance(raw_price, (int, float, str)):
+            raise RuntimeError(f"invalid unit_price for {sku}: {raw_price!r}")
+        if isinstance(raw_price, str):
+            price_text = raw_price.strip()
+            if not price_text or len(price_text) > 64:
+                raise RuntimeError(f"invalid unit_price for {sku}: {raw_price!r}")
+            try:
+                unit_price = float(price_text)
+            except (ValueError, OverflowError) as exc:
+                raise RuntimeError(f"invalid unit_price for {sku}: {raw_price!r}") from exc
+        else:
+            try:
+                unit_price = float(raw_price)
+            except OverflowError as exc:
+                raise RuntimeError(f"non-finite unit_price for {sku}: {raw_price!r}") from exc
+        if not math.isfinite(unit_price) or unit_price < 0.0:
+            raise RuntimeError(f"invalid/non-finite unit_price for {sku}: {raw_price!r}")
+        if raw_qty < 1:
+            raise RuntimeError(f"qty < 1 for {sku}: {raw_qty!r}")
+        price_breaks.append({"qty": raw_qty, "unit_price_usd": unit_price})
+    if not price_breaks:
+        raise RuntimeError(f"no valid price breaks for {sku}")
+
+    raw_stock = row.get("stock_qty")
+    if isinstance(raw_stock, bool) or not isinstance(raw_stock, int) or raw_stock < 0:
+        raise RuntimeError(f"invalid stock_qty for {sku}: {raw_stock!r}")
+    raw_moq = row.get("moq")
+    if raw_moq is None:
+        moq_val = 1
+    elif isinstance(raw_moq, bool) or not isinstance(raw_moq, int) or raw_moq < 1:
+        raise RuntimeError(f"invalid moq for {sku}: {raw_moq!r}")
+    else:
+        moq_val = raw_moq
+
+    manufacturer_raw = str(row.get("manufacturer_display") or "").strip()
+    manufacturer = (
+        spec["manufacturer_override"]
+        if (not manufacturer_raw or manufacturer_raw.lower() == "everest semi everest semiconductor")
+        else manufacturer_raw
+    )
+
+    pkg_name = str(row.get("package_code") or "").strip()
+    if not pkg_name:
+        raise RuntimeError(f"missing package_code for {sku}")
     package: dict[str, Any] = {
         "name": pkg_name,
         "mounting": spec["mounting"],
@@ -164,119 +315,111 @@ def convert_epf_to_part_record(data: dict[str, Any], spec: dict[str, Any]) -> di
     if spec.get("pin_count") is not None:
         package["pin_count"] = int(spec["pin_count"])
 
-    offers_out: list[dict[str, Any]] = []
-    fetched_at_candidates: list[str] = []
-    for offer in offers_in:
-        fetched_raw = str(offer.get("fetched_at") or part.get("updated_at") or "").strip()
-        if fetched_raw:
-            fetched_at_candidates.append(normalize_utc_whole_seconds(fetched_raw))
-        price_breaks = []
-        for pb in offer.get("price_breaks") or []:
-            qty = int(pb["qty"])
-            unit_price = float(pb["unit_price"])
-            if qty >= 1 and unit_price >= 0.0:
-                price_breaks.append({"qty": qty, "unit_price_usd": unit_price})
-        if not price_breaks:
-            raise RuntimeError(f"offer {offer.get('distributor_sku')} has no valid price breaks")
-        lead_weeks = offer.get("lead_time_weeks")
-        entry: dict[str, Any] = {
-            "distributor": str(offer.get("provider") or "lcsc").upper(),
-            "sku": str(offer["distributor_sku"]),
-            "in_stock_qty": int(offer.get("stock_qty") or 0),
-            "moq": max(1, int(offer.get("moq") or 1)),
-            "currency": "USD",
-            "price_breaks": price_breaks,
-        }
-        if lead_weeks is not None:
-            entry["lead_time_days"] = max(0, round(float(lead_weeks) * 7))
-        offers_out.append(entry)
+    pcba_tier = str(row.get("pcba_tier") or "").strip()
+    parametric_specs: list[dict[str, Any]] = [
+        {"key": "offline_mirror_stale", "value": True},
+    ]
+    if pcba_tier:
+        parametric_specs.append({"key": "jlcpcb_pcba_tier", "value": pcba_tier})
 
-    fetched_at_utc = max(fetched_at_candidates) if fetched_at_candidates else normalize_utc_whole_seconds(
-        str(part["updated_at"])
-    )
-
-    compliance: dict[str, str] = {}
-    if part.get("rohs_status"):
-        compliance["rohs"] = str(part["rohs_status"])
-    if part.get("reach_status"):
-        compliance["reach"] = str(part["reach_status"])
-    if part.get("aec_q_grade"):
-        compliance["aec_q"] = str(part["aec_q_grade"])
-
-    parametric_specs: list[dict[str, Any]] = []
-    for claim in data.get("claims") or []:
-        val_obj = claim.get("value") or {}
-        if "value" in val_obj:
-            item: dict[str, Any] = {"key": str(claim["attr_key"]), "value": val_obj["value"]}
-            if val_obj.get("unit"):
-                item["unit"] = str(val_obj["unit"])
-            parametric_specs.append(item)
-    if any(o.get("is_stale") for o in offers_in):
-        parametric_specs.append({"key": "offline_mirror_stale", "value": True})
-    pcba_tiers = sorted({str(o["pcba_tier"]) for o in offers_in if o.get("pcba_tier")})
-    if pcba_tiers:
-        parametric_specs.append({"key": "jlcpcb_pcba_tier", "value": pcba_tiers[0]})
+    projection = {k: row[k] for k in _PROJECTION_COLUMNS}
 
     record: dict[str, Any] = {
         "schema_version": "0.1.0",
-        "mpn": str(part["mpn_display"]),
+        "mpn": mpn_display,
         "manufacturer": manufacturer,
         "category": spec["category"],
         "package": package,
-        "lifecycle": lifecycle,
-        "offers": offers_out,
+        "lifecycle": "unknown",
+        "offers": [
+            {
+                "distributor": "LCSC",
+                "sku": sku,
+                "in_stock_qty": raw_stock,
+                "moq": moq_val,
+                "currency": "USD",
+                "price_breaks": price_breaks,
+            }
+        ],
+        "parametric_specs": parametric_specs,
         "provenance": {
-            "source_tool": "electronics-part-finder (jlcpcb offline mirror)",
-            "snapshot_sha256": canonical_sha256(data),
+            "source_tool": "electronics-part-finder (jlcpcb offline sqlite ro)",
+            "snapshot_sha256": canonical_sha256(projection),
             "fetched_at_utc": fetched_at_utc,
         },
     }
-    if part.get("description"):
-        record["description"] = str(part["description"])
-    if compliance:
-        record["compliance"] = compliance
-    if parametric_specs:
-        record["parametric_specs"] = parametric_specs
-    if part.get("primary_datasheet_url"):
-        record["assets"] = {"datasheet_url": str(part["primary_datasheet_url"])}
+    if row.get("description"):
+        record["description"] = str(row["description"])
+    if row.get("rohs_status"):
+        record["compliance"] = {"rohs": str(row["rohs_status"])}
+    if row.get("datasheet_url"):
+        record["assets"] = {"datasheet_url": str(row["datasheet_url"])}
     if spec.get("alternates"):
         record["pin_compatible_alternates"] = spec["alternates"]
     return record
 
 
 def main() -> int:
-    if not EPF_BIN.is_file():
-        print(f"ERROR: epf binary not found at {EPF_BIN}", file=sys.stderr)
+    if not JLCPCB_DB.is_file():
+        print(f"ERROR: JLCPCB offline catalog not found at {JLCPCB_DB}", file=sys.stderr)
         return 2
 
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    staged: list[tuple[str, bytes, str]] = []
 
+    # 1. Stage and validate Phase 0 DigiKey v4 byte-for-byte copies.
     for src_name, dst_name in PHASE0_COPIES:
         src = PHASE0_DIR / src_name
-        dst = OUT_DIR / dst_name
-        shutil.copyfile(src, dst)
-        rec = json.loads(dst.read_text(encoding="utf-8"))
+        raw = src.read_bytes()
+        rec = json.loads(raw.decode("utf-8"), parse_constant=_reject_non_finite_constant)
         errs = validate_schemas.validate_instance(rec, schema, schema)
         if errs:
-            print(f"ERROR: {dst.name} failed schema validation: {errs}", file=sys.stderr)
+            print(f"ERROR: {dst_name} failed schema validation: {errs}", file=sys.stderr)
             return 1
-        print(f"[COPIED] {dst.relative_to(REPO_ROOT)} ({rec['mpn']}, {rec['offers'][0]['distributor']})")
-
-    for spec in JLCPCB_PARTS:
-        data = fetch_epf_jlcpcb_part(spec["mpn"])
-        rec = convert_epf_to_part_record(data, spec)
-        errs = validate_schemas.validate_instance(rec, schema, schema)
-        if errs:
-            print(f"ERROR: {spec['filename']} failed schema validation: {errs}", file=sys.stderr)
-            return 1
-        dst = OUT_DIR / spec["filename"]
-        dst.write_text(json.dumps(rec, indent=2) + "\n", encoding="utf-8")
-        print(
-            f"[EXPORTED] {dst.relative_to(REPO_ROOT)} ({rec['mpn']}, "
-            f"{rec['offers'][0]['sku']}, qty={rec['offers'][0]['in_stock_qty']}, "
-            f"sha={rec['provenance']['snapshot_sha256'][:12]})"
+        staged.append(
+            (
+                dst_name,
+                raw,
+                f"[COPIED] designs/phase4a-carrier/parts/{dst_name} ({rec['mpn']}, {rec['offers'][0]['distributor']})",
+            )
         )
+
+    # 2. Query JLCPCB offline catalog strictly read-only (?mode=ro) and validate all records in memory.
+    conn = sqlite3.connect(f"file:{JLCPCB_DB}?mode=ro", uri=True)
+    try:
+        meta_row = conn.execute(
+            "SELECT value FROM catalog_meta WHERE key = 'provider'"
+        ).fetchone()
+        if meta_row is None or not meta_row[0]:
+            print("ERROR: missing catalog_meta.provider in JLCPCB SQLite", file=sys.stderr)
+            return 1
+        provider_meta = str(meta_row[0])
+
+        for spec in JLCPCB_PARTS:
+            row = query_jlcpcb_row(conn, spec["lcsc_code"])
+            rec = convert_row_to_part_record(row, spec, provider_meta)
+            errs = validate_schemas.validate_instance(rec, schema, schema)
+            if errs:
+                print(f"ERROR: {spec['filename']} failed schema validation: {errs}", file=sys.stderr)
+                return 1
+            raw = (json.dumps(rec, indent=2, allow_nan=False) + "\n").encode("utf-8")
+            staged.append(
+                (
+                    spec["filename"],
+                    raw,
+                    f"[EXPORTED] designs/phase4a-carrier/parts/{spec['filename']} ({rec['mpn']}, "
+                    f"{rec['offers'][0]['sku']}, qty={rec['offers'][0]['in_stock_qty']}, "
+                    f"sha={rec['provenance']['snapshot_sha256'][:12]})",
+                )
+            )
+    finally:
+        conn.close()
+
+    # 3. Atomic-style write only after every single record passed validation.
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    for filename, raw, summary in staged:
+        (OUT_DIR / filename).write_bytes(raw)
+        print(summary)
 
     return 0
 

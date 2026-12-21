@@ -1,0 +1,258 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TXU0304PWR",
+  "manufacturer": "Texas Instruments",
+  "role": "bus_isolator",
+  "package": "TSSOP-14",
+  "part_record_sha256": "05229e952b1093c4a9a9641c9860a5d8fab263fbecab9e67eff8361613b31d7c",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "Dual break-before-make fixed-direction 4-bit SPI voltage translators (3 forward A->B channels for SCK/MOSI/CSN, 1 reverse B->A channel for MISO): U11 bridges 1.8 V STM32U575RIT6 SPI1 to 3.3 V MIKROE-6559 (TROPIC01) SPI, and U20 bridges 1.8 V RK3588S SPI0_M2 to 3.3 V MIKROE-6559 SPI. Both OE pins (U11.OE driven by EC_PB1_ROT_EC_OE, U20.OE driven by EC_PB2_ROT_AP_OE) have external 10 kOhm pull-downs (fail-closed 3-state Hi-Z per SCES935A §9.1 (p.20), §9.3.1.1/§9.3.2 (p.21), and Table 6-1 (p.4)); EC firmware enforces break-before-make handoff (de-assert U11.OE LOW, wait 10 us, assert U20.OE HIGH prior to releasing AP PB0)."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "VCCA",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "acdced0f699bb7873520626328c6e8e9aa8db412067e22ffe8a4bd33b6892aac",
+        "page": 4,
+        "table_ref": "Figure 6-1 PW 14-Pin TSSOP & Pin Functions (p.4); §7.1 (p.5)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "14",
+      "name": "VCCB",
+      "direction": "power_in",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "acdced0f699bb7873520626328c6e8e9aa8db412067e22ffe8a4bd33b6892aac",
+        "page": 4,
+        "table_ref": "Figure 6-1 PW 14-Pin TSSOP & Pin Functions (p.4); §7.1 (p.5)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "acdced0f699bb7873520626328c6e8e9aa8db412067e22ffe8a4bd33b6892aac",
+        "page": 4,
+        "table_ref": "Figure 6-1 PW 14-Pin TSSOP & Pin Functions (p.4)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "8",
+      "name": "OE",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "mux_functions": ["GPIO_PP", "OE"],
+      "provenance": {
+        "source_sha256": "acdced0f699bb7873520626328c6e8e9aa8db412067e22ffe8a4bd33b6892aac",
+        "page": 4,
+        "table_ref": "Figure 6-1 PW 14-Pin TSSOP & Pin Functions (p.4); §7.1 (p.5)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "A1",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "mux_functions": ["AF5_SPI1", "SPI0_M2", "A1"],
+      "provenance": {
+        "source_sha256": "acdced0f699bb7873520626328c6e8e9aa8db412067e22ffe8a4bd33b6892aac",
+        "page": 4,
+        "table_ref": "Figure 6-1 PW 14-Pin TSSOP & Pin Functions (p.4); §7.1 (p.5)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "A2",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "mux_functions": ["AF5_SPI1", "SPI0_M2", "A2"],
+      "provenance": {
+        "source_sha256": "acdced0f699bb7873520626328c6e8e9aa8db412067e22ffe8a4bd33b6892aac",
+        "page": 4,
+        "table_ref": "Figure 6-1 PW 14-Pin TSSOP & Pin Functions (p.4); §7.1 (p.5)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "A3",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": true,
+      "esd_clamp_to_rail": false,
+      "mux_functions": ["AF5_SPI1", "SPI0_M2", "A3"],
+      "provenance": {
+        "source_sha256": "acdced0f699bb7873520626328c6e8e9aa8db412067e22ffe8a4bd33b6892aac",
+        "page": 4,
+        "table_ref": "Figure 6-1 PW 14-Pin TSSOP & Pin Functions (p.4); §7.1 (p.5)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "A4Y",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "mux_functions": ["AF5_SPI1", "SPI0_M2", "A4Y"],
+      "provenance": {
+        "source_sha256": "acdced0f699bb7873520626328c6e8e9aa8db412067e22ffe8a4bd33b6892aac",
+        "page": 4,
+        "table_ref": "Figure 6-1 PW 14-Pin TSSOP & Pin Functions (p.4); §7.1 (p.5)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "13",
+      "name": "B1Y",
+      "direction": "output",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "acdced0f699bb7873520626328c6e8e9aa8db412067e22ffe8a4bd33b6892aac",
+        "page": 4,
+        "table_ref": "Figure 6-1 PW 14-Pin TSSOP & Pin Functions (p.4); §7.1 (p.5)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "12",
+      "name": "B2Y",
+      "direction": "output",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "acdced0f699bb7873520626328c6e8e9aa8db412067e22ffe8a4bd33b6892aac",
+        "page": 4,
+        "table_ref": "Figure 6-1 PW 14-Pin TSSOP & Pin Functions (p.4); §7.1 (p.5)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "11",
+      "name": "B3Y",
+      "direction": "output",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": true,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "acdced0f699bb7873520626328c6e8e9aa8db412067e22ffe8a4bd33b6892aac",
+        "page": 4,
+        "table_ref": "Figure 6-1 PW 14-Pin TSSOP & Pin Functions (p.4); §7.1 (p.5)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    },
+    {
+      "pin_id": "10",
+      "name": "B4",
+      "direction": "input",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "acdced0f699bb7873520626328c6e8e9aa8db412067e22ffe8a4bd33b6892aac",
+        "page": 4,
+        "table_ref": "Figure 6-1 PW 14-Pin TSSOP & Pin Functions (p.4); §7.1 (p.5)",
+        "cross_checked_via": ["datasheet_pdf"]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.1,
+      "v_max_v": 5.5,
+      "i_typ_ma": 2.0,
+      "i_max_ma": 10.0,
+      "max_ripple_mvpp": 50.0
+    },
+    {
+      "name": "VDD_3V3_IO",
+      "v_nom_v": 3.3,
+      "v_min_v": 1.1,
+      "v_max_v": 5.5,
+      "i_typ_ma": 2.0,
+      "i_max_ma": 10.0,
+      "max_ripple_mvpp": 50.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 5.6,
+    "courtyard_y_mm": 6.8,
+    "max_height_mm": 1.2,
+    "tj_max_degc": 125.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "acdced0f699bb7873520626328c6e8e9aa8db412067e22ffe8a4bd33b6892aac",
+    "revision": "TI SCES935A (Nov. 2021)",
+    "extracted_at_utc": "2026-12-21T05:00:00Z"
+  }
+}
