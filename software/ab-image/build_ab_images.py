@@ -68,6 +68,12 @@ FLAG_IDB = 2
 VALID_OPBN_FLAGS = (FLAG_NORMAL, FLAG_RECOVERY, FLAG_IDB)
 
 IDB_RKNS_PAYLOAD_OFFSET = IDB_RKNS_FILE_OFFSET - OPBN_HEADER_SIZE  # 0x7F80 (32,640 B)
+IDB_MIN_PAYLOAD_BYTES = IDB_RKNS_PAYLOAD_OFFSET + len(IDB_RKNS_MAGIC)  # 32,644 B (covers 0x00008000..0x00008003)
+IDB_MAX_PAYLOAD_BYTES = BOOT_IDB_MAX_BYTES - OPBN_HEADER_SIZE       # 524,160 B
+NORMAL_MIN_PAYLOAD_BYTES = 1
+NORMAL_MAX_PAYLOAD_BYTES = BOOT_NOR_MAX_BYTES - OPBN_HEADER_SIZE    # 3,669,888 B
+RECOVERY_MIN_PAYLOAD_BYTES = 1
+RECOVERY_MAX_PAYLOAD_BYTES = RECOVERY_MAX_BYTES - OPBN_HEADER_SIZE  # 24,641,408 B
 DEFAULT_BOOT_IDB_PAYLOAD_BYTES = 65_536 - OPBN_HEADER_SIZE          # 65,408 B (total 64 KiB)
 
 # OPEM 64-byte LE env_meta record
@@ -87,8 +93,9 @@ VERITY_HASH_TYPE = 1
 VERITY_ALGORITHM_FIELD = b"sha256" + (b"\x00" * 26)
 VERITY_SB_STRUCT = struct.Struct("<8sII16s32sIIQH6s256s168s")
 VERITY_SB_STRUCT_SIZE = 512
-VERITY_HASH_OFFSET = VERITY_BLOCK_SIZE  # Superblock occupies block 0 [0..4096)
 VERITY_HASH_FORMAT = "dm-verity-v1-superblock"
+VERITY_STORAGE_LAYOUT = "appended-gpt-partition"
+ROOT_PARTITION_MAX_BYTES = 4 * 1024 * 1024 * 1024  # 4 GiB GPT root_a/root_b bound
 DEFAULT_VERITY_SALT = hashlib.sha256(b"openphone-revb-dm-verity-salt-v1").digest()
 
 # Default mock TROPIC01 test key (shared byte-for-byte with C11 firmware/ec)
@@ -149,13 +156,24 @@ def region_max_payload_size(region_name: str) -> int:
     return part_size - OPBN_HEADER_SIZE
 
 
+def opbn_payload_bounds(flags: int) -> tuple[int, int]:
+    """Return (min_payload_bytes, max_payload_bytes) enforced for an OPBN flag value."""
+    if flags == FLAG_NORMAL:
+        return NORMAL_MIN_PAYLOAD_BYTES, NORMAL_MAX_PAYLOAD_BYTES
+    if flags == FLAG_RECOVERY:
+        return RECOVERY_MIN_PAYLOAD_BYTES, RECOVERY_MAX_PAYLOAD_BYTES
+    if flags == FLAG_IDB:
+        return IDB_MIN_PAYLOAD_BYTES, IDB_MAX_PAYLOAD_BYTES
+    raise ValueError(f"flags must be one of {VALID_OPBN_FLAGS}, got {flags}")
+
+
 def pack_opbn_header(
     slot_id: int,
     rollback_counter: int,
     payload: bytes,
     flags: int = FLAG_NORMAL,
     key: bytes = DEFAULT_TEST_KEY,
-    max_payload_size: int = BOOT_NOR_MAX_BYTES - OPBN_HEADER_SIZE,
+    max_payload_size: int | None = None,
 ) -> bytes:
     if flags not in VALID_OPBN_FLAGS:
         raise ValueError(f"flags must be one of {VALID_OPBN_FLAGS}, got {flags}")
@@ -165,11 +183,19 @@ def pack_opbn_header(
         raise ValueError(f"flags={flags} requires slot_id=0, got {slot_id}")
     if rollback_counter < 1 or rollback_counter > UINT32_MAX:
         raise ValueError(f"rollback_counter must be in 1..{UINT32_MAX}, got {rollback_counter}")
+    flag_min, flag_max = opbn_payload_bounds(flags)
+    effective_max = flag_max if max_payload_size is None else min(flag_max, max_payload_size)
     payload_size = len(payload)
-    if payload_size <= 0 or payload_size > max_payload_size:
+    if payload_size < flag_min or payload_size > effective_max:
         raise ValueError(
-            f"payload_size {payload_size} out of range (1..{max_payload_size})"
+            f"payload_size {payload_size} out of range ({flag_min}..{effective_max}) for flags={flags}"
         )
+    if flags == FLAG_IDB:
+        rkns_slice = payload[IDB_RKNS_PAYLOAD_OFFSET : IDB_RKNS_PAYLOAD_OFFSET + len(IDB_RKNS_MAGIC)]
+        if rkns_slice != IDB_RKNS_MAGIC:
+            raise ValueError(
+                f"boot_idb payload missing {IDB_RKNS_MAGIC!r} magic at file offset 0x{IDB_RKNS_FILE_OFFSET:08x}"
+            )
     digest = sha256_bytes(payload)
     header_56 = struct.pack(
         "<4sIIIII32s",
@@ -268,20 +294,23 @@ def verify_opbn_region(
     if hdr["reserved"] != b"\x00" * 8:
         return False, "nonzero_reserved", hdr
 
+    flag_min, flag_max = opbn_payload_bounds(req_flags)
     region_payload_cap = len(region) - OPBN_HEADER_SIZE
-    effective_cap = (
-        min(region_payload_cap, max_payload_size)
-        if max_payload_size is not None
-        else region_payload_cap
-    )
+    effective_cap = min(region_payload_cap, flag_max)
+    if max_payload_size is not None:
+        effective_cap = min(effective_cap, max_payload_size)
     payload_size = hdr["payload_size"]
-    if payload_size <= 0 or payload_size > effective_cap:
+    if payload_size < flag_min or payload_size > effective_cap:
         return False, "payload_size_out_of_range", hdr
     if not mock_tropic01_verify(key, hdr["header_56"], hdr["tropic01_sig"]):
         return False, "bad_signature", hdr
     payload = region[OPBN_HEADER_SIZE : OPBN_HEADER_SIZE + payload_size]
     if not hmac.compare_digest(sha256_bytes(payload), hdr["payload_sha256"]):
         return False, "payload_sha256_mismatch", hdr
+    if req_flags == FLAG_IDB:
+        rkns_slice = payload[IDB_RKNS_PAYLOAD_OFFSET : IDB_RKNS_PAYLOAD_OFFSET + len(IDB_RKNS_MAGIC)]
+        if rkns_slice != IDB_RKNS_MAGIC:
+            return False, "missing_rkns_magic", hdr
     return True, "ok", hdr
 
 
@@ -492,27 +521,77 @@ def parse_dm_verity_superblock(raw_block: bytes) -> dict[str, Any]:
     }
 
 
+def compute_dm_verity_level_counts(
+    data_blocks: int,
+    block_size: int = VERITY_BLOCK_SIZE,
+) -> list[int]:
+    """Return bottom-up Merkle tree block counts matching Linux dm-verity-target.c.
+
+    Exact Linux dm-verity parity:
+      - data_blocks == 1  -> [] (0 tree levels; superblock only, root_hash = SHA256(salt || block_0))
+      - data_blocks 2..128 -> [1]
+      - data_blocks == 129 -> [2, 1]
+      - data_blocks == 16385 -> [129, 2, 1]
+    """
+    if block_size != VERITY_BLOCK_SIZE:
+        raise ValueError(f"block_size must be {VERITY_BLOCK_SIZE}, got {block_size}")
+    if data_blocks < 1:
+        raise ValueError(f"data_blocks must be >= 1, got {data_blocks}")
+    hashes_per_block = block_size // VERITY_DIGEST_SIZE
+    counts: list[int] = []
+    n = data_blocks
+    while n > 1:
+        n = (n + hashes_per_block - 1) // hashes_per_block
+        counts.append(n)
+    return counts
+
+
+def check_verity_partition_fit(
+    data_blocks: int,
+    block_size: int = VERITY_BLOCK_SIZE,
+    max_partition_bytes: int = ROOT_PARTITION_MAX_BYTES,
+) -> tuple[int, int, list[int]]:
+    """Validate combined padded data + superblock + Merkle tree fits in the GPT root partition.
+
+    Returns (hash_offset_bytes, combined_total_bytes, level_counts_bottom_up).
+    """
+    counts = compute_dm_verity_level_counts(data_blocks, block_size=block_size)
+    data_bytes = data_blocks * block_size
+    verity_bytes = (1 + sum(counts)) * block_size
+    combined_bytes = data_bytes + verity_bytes
+    if combined_bytes > max_partition_bytes:
+        raise ValueError(
+            f"combined dm-verity image ({combined_bytes} B = {data_bytes} B data + {verity_bytes} B metadata) "
+            f"exceeds GPT partition limit ({max_partition_bytes} B)"
+        )
+    return data_bytes, combined_bytes, counts
+
+
 def build_dm_verity_tree(
     data: bytes,
     salt: bytes = DEFAULT_VERITY_SALT,
     block_size: int = VERITY_BLOCK_SIZE,
     uuid_bytes: bytes | None = None,
+    max_partition_bytes: int = ROOT_PARTITION_MAX_BYTES,
 ) -> tuple[bytes, str, list[int]]:
     """Build a Linux dm-verity v1 superblock + top-down salted SHA-256 Merkle tree.
 
+    Unified GPT-backed appended layout inside /dev/disk/by-partlabel/root_{a,b}:
+      [4096-aligned padded root data] || [4096 B dm-verity v1 superblock @ hash_offset=data_bytes] || [top-down Merkle tree]
+
     Layout of returned verity_bytes (matches `veritysetup format` / `dm-verity-target.c`):
       - Block 0 [0 .. 4096):         dm-verity v1 4096 B superblock
-      - Block 1 [4096 .. ...):       Hash levels ordered HIGHEST-TO-LOWEST
-                                     (root hash block FIRST at offset 4096, leaf level 0 LAST)
+      - Block 1+ [4096 .. ...):      Hash levels ordered HIGHEST-TO-LOWEST
+                                     (root hash block FIRST at +4096, leaf level 0 LAST)
 
     Exact Linux dm-verity semantics:
-      - Even for 1 data block, hash level 0 is 1 zero-padded 4096 B hash block containing
-        SHA256(salt || data_block_0), and root_hash = SHA256(salt || root_hash_block).
+      - When data_blocks == 1: 0 tree levels (levels = [], tree_bytes = b"", verity_bytes = 4096 B superblock only)
+        and root_hash = SHA256(salt || data_block_0).
+      - When data_blocks >= 2: 1+ tree levels ordered top-down, root_hash = SHA256(salt || root_hash_block).
 
     Returns:
-      (verity_bytes, root_hash_hex, level_block_counts_bottom_up)
-      where level_block_counts_bottom_up is [level_0_blocks, ..., top_level_blocks]
-      (e.g. [1] for 1..128 data blocks, [2, 1] for 129 data blocks).
+      (verity_bytes, root_hash_hex, level_counts_bottom_up)
+      where level_counts_bottom_up is [] for 1 block, [1] for 2..128, [2, 1] for 129, [129, 2, 1] for 16,385.
     """
     if block_size != VERITY_BLOCK_SIZE:
         raise ValueError(f"block_size must be {VERITY_BLOCK_SIZE}, got {block_size}")
@@ -523,6 +602,18 @@ def build_dm_verity_tree(
         data = data + (b"\x00" * pad)
 
     data_blocks = len(data) // block_size
+    check_verity_partition_fit(data_blocks, block_size=block_size, max_partition_bytes=max_partition_bytes)
+
+    superblock = pack_dm_verity_superblock(
+        data_blocks=data_blocks,
+        salt=salt,
+        block_size=block_size,
+        uuid_bytes=uuid_bytes,
+    )
+
+    if data_blocks == 1:
+        root_hash = hashlib.sha256(salt + data[:block_size]).digest()
+        return superblock, root_hash.hex(), []
 
     def build_next_level(lower_bytes: bytes) -> bytes:
         lower_blocks = len(lower_bytes) // block_size
@@ -535,7 +626,6 @@ def build_dm_verity_tree(
             digests.extend(b"\x00" * (block_size - rem))
         return bytes(digests)
 
-    # Always construct at least hash level 0 (leaf digests of all data blocks).
     levels_bottom_up: list[bytes] = []
     current_level = build_next_level(data)
     levels_bottom_up.append(current_level)
@@ -553,15 +643,45 @@ def build_dm_verity_tree(
     root_hash = hashlib.sha256(salt + root_hash_block).digest()
 
     level_counts_bottom_up = [len(lvl) // block_size for lvl in levels_bottom_up]
-    superblock = pack_dm_verity_superblock(
-        data_blocks=data_blocks,
-        salt=salt,
-        block_size=block_size,
-        uuid_bytes=uuid_bytes,
-    )
     # Serialize HIGHEST-TO-LOWEST after the 4096 B superblock: root block FIRST, leaf level LAST.
     verity_bytes = superblock + b"".join(reversed(levels_bottom_up))
     return verity_bytes, root_hash.hex(), level_counts_bottom_up
+
+
+def build_appended_verity_image(
+    data: bytes,
+    salt: bytes = DEFAULT_VERITY_SALT,
+    block_size: int = VERITY_BLOCK_SIZE,
+    uuid_bytes: bytes | None = None,
+    max_partition_bytes: int = ROOT_PARTITION_MAX_BYTES,
+) -> tuple[bytes, bytes, str, list[int], int, int]:
+    """Build combined GPT-ready image: [4096-aligned data] || [4096 B superblock @ hash_offset] || [Merkle tree].
+
+    Returns (combined_img, verity_bytes, root_hash_hex, level_counts_bottom_up, hash_offset_bytes, data_blocks).
+    """
+    if block_size != VERITY_BLOCK_SIZE:
+        raise ValueError(f"block_size must be {VERITY_BLOCK_SIZE}, got {block_size}")
+    if len(data) == 0:
+        raise ValueError("data image must be non-empty")
+    if len(data) % block_size != 0:
+        padded_data = data + (b"\x00" * (block_size - (len(data) % block_size)))
+    else:
+        padded_data = data
+    data_blocks = len(padded_data) // block_size
+    verity_bytes, root_hash_hex, level_counts = build_dm_verity_tree(
+        padded_data,
+        salt=salt,
+        block_size=block_size,
+        uuid_bytes=uuid_bytes,
+        max_partition_bytes=max_partition_bytes,
+    )
+    hash_offset_bytes = len(padded_data)
+    combined_img = padded_data + verity_bytes
+    if len(combined_img) > max_partition_bytes:
+        raise ValueError(
+            f"combined dm-verity image ({len(combined_img)} B) exceeds GPT limit ({max_partition_bytes} B)"
+        )
+    return combined_img, verity_bytes, root_hash_hex, level_counts, hash_offset_bytes, data_blocks
 
 
 def verify_dm_verity_tree_detailed(
@@ -575,7 +695,7 @@ def verify_dm_verity_tree_detailed(
     """Independent top-down Linux dm-verity v1 verifier (superblock + root-to-leaf walk)."""
     if block_size != VERITY_BLOCK_SIZE:
         return False, "invalid_block_size", None
-    if len(verity_bytes) < 2 * block_size or len(verity_bytes) % block_size != 0:
+    if len(verity_bytes) < block_size or len(verity_bytes) % block_size != 0:
         return False, "invalid_verity_size", None
 
     sb = parse_dm_verity_superblock(verity_bytes[:block_size])
@@ -615,21 +735,19 @@ def verify_dm_verity_tree_detailed(
     if len(data) != data_blocks * block_size:
         return False, "data_block_count_mismatch", sb
 
-    # Compute expected bottom-up level counts from data_blocks alone.
-    hashes_per_block = block_size // VERITY_DIGEST_SIZE
-    counts_bottom_up: list[int] = []
-    n = data_blocks
-    while True:
-        n = (n + hashes_per_block - 1) // hashes_per_block
-        counts_bottom_up.append(n)
-        if n == 1:
-            break
-
+    counts_bottom_up = compute_dm_verity_level_counts(data_blocks, block_size=block_size)
     expected_total_bytes = (1 + sum(counts_bottom_up)) * block_size
     if len(verity_bytes) != expected_total_bytes:
         return False, "tree_length_mismatch", sb
 
-    # Slice levels top-down (root block at offset 4096, leaf level last).
+    # Exact Linux dm-verity 1-block parity: 0 tree levels; root_hash = SHA256(salt || data_block_0).
+    if data_blocks == 1:
+        computed_root = hashlib.sha256(sb_salt + data[:block_size]).hexdigest()
+        if not hmac.compare_digest(computed_root, expected_root_hash_hex.strip().lower()):
+            return False, "root_hash_mismatch", sb
+        return True, "ok", sb
+
+    # Slice levels top-down (root block at +4096, leaf level last).
     cursor = block_size
     levels_top_down: list[bytes] = []
     for blk_count in reversed(counts_bottom_up):
@@ -673,6 +791,39 @@ def verify_dm_verity_tree_detailed(
     return True, "ok", sb
 
 
+def verify_appended_verity_image(
+    combined_img: bytes,
+    expected_root_hash_hex: str,
+    expected_hash_offset_bytes: int,
+    salt: bytes | None = DEFAULT_VERITY_SALT,
+    block_size: int = VERITY_BLOCK_SIZE,
+    max_partition_bytes: int = ROOT_PARTITION_MAX_BYTES,
+) -> tuple[bool, str, dict[str, Any] | None]:
+    """Verify a unified GPT-backed appended dm-verity image at hash_offset = data_bytes."""
+    if len(combined_img) > max_partition_bytes:
+        return False, "exceeds_partition_limit", None
+    if (
+        expected_hash_offset_bytes <= 0
+        or expected_hash_offset_bytes % block_size != 0
+        or expected_hash_offset_bytes >= len(combined_img)
+    ):
+        return False, "invalid_hash_offset", None
+    data_part = combined_img[:expected_hash_offset_bytes]
+    verity_part = combined_img[expected_hash_offset_bytes:]
+    ok, reason, sb = verify_dm_verity_tree_detailed(
+        data_part,
+        verity_part,
+        expected_root_hash_hex,
+        salt=salt,
+        block_size=block_size,
+    )
+    if not ok:
+        return False, reason, sb
+    if sb is None or sb["data_blocks"] * block_size != expected_hash_offset_bytes:
+        return False, "hash_offset_data_blocks_mismatch", sb
+    return True, "ok", sb
+
+
 def verify_dm_verity_tree(
     data: bytes,
     tree_bytes: bytes,
@@ -706,13 +857,13 @@ def make_deterministic_payload(label: str, size_bytes: int) -> bytes:
 
 def make_deterministic_idb_payload(size_bytes: int = DEFAULT_BOOT_IDB_PAYLOAD_BYTES) -> bytes:
     """Build deterministic boot_idb payload with RKNS marker at NOR file offset 0x00008000."""
-    max_sz = BOOT_IDB_MAX_BYTES - OPBN_HEADER_SIZE
-    min_sz = IDB_RKNS_PAYLOAD_OFFSET + 512
+    max_sz = IDB_MAX_PAYLOAD_BYTES
+    min_sz = IDB_MIN_PAYLOAD_BYTES
     if size_bytes < min_sz or size_bytes > max_sz:
         raise ValueError(f"boot_idb payload size {size_bytes} out of range ({min_sz}..{max_sz})")
     pre = make_deterministic_payload("boot_idb_pre_rkns", IDB_RKNS_PAYLOAD_OFFSET)
     tail_len = size_bytes - IDB_RKNS_PAYLOAD_OFFSET - len(IDB_RKNS_MAGIC)
-    tail = make_deterministic_payload("rk3588s-rkns-idblock-v1", tail_len)
+    tail = make_deterministic_payload("rk3588s-rkns-idblock-v1", tail_len) if tail_len > 0 else b""
     payload = pre + IDB_RKNS_MAGIC + tail
     if len(payload) != size_bytes:
         raise RuntimeError(f"internal error: idb payload len={len(payload)} != {size_bytes}")
@@ -724,6 +875,34 @@ def make_deterministic_rootfs(slot_name: str, blocks: int = DEFAULT_ROOT_IMAGE_B
     return make_deterministic_payload(f"pmos-root-{slot_name}-squashfs-stub", total)
 
 
+def _is_sha256_hex(val: Any) -> bool:
+    if not isinstance(val, str) or len(val) != 64:
+        return False
+    try:
+        bytes.fromhex(val)
+    except ValueError:
+        return False
+    return True
+
+
+def parse_verity_roots_env(raw: bytes) -> dict[str, str]:
+    """Parse POSIX-shell verity-roots.env KEY=VALUE pairs strictly."""
+    out: dict[str, str] = {}
+    for line in raw.decode("utf-8").splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if "=" not in stripped:
+            raise ValueError(f"malformed verity-roots.env line: {stripped!r}")
+        k, v = stripped.split("=", 1)
+        k = k.strip()
+        v = v.strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in ("'", '"'):
+            v = v[1:-1]
+        out[k] = v
+    return out
+
+
 def build_fit_manifest(
     slot_name: str,
     slot_id: int,
@@ -732,6 +911,9 @@ def build_fit_manifest(
     data_blocks: int,
     key: bytes,
     salt: bytes = DEFAULT_VERITY_SALT,
+    *,
+    verity_hash_offset_bytes: int | None = None,
+    verity_roots_env_sha256: str,
 ) -> dict[str, Any]:
     if slot_id not in (0, 1):
         raise ValueError(f"slot_id must be 0 or 1, got {slot_id}")
@@ -739,11 +921,21 @@ def build_fit_manifest(
         raise ValueError(f"rollback_counter out of range: {rollback_counter}")
     if data_blocks < 1:
         raise ValueError(f"data_blocks must be >= 1, got {data_blocks}")
+    if not _is_sha256_hex(root_hash_hex):
+        raise ValueError(f"invalid root_hash_hex: {root_hash_hex!r}")
+    if not _is_sha256_hex(verity_roots_env_sha256):
+        raise ValueError(f"verity_roots_env_sha256 must be a real 64-hex SHA-256 digest, got {verity_roots_env_sha256!r}")
+    hash_offset = data_blocks * VERITY_BLOCK_SIZE if verity_hash_offset_bytes is None else verity_hash_offset_bytes
+    if hash_offset <= 0 or hash_offset % VERITY_BLOCK_SIZE != 0 or hash_offset != data_blocks * VERITY_BLOCK_SIZE:
+        raise ValueError(
+            f"verity_hash_offset_bytes ({hash_offset}) must equal data_blocks * {VERITY_BLOCK_SIZE} ({data_blocks * VERITY_BLOCK_SIZE})"
+        )
+    check_verity_partition_fit(data_blocks)
 
     kernel_digest = sha256_hex(f"openphone-kernel-rk3588s-{slot_name}-{FIXED_BUILD_EPOCH}".encode("ascii"))
     dtb_digest = sha256_hex(f"rk3588s-openphone-revb.dtb-{slot_name}-{FIXED_BUILD_EPOCH}".encode("ascii"))
     initramfs_digest = sha256_hex(
-        f"openphone-initramfs-{slot_name}-{root_hash_hex}-{FIXED_BUILD_EPOCH}".encode("ascii")
+        f"openphone-initramfs-{slot_name}-{verity_roots_env_sha256.lower()}-{FIXED_BUILD_EPOCH}".encode("ascii")
     )
     fit_core: dict[str, Any] = {
         "schema_version": "1.0",
@@ -755,21 +947,30 @@ def build_fit_manifest(
         "build_epoch": FIXED_BUILD_EPOCH,
         "dtb": "rk3588s-openphone-revb.dtb",
         "console": "ttyS2,1500000n8",
+        "verity_roots_env_sha256": verity_roots_env_sha256.lower(),
         "images": {
             "kernel": {"algo": "sha256", "sha256": kernel_digest},
             "fdt": {"algo": "sha256", "sha256": dtb_digest},
-            "initramfs": {"algo": "sha256", "sha256": initramfs_digest},
+            "initramfs": {
+                "algo": "sha256",
+                "sha256": initramfs_digest,
+                "verity_roots_env_sha256": verity_roots_env_sha256.lower(),
+            },
         },
         "dm_verity": {
+            "storage_layout": VERITY_STORAGE_LAYOUT,
             "hash_format": VERITY_HASH_FORMAT,
             "hash_algorithm": "sha256",
             "block_size_bytes": VERITY_BLOCK_SIZE,
             "data_block_size_bytes": VERITY_BLOCK_SIZE,
             "hash_block_size_bytes": VERITY_BLOCK_SIZE,
             "data_blocks": data_blocks,
-            "hash_offset_bytes": VERITY_HASH_OFFSET,
+            "verity_hash_offset_bytes": hash_offset,
+            "hash_offset_bytes": hash_offset,
+            "verity_salt": salt.hex(),
             "salt_hex": salt.hex(),
-            "root_hash": root_hash_hex,
+            "root_hash": root_hash_hex.lower(),
+            "verity_roots_env_sha256": verity_roots_env_sha256.lower(),
         },
     }
     canonical = json.dumps(fit_core, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -806,9 +1007,14 @@ def verify_fit_manifest(
     min_rollback_counter: int,
     *,
     expected_root_hash: str | None = None,
+    expected_data_blocks: int | None = None,
+    expected_hash_offset_bytes: int | None = None,
+    expected_salt_hex: str | None = None,
+    expected_verity_roots_env_sha256: str | None = None,
+    verity_roots_env_bytes: bytes | None = None,
     key: bytes = DEFAULT_TEST_KEY,
 ) -> tuple[bool, str]:
-    """Independently verify a signed Slot A or Slot B FIT manifest."""
+    """Independently verify a signed Slot A or Slot B FIT manifest and its verity-roots.env binding."""
     if expected_slot_id not in (0, 1):
         return False, "invalid_expected_slot_id"
     if min_rollback_counter < 1:
@@ -838,20 +1044,73 @@ def verify_fit_manifest(
     verity = manifest.get("dm_verity")
     if not isinstance(verity, dict):
         return False, "missing_dm_verity"
+    if verity.get("storage_layout") != VERITY_STORAGE_LAYOUT:
+        return False, "bad_storage_layout"
     if verity.get("hash_format") != VERITY_HASH_FORMAT:
         return False, "bad_hash_format"
     if verity.get("block_size_bytes") != VERITY_BLOCK_SIZE:
         return False, "bad_block_size"
-    if verity.get("hash_offset_bytes") != VERITY_HASH_OFFSET:
-        return False, "bad_hash_offset"
     data_blocks = verity.get("data_blocks")
     if not isinstance(data_blocks, int) or isinstance(data_blocks, bool) or data_blocks < 1:
         return False, "invalid_data_blocks"
+    if expected_data_blocks is not None and data_blocks != expected_data_blocks:
+        return False, "data_blocks_mismatch"
+
+    hash_offset = verity.get("verity_hash_offset_bytes")
+    if (
+        not isinstance(hash_offset, int)
+        or isinstance(hash_offset, bool)
+        or hash_offset <= 0
+        or hash_offset % VERITY_BLOCK_SIZE != 0
+        or hash_offset != data_blocks * VERITY_BLOCK_SIZE
+    ):
+        return False, "bad_hash_offset"
+    if verity.get("hash_offset_bytes") != hash_offset:
+        return False, "bad_hash_offset"
+    if expected_hash_offset_bytes is not None and hash_offset != expected_hash_offset_bytes:
+        return False, "hash_offset_mismatch"
+
+    try:
+        check_verity_partition_fit(data_blocks)
+    except ValueError:
+        return False, "exceeds_partition_limit"
+
+    verity_salt = verity.get("verity_salt")
+    if not isinstance(verity_salt, str) or len(verity_salt) == 0 or len(verity_salt) % 2 != 0 or len(verity_salt) > 512:
+        return False, "invalid_verity_salt"
+    try:
+        bytes.fromhex(verity_salt)
+    except ValueError:
+        return False, "invalid_verity_salt"
+    if verity.get("salt_hex") != verity_salt:
+        return False, "verity_salt_mismatch"
+    if expected_salt_hex is not None and not hmac.compare_digest(verity_salt.lower(), expected_salt_hex.lower()):
+        return False, "verity_salt_mismatch"
+
     root_hash = verity.get("root_hash")
-    if not isinstance(root_hash, str) or len(root_hash) != 64:
+    if not _is_sha256_hex(root_hash):
         return False, "invalid_root_hash"
     if expected_root_hash is not None and not hmac.compare_digest(root_hash.lower(), expected_root_hash.lower()):
         return False, "root_hash_mismatch"
+
+    env_sha = manifest.get("verity_roots_env_sha256")
+    verity_env_sha = verity.get("verity_roots_env_sha256")
+    images_obj = manifest.get("images")
+    initramfs_obj = images_obj.get("initramfs") if isinstance(images_obj, dict) else None
+    initramfs_env_sha = initramfs_obj.get("verity_roots_env_sha256") if isinstance(initramfs_obj, dict) else None
+    if (
+        not _is_sha256_hex(env_sha)
+        or not _is_sha256_hex(verity_env_sha)
+        or not _is_sha256_hex(initramfs_env_sha)
+        or not hmac.compare_digest(env_sha.lower(), verity_env_sha.lower())
+        or not hmac.compare_digest(env_sha.lower(), initramfs_env_sha.lower())
+    ):
+        return False, "invalid_verity_roots_env_sha256"
+
+    if expected_verity_roots_env_sha256 is not None and not hmac.compare_digest(
+        env_sha.lower(), expected_verity_roots_env_sha256.lower()
+    ):
+        return False, "verity_roots_env_sha256_mismatch"
 
     fit_core = {k: v for k, v in manifest.items() if k != "signature"}
     canonical = json.dumps(fit_core, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -880,6 +1139,25 @@ def verify_fit_manifest(
     )
     if not mock_tropic01_verify(key, sig_input_56, sig_bytes):
         return False, "bad_signature"
+
+    if verity_roots_env_bytes is not None:
+        actual_env_sha = sha256_hex(verity_roots_env_bytes)
+        if not hmac.compare_digest(env_sha.lower(), actual_env_sha):
+            return False, "verity_roots_env_sha256_mismatch"
+        try:
+            env_kv = parse_verity_roots_env(verity_roots_env_bytes)
+        except Exception:
+            return False, "verity_roots_env_parse_error"
+        suffix = "A" if expected_slot_id == 0 else "B"
+        if not hmac.compare_digest(env_kv.get(f"ROOT_HASH_{suffix}", "").lower(), root_hash.lower()):
+            return False, "verity_roots_env_root_mismatch"
+        if env_kv.get(f"VERITY_DATA_BLOCKS_{suffix}") != str(data_blocks):
+            return False, "verity_roots_env_blocks_mismatch"
+        if env_kv.get(f"VERITY_HASH_OFFSET_{suffix}") != str(hash_offset):
+            return False, "verity_roots_env_offset_mismatch"
+        if not hmac.compare_digest(env_kv.get("VERITY_SALT", "").lower(), verity_salt.lower()):
+            return False, "verity_roots_env_salt_mismatch"
+
     return True, "ok"
 
 
@@ -889,18 +1167,28 @@ def build_verity_roots_env(
     data_blocks_a: int,
     data_blocks_b: int,
     salt: bytes = DEFAULT_VERITY_SALT,
+    *,
+    hash_offset_a: int | None = None,
+    hash_offset_b: int | None = None,
 ) -> bytes:
     """Emit POSIX-shell verity-roots.env for baking into signed FIT initramfs."""
+    off_a = data_blocks_a * VERITY_BLOCK_SIZE if hash_offset_a is None else hash_offset_a
+    off_b = data_blocks_b * VERITY_BLOCK_SIZE if hash_offset_b is None else hash_offset_b
+    if off_a != data_blocks_a * VERITY_BLOCK_SIZE or off_b != data_blocks_b * VERITY_BLOCK_SIZE:
+        raise ValueError("VERITY_HASH_OFFSET_{A,B} must equal data_blocks * 4096")
     lines = [
-        "# OpenPhone v1 Rev B — initramfs-baked dm-verity root hashes",
+        "# OpenPhone v1 Rev B — initramfs-baked dm-verity root hashes & appended offsets",
         "# Generated deterministically by software/ab-image/build_ab_images.py",
+        "# Unified GPT-backed appended layout inside /dev/disk/by-partlabel/root_{a,b}:",
+        "#   [4096-aligned padded root data] || [4096 B dm-verity v1 superblock @ hash_offset] || [top-down Merkle tree]",
         "# Baked into signed FIT initramfs (/etc/openphone/verity-roots.env); NEVER overridden by /proc/cmdline.",
         f"ROOT_HASH_A={root_hash_a}",
         f"ROOT_HASH_B={root_hash_b}",
         f"VERITY_SALT={salt.hex()}",
         f"VERITY_DATA_BLOCKS_A={data_blocks_a}",
         f"VERITY_DATA_BLOCKS_B={data_blocks_b}",
-        f"VERITY_HASH_OFFSET={VERITY_HASH_OFFSET}",
+        f"VERITY_HASH_OFFSET_A={off_a}",
+        f"VERITY_HASH_OFFSET_B={off_b}",
         "",
     ]
     return "\n".join(lines).encode("utf-8")
@@ -1058,29 +1346,56 @@ def build_ab_images(
     nor_bytes = bytes(nor)
     (out_dir / "u24-nor.bin").write_bytes(nor_bytes)
 
-    # 6. Synthetic root_a / root_b + Linux dm-verity v1 superblock & top-down Merkle trees
-    root_a = make_deterministic_rootfs("a", blocks=root_a_blocks)
-    root_b = make_deterministic_rootfs("b", blocks=root_b_blocks)
-    tree_a, root_hash_a, levels_a = build_dm_verity_tree(root_a)
-    tree_b, root_hash_b, levels_b = build_dm_verity_tree(root_b)
-    (out_dir / "root_a.img").write_bytes(root_a)
-    (out_dir / "root_b.img").write_bytes(root_b)
+    # 6. Unified GPT-backed appended root_a / root_b images:
+    #    [4096-aligned padded root data] || [4096 B dm-verity v1 superblock @ hash_offset=data_bytes] || [top-down Merkle tree]
+    #    Combined image <= 4 GiB GPT partition bound; detached .verity blobs also emitted for inspection.
+    root_a_data = make_deterministic_rootfs("a", blocks=root_a_blocks)
+    root_b_data = make_deterministic_rootfs("b", blocks=root_b_blocks)
+    root_a_img, tree_a, root_hash_a, levels_a, hash_offset_a, data_blocks_a = build_appended_verity_image(
+        root_a_data
+    )
+    root_b_img, tree_b, root_hash_b, levels_b, hash_offset_b, data_blocks_b = build_appended_verity_image(
+        root_b_data
+    )
+    (out_dir / "root_a.img").write_bytes(root_a_img)
+    (out_dir / "root_b.img").write_bytes(root_b_img)
     (out_dir / "root_a.verity").write_bytes(tree_a)
     (out_dir / "root_b.verity").write_bytes(tree_b)
 
-    # 7. Signed FIT manifests for BOTH boot_a and boot_b + initramfs-baked verity-roots.env
-    fit_a = build_fit_manifest("boot_a", 0, rb_a, root_hash_a, root_a_blocks, key)
-    fit_b = build_fit_manifest("boot_b", 1, rb_b, root_hash_b, root_b_blocks, key)
-    fit_a_bytes = write_json(out_dir / "boot_a.fit-manifest.json", fit_a)
-    fit_b_bytes = write_json(out_dir / "boot_b.fit-manifest.json", fit_b)
-
+    # 7. Initramfs-baked verity-roots.env FIRST, then bind BOTH signed FIT manifests to its real SHA-256!
     verity_roots_bytes = build_verity_roots_env(
         root_hash_a=root_hash_a,
         root_hash_b=root_hash_b,
-        data_blocks_a=root_a_blocks,
-        data_blocks_b=root_b_blocks,
+        data_blocks_a=data_blocks_a,
+        data_blocks_b=data_blocks_b,
+        hash_offset_a=hash_offset_a,
+        hash_offset_b=hash_offset_b,
     )
+    verity_roots_sha256 = sha256_hex(verity_roots_bytes)
     (out_dir / "verity-roots.env").write_bytes(verity_roots_bytes)
+
+    fit_a = build_fit_manifest(
+        "boot_a",
+        0,
+        rb_a,
+        root_hash_a,
+        data_blocks_a,
+        key,
+        verity_hash_offset_bytes=hash_offset_a,
+        verity_roots_env_sha256=verity_roots_sha256,
+    )
+    fit_b = build_fit_manifest(
+        "boot_b",
+        1,
+        rb_b,
+        root_hash_b,
+        data_blocks_b,
+        key,
+        verity_hash_offset_bytes=hash_offset_b,
+        verity_roots_env_sha256=verity_roots_sha256,
+    )
+    fit_a_bytes = write_json(out_dir / "boot_a.fit-manifest.json", fit_a)
+    fit_b_bytes = write_json(out_dir / "boot_b.fit-manifest.json", fit_b)
 
     # 8. LUKS2 userdata sealing policy descriptor
     luks_policy = build_userdata_luks2_policy()
@@ -1129,35 +1444,42 @@ def build_ab_images(
             "recovery_headroom_bytes": RECOVERY_MAX_BYTES - recovery_used,
         },
         "dm_verity": {
+            "storage_layout": VERITY_STORAGE_LAYOUT,
             "hash_format": VERITY_HASH_FORMAT,
             "block_size_bytes": VERITY_BLOCK_SIZE,
             "superblock_bytes": VERITY_BLOCK_SIZE,
-            "hash_offset_bytes": VERITY_HASH_OFFSET,
+            "partition_max_bytes": ROOT_PARTITION_MAX_BYTES,
+            "hash_offset_contract": "hash_offset = data_size_bytes inside root_{a,b}.img; .verity files are detached metadata copies starting at hash_offset",
             "salt_hex": DEFAULT_VERITY_SALT.hex(),
+            "verity_roots_env_sha256": verity_roots_sha256,
             "root_a": {
-                "data_blocks": root_a_blocks,
-                "data_size_bytes": len(root_a),
+                "data_blocks": data_blocks_a,
+                "data_size_bytes": len(root_a_data),
+                "hash_offset_bytes": hash_offset_a,
                 "tree_size_bytes": len(tree_a),
+                "combined_size_bytes": len(root_a_img),
                 "level_blocks": levels_a,
                 "root_hash": root_hash_a,
             },
             "root_b": {
-                "data_blocks": root_b_blocks,
-                "data_size_bytes": len(root_b),
+                "data_blocks": data_blocks_b,
+                "data_size_bytes": len(root_b_data),
+                "hash_offset_bytes": hash_offset_b,
                 "tree_size_bytes": len(tree_b),
+                "combined_size_bytes": len(root_b_img),
                 "level_blocks": levels_b,
                 "root_hash": root_hash_b,
             },
         },
         "artifacts": {
             "u24-nor.bin": {"size_bytes": len(nor_bytes), "sha256": sha256_hex(nor_bytes)},
-            "root_a.img": {"size_bytes": len(root_a), "sha256": sha256_hex(root_a)},
-            "root_b.img": {"size_bytes": len(root_b), "sha256": sha256_hex(root_b)},
+            "root_a.img": {"size_bytes": len(root_a_img), "sha256": sha256_hex(root_a_img)},
+            "root_b.img": {"size_bytes": len(root_b_img), "sha256": sha256_hex(root_b_img)},
             "root_a.verity": {"size_bytes": len(tree_a), "sha256": sha256_hex(tree_a)},
             "root_b.verity": {"size_bytes": len(tree_b), "sha256": sha256_hex(tree_b)},
             "boot_a.fit-manifest.json": {"size_bytes": len(fit_a_bytes), "sha256": sha256_hex(fit_a_bytes)},
             "boot_b.fit-manifest.json": {"size_bytes": len(fit_b_bytes), "sha256": sha256_hex(fit_b_bytes)},
-            "verity-roots.env": {"size_bytes": len(verity_roots_bytes), "sha256": sha256_hex(verity_roots_bytes)},
+            "verity-roots.env": {"size_bytes": len(verity_roots_bytes), "sha256": verity_roots_sha256},
             "userdata-luks2-policy.json": {"size_bytes": len(luks_bytes), "sha256": sha256_hex(luks_bytes)},
         },
     }
@@ -1174,6 +1496,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--rollback-counter", type=int, default=1, help="Rollback counter for OPBN headers (>=1).")
     ap.add_argument("--slot-a-rollback-counter", type=int, default=None, help="Override rollback counter for Slot A.")
     ap.add_argument("--slot-b-rollback-counter", type=int, default=None, help="Override rollback counter for Slot B.")
+    ap.add_argument("--idb-rollback-counter", type=int, default=None, help="Override rollback counter for boot_idb (MC1).")
     ap.add_argument("--min-rollback-counter", type=int, default=None, help="Minimum rollback counter in OPEM (>=1).")
     ap.add_argument("--sequence", type=int, default=1, help="Monotonic OPEM sequence number.")
     ap.add_argument("--tries", type=int, choices=(0, 1, 2, 3), default=3, help="Remaining boot attempts (0..3).")
@@ -1197,6 +1520,7 @@ def main(argv: list[str] | None = None) -> int:
             rollback_counter=args.rollback_counter,
             slot_a_rollback_counter=args.slot_a_rollback_counter,
             slot_b_rollback_counter=args.slot_b_rollback_counter,
+            idb_rollback_counter=args.idb_rollback_counter,
             min_rollback_counter=args.min_rollback_counter,
             sequence=args.sequence,
             tries=args.tries,
