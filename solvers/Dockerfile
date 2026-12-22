@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-# Digest-pinned x86_64 batch physics/routing/emulation image for LAN host `knuth` (ADR 0005).
-# Ephemeral CLI execution only: no web UI, no Caddy proxy, no Watchtower auto-restart.
+# Digest-pinned x86_64 batch physics/routing/emulation image for remote Linux Docker host (ADR 0005).
+# Ephemeral CLI execution only: no web UI, no reverse proxy, no auto-update/auto-restart.
 
 ARG BASE_IMAGE=ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 
@@ -65,8 +65,7 @@ RUN git clone --depth 1 --branch "${ELMER_TAG}" https://github.com/ElmerCSC/elme
 
 # ---- Stage 3: Lean runtime image ----
 FROM ${BASE_IMAGE} AS runtime
-LABEL com.centurylinklabs.watchtower.enable="false" \
-      org.opencontainers.image.title="cellphone-solvers" \
+LABEL org.opencontainers.image.title="cellphone-solvers" \
       org.opencontainers.image.version="0.1.0" \
       org.opencontainers.image.description="Headless x86_64 solver bundle for cellphone-greenfield (ADR 0005)"
 

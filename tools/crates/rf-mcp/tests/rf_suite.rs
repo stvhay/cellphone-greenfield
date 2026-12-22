@@ -151,7 +151,7 @@ fn catches_s11_efficiency_isolation_and_sar_violations() {
     let mut bundle = load_baseline_bundle();
     bundle.sim_results = Some(RfSimResult {
         solver: String::from("openEMS"),
-        host: Some(String::from("knuth")),
+        host: Some(String::from("solver-host")),
         image: Some(String::from("cellphone-solvers:v0.1.0")),
         resolution: Some(String::from("coarse")),
         elapsed_ms: Some(1234),
@@ -188,7 +188,10 @@ fn catches_s11_efficiency_isolation_and_sar_violations() {
 #[test]
 fn generates_valid_openems_python_script() {
     let bundle = load_baseline_bundle();
-    let cfg = OpenEmsConfig::default();
+    let cfg = OpenEmsConfig {
+        host: String::from("solver-host"),
+        ..OpenEmsConfig::default()
+    };
     let script = generate_openems_python_script(&bundle, &cfg);
     assert!(script.contains("import CSXCAD"));
     assert!(script.contains("from openEMS import openEMS"));
@@ -199,33 +202,42 @@ fn generates_valid_openems_python_script() {
     assert!(script.contains("RF_SIM_RESULT_JSON_BEGIN"));
     assert!(!script.contains("r'''"));
 
-    // Config validation blocks SSH/Docker metacharacters
+    // Config validation blocks empty host and SSH/Docker metacharacters
     assert!(validate_openems_config(&cfg).is_ok());
+    let empty_host_err = validate_openems_config(&OpenEmsConfig {
+        host: String::new(),
+        ..cfg.clone()
+    })
+    .expect_err("expected empty host to be rejected");
+    assert!(
+        empty_host_err.contains("host must be non-empty (set CG_SOLVER_HOST or pass --host)"),
+        "unexpected error message: {empty_host_err}"
+    );
     for bad in [
-        "knuth;id",
-        "knuth|sh",
-        "knuth$(id)",
-        "knuth`id`",
+        "solver-host;id",
+        "solver-host|sh",
+        "solver-host$(id)",
+        "solver-host`id`",
         "-oProxy=x",
     ] {
         assert!(
             validate_openems_config(&OpenEmsConfig {
                 host: String::from(bad),
-                ..Default::default()
+                ..cfg.clone()
             })
             .is_err()
         );
         assert!(
             validate_openems_config(&OpenEmsConfig {
                 image: String::from(bad),
-                ..Default::default()
+                ..cfg.clone()
             })
             .is_err()
         );
         assert!(
             validate_openems_config(&OpenEmsConfig {
                 memory: String::from(bad),
-                ..Default::default()
+                ..cfg.clone()
             })
             .is_err()
         );

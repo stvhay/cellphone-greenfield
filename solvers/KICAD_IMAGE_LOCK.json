@@ -3,11 +3,11 @@
   "image": "kicad/kicad:9.0",
   "repo_digest": "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729",
   "kicad_cli_version": "9.0.9",
-  "host": "knuth",
+  "host_env": "CG_KICAD_HOST",
   "arch": "x86_64",
   "size_bytes": 1674565612,
   "execution_mode": "ephemeral_ssh_docker_rm",
   "adr": "ADR 0005",
-  "watchtower_enabled": false,
+  "auto_update": false,
   "web_ui": false
 }

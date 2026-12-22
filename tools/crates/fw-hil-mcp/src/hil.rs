@@ -1,5 +1,5 @@
 //! Remote `dtc` + `qemu-system-aarch64` + `Renode` HIL script generator and
-//! hardened ephemeral `knuth` SSH runner (`ADR 0005`).
+//! hardened ephemeral SSH Docker runner (`ADR 0005`).
 
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -13,7 +13,7 @@ pub const RESULT_BEGIN: &str = "FW_HIL_RESULT_JSON_BEGIN";
 pub const RESULT_END: &str = "FW_HIL_RESULT_JSON_END";
 
 /// Configuration for running headless `dtc`, `qemu-system-aarch64`, and `Renode`
-/// inside Docker on remote `knuth` (`ADR 0005`).
+/// inside Docker on a remote `x86_64` Linux host configured via `CG_SOLVER_HOST` (`ADR 0005`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HilConfig {
     #[serde(default = "default_host")]
@@ -29,7 +29,7 @@ pub struct HilConfig {
 }
 
 fn default_host() -> String {
-    String::from("knuth")
+    std::env::var("CG_SOLVER_HOST").unwrap_or_default()
 }
 fn default_image() -> String {
     String::from("cellphone-solvers:v0.1.0")
@@ -105,6 +105,11 @@ fn validate_safe_arg(label: &str, value: &str, allow: fn(char) -> bool) -> Resul
 
 /// Validates [`HilConfig`] fields to prevent SSH/Docker option and shell injection.
 pub fn validate_hil_config(cfg: &HilConfig) -> Result<(), String> {
+    if cfg.host.is_empty() {
+        return Err(String::from(
+            "invalid HIL config: host must be non-empty (set CG_SOLVER_HOST or pass --host)",
+        ));
+    }
     validate_safe_arg("host", &cfg.host, |c| {
         c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '@' | ':')
     })?;
@@ -336,9 +341,9 @@ print("{RESULT_END}")
     )
 }
 
-/// Executes the generated `dtc + qemu-system-aarch64 + Renode` HIL script on `knuth`
-/// via ephemeral SSH Docker (`ADR 0005`).
-pub fn run_hil_on_knuth(
+/// Executes the generated `dtc + qemu-system-aarch64 + Renode` HIL script on the configured
+/// remote `x86_64` Linux Docker host via ephemeral SSH (`ADR 0005`).
+pub fn run_hil_remote(
     dts: &str,
     source_sha256: &str,
     cfg: &HilConfig,

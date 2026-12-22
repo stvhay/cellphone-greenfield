@@ -16,7 +16,7 @@ pub fn lookup_topic(topic: &str) -> Option<&'static str> {
         ),
         "elmer" => Some(
             "Remote ElmerSolver + Gmsh + CalculiX execution (ADR 0005):\n\
-             - Host: knuth (x86_64 Debian 13, ephemeral Docker via BatchMode SSH).\n\
+             - Host: remote x86_64 Linux Docker host configured via CG_SOLVER_HOST (ephemeral Docker via BatchMode SSH).\n\
              - Image: cellphone-solvers:v0.1.0 (zero temp files left on host, no web UI).\n\
              - Units: meters (lx x ly x lz), Density = 1.0, Heat Conductivity = k_eff, Heat Source = P_sustained / V (W/m^3), Robin BC h_eff.\n\
              - Post-processing: SaveScalars (max, min, mean) -> scalars.dat -> localized hotspot, junction, and battery charge temperatures.\n\

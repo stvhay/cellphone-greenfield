@@ -13,8 +13,8 @@ pub fn lookup_topic(topic: &str) -> Option<&'static str> {
              - PRE_SILICON_BOOT_FAIL (TIMING): dtc, qemu-system-aarch64, or Renode smoke check failed in sim_results or live HIL run.",
         ),
         "hil" => Some(
-            "Remote dtc + QEMU + Renode HIL execution on knuth (ADR 0005):\n\
-             - Host: knuth (x86_64 Debian 13, Docker). Image: cellphone-solvers:v0.1.0.\n\
+            "Remote dtc + QEMU + Renode HIL execution (ADR 0005):\n\
+             - Host: remote x86_64 Linux Docker host configured via CG_SOLVER_HOST. Image: cellphone-solvers:v0.1.0.\n\
              - Transport: ephemeral `ssh -o BatchMode=yes -o ConnectTimeout=5 <host> docker run --rm -i --cpus <n> --memory <mem> <image> python3 -`.\n\
              - Stages: (1) dtc 1.7.0 `-I dts -O dtb` (fails on any stderr warning) + round-trip source_sha256 check;\n\
                        (2) qemu-system-aarch64 8.2.2 virt/cortex-a53 bare-metal FDT magic check @ 0x44000000 -> PL011 UART + PSCI SYSTEM_OFF;\n\

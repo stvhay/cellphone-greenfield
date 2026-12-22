@@ -1,4 +1,4 @@
-//! Remote `Gmsh` + `ElmerSolver` (+ optional `CalculiX`) codegen and ephemeral `knuth` SSH runner
+//! Remote `Gmsh` + `ElmerSolver` (+ optional `CalculiX`) codegen and ephemeral SSH Docker runner
 //! (`ADR 0005`).
 
 use std::io::Write;
@@ -12,7 +12,8 @@ use crate::rules::ThermalMecBundle;
 const RESULT_BEGIN: &str = "THERMAL_SIM_RESULT_JSON_BEGIN";
 const RESULT_END: &str = "THERMAL_SIM_RESULT_JSON_END";
 
-/// Configuration for running headless 3D FEM thermal analysis on remote `knuth` (`ADR 0005`).
+/// Configuration for running headless 3D FEM thermal analysis on a remote `x86_64` Linux Docker
+/// host configured via `CG_SOLVER_HOST` (`ADR 0005`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ElmerConfig {
     #[serde(default = "default_host")]
@@ -40,7 +41,7 @@ pub struct ElmerConfig {
 }
 
 fn default_host() -> String {
-    String::from("knuth")
+    std::env::var("CG_SOLVER_HOST").unwrap_or_default()
 }
 fn default_image() -> String {
     String::from("cellphone-solvers:v0.1.0")
@@ -136,6 +137,11 @@ fn validate_safe_token(field: &str, value: &str, allow: fn(char) -> bool) -> Res
 
 /// Validates SSH/Docker arguments and thermal parameters in [`ElmerConfig`].
 pub fn validate_elmer_config(cfg: &ElmerConfig) -> Result<(), String> {
+    if cfg.host.is_empty() {
+        return Err(String::from(
+            "invalid ElmerConfig: host must be non-empty (set CG_SOLVER_HOST or pass --host)",
+        ));
+    }
     validate_safe_token("host", &cfg.host, |c| {
         c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '@' | ':')
     })?;
@@ -582,8 +588,9 @@ pub fn parse_elmer_stdout(stdout: &str) -> Result<ThermalSimResult, String> {
         .map_err(|e| format!("failed parsing ElmerSolver result JSON: {e}"))
 }
 
-/// Executes the generated `gmsh` + `ElmerGrid` + `ElmerSolver` script on `knuth` via ephemeral SSH Docker.
-pub fn run_elmer_on_knuth(
+/// Executes the generated `gmsh` + `ElmerGrid` + `ElmerSolver` script on the configured remote
+/// `x86_64` Linux Docker host via ephemeral SSH (`ADR 0005`).
+pub fn run_elmer_remote(
     bundle: &ThermalMecBundle,
     cfg: &ElmerConfig,
 ) -> Result<ThermalSimResult, String> {

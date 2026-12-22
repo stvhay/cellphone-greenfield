@@ -14,7 +14,7 @@ pub use codegen::{
 };
 pub use hil::{
     FwHilSimResult, HilConfig, RESULT_BEGIN, RESULT_END, generate_hil_python_script,
-    parse_hil_result, run_hil_on_knuth, validate_hil_config,
+    parse_hil_result, run_hil_remote, validate_hil_config,
 };
 pub use mcp::fw_hil_tools;
 pub use rules::{FwHilBundle, FwHilProofGraph, TOOL_NAME, evaluate_fw_hil, parse_input_json};

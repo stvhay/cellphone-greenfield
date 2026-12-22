@@ -4,10 +4,10 @@
   "image_id_sha256": "sha256:48c2c21ff336f7d154eaa2895c521b1adfc89bccae6e0ff4b9081f843c30697d",
   "size_bytes": 1845960463,
   "base_image": "ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",
-  "host": "knuth",
+  "host_env": "CG_SOLVER_HOST",
   "arch": "x86_64",
   "built_at_utc": "2026-12-21T02:59:03Z",
-  "watchtower_enabled": false,
+  "auto_update": false,
   "web_ui": false,
   "solvers": {
     "openEMS": "0.37.0 (openEMS-Project@71dec6f66771743e1a4a432a59838ad2784ba504, engine 37022fc, CSXCAD ff72b26)",

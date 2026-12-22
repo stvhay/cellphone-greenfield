@@ -8,7 +8,7 @@ use phone_contract::{
 };
 use serde_json::{Value, json};
 
-use crate::ngspice::run_ngspice_on_knuth;
+use crate::ngspice::run_ngspice_remote;
 use crate::rules::{EeBundle, EeProofGraph, TOOL_NAME, evaluate_ee, parse_input_json};
 use crate::topics::{TOPICS, lookup_topic};
 
@@ -47,7 +47,7 @@ impl EeSession {
     }
 
     /// Evaluates JSON payload against CoW state. When `run_ngspice == true`, invokes remote
-    /// `ngspice` on `knuth` before scoring rail metrics.
+    /// `ngspice` on the configured remote Docker host (`CG_SOLVER_HOST`) before scoring rail metrics.
     pub fn eval_json(&mut self, raw: &str, strict: bool, run_ngspice: bool) -> (u8, Value) {
         let result: Result<(VerifierReport, EeProofGraph), (u8, Value)> =
             self.stack.apply(strict, |state| {
@@ -67,7 +67,7 @@ impl EeSession {
                 };
                 if run_ngspice {
                     let cfg = bundle.ngspice.clone().unwrap_or_default();
-                    match run_ngspice_on_knuth(&bundle, &cfg) {
+                    match run_ngspice_remote(&bundle, &cfg) {
                         Ok(sim) => {
                             bundle.sim_results = Some(sim);
                         }
