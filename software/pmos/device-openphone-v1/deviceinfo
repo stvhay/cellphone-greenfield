@@ -1,0 +1,42 @@
+# Reference: https://postmarketos.org/deviceinfo
+# Target: OpenPhone v1 Rev B (Rockchip RK3588S, Alpine/musl postmarketOS)
+# Aligns strictly with SOFTWARE.md sections 1-5 and ADR 0009.
+
+deviceinfo_format_version="0"
+deviceinfo_name="OpenPhone v1 (RK3588S Rev B)"
+deviceinfo_manufacturer="OpenPhone"
+deviceinfo_codename="openphone-v1"
+deviceinfo_year="2026"
+deviceinfo_dtb="rockchip/rk3588s-openphone-revb"
+deviceinfo_arch="aarch64"
+
+# Device-specific metadata
+deviceinfo_chassis="handset"
+deviceinfo_keyboard="false"
+deviceinfo_external_storage="false"
+
+# Mainline RK3588S serial debug console (UART2_M0 @ 1500000 baud)
+deviceinfo_kernel_cmdline="console=ttyS2,1500000n8 earlycon=uart8250,mmio32,0xfeb50000 rootwait ro dm-mod.create=openphone-root"
+deviceinfo_serial_console="ttyS2"
+deviceinfo_serial_console_baud="1500000"
+
+# Bootloader / image format (U-Boot FIT on U23 boot_a/boot_b, SPL/TF-A/U-Boot in U24 32 MiB NOR)
+deviceinfo_flash_method="none"
+deviceinfo_generate_bootimg="false"
+deviceinfo_generate_extlinux_config="true"
+deviceinfo_boot_filesystem="ext4"
+deviceinfo_root_filesystem="squashfs"
+deviceinfo_cgpt_kpart="false"
+
+# Graphics & display (mainline panthor Mali-G610 + Phosh Wayland)
+deviceinfo_gpu_accelerated="true"
+deviceinfo_mesa_driver="panthor"
+deviceinfo_modules_initfs="dm_verity dm_crypt aes xts sha256 rockchip_drm i2c_rk3x"
+
+# Hardware telephony / audio / EC interface constants
+# AP_EC_I2C target address on U3 STM32U575 = 0x38; ACK_BOOT_OK opcode = 0x05
+deviceinfo_ec_i2c_addr="0x38"
+deviceinfo_ec_ack_boot_ok_opcode="0x05"
+
+# App policy: native Flatpak + pmOS repos by default; Waydroid is strictly opt-in.
+deviceinfo_default_ui="phosh"
