@@ -8,7 +8,7 @@ Canonical cross-tool interface contract, Draft 2020-12 JSON Schemas, v1 referenc
 - **Phase 4 (`4a-1`..`4a-5` Rev A.2 + `4a-Sanitize`) ready for Gate 1:** `8L 1+N+1` HDI KiCad 9 release (`designs/phase4a-carrier/rev-a-release/`, `ADR 0008`, `v2-verify-4a4-r4` PASS `23/23`), portability/hygiene gate (`4a-Sanitize`, `FU-021`), and complete **Gate 1 Review Pack** (`designs/phase4a-carrier/gate1-review-pack/GATE1-INDEX.md`: `ee-pack/` + `leadership-pack/`, `0` Phase 5 POs placed).
 - **Next:** Blind human EE sign-off (`ADR 0008 §3` `#1–#5, #9`) and Leadership Go/No-Go at Gate 1 before any Phase 5 POs.
 - **Check-in:** Run `make audit` (or `make audit-remote`) to refresh live binary, sibling-repo SHA, and solver-host readiness.
-- Full milestone metrics, 19-doc index, and all 28 `make` targets live in [docs/AGENT_REFERENCE.md](docs/AGENT_REFERENCE.md).
+- Full milestone metrics, 19-doc index, and all 29 `make` targets live in [docs/AGENT_REFERENCE.md](docs/AGENT_REFERENCE.md).
 
 ## Canonical Documents
 

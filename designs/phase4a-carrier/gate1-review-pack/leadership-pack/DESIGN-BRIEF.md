@@ -1,7 +1,7 @@
 # OpenPhone v1 — Gate 1 Executive Design & Program Brief
 
 - **Review Gate:** Phase 4 Exit / Gate 1 Pre-PO Sign-Off (`ADR 0008 §3` items `#1–#5, #9`)
-- **Release Baseline:** `openphone-v1-phase4a-carrier` Rev A.2 (`bom.lock.json` `sha256:c7bf4af1aeda`)
+- **Release Baseline:** `openphone-v1-phase4a-carrier` Rev A.2 (`bom.lock.json` `sha256:627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1`; `bom.yaml` `sha256:c7bf4af1aeda10d582988a321ff9baab4f39186f401bad0ad8a51d9cb009f574`)
 - **Procurement Status:** **Zero Phase 5 PCB/PCBA, silicon, or bench-equipment POs have been placed.**
 - **Automated Gate Status:** KiCad 9.0.9 ERC `0/0`, DRC `0/0` (`0` unconnected, `0` parity), `phone-orch` `6/6` native verifiers (`0` L1 errors, `32` honest L2 warnings), 2D-FD-Mesh Kirchhoff DC-IR `4/4` PASS.
 
@@ -62,7 +62,7 @@ Leadership review must keep the **two distinct physical boards** separate in cos
 
 - **KiCad 9.0.9 Release Verification:** ERC `0` errors / `0` warnings; DRC `0` errors / `0` warnings / `0` unconnected / `0` parity; live CPL `213` placements with `0.0 mm` max position error vs. `placement-plan.json`.
 - **`phone-orch` & `dfm-compliance-mcp`:** `6/6` native verifiers PASS (`0` L1 errors, `32` honest L2 warnings: `28` `SINGLE_SOURCE_CRITICAL`, `3` `BLOB_POLICY_VIOLATION` disclosures, `1` `OVERFLOW` notice `$451.35` vs. `$442.38` within `$520.00` cap).
-- **Remote Solver Proofs:** Integrated from `ee-pack/remote-solver-proofs.json` (`2026-12-22T04:20:56Z`, `smoke_remote_pass=True`, 4 backend(s): ElmerSolver, dtc+qemu+renode, ngspice, openEMS, image `sha256:48c2c21ff336…`).
+- **Remote Solver Proofs:** Integrated from `ee-pack/remote-solver-proofs.json` (`2026-12-22T04:20:56Z`): **3/3 carrier-fixture backends PASS** (`ElmerSolver, dtc+qemu+renode, ngspice`); `openEMS` liveness on reference sample (expected exit `3`, not a carrier RF proof), image `sha256:48c2c21ff336…`.
 
 ---
 
@@ -70,7 +70,9 @@ Leadership review must keep the **two distinct physical boards** separate in cos
 
 OpenPhone v1 enforces hard openness ceilings via `sec-arch-mcp`: `O0` for discrete Root of Trust, `<= O1` for Application Processor (`RK3588S`) and Embedded Controller (`STM32U575` running Zephyr), and `<= O2` strictly for isolated peripherals behind hardware boundaries and physical kill switches (`O3`/`O4` blocked).
 
-### Disclosed Binary Blobs (4 Total — Zero Silent Blobs)
+### Disclosed Binary Blobs (4 Disclosed: 3 L2 Exceptions + 1 Allowed-by-Tier)
+
+*Disclosure backing note: `phone-orch-release.json` persists 3 `BLOB_POLICY_VIOLATION` L2 exceptions (`mali_csffw.bin`, `eg25g_mdm9207_modem_fw`, `rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.16.bin`); the 4th blob (`brcmfmac43455-sdio.bin`) is emitted by `sec-arch-mcp` as an `O2` isolated-radio `allowed_by_tier` disclosure.*
 
 | Binary Blob | Severity | Role & Stage | Isolation & Redistributability | ADR Basis |
 | :--- | :---: | :--- | :--- | :---: |
@@ -94,7 +96,7 @@ The Rev A.2 `@qty=100` total (`$188.37/bd` amortized / `$19,485.42` cash outlay)
 
 | Line | MPN | Role | Distributor SKU | Snapshot Stock | `@qty=5` Amortized | `@qty=100` Status |
 | :--- | :--- | :--- | :--- | :---: | :---: | :--- |
-| `U21,U22` | `H9HCNNNCPMMLXR-NEE` | 16 GB LPDDR4X (2x 8 GB) | `lcsc` `C19192462` | `47` pcs | `$160.10/bd` | Unpriced `@qty=100` |
+| `U21,U22` | `H9HCNNNCPMMLXR-NEE` | 8 GB LPDDR4X (2x 4 GB) | `lcsc` `C19192462` | `47` pcs | `$160.10/bd` | Unpriced `@qty=100` |
 | `U1` | `RK3588S` | RK3588S Application SoC | `lcsc` `C7422743` | `36` pcs | `$54.71/bd` | Unpriced `@qty=100` |
 | `U2` | `MIKROE-6559` | MIKROE-6559 Open RoT Click | `digikey` `1471-MIKROE-6559-ND` | `49` pcs | `$19.00/bd` | Unpriced `@qty=100` |
 

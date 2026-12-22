@@ -36,8 +36,8 @@
 <text x="615.14" y="300.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8.2" fill="#7a808a">3%</text>
 <line x1="615.14" y1="94.0" x2="615.14" y2="286.0" stroke="#b83227" stroke-width="1.2" stroke-dasharray="4,3" />
 <text x="615.14" y="91.0" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.8" font-weight="700" fill="#b83227">3.0% budget max</text>
-<line x1="249.45" y1="194.0" x2="249.45" y2="280.0" stroke="#b83227" stroke-width="1.25" stroke-dasharray="4,3" />
-<text x="253.45" y="192.0" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.6" font-weight="700" fill="#b83227">4.5 mΩ R_pcb limit (RS3/RS4)</text>
+<line x1="249.45" y1="194.0" x2="249.45" y2="270.0" stroke="#b83227" stroke-width="1.25" stroke-dasharray="4,3" />
+<text x="253.45" y="190.0" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.4" font-weight="700" fill="#b83227">4.5 mΩ R_pcb limit (RS3/RS4)</text>
 <text x="138.0" y="112.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#1c2026">RS1 · VSYS_NVDC</text>
 <text x="138.0" y="124.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8" fill="#565b63">3.80 V @ 3.0 A (U27)</text>
 <rect x="148.00" y="104.0" width="69.80" height="18.0" fill="#324152" />
@@ -47,10 +47,10 @@
 <line x1="320.77" y1="102.0" x2="320.77" y2="124.0" stroke="#1c2026" stroke-width="1.2" />
 <text x="371.86" y="112.5" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8.3" font-weight="700" fill="#1c2026">R_pcb 7.66 mΩ</text>
 <text x="371.86" y="123.0" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.6" fill="#565b63">tot 9.66 mΩ</text>
-<text x="149.0" y="133.5" font-family="&quot;SFMono-Regular&quot;, Menlo, Consolas, monospace" font-size="7.2" fill="#7a808a">pre 3.10 + post 3.90 + gnd 0.67 + shunt 2.0 mΩ</text>
+<text x="149.0" y="133.5" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" font-family="&quot;SFMono-Regular&quot;, Menlo, Consolas, monospace" font-size="7.1" fill="#7a808a">pre 3.10 + post 3.90 + gnd 0.67 + shunt 2.0 mΩ</text>
 <rect x="502.00" y="104.0" width="28.78" height="18.0" rx="1.5" fill="#324152" />
-<text x="535.78" y="112.5" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8.4" font-weight="700" fill="#1c2026">0.76%</text>
-<text x="535.78" y="123.0" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.6" fill="#565b63">28.99 mV · PASS</text>
+<text x="535.78" y="112.5" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8.4" font-weight="700" fill="#1c2026">0.76%</text>
+<text x="535.78" y="123.0" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.6" fill="#565b63">28.99 mV · PASS</text>
 <text x="138.0" y="160.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#1c2026">RS2 · VCC_3V3_BB</text>
 <text x="138.0" y="172.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8" fill="#565b63">3.30 V @ 1.2 A (U28)</text>
 <rect x="148.00" y="152.0" width="34.65" height="18.0" fill="#324152" />
@@ -60,10 +60,10 @@
 <line x1="249.48" y1="150.0" x2="249.48" y2="172.0" stroke="#1c2026" stroke-width="1.2" />
 <text x="300.57" y="160.5" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8.3" font-weight="700" fill="#1c2026">R_pcb 4.50 mΩ</text>
 <text x="300.57" y="171.0" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.6" fill="#565b63">tot 6.50 mΩ</text>
-<text x="149.0" y="181.5" font-family="&quot;SFMono-Regular&quot;, Menlo, Consolas, monospace" font-size="7.2" fill="#7a808a">pre 1.54 + post 2.62 + gnd 0.34 + shunt 2.0 mΩ</text>
+<text x="149.0" y="181.5" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" font-family="&quot;SFMono-Regular&quot;, Menlo, Consolas, monospace" font-size="7.1" fill="#7a808a">pre 1.54 + post 2.62 + gnd 0.34 + shunt 2.0 mΩ</text>
 <rect x="502.00" y="152.0" width="8.90" height="18.0" rx="1.5" fill="#324152" />
-<text x="515.90" y="160.5" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8.4" font-weight="700" fill="#1c2026">0.24%</text>
-<text x="515.90" y="171.0" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.6" fill="#565b63">7.80 mV · PASS</text>
+<text x="515.90" y="160.5" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8.4" font-weight="700" fill="#1c2026">0.24%</text>
+<text x="515.90" y="171.0" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.6" fill="#565b63">7.80 mV · PASS</text>
 <text x="138.0" y="208.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#1c2026">RS3 · VDD_CPU_BIG_0V85</text>
 <text x="138.0" y="220.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8" fill="#565b63">0.85 V @ 3.0 A (U30)</text>
 <rect x="148.00" y="200.0" width="44.96" height="18.0" fill="#324152" />
@@ -73,10 +73,10 @@
 <line x1="236.99" y1="198.0" x2="236.99" y2="220.0" stroke="#1c2026" stroke-width="1.2" />
 <text x="288.08" y="208.5" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8.3" font-weight="700" fill="#1c2026">R_pcb 3.95 mΩ</text>
 <text x="288.08" y="219.0" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.6" fill="#565b63">tot 5.95 mΩ</text>
-<text x="149.0" y="229.5" font-family="&quot;SFMono-Regular&quot;, Menlo, Consolas, monospace" font-size="7.2" fill="#7a808a">pre 1.99 + post 1.56 + gnd 0.39 + shunt 2.0 mΩ</text>
-<rect x="502.00" y="200.0" width="79.16" height="18.0" rx="1.5" fill="#5f7d95" />
-<text x="586.16" y="208.5" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8.4" font-weight="700" fill="#1c2026">2.10%</text>
-<text x="586.16" y="219.0" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.6" fill="#565b63">17.84 mV · PASS</text>
+<text x="149.0" y="229.5" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" font-family="&quot;SFMono-Regular&quot;, Menlo, Consolas, monospace" font-size="7.1" fill="#7a808a">pre 1.99 + post 1.56 + gnd 0.39 + shunt 2.0 mΩ</text>
+<rect x="502.00" y="200.0" width="79.16" height="18.0" rx="1.5" fill="#324152" />
+<text x="621.14" y="208.5" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8.4" font-weight="700" fill="#1c2026">2.10%</text>
+<text x="621.14" y="219.0" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.6" fill="#565b63">17.84 mV · PASS</text>
 <text x="138.0" y="256.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#1c2026">RS4 · VDD_LOGIC_0V75</text>
 <text x="138.0" y="268.0" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8" fill="#565b63">0.75 V @ 3.0 A (U31)</text>
 <rect x="148.00" y="248.0" width="29.96" height="18.0" fill="#324152" />
@@ -86,10 +86,10 @@
 <line x1="234.69" y1="246.0" x2="234.69" y2="268.0" stroke="#1c2026" stroke-width="1.2" />
 <text x="285.78" y="256.5" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8.3" font-weight="700" fill="#1c2026">R_pcb 3.85 mΩ</text>
 <text x="285.78" y="267.0" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.6" fill="#565b63">tot 5.84 mΩ</text>
-<text x="149.0" y="277.5" font-family="&quot;SFMono-Regular&quot;, Menlo, Consolas, monospace" font-size="7.2" fill="#7a808a">pre 1.33 + post 2.22 + gnd 0.29 + shunt 2.0 mΩ</text>
-<rect x="502.00" y="248.0" width="88.18" height="18.0" rx="1.5" fill="#5f7d95" />
-<text x="595.18" y="256.5" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8.4" font-weight="700" fill="#1c2026">2.34%</text>
-<text x="595.18" y="267.0" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.6" fill="#565b63">17.54 mV · PASS</text>
+<text x="149.0" y="277.5" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" font-family="&quot;SFMono-Regular&quot;, Menlo, Consolas, monospace" font-size="7.1" fill="#7a808a">pre 1.33 + post 2.22 + gnd 0.29 + shunt 2.0 mΩ</text>
+<rect x="502.00" y="248.0" width="88.18" height="18.0" rx="1.5" fill="#324152" />
+<text x="621.14" y="256.5" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="8.4" font-weight="700" fill="#1c2026">2.34%</text>
+<text x="621.14" y="267.0" paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.6" fill="#565b63">17.54 mV · PASS</text>
 <text x="16" y="332.0" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.8" fill="#565b63">Source: designs/phase4a-carrier/kicad/pcb-dc-ir-report.json (v0.3.0, all_pass=true, analytical rectangle error 0.0%). GND planes: In1.Cu 13,806 mm², In6.Cu 13,969 mm².</text>
 <text x="16" y="344.0" font-family="-apple-system, BlinkMacSystemFont, &quot;Helvetica Neue&quot;, Helvetica, Arial, sans-serif" font-size="7.8" fill="#565b63">Mesh refinement (0.5×): RS3 3.947→3.887 mΩ (1.54% Δ), RS4 3.845→3.720 mΩ (3.36% Δ). F.Cu Kelvin pair length Δ ≤ 1.10 mm.</text>
 </svg>

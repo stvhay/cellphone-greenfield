@@ -41,14 +41,18 @@ make cad         # build & verify 3D phone enclosure in sculta (writes gitignore
 make test-tools  # cargo fmt/clippy/test over tools/ (8 crates) + 7 Python schema oracles
 make phase3-dry-run # end-to-end phone-orch dry-run across all 6 native verifiers (exit 0, silent)
 make phase4a-check  # Phase 4a carrier schema/SHA-link/phone-orch/BOM/offline-plates gate (exit 0, honest L2 warnings)
+make phase4a-bom-check # Phase 4a epf.bom.lock.v1 (80/213) & FU-009 RK3588S2 guard check
 make phase4a-stage-a-check # Phase 4a Rev A.2 canonical contract, bidirectional netlist, & mandatory-IC gate
 make phase4a-kicad-check # Phase 4a Rev A.2 KiCad 9 8L HDI offline ERC/DRC/ballmap/IR/keepout check
 make phase4a-kicad-self-test # 20/20 KiCad negative mutations + 2D FD mesh analytical/convergence/corridor proofs
 make phase4a-kicad-remote # opt-in live remote SHA verification of 42 official FPs + 28 fab artifacts + CPL
 make phase4a-release-check # Rev A.2 release parity, layer-aware ESD BFS, finalized locks, & report gate
 make phase4a-release-self-test # 9/9 release negative mutation suites (incl. F4/F8/F9/LOCKFILE_DRIFT/R2-7/R3-4)
-make phase4a-gate1-check # Gate 1 review-pack SHA-256, BOM/U1/DC-IR parity, OPEN #1-#5, & deep hygiene gate
+make phase4a-gate1-check # Gate 1 review-pack SHA-256, full parity, OPEN #1-#5/#9, PDF claims & deep hygiene
+make phase4a-gate1-self-test # reindexed negative mutation suite covering BOM/U1/signoff/RAM/solver/creds
 make phase4a-plates # live sculta-2d XML/meta verification of the 3 Phase 4a technical plates
+make phase4a-plates-offline # offline structural check of the 3 Phase 4a technical plates
+make phase4a-plates-self-test # negative mutation checks + 20/20 live sculta-2d re-exports
 make phase4a-smoke-remote # opt-in live ngspice+ElmerSolver+dtc/QEMU/Renode checks on Phase 4a carrier
 make audit       # live read-only readiness probe across host, sibling repos, and binaries
 make audit-remote # opt-in read-only SSH probe of remote x86_64 solver host (CG_SOLVER_HOST)

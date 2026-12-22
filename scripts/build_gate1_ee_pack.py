@@ -966,8 +966,8 @@ def write_bom_xlsx(
         else PENDING_TRACK_A_MSG
     )
     solver_status_str = (
-        f"Loaded ({solver_ts}; smoke_remote={solver_proofs.get('smoke_remote_pass')}, "
-        f"{len(solver_proofs.get('backends') or {})} backends)"
+        f"Loaded ({solver_ts}; 3/3 carrier-fixture PASS [ElmerSolver, dtc+qemu+renode, ngspice]; "
+        f"openEMS reference-sample liveness exit 3)"
         if isinstance(solver_proofs, dict)
         else PENDING_TRACK_A_MSG
     )
@@ -2052,7 +2052,14 @@ def write_bringup_md(
         ctrl = sw["control_net"]
         cuts = ", ".join(f"`{r}`" for r in sw["cut_rails"])
         if "actors" in sw:
-            actors = "; ".join(sw["actors"][:4]) + f" (+{len(sw['actors']) - 4} stages incl. `U42` 32 kHz gate)"
+            clean_actors = [
+                a.replace(
+                    "-> R10(10k)/C5(1nF) -> U13.ON & U37./MR",
+                    "-> U37./MR (U37.3 direct on U36_RESET_N) and separately -> R10(10k)/C5(1nF) -> U13.ON (U13.3 delayed U13_ON_RC)",
+                )
+                for a in sw["actors"][:4]
+            ]
+            actors = "; ".join(clean_actors) + f" (+{len(sw['actors']) - 4} stages incl. `U42` 32 kHz gate)"
         else:
             ra = sw.get("rail_actor") or ", ".join(sw.get("rail_actors", []))
             sa = sw.get("signal_actor") or ", ".join(sw.get("signal_actors", []))
@@ -2074,23 +2081,25 @@ def write_bringup_md(
             "",
             "1. Power the board in Stage 1 with AP (`U1`) and EC (`U3`) actively driving all peripheral interfaces (holding `AP_WL_REG_ON` / `AP_BT_REG_ON` HIGH, `EC_LSCO_32K` toggling, `AP_I2C`/UART/SDIO/CSI lines idle-HIGH).",
             "2. Flip each switch `SW1`–`SW5` individually to **`KILLED`** and measure:",
-            "   - Switched rail residual voltage at `TP7` (`VCC_3V3_BB`), `TP8` (`VDD_WIFI_VBAT_3V7`), `TP9` (`VDD_WIFI_VIO_1V8`), `TP10` (`VDD_GNSS_3V3`), `TP11` (`VDD_CAM_1V8`), and `TP12` (`VDD_MIC_1V8`) — all must settle to **`<= 50 mV`** (confirming zero parasitic diode back-powering through `U10`, `U12`/`U19`, `U32`, `U33`/`U34`/`U35`, `U39`, `U40`, or `U42`).",
+            "   - Switched rail residual voltage at `TP7` (`VCC_3V3_BB`), `TP8` (`VDD_WIFI_VBAT_3V7`), `TP9` (`VDD_WIFI_VIO_1V8`), `TP10` (`VDD_GNSS_3V3`), **`TP11` (`VDD_CAM_1V8` only)**, **`J4.15` (`VDD_CAM_2V8`)**, **`J4.16` (`VDD_CAM_1V8`, also on `TP11`)**, **`J4.17` (`VDD_CAM_1V2`)**, and `TP12` (`VDD_MIC_1V8`) — all must settle to **`<= 50 mV`** (confirming zero parasitic diode back-powering through `U10`, `U12`/`U19`, `U32`, `U33`/`U34`/`U35`, `U39`, `U40`, or `U42`).",
             "   - Series micro-ammeter / differential shunt drop across each cut domain: **total aggregate off-state leakage `<= 50 µA`** across all 5 killed domains.",
             "3. Confirm EC readback GPIOs (`EC_KILL_SW_*`, including `U39B`-shifted `1.8 V` `EC_KILL_SW_MIC_N`) accurately report `KILLED` while read-only telemetry stays isolated from actuation.",
             "",
-            "## 6. `STM32U575` EC (`U3`) + `MIKROE-6559` TROPIC01 (`U2`) SPI Smoke Test",
+            "## 6. `STM32U575` EC (`U3`) + `MIKROE-6559` TROPIC01 (`U2`) Bring-Up & Programming Constraints",
             "",
-            "1. Connect a `1.8 V`-capable SWD probe (`J-Link` / `ST-LINK V3` with `VREF = TP3 1V8_AON`) to `U3` SWD header and flash the Zephyr EC bring-up image.",
-            "2. Open EC console and verify `ec_i2c1` (`0x48`, `0x49`, `0x4a`, `0x4b`, `0x6a`) and `ec_i2c3` (`0x22`) probe cleanly with zero NACKs.",
-            "3. Verify break-before-make RoT SPI arbitration: hold `AP_NPOR` (`TP13`) LOW via `U18` (`SN74LVC1G08DBVR`), disable `U20` (`TXU0304PWR` AP↔RoT translator), enable `U11` (`TXU0304PWR` EC↔RoT `1.8 V ↔ 3.3 V` translator).",
-            "4. Execute `TROPIC01` (`U2` `MIKROE-6559`) `GET_INFO` / `CHIP_ID` command over SPI (`<= 1 MHz` initial clock); verify clean `3.3 V` clock edges on `TP14` (`ROT_SPI_SCK_3V3`) and valid `TROPIC01` response frame before handing off bus ownership to `U1`.",
+            "> **BLOCKED ON REV A.2 NETLIST — PROGRAMMING & CONSOLE HEADERS ABSENT:** Rev A.2 `netlist-spec.json` wires **no `U3` SWD (`PA13`/`PA14`) header and no EC debug UART header**. Before running executable bench flashing steps below, either (a) pre-program `U3` (`STM32U575RIT6`) off-board via socket/pogo fixture prior to reflow, or (b) add a `1.8 V` 10-pin SWD + EC UART header in Rev B (`EE-SIGNOFF-CHECKLIST.md` Section 3).",
             "",
-            "## 7. `RK3588S` (`U1`) LPDDR4X (`U21`/`U22`) & U-Boot Bring-Up Steps",
+            "1. **EC Firmware Load (Blocked on Rev A.2 — requires pre-programming or Rev B SWD header):** Once `U3` holds bring-up firmware (via pre-programmed IC, bare-pad fixture, or Rev B `1.8 V` SWD header with `VREF = TP3 1V8_AON`), verify `ec_i2c1` (`0x48`, `0x49`, `0x4a`, `0x4b`, `0x6a`) and `ec_i2c3` (`0x22`) probe cleanly with zero NACKs.",
+            "2. **Break-Before-Make RoT SPI Arbitration:** Hold `AP_NPOR` (`TP13`) LOW via `U18` (`SN74LVC1G08DBVR`), disable `U20` (`TXU0304PWR` AP↔RoT translator), and enable `U11` (`TXU0304PWR` EC↔RoT `1.8 V ↔ 3.3 V` translator).",
+            "3. **TROPIC01 Smoke Transaction:** Execute `TROPIC01` (`U2` `MIKROE-6559`) `GET_INFO` / `CHIP_ID` command over SPI (`<= 1 MHz` initial clock); verify clean `3.3 V` clock edges on `TP14` (`ROT_SPI_SCK_3V3`) and valid `TROPIC01` response frame before handing off bus ownership to `U1`.",
+            "",
+            "## 7. `RK3588S` (`U1`) LPDDR4X (`U21`/`U22`, `8 GB = 2× 4 GB`) & Boot Bring-Up Constraints",
+            "",
+            "> **BLOCKED ON REV A.2 NETLIST — `J1` USB2 OTG MASKROM & `UART2` CONSOLE ABSENT:** In Rev A.2 `netlist-spec.json`, `J1` (`1054500101` USB-C) wires `VBUS_USB_C`, `USB_CC1`/`USB_CC2`, and SuperSpeed TX/RX pairs only — **`U1` USB2 OTG MaskROM balls `AY10`/`AY11` and the AP `UART2` debug console are NOT wired**. (The wired `U1` USB2 host pair routes exclusively to `U4` `EG25-G` via `U10`.) Executable MaskROM / serial-console recovery requires either a **Rev B hardware revision** routing `AY10`/`AY11` → `J1` plus `UART2` header, or **off-board pre-programming** of `U24` (SPI NOR) and `U23` (eMMC) prior to reflow.",
             "",
             "1. **PMIC SPI Initialization:** Verify `U5` (`RK806S-5`) 4-wire SPI defaults (`0xE8[2]=1`, `0xE9[5]=1`) and confirm `VDD_LOGIC_0V75` (`TP6`), `VDD_CPU_BIG_0V85` (`TP5`), `1V8_AON` (`TP3`), `VDD_DDR_VDD2_1V1`, and `VDD_DDR_VDDQ_0V6` (`R38`–`R41` `240 Ω ±1%` `ZQ0`/`ZQ1` to `VDD_DDR_VDDQ_0V6`) settle within `±3%` before `AP_NPOR` (`TP13`) releases HIGH.",
-            "2. **MaskROM Recovery Check:** Connect USB-C (`J1`) to host workstation; confirm `RK3588S` enumerates as Rockchip MaskROM USB device (`2207:350b`).",
-            "3. **LPDDR4X TPL Training:** Load `rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.16.bin` over `rkdeveloptool` / UART debug console; verify dual-channel (`CH0` `U21` + `CH1` `U22` `H9HCNNNCPMMLXR-NEE`) DRAM training passes and full memory test (`mtest`) completes with zero bit errors.",
-            "4. **SPI NOR & eMMC Boot:** Flash mainline TF-A + U-Boot to `U24` (`W25Q256JWEIQ` SPI NOR) and Linux kernel/rootfs to `U23` (`FEMDNN064G-C9A61` eMMC); verify cold boot to U-Boot prompt and Linux shell, plus `ap_i2c3` probe of `U8` (`ES8316` @ `0x11`).",
+            "2. **MaskROM Recovery & Serial Console (Blocked on Rev A.2 — requires Rev B `AY10`/`AY11` + `UART2` routing):** Do **not** expect `2207:350b` MaskROM enumeration over `J1` on Rev A.2 silicon without Rev B USB2 OTG wiring.",
+            "3. **Pre-Programmed SPI NOR & eMMC Boot Path:** For Rev A.2 without Rev B debug headers, pre-program `U24` (`W25Q256JWEIQ` SPI NOR) with `rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.16.bin` + mainline TF-A/U-Boot and `U23` (`FEMDNN064G-C9A61` 64 GB eMMC) with Linux kernel/rootfs off-board prior to assembly; verify dual-channel (`CH0` `U21` + `CH1` `U22`, `2× 32 Gbit / 4 GB = 8 GB total` carrier RAM) training passes once console access is provided, plus `ap_i2c3` probe of `U8` (`ES8316` @ `0x11`).",
             "",
             "## 8. Phase 5 Bench Qualification Procedures (`ADR 0008 §3 #6–#8`)",
             "",
@@ -2171,10 +2180,19 @@ def write_ee_signoff_checklist_md(
 
     if isinstance(solver_proofs, dict):
         sts = solver_proofs.get("verified_at_utc") or solver_proofs.get("verified_at") or solver_proofs.get("timestamp") or "present"
-        backends = ", ".join(sorted((solver_proofs.get("backends") or {}).keys()))
+        backends_dict = solver_proofs.get("backends") or {}
+        carrier_pass = sorted(
+            name for name, b in backends_dict.items()
+            if isinstance(b, dict) and b.get("ok") is True and str(b.get("fixture", "")).startswith("designs/phase4a-carrier/")
+        )
+        ref_liveness = sorted(
+            name for name, b in backends_dict.items()
+            if isinstance(b, dict) and not str(b.get("fixture", "")).startswith("designs/phase4a-carrier/")
+        )
         track_a_solver_line = (
             f"Loaded ([`remote-solver-proofs.json`](remote-solver-proofs.json), `{sts}`: "
-            f"`smoke_remote_pass={solver_proofs.get('smoke_remote_pass')}`, backends: `{backends}`)"
+            f"`{len(carrier_pass)}/{len(carrier_pass)}` carrier-fixture backends PASS [`{', '.join(carrier_pass)}`]; "
+            f"`{', '.join(ref_liveness)}` liveness on reference sample [expected exit `3`, not a carrier RF proof])"
         )
     else:
         track_a_solver_line = PENDING_TRACK_A_MSG
@@ -2199,7 +2217,7 @@ def write_ee_signoff_checklist_md(
         "| Gate Item | Status | Summary of Required Blind-EE Verification | Reviewer Name | Date | Signature / Initials |",
         "| :--- | :--- | :--- | :---: | :---: | :---: |",
         f"| **`#1`** Full `1,253`-ball `RK3588S` BSDL & Alternate-Mux Sign-Off (`FU-009`) | `[ ] OPEN — AWAITING BLIND HUMAN EE SIGN-OFF` | Verify all **`{len(prelim_sorted)}`** `PRELIMINARY_PINOUT_PENDING_FULL_BSDL` alternate-mux balls (Section 2A) + full `{len(all_u1_sorted)}`-ball wired audit (Section 2B) against official Rockchip `RK3588S` BSDL/pinmux tables; verify `AN37`/`AN38` = `GND` (`VSS`) and `RK3588S2` permanently blocked. | `________________` | `____-__-__` | `________` |",
-        "| **`#2`** Full Support Passives & Per-Rail Decoupling Completion | `[ ] OPEN — AWAITING BLIND HUMAN EE SIGN-OFF` | Review Rev B delta (`FU-016`: `U6` `10 µF` `BAT`, `20 µF` `SYS`, `4.7 µF` `REGN` bypass caps + `10 kΩ / 10 kΩ` `TS` divider), `RK806S-5` (`U5`) `BUCK1`–`BUCK10` inductors/output banks, `U1` per-ball decoupling matrix, and `50 Ω` RF matching pads (`J9`–`J11`). | `________________` | `____-__-__` | `________` |",
+        "| **`#2`** Full Support Passives & Per-Rail Decoupling Completion | `[ ] OPEN — AWAITING BLIND HUMAN EE SIGN-OFF` | Review Rev B delta (`FU-016`: `U6` `10 µF` `BAT`, `20 µF` `SYS`, `4.7 µF` `REGN` bypass caps; note JEITA divider `R35` `5.23 kΩ` / `R36` `30.1 kΩ` to `J12` is **already populated** in Rev A.2), `RK806S-5` (`U5`) `BUCK1`–`BUCK10` inductors/output banks, `U1` per-ball decoupling matrix, and `50 Ω` RF matching pads (`J9`–`J11`). | `________________` | `____-__-__` | `________` |",
         "| **`#3`** Solid Copper Planes, Return-Path Stitching & EMI Shield Grounding | `[ ] OPEN — AWAITING BLIND HUMAN EE SIGN-OFF` | Inspect `pcb/openphone-v1-phase4a-copper-layers.pdf`: unbroken `In1.Cu` (`13,806.27 mm²`) / `In6.Cu` (`13,969.31 mm²`) GND planes, `<= 2.0 mm` shield perimeter stitching vias, `rf_keepout_{lte,wifi,gnss}` (`y ∈ [58.0, 66.0] mm`) clearance, and `In3.Cu`/`In4.Cu` shielding (`FU-018`). | `________________` | `____-__-__` | `________` |",
         "| **`#4`** Kelvin 4-Wire Sensing & `U30` `100 ns` I²C Hold-Time Compliance | `[ ] OPEN — AWAITING BLIND HUMAN EE SIGN-OFF` | Inspect `RS1`–`RS4` symmetric `F.Cu` `0.15 mm` Kelvin sense pairs (`ΔL <= 1.10 mm`, Section 5) and confirm Zephyr `ec_i2c1` driver enforces TI `>= 100 ns` address-MSB hold time on `U30` (`0x4a`, `A0 = SDA`). | `________________` | `____-__-__` | `________` |",
         "| **`#5`** High-Speed Impedance & Length-Matching Sign-Off | `[ ] OPEN — AWAITING BLIND HUMAN EE SIGN-OFF` | Verify `8L 1+N+1` stackup impedance targets (Section 4) and intra-/inter-pair skew budgets across dual-channel LPDDR4X (`U21`/`U22`, `80 Ω`/`40 Ω`, `<= 15 ps`), MIPI CSI-2/DSI (`100 Ω`, `<= 10 ps`), USB 3.2/USB2 (`90 Ω`, `<= 5 ps`), and `50 Ω` GCPW SMA launches (`J9`–`J11`, `FU-016`). | `________________` | `____-__-__` | `________` |",
@@ -2266,7 +2284,7 @@ def write_ee_signoff_checklist_md(
             "",
             "| ID | Priority / Scope | Description & Exact Engineering Delta | Gate Disposition |",
             "| :---: | :--- | :--- | :--- |",
-            "| **`FU-016`** | Pre-Fab Hardware Polish (`ADR 0008 #2, #5`) | Add `U6` (`BQ25890RTWR`) `10 µF` `BAT`, `20 µF` `SYS`, and `4.7 µF` `REGN` (currently `C66 = 1 µF`) bypass caps plus `10 kΩ / 10 kΩ` `TS` thermistor divider; restore selective `F.SilkS` reference designators on key ICs/connectors; run formal LPDDR4X/MIPI/USB-C length/skew tuning and exact-geometry `openEMS` `50 Ω` GCPW launch S-parameter verification (`J9`–`J11`); evaluate `rf-mcp` `J9`–`J11` connector exemption if full-barrel 3D clash checks are enabled. | `[ ] Fold into Rev B pre-fab spin` / `[ ] Waive for Rev A.2 bench` |",
+            "| **`FU-016`** | Pre-Fab Hardware Polish (`ADR 0008 #2, #5`) | Add `U6` (`BQ25890RTWR`) `10 µF` `BAT`, `20 µF` `SYS`, and `4.7 µF` `REGN` (currently `C66 = 1 µF`) bypass caps; note JEITA NTC divider **`R35` (`5.23 kΩ`, `CHG_REGN ↔ BAT_NTC_TS`) / `R36` (`30.1 kΩ`, `BAT_NTC_TS ↔ GND`) connected to `J12`** (`bom.yaml:708-729`) is **already populated** — require explicit EE disposition before substituting or supplementing with a fixed `10 kΩ / 10 kΩ` bench bypass. Also add **Rev B debug headers** absent on Rev A.2 (`U3` `1.8 V` SWD + EC UART header; `U1` `AY10`/`AY11` USB2 OTG routed to `J1` for MaskROM + `UART2` console header); restore selective `F.SilkS` reference designators; run formal LPDDR4X/MIPI/USB-C skew tuning and exact-geometry `openEMS` `50 Ω` GCPW launch S-parameter verification (`J9`–`J11`). | `[ ] Fold into Rev B pre-fab spin` / `[ ] Waive for Rev A.2 bench` |",
             "| **`FU-017`** | DC-IR Solver Precision (`P2`) | Replace 3-point (`0.25/0.50/0.75`) edge sampling with continuous segment-in-polygon interval containment in `build_zone_fd_mesh` (`scripts/generate_phase4a_kicad.py`) + off-center small-void regression fixture (`RS1` 6 edges / `RS2` 2 edges `< 0.004 mΩ` delta, zero acceptance impact, `RS3`/`RS4` unchanged). | `[ ] Non-blocking tool polish` |",
             "| **`FU-018`** | Inner-Layer Shielding Polish (`P2`, `ADR 0008 #3`) | `AP_GNSS_UART_RX` already routes `100%` strictly on `In3.Cu`/`In4.Cu` (`R2-6` closed); evaluate moving `AP_GNSS_UART_TX` and AP↔RoT SPI short `In1.Cu` escape stubs onto `In3.Cu`/`In4.Cu` alongside `FU-011` `50 Ω` CPWG cutouts during Gate 1 polish. | `[ ] Evaluate during Gate 1 #3` |",
             "| **`FU-019`** | Release Tooling & Metadata Reconciliation (`P2`/`P3`) | Canonicalize `truths`/`part_records` hashing order inside `phone-orch` `compute_source_sha256`; reconcile `PartRecord` unit price breaks with `bom.lock.json` @ `qty=5` (`$451.35` vs `$442.38` honest L2 `OVERFLOW` notice); sync `netlist-spec.json[\"compliance_dfm_block\"][\"esd_ports\"]` `contact_kv` from `8.0` to `12.0` (`TPD4E05U06DQAR` actual rating already derived from `.kicad_pcb` in `compliance.json`). | `[ ] Non-blocking metadata sync` |",

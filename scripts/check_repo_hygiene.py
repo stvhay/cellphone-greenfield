@@ -50,6 +50,29 @@ _HOST_FINGERPRINT_TOKENS = (
 _TS_NET_DOMAIN = r"(?:[A-Za-z0-9-]+\.)+" + "".join(("t", "s")) + r"\." + "".join(("n", "e", "t")) + r"\b"
 _PRIVATE_IPV6_ULA = r"(?<![0-9A-Za-z:])" + "".join(("f", "d")) + r"[0-9a-f]{2}:[0-9a-f:]+"
 
+# Narrowly scoped credential/secret patterns constructed programmatically (diagnostics redact matched value).
+# Case-sensitive lowercase prefixes require a word boundary and >=1 digit to avoid matching font/image byte runs in PDFs.
+_CRED_PREFIX = (
+    r"(?<![A-Za-z0-9_])(?:"
+    + "|".join(
+        (
+            "".join(("d", "k", "_")),
+            "".join(("s", "k", "-")),
+            "".join(("g", "h", "p", "_")),
+            "".join(("g", "i", "t", "h", "u", "b", "_", "p", "a", "t", "_")),
+        )
+    )
+    + r")(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{16,}"
+)
+_CRED_BEARER = r"(?i:Authorization\s*:\s*Bearer\s+)[A-Za-z0-9._~+/=-]{12,}"
+_CRED_ASSIGN = (
+    r"(?i:(?:api[_-]?key|client[_-]?secret|access[_-]?token|mouser[_-]?api[_-]?key|digikey[_-]?client[_-]?secret)"
+    r"[\"']?\s*[:=]\s*)(?:\"([A-Za-z0-9._~+/=-]{12,})\"|'([A-Za-z0-9._~+/=-]{12,})'|(?!([a-z_]+)(?![A-Za-z0-9._~+/=-]))[A-Za-z0-9._~+/=-]{12,}(?![A-Za-z0-9._~+/=-]|\s*\())"
+)
+CREDENTIAL_RE = re.compile(
+    "|".join((_CRED_BEARER, _CRED_ASSIGN, _CRED_PREFIX))
+)
+
 KNOWN_BINARY_EXTENSIONS = frozenset(
     {
         ".png",
@@ -121,6 +144,7 @@ LINE_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("homelab_infra", HOMELAB_INFRA_RE),
     ("file_home_url", FILE_HOME_URL_RE),
     ("host_fingerprint", HOST_FINGERPRINT_RE),
+    ("credential_pattern", CREDENTIAL_RE),
 )
 
 
@@ -130,7 +154,8 @@ def scan_text(rel_path: str, text: str) -> list[str]:
         for rule_id, pattern in LINE_RULES:
             match = pattern.search(line)
             if match:
-                findings.append(f"{rel_path}:{lineno}: [{rule_id}] matched {match.group(0)!r}")
+                detail = "[REDACTED]" if rule_id == "credential_pattern" else repr(match.group(0))
+                findings.append(f"{rel_path}:{lineno}: [{rule_id}] matched {detail}")
     return findings
 
 
@@ -310,12 +335,20 @@ def run_self_test() -> int:
         ("g_fp_docker", "ops.md", f"Docker {_HOST_FINGERPRINT_TOKENS[7]}\n", "host_fingerprint"),
         ("g_fp_ts_net", "ops.md", "host box.tail1234." + ".".join(("ts", "net")) + "\n", "host_fingerprint"),
         ("g_fp_private_ipv6", "ops.md", "addr " + "".join(("f", "d")) + "7a:115c:a1e0::42\n", "host_fingerprint"),
+        ("i_cred_bearer", "req.txt", "Authorization: Bearer " + "AbCdEf1234567890" + "\n", "credential_pattern"),
+        ("i_cred_api_key", "cfg.env", "api_key=" + "SYNTHETICTESTKEY1234" + "\n", "credential_pattern"),
+        ("i_cred_client_secret", "cfg.json", '{"client_secret": "' + "SYNTHETICSECRET12345" + '"}\n', "credential_pattern"),
+        ("i_cred_mouser", "cfg.env", "mouser_api_key: " + "12345678-abcd-ef01" + "\n", "credential_pattern"),
+        ("i_cred_dk_prefix", "tok.txt", "token " + "".join(("d", "k", "_")) + "1234567890abcdef1234\n", "credential_pattern"),
+        ("i_cred_ghp_prefix", "tok.txt", "token " + "".join(("g", "h", "p", "_")) + "1234567890abcdef1234\n", "credential_pattern"),
     ]
 
     for name, path, sample, expected_rule in negative_cases:
         hits = scan_text(path, sample)
         if not any(f"[{expected_rule}]" in h for h in hits):
             failures.append(f"negative {name} missed [{expected_rule}]: hits={hits}")
+        if expected_rule == "credential_pattern" and not all("[REDACTED]" in h for h in hits):
+            failures.append(f"negative {name} failed to redact credential diagnostic: hits={hits}")
 
     # Class (f): tracked file under designs/phase4a-carrier/kicad/out/
     f_hits = scan_tracked_paths([_KICAD_OUT_PREFIX + "erc-report.json"])
@@ -339,6 +372,10 @@ def run_self_test() -> int:
         ("dotted_five_octet_oid", "oid.txt", "oid=1.10.0.0.1\n"),
         ("portable_tilde_paths", "README.md", "installed in `~/.local/bin/` and `../sculta-variants/`\n"),
         ("public_ipv6", "net.md", "addr 2001:db8::1\n"),
+        ("benign_mouser_auth_prose", "supply.md", "Mouser API rejected API key. Rotate projects/electronics-part-finder/mouser/api-key in dev-pass.\n"),
+        ("benign_audit_key_count", "audit.txt", "dev-pass part-api keys: 3\n"),
+        ("benign_code_read_call", "probe.py", "client_" + "secret = read_dev_pass(CLIENT_SECRET_PATH)\n"),
+        ("benign_dict_var_passthrough", "probe.py", '{"client_' + 'secret": client_' + 'secret}\n'),
     ]
     for name, path, sample in positive_cases:
         hits = scan_text(path, sample)

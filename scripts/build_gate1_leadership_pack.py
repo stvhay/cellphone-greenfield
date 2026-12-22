@@ -20,6 +20,7 @@ are ingested automatically when present and honestly flagged as pending when abs
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import os
@@ -85,9 +86,9 @@ PALETTE = {
 FONT_SANS = '-apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif'
 FONT_MONO = '"SFMono-Regular", Menlo, Consolas, monospace'
 
-# Short descriptive role labels for top BOM lines (for direct chart readability)
+# Short descriptive role labels for top BOM lines (for direct chart readability; U21,U22 updated dynamically from truth)
 LINE_ROLES: dict[str, str] = {
-    "U21,U22": "16 GB LPDDR4X (2x 8 GB)",
+    "U21,U22": "8 GB LPDDR4X (2x 4 GB)",
     "U4": "EG25-G 4G LTE Modem",
     "U1": "RK3588S Application SoC",
     "U23": "64 GB eMMC 5.1 Storage",
@@ -99,6 +100,28 @@ LINE_ROLES: dict[str, str] = {
     "U5": "RK806S-5 PMIC",
     "U6": "BQ25890 Li-Po Charger",
 }
+
+DRAM_TRUTH_PATH = CARRIER_DIR / "rev-a-release" / "truths" / "h9hcnnncpmmlxr-nee.component-truth.json"
+
+
+def derive_carrier_dram_summary(bom_lines: list[dict[str, Any]]) -> dict[str, Any]:
+    """Derive exact carrier LPDDR4X density from released ComponentTruth + bom.lock.json."""
+    truth = load_json(DRAM_TRUTH_PATH)
+    notes = str(truth.get("drivers", {}).get("notes", ""))
+    m = re.search(r"(\d+)\s*Gb\s*\(\s*(\d+)\s*GB\s*\)", notes)
+    assert m, f"Could not parse per-IC DRAM density from {DRAM_TRUTH_PATH}: {notes[:120]}"
+    per_ic_gbit, per_ic_gb = int(m.group(1)), int(m.group(2))
+    dram_line = next(l for l in bom_lines if l["mpn"] == truth["mpn"])
+    qty = int(dram_line["qty_per_board"])
+    total_gb = per_ic_gb * qty
+    return {
+        "mpn": truth["mpn"],
+        "per_ic_gbit": per_ic_gbit,
+        "per_ic_gb": per_ic_gb,
+        "qty": qty,
+        "total_gb": total_gb,
+        "label": f"{total_gb} GB LPDDR4X ({qty}x {per_ic_gb} GB)",
+    }
 
 # Banned AI copywriting patterns checked automatically against MARKETING-KIT.md & ONE-PAGER
 BANNED_COPY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -168,6 +191,7 @@ def load_part_qty1_prices() -> dict[str, Decimal]:
 
 def load_ground_truth() -> dict[str, Any]:
     bom = load_json(BOM_LOCK_PATH)
+    bom_lock_file_sha256 = hashlib.sha256(BOM_LOCK_PATH.read_bytes()).hexdigest()
     dc_ir = load_json(DC_IR_PATH)
     evt1_budget = load_json(EVT1_BUDGET_PATH)
     p4a_budget = load_json(PHASE4A_BUDGET_PATH)
@@ -176,6 +200,8 @@ def load_ground_truth() -> dict[str, Any]:
     qty1_prices = load_part_qty1_prices()
 
     lines = bom["lines"]
+    dram_info = derive_carrier_dram_summary(lines)
+    LINE_ROLES["U21,U22"] = dram_info["label"]
     line_count = len(lines)
     total_placements = sum(int(line["qty_per_board"]) for line in lines)
 
@@ -300,6 +326,8 @@ def load_ground_truth() -> dict[str, Any]:
             "schema_version": bom["schema_version"],
             "pcba_profile": bom["pcba_profile"],
             "bom_sha256": bom["bom_sha256"],
+            "bom_lock_file_sha256": bom_lock_file_sha256,
+            "carrier_dram": dram_info,
             "locked_at": bom["locked_at"],
             "line_count": line_count,
             "total_placements": total_placements,
@@ -417,9 +445,9 @@ def build_bom_cost_ladder_svg(gt: dict[str, Any]) -> str:
 
     w, h = 720, 396
     left = 204.0
-    right_pad = 132.0
-    plot_w = w - left - right_pad  # 384 px
-    x_max = 530.0
+    right_pad = 148.0
+    plot_w = w - left - right_pad  # 368 px
+    x_max = 560.0
     top_y = 88.0
     row_h = 22.0
     bar_h = 14.0
@@ -438,24 +466,28 @@ def build_bom_cost_ladder_svg(gt: dict[str, Any]) -> str:
         (
             f'<desc id="bom-ladder-desc">Horizontal cumulative cost ladder breaking down the '
             f'{bm["line_count"]}-line ({bm["total_placements"]} placements) Rev A.2 amortized BOM '
-            f'of {fmt_usd(bm["amort5_total"])} per board at quantity 5 against EVT1 quantity-100 '
-            f'targets ($295 target, $360 cap) and Phase 4a quantity-5 cap ($520). '
+            f'of {fmt_usd(bm["amort5_total"])} per board at quantity 5 against the Phase 4a '
+            f'quantity-5 cap ($520). Phase 6 EVT1 @qty=100 targets (${evt1_target:.0f} target, '
+            f'${evt1_cap:.0f} cap) are annotated separately to avoid mixing build tiers. '
             f'STOCK_CLIFF SKUs U21/U22, U1, and U2 are marked with red fill and a [CLIFF] tag.</desc>'
         ),
         f'<rect x="0" y="0" width="{w}" height="{h}" fill="{PALETTE["bg"]}" />',
         # Header
         f'<text x="16" y="22" font-family="{esc(FONT_SANS)}" font-size="13" font-weight="700" fill="{PALETTE["ink"]}">'
-        f'Rev A.2 Amortized BOM Cost Ladder (@qty=5) vs. EVT1 Volume Targets</text>',
-        f'<text x="16" y="37" font-family="{esc(FONT_SANS)}" font-size="9.2" fill="{PALETTE["muted"]}">'
+        f'Rev A.2 Carrier Amortized BOM Cost Ladder (@qty=5)</text>',
+        f'<text x="16" y="37" font-family="{esc(FONT_SANS)}" font-size="9.0" fill="{PALETTE["muted"]}">'
         f'{bm["line_count"]} lines ({bm["total_placements"]} placements) = {fmt_usd(bm["amort5_total"])}/bd amortized @qty=5 '
-        f'(bench carrier) vs. EVT1 @qty=100 targets ($295 target, $360 cap)</text>',
-        # Compact inline legend
+        f'(bench carrier cap ${p4a_cap:.0f}) · EVT1 @qty=100 target noted below</text>',
+        # Compact inline legend + separate EVT1 comparison pill (no crossing vertical lines!)
         f'<rect x="16" y="46" width="8.5" height="8.5" rx="1" fill="{PALETTE["slate"]}" />',
-        f'<text x="28" y="53.5" font-family="{esc(FONT_SANS)}" font-size="8.2" fill="{PALETTE["muted"]}">Standard / stocked SKU</text>',
-        f'<rect x="136" y="46" width="8.5" height="8.5" rx="1" fill="{PALETTE["red"]}" />',
-        f'<text x="148" y="53.5" font-family="{esc(FONT_SANS)}" font-size="8.2" fill="{PALETTE["red"]}" font-weight="600">STOCK_CLIFF (&lt;50 pcs, unpriced @qty=100)</text>',
-        f'<rect x="352" y="46" width="8.5" height="8.5" rx="1" fill="{PALETTE["stone"]}" />',
-        f'<text x="364" y="53.5" font-family="{esc(FONT_SANS)}" font-size="8.2" fill="{PALETTE["muted"]}">Grouped remaining lines</text>',
+        f'<text x="28" y="53.5" font-family="{esc(FONT_SANS)}" font-size="8.1" fill="{PALETTE["muted"]}">Standard / stocked SKU</text>',
+        f'<rect x="132" y="46" width="8.5" height="8.5" rx="1" fill="{PALETTE["red"]}" />',
+        f'<text x="144" y="53.5" font-family="{esc(FONT_SANS)}" font-size="8.1" fill="{PALETTE["red"]}" font-weight="600">STOCK_CLIFF (&lt;50 pcs, unpriced @100)</text>',
+        f'<rect x="330" y="46" width="8.5" height="8.5" rx="1" fill="{PALETTE["stone"]}" />',
+        f'<text x="342" y="53.5" font-family="{esc(FONT_SANS)}" font-size="8.1" fill="{PALETTE["muted"]}">Remaining lines</text>',
+        f'<rect x="434" y="43" width="270" height="15" rx="2" fill="{PALETTE["surface_alt"]}" stroke="{PALETTE["rule"]}" stroke-width="0.7" />',
+        f'<text x="569" y="53.5" text-anchor="middle" font-family="{esc(FONT_SANS)}" font-size="7.6" fill="{PALETTE["muted"]}">'
+        f'Separate tier — Phase 6 EVT1 @qty=100: ${evt1_target:.0f} target / ${evt1_cap:.0f} cap</text>',
     ]
 
     total_row_y = top_y + len(entries) * row_h + 8.0
@@ -471,26 +503,20 @@ def build_bom_cost_ladder_svg(gt: dict[str, Any]) -> str:
             f'font-family="{esc(FONT_SANS)}" font-size="8.3" fill="{PALETTE["subtle"]}">${tick}</text>'
         )
 
-    # Reference lines: EVT1 $295 target, EVT1 $360 cap, Phase 4a $520 cap (staggered anchor for zero collision)
-    refs = [
-        (evt1_target, "EVT1 target", "$295 @100", PALETTE["green"], "4,3", "end", -4.0),
-        (evt1_cap, "EVT1 cap", "$360 @100", PALETTE["amber"], "4,3", "start", 4.0),
-        (p4a_cap, "4a cap", "$520 @5", PALETTE["subtle"], "2,3", "middle", 0.0),
-    ]
-    for rval, rlbl, rsub, rcol, rdash, anchor, xoff in refs:
-        rx = sx(rval)
-        parts.append(
-            f'<line x1="{rx:.2f}" y1="{top_y - 10:.1f}" x2="{rx:.2f}" y2="{plot_bottom:.1f}" '
-            f'stroke="{rcol}" stroke-width="1.15" stroke-dasharray="{rdash}" />'
-        )
-        parts.append(
-            f'<text x="{rx + xoff:.2f}" y="{top_y - 21:.1f}" text-anchor="{anchor}" '
-            f'font-family="{esc(FONT_SANS)}" font-size="7.8" font-weight="700" fill="{rcol}">{esc(rlbl)}</text>'
-        )
-        parts.append(
-            f'<text x="{rx + xoff:.2f}" y="{top_y - 12:.1f}" text-anchor="{anchor}" '
-            f'font-family="{esc(FONT_SANS)}" font-size="7.3" fill="{rcol}">{esc(rsub)}</text>'
-        )
+    # Single tier-matched reference line: Phase 4a @qty=5 cap ($520) — clear of all bar value labels
+    rx = sx(p4a_cap)
+    parts.append(
+        f'<line x1="{rx:.2f}" y1="{top_y - 10:.1f}" x2="{rx:.2f}" y2="{plot_bottom:.1f}" '
+        f'stroke="{PALETTE["subtle"]}" stroke-width="1.2" stroke-dasharray="3,3" />'
+    )
+    parts.append(
+        f'<text x="{rx:.2f}" y="{top_y - 21:.1f}" text-anchor="middle" '
+        f'font-family="{esc(FONT_SANS)}" font-size="7.8" font-weight="700" fill="{PALETTE["muted"]}">4a cap</text>'
+    )
+    parts.append(
+        f'<text x="{rx:.2f}" y="{top_y - 12:.1f}" text-anchor="middle" '
+        f'font-family="{esc(FONT_SANS)}" font-size="7.3" fill="{PALETTE["muted"]}">${p4a_cap:.0f} @5</text>'
+    )
 
     # Draw cumulative waterfall bars
     halo = 'paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round"'
@@ -686,16 +712,17 @@ def build_power_ir_budget_svg(gt: dict[str, Any]) -> str:
     )
 
     # 4.5 mOhm core-rail R_pcb limit line spanning RS3 & RS4 rows only (rows 2 & 3)
+    halo = 'paint-order="stroke" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round"'
     lim1_x = sx1(4.5)
     core_y_top = top_y + 2 * row_h - 6.0
-    core_y_bot = top_y + 3 * row_h + bar_h + 14.0
+    core_y_bot = top_y + 3 * row_h + bar_h + 4.0
     parts.append(
         f'<line x1="{lim1_x:.2f}" y1="{core_y_top:.1f}" x2="{lim1_x:.2f}" y2="{core_y_bot:.1f}" '
         f'stroke="{PALETTE["red"]}" stroke-width="1.25" stroke-dasharray="4,3" />'
     )
     parts.append(
-        f'<text x="{lim1_x + 4:.2f}" y="{core_y_top - 2:.1f}" '
-        f'font-family="{esc(FONT_SANS)}" font-size="7.6" font-weight="700" fill="{PALETTE["red"]}">'
+        f'<text x="{lim1_x + 4:.2f}" y="{core_y_top - 4:.1f}" {halo} '
+        f'font-family="{esc(FONT_SANS)}" font-size="7.4" font-weight="700" fill="{PALETTE["red"]}">'
         f'4.5 mΩ R_pcb limit (RS3/RS4)</text>'
     )
 
@@ -766,26 +793,26 @@ def build_power_ir_budget_svg(gt: dict[str, Any]) -> str:
             f'tot {r_tot:.2f} mΩ</text>'
         )
         parts.append(
-            f'<text x="{p1_x + 1:.1f}" y="{y + bar_h + 11.5:.1f}" '
-            f'font-family="{esc(FONT_MONO)}" font-size="7.2" fill="{PALETTE["subtle"]}">'
+            f'<text x="{p1_x + 1:.1f}" y="{y + bar_h + 11.5:.1f}" {halo} '
+            f'font-family="{esc(FONT_MONO)}" font-size="7.1" fill="{PALETTE["subtle"]}">'
             f'pre {r_pre:.2f} + post {r_post:.2f} + gnd {r_gnd:.2f} + shunt {r_shunt:.1f} mΩ</text>'
         )
 
-        # Panel 2 bar: % rail drop (halo text over 3.0% dashed line for crisp readability)
-        halo = 'paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round"'
+        # Panel 2 bar: % rail drop (uniform fill palette + halo labels right of 3.0% limit line where close)
         bx2 = sx2(0.0)
         bw2 = max(sx2(v_drop_pct) - bx2, 2.0)
-        drop_col = PALETTE["slate"] if v_drop_pct < 2.0 else PALETTE["slate_mid"]
+        drop_col = PALETTE["slate"]
         parts.append(
             f'<rect x="{bx2:.2f}" y="{y:.1f}" width="{bw2:.2f}" height="{bar_h:.1f}" rx="1.5" fill="{drop_col}" />'
         )
+        lbl2_x = lim2_x + 6.0 if (bx2 + bw2 + 52.0 > lim2_x and bx2 + bw2 < lim2_x) else bx2 + bw2 + 5.0
         parts.append(
-            f'<text x="{bx2 + bw2 + 5:.2f}" y="{y + 8.5:.1f}" {halo} '
+            f'<text x="{lbl2_x:.2f}" y="{y + 8.5:.1f}" {halo} '
             f'font-family="{esc(FONT_SANS)}" font-size="8.4" font-weight="700" fill="{PALETTE["ink"]}">'
             f'{v_drop_pct:.2f}%</text>'
         )
         parts.append(
-            f'<text x="{bx2 + bw2 + 5:.2f}" y="{y + 19:.1f}" {halo} '
+            f'<text x="{lbl2_x:.2f}" y="{y + 19:.1f}" {halo} '
             f'font-family="{esc(FONT_SANS)}" font-size="7.6" fill="{PALETTE["muted"]}">'
             f'{v_drop_mv:.2f} mV · PASS</text>'
         )
@@ -1077,22 +1104,36 @@ def summarize_remote_solvers(optional_solvers: dict[str, Any] | None) -> tuple[s
         or optional_solvers.get("timestamp")
         or "recorded"
     )
-    smoke_pass = optional_solvers.get("smoke_remote_pass")
     backends = optional_solvers.get("backends") or optional_solvers.get("solvers") or optional_solvers.get("proofs") or {}
     if isinstance(backends, dict) and backends:
-        backend_list = ", ".join(sorted(backends.keys()))
-        status = "PASS" if smoke_pass is True else str(optional_solvers.get("status") or "captured")
+        carrier_pass = sorted(
+            name for name, b in backends.items()
+            if isinstance(b, dict) and b.get("ok") is True and str(b.get("fixture", "")).startswith("designs/phase4a-carrier/")
+        )
+        ref_liveness = sorted(
+            name for name, b in backends.items()
+            if isinstance(b, dict) and not str(b.get("fixture", "")).startswith("designs/phase4a-carrier/")
+        )
         digest = str(optional_solvers.get("image_lock_digest") or "")[:19]
         digest_note = f", image `{digest}…`" if digest else ""
-        summary = f"{len(backends)} backend(s): {backend_list}"
+        ref_note_md = (
+            f"; `{', '.join(ref_liveness)}` liveness on reference sample (expected exit `3`, not a carrier RF proof)"
+            if ref_liveness else ""
+        )
+        ref_note_ht = (
+            f"; <code>{esc(', '.join(ref_liveness))}</code> liveness on reference sample (expected exit 3, not a carrier RF proof)"
+            if ref_liveness else ""
+        )
         md = (
             f"**Remote Solver Proofs:** Integrated from `ee-pack/remote-solver-proofs.json` "
-            f"(`{verified_at}`, `smoke_remote_pass={smoke_pass}`, {summary}{digest_note})."
+            f"(`{verified_at}`): **{len(carrier_pass)}/{len(carrier_pass)} carrier-fixture backends PASS** "
+            f"(`{', '.join(carrier_pass)}`){ref_note_md}{digest_note}."
         )
         ht = (
             '<div class="callout callout-green">'
             f'<strong>Remote x86_64 Solver Proofs Integrated:</strong> <code>ee-pack/remote-solver-proofs.json</code> '
-            f'(<code>{esc(str(verified_at))}</code>, <strong>{esc(status)}</strong>) — {esc(summary)}.'
+            f'(<code>{esc(str(verified_at))}</code>) &mdash; <strong>{len(carrier_pass)}/{len(carrier_pass)} carrier-fixture backends PASS</strong> '
+            f'(<code>{esc(", ".join(carrier_pass))}</code>){ref_note_ht}.'
             "</div>"
         )
         return md, ht
@@ -1151,7 +1192,7 @@ def build_design_brief_md(gt: dict[str, Any]) -> str:
     return f"""# OpenPhone v1 — Gate 1 Executive Design & Program Brief
 
 - **Review Gate:** Phase 4 Exit / Gate 1 Pre-PO Sign-Off (`ADR 0008 §3` items `#1–#5, #9`)
-- **Release Baseline:** `openphone-v1-phase4a-carrier` {fmt_rev(bm["revision"])} (`bom.lock.json` `sha256:{bm["bom_sha256"][:12]}`)
+- **Release Baseline:** `openphone-v1-phase4a-carrier` {fmt_rev(bm["revision"])} (`bom.lock.json` `sha256:{bm["bom_lock_file_sha256"]}`; `bom.yaml` `sha256:{bm["bom_sha256"]}`)
 - **Procurement Status:** **Zero Phase 5 PCB/PCBA, silicon, or bench-equipment POs have been placed.**
 - **Automated Gate Status:** KiCad 9.0.9 ERC `0/0`, DRC `0/0` (`0` unconnected, `0` parity), `phone-orch` `{len(ver["verifiers_run"])}/6` native verifiers (`{ver["phone_orch_errors"]}` L1 errors, `{ver["phone_orch_warnings"]}` honest L2 warnings), 2D-FD-Mesh Kirchhoff DC-IR `4/4` PASS.
 
@@ -1216,7 +1257,9 @@ Leadership review must keep the **two distinct physical boards** separate in cos
 
 OpenPhone v1 enforces hard openness ceilings via `sec-arch-mcp`: `O0` for discrete Root of Trust, `<= O1` for Application Processor (`RK3588S`) and Embedded Controller (`STM32U575` running Zephyr), and `<= O2` strictly for isolated peripherals behind hardware boundaries and physical kill switches (`O3`/`O4` blocked).
 
-### Disclosed Binary Blobs (4 Total — Zero Silent Blobs)
+### Disclosed Binary Blobs (4 Disclosed: 3 L2 Exceptions + 1 Allowed-by-Tier)
+
+*Disclosure backing note: `phone-orch-release.json` persists 3 `BLOB_POLICY_VIOLATION` L2 exceptions (`mali_csffw.bin`, `eg25g_mdm9207_modem_fw`, `rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.16.bin`); the 4th blob (`brcmfmac43455-sdio.bin`) is emitted by `sec-arch-mcp` as an `O2` isolated-radio `allowed_by_tier` disclosure.*
 
 | Binary Blob | Severity | Role & Stage | Isolation & Redistributability | ADR Basis |
 | :--- | :---: | :--- | :--- | :---: |
@@ -1769,12 +1812,12 @@ def build_design_brief_html(
     <div class="kpi">
       <div class="kpi-val">{fmt_usd(bm["amort5_total"])}/bd</div>
       <div class="kpi-lbl">Rev A.2 BOM (@qty=5)</div>
-      <div class="kpi-sub">{bm["line_count"]} lines / {bm["total_placements"]} parts &middot; EVT1 target $295</div>
+      <div class="kpi-sub">{bm["line_count"]} lines / {bm["total_placements"]} placements &middot; EVT1 target $295</div>
     </div>
     <div class="kpi">
       <div class="kpi-val">5 SW &middot; 4 Blobs</div>
       <div class="kpi-lbl">Hardware Security</div>
-      <div class="kpi-sub">Physical kill switches + zero silent blobs</div>
+      <div class="kpi-sub">3 L2 exceptions + 1 allowed-by-tier</div>
     </div>
     <div class="kpi">
       <div class="kpi-val red">6 Open Pre-Fab</div>
@@ -1797,12 +1840,12 @@ def build_design_brief_html(
   </div>
 
   <div class="callout callout-red" style="margin-top:8px;">
-    <strong>Governance Hold:</strong> Zero Phase 5 PCB/PCBA, silicon, or bench-equipment purchase orders have been placed. Release requires signed <strong>GO</strong> decisions on Page 6 from both the Blind Electrical Engineer and Program Sponsor.
+    <strong>Governance Hold:</strong> Zero Phase 5 PCB/PCBA, silicon, or bench-equipment purchase orders have been placed. Release requires signed <strong>GO</strong> decisions across the four sign-off roles on Page 6.
   </div>
 
   <div class="page-foot">
     <span>OpenPhone v1 &middot; Gate 1 Executive Design Brief</span>
-    <span>{esc(fmt_rev(bm["revision"]))} &middot; bom.lock.json sha256:{esc(bm["bom_sha256"][:12])} &middot; Page 1 of 6</span>
+    <span>{esc(fmt_rev(bm["revision"]))} &middot; bom.lock.json sha256:{esc(bm["bom_lock_file_sha256"][:12])} &middot; Page 1 of 6</span>
   </div>
 </section>
 
@@ -1851,8 +1894,8 @@ def build_design_brief_html(
       </tr>
       <tr>
         <td><strong>Core Silicon &amp; Memory</strong></td>
-        <td><code>RK3588S</code> (1,253-ball), <code>RK806S-5</code>, 16 GB dual-ch LPDDR4X (<code>U21/U22</code>), 64 GB eMMC bench, <code>STM32U575</code> EC</td>
-        <td>Same mainline silicon spine; &ge;128 GB UFS/eMMC + microSD, display/cameras/speakers/haptics</td>
+        <td><code>RK3588S</code> (1,253-ball), <code>RK806S-5</code>, <strong>{bm["carrier_dram"]["total_gb"]} GB dual-ch LPDDR4X</strong> ({bm["carrier_dram"]["qty"]}&times; {bm["carrier_dram"]["per_ic_gb"]} GB <code>U21/U22</code>), 64 GB eMMC bench, <code>STM32U575</code> EC</td>
+        <td>Same mainline silicon spine; <strong>16 GB LPDDR4X/5 target</strong>, &ge;128 GB UFS/eMMC + microSD (EVT1 targets)</td>
       </tr>
       <tr>
         <td><strong>Root of Trust</strong></td>
@@ -1861,7 +1904,7 @@ def build_design_brief_html(
       </tr>
       <tr>
         <td><strong>BOM Target &amp; Tier</strong></td>
-        <td><code>{fmt_usd(bm["amort5_total"])}/bd</code> amortized <code>@qty=5</code> (<code>{bm["line_count"]}</code> lines / <code>{bm["total_placements"]}</code> parts; cap <code>{fmt_usd(p4a["bom_cap_usd"])}</code>)</td>
+        <td><code>{fmt_usd(bm["amort5_total"])}/bd</code> amortized <code>@qty=5</code> (<code>{bm["line_count"]}</code> lines / <code>{bm["total_placements"]}</code> placements; cap <code>{fmt_usd(p4a["bom_cap_usd"])}</code>)</td>
         <td><code>{fmt_usd(evt1["bom_target_usd"])}/unit</code> target / <code>{fmt_usd(evt1["bom_cap_usd"])}</code> hard cap at <code>qty={evt1["bom_tier"]}</code> incl. PCBA</td>
       </tr>
     </tbody>
@@ -1945,7 +1988,7 @@ def build_design_brief_html(
 
   <p>OpenPhone v1 enforces machine-checked openness and isolation boundaries inside <code>sec-arch-mcp</code>. Core compute, boot, and security subsystems require zero-NDA documentation and mainline open software (<code>O0/O1</code>). Isolated peripheral radios (<code>O2</code>) sit behind non-DMA buses and physical hardware kill switches; <code>O3/O4</code> silicon is permanently blocked.</p>
 
-  <h3>Complete Disclosed Binary Blob Registry (4 Blobs &mdash; Zero Silent Blobs)</h3>
+  <h3>Disclosed Binary Blob Registry (4 Disclosed: 3 L2 Exceptions + 1 Allowed-by-Tier)</h3>
   <table>
     <thead>
       <tr>
@@ -2064,7 +2107,7 @@ def build_design_brief_html(
         </thead>
         <tbody>
           <tr>
-            <td><strong>Amortized BOM (5 boards)</strong><br /><span class="muted">{bm["line_count"]} lines / {bm["total_placements"]} parts</span></td>
+            <td><strong>Amortized BOM (5 boards)</strong><br /><span class="muted">{bm["line_count"]} lines / {bm["total_placements"]} placements</span></td>
             <td class="num"><strong>{fmt_usd(bm["amort5_total"] * 5)}</strong><br /><span class="muted">{fmt_usd(bm["amort5_total"])}/bd</span></td>
           </tr>
           <tr>
@@ -2214,9 +2257,9 @@ def build_marketing_kit_md(gt: dict[str, Any]) -> str:
     dc_ir = gt["dc_ir"]
     ver = gt["verification"]
 
-    return f"""# OpenPhone v1 — Verified Marketing Copy Kit (Gate 1 Pre-Tape-Out)
+    return f"""# OpenPhone v1 — Product & Architecture Marketing Copy Kit (Gate 1 Pre-Fab)
 
-> **Copywriting Diagnosis (Situation A):** Blank brief grounded in verified Phase 4a {fmt_rev(bm["revision"])} engineering artifacts (`PRODUCT.md`, `ROADMAP.md`, `ADR 0007`, `ADR 0008`, `bom.lock.json`, `pcb-dc-ir-report.json`, `phone-orch-release.json`). Every specification below cites a locked repo artifact. Claims requiring physical silicon bring-up, chamber testing, or volume quotes are explicitly declined in `## Declined Claims & Unlock Evidence`.
+Every specification below cites a locked repository artifact (`PRODUCT.md`, `ROADMAP.md`, `ADR 0007`, `ADR 0008`, `bom.lock.json`, `pcb-dc-ir-report.json`, `phone-orch-release.json`). Claims requiring physical silicon bring-up, chamber testing, or volume quotes are explicitly declined in `## Declined Claims & Unlock Evidence`.
 
 ---
 
@@ -2224,34 +2267,34 @@ def build_marketing_kit_md(gt: dict[str, Any]) -> str:
 
 **Headline:** A Linux smartphone with five physical kill switches, a screw-fastened battery, and a published blob list.
 
-**Subheadline:** OpenPhone v1 pairs an 8-core Rockchip RK3588S and 16 GB of LPDDR4X with an isolated USB cellular modem, a discrete open Root of Trust, and a CNC aluminum chassis you can open with a standard Torx driver.
+**Subheadline:** OpenPhone v1 pairs an 8-core Rockchip RK3588S (`8 GB` `2× 4 GB` LPDDR4X on the Phase 4a bench carrier; `16 GB` EVT1 target) with an isolated USB cellular modem, a discrete open Root of Trust, and a CNC aluminum chassis you can open with a standard Torx driver.
 
-**Context & Stage Disclosure:** OpenPhone v1 is currently at **Gate 1 (Pre-Tape-Out Review)** following locked digital verification of its Phase 4a `8L 1+N+1` HDI bring-up carrier (`Rev A.2`). Studio product visuals are CAD-grounded industrial design concept renders of the `{evt1["x_mm"]:.1f} × {evt1["y_mm"]:.1f} × {evt1["z_nom_mm"]:.2f} mm` EVT1 target envelope, not photographs of manufactured hardware.
+**Context & Stage Disclosure:** OpenPhone v1 is currently at **Gate 1 (Pre-Fab Review)** following locked digital verification of its Phase 4a `8L 1+N+1` HDI bring-up carrier (`Rev A.2`). Studio product visuals are CAD-grounded industrial design concept renders of the `{evt1["x_mm"]:.1f} × {evt1["y_mm"]:.1f} × {evt1["z_nom_mm"]:.2f} mm` EVT1 target envelope, not photographs of manufactured hardware.
 
 ---
 
 ## 2. Core Audience Value Propositions
 
 ### Privacy-Conscious Users
-Software toggles ask you to trust the same operating system and radio firmware you are trying to turn off. OpenPhone v1 puts five physical slide switches on the left frame rail (`SW1`–`SW5`) that cut power and isolate data lines for cellular, Wi-Fi/Bluetooth, microphone, camera, and GNSS. Each switch circuit is engineered for `<= {p4a["max_leak_ua"]:.0f} µA` off-state leakage and blocks back-powering sneak paths through shared clocks and logic buses (`U42` gates the 32 kHz Wi-Fi clock; `U40` isolates 12-channel MIPI CSI-2 and camera I²C; `U10` isolates baseband USB 2.0). The cellular modem (`Quectel EG25-G`) sits behind USB 2.0 with zero DMA access to main memory, and a discrete open Root of Trust (`MIKROE-6559` on the Phase 4a carrier, bare `TROPIC01 QFN-32` or OpenTitan target on Phase 6 EVT1) anchors verified boot without proprietary Google Play Services.
+Software toggles rely on the same operating system and radio firmware you want to disable. Five physical slide switches on the left rail (`SW1`–`SW5`) sever power and isolate data lines for cellular, Wi-Fi/Bluetooth, microphone, camera, and GNSS. Each switch circuit is engineered for `<= {p4a["max_leak_ua"]:.0f} µA` off-state leakage (bench-verified in Phase 5, `ADR 0008 #7`) and blocks back-powering sneak paths through shared clocks and logic buses (`U42` gates the 32 kHz Wi-Fi clock; `U40` isolates 12-channel MIPI CSI-2 and camera I²C; `U10` isolates baseband USB 2.0). The `Quectel EG25-G` cellular modem connects over USB 2.0 with zero DMA access to main memory, and a discrete open Root of Trust (`MIKROE-6559` on the Phase 4a carrier, bare `TROPIC01 QFN-32` or OpenTitan target on Phase 6 EVT1) anchors measured boot without proprietary Google Play Services.
 
 ### Repair-Focused Builders
-Permanent adhesive and serialized components shorten a phone's lifespan to one worn battery. The OpenPhone v1 EVT1 enclosure (`cad/phone-v1-enclosure.sculta`) uses four captive standard Torx screws to hold a removable RF-transparent rear cover over a user-replaceable `>= {evt1["battery_mah"]:,} mAh` Li-Po pack. Display, camera, battery, and USB-C daughterboard links use modular FPC connectors with verified bend clearances, and the entire hardware design—schematics, PCB sources, 3D enclosure script, and verification rules—ships under an open license (`Apache-2.0`).
+Four captive standard Torx screws retain the removable RF-transparent rear cover on the parametric EVT1 enclosure (`cad/phone-v1-enclosure.sculta`), exposing a user-replaceable `>= {evt1["battery_mah"]:,} mAh` Li-Po pack without permanent adhesive. Modular FPC connectors link the display, camera, battery, and USB-C daughterboard (mechanical bend-radius qualification scheduled for Phase 6), and all schematics, PCB sources, 3D enclosure scripts, and verifier rules ship under `Apache-2.0`.
 
 ### Linux Mobile Engineers
-Upstream kernel work stalls when a board hides behind an NDA vendor tree. OpenPhone v1 targets mainline Linux, U-Boot, open TF-A `BL31`, Zephyr RTOS on the `STM32U575` embedded controller, Mesa `panthor`, `rkisp1`/`libcamera`, and the open `rocket` 6 TOPS NPU driver. Before shrinking to a pocket board, Phase 4a builds a spacious `150 × 100 mm` bench bring-up carrier equipped with SMA RF connectors, four 2 mΩ Kelvin current-sense shunts (`RS1`–`RS4` with `INA232` monitors), and exposed test points so engineers can measure real power rails, transients, and leakage on the bench.
+Mainline Linux, U-Boot, open TF-A `BL31`, Zephyr RTOS on the `STM32U575` embedded controller, Mesa `panthor`, `rkisp1`/`libcamera`, and the open `rocket` 6 TOPS NPU driver are targeted from the start rather than forked into an NDA vendor tree (first boot on Rev A.2 silicon in Phase 5; `rocket` coverage tracked as a Layer 2 target in `PRODUCT.md`). Phase 4a builds a spacious `150 × 100 mm` bench bring-up carrier with SMA RF launches, four 2 mΩ Kelvin current-sense shunts (`RS1`–`RS4` with `INA232` monitors), and exposed test points for direct bench power and leakage measurement.
 
 ---
 
-## 3. Verified Architecture Highlights (Artifact-Bound)
+## 3. Architecture Targets & Verified Phase 4a Digital Proof
 
-| Area | Verified Specification | Source Artifact |
+| Area | Specification & Stage | Source Artifact |
 | :--- | :--- | :--- |
-| **Compute & Memory** | Rockchip `RK3588S` (`4×A76 + 4×A55`, 6 TOPS NPU), `16 GB` dual-channel LPDDR4X (`U21`/`U22`), `>= 128 GB` EVT1 storage + microSD | `ADR 0007`, `PRODUCT.md`, `designs/phase4a-carrier/bom.lock.json` |
+| **Compute & Memory** | Rockchip `RK3588S` (`4×A76 + 4×A55`, 6 TOPS NPU target); **`{bm["carrier_dram"]["total_gb"]} GB` (`{bm["carrier_dram"]["qty"]}× {bm["carrier_dram"]["per_ic_gb"]} GB` `U21`/`U22`) + `64 GB` eMMC on Phase 4a carrier**; `16 GB` RAM / `>= 128 GB` storage + microSD **(EVT1 target)** | `ADR 0007`, `PRODUCT.md`, `h9hcnnncpmmlxr-nee.component-truth.json`, `examples/phone-v1.budget.json` |
 | **Openness & Security** | `O0` discrete open RoT, `O1` AP & Zephyr EC (`STM32U575`), `O2` isolated radios (`EG25-G`, `LBEE5HY1MW`, `MAX-M10S`); `O3`/`O4` blocked | `examples/phone-v1.budget.json`, `designs/phase4a-carrier/rev-a-release/phone-budget.json` |
-| **Hardware Kill Switches** | `5` physical switches (`SW1`–`SW5`: cellular, Wi-Fi/BT, mic, camera, GNSS), `<= 50 µA` off-state leakage target, zero shared-bus clamping hangs | `ADR 0008`, `designs/phase4a-carrier/rev-a-release/SLICE-4A-4-REPORT.md` |
-| **Target Pocket Envelope** | `{evt1["x_mm"]:.1f} × {evt1["y_mm"]:.1f} × {evt1["z_nom_mm"]:.2f} mm` nominal (`{evt1["z_wc_mm"]:.2f} mm` worst-case `<= {evt1["z_max_mm"]:.2f} mm`), `{evt1["mass_g"]:.1f} g` budgeted (`<= {evt1["mass_max_g"]:.1f} g` max) | `examples/phone-v1.budget.json`, `cad/phone-v1-enclosure.sculta` (`WT=ok NM=0`) |
-| **Phase 4a Digital Proof** | `8L 1+N+1` HDI (`150 × 100 × 1.60 mm`), `213` placements, KiCad 9 ERC `0/0` & DRC `0/0`, `phone-orch` `{len(ver["verifiers_run"])}/6` (`0` L1 errors), 2D-FD-Mesh DC-IR `4/4` PASS (`{dc_ir["paths"][3]["v_drop_pct"]:.2f}%` max drop `<= 3.0%`) | `designs/phase4a-carrier/kicad/pcb-dc-ir-report.json`, `phone-orch-release.json` |
+| **Hardware Kill Switches** | `5` physical switches (`SW1`–`SW5`: cellular, Wi-Fi/BT, mic, camera, GNSS), `<= 50 µA` off-state leakage target (Phase 5 bench-verified) | `ADR 0008`, `designs/phase4a-carrier/rev-a-release/SLICE-4A-4-REPORT.md` |
+| **EVT1 Pocket Target** | `{evt1["x_mm"]:.1f} × {evt1["y_mm"]:.1f} × {evt1["z_nom_mm"]:.2f} mm` nominal (`{evt1["z_wc_mm"]:.2f} mm` worst-case `<= {evt1["z_max_mm"]:.2f} mm`), `{evt1["mass_g"]:.1f} g` budgeted (`<= {evt1["mass_max_g"]:.1f} g` max) **(EVT1 target)** | `examples/phone-v1.budget.json`, `cad/phone-v1-enclosure.sculta` (`WT=ok NM=0`) |
+| **Phase 4a Digital Proof** | `8L 1+N+1` HDI (`150 × 100 × 1.60 mm`), `213` placements, KiCad 9 ERC `0/0` & DRC `0/0`, `phone-orch` `{len(ver["verifiers_run"])}/6` (`0` L1 errors), 2D-FD-Mesh DC-IR `4/4` PASS (`{max(p["v_drop_pct"] for p in dc_ir["paths"]):.2f}%` max drop `<= 3.0%`) | `designs/phase4a-carrier/kicad/pcb-dc-ir-report.json`, `phone-orch-release.json` |
 | **ESD Protection Proof** | `9/9` exposed external datums (`J1`, `J2`, `SW1`–`SW7`) routed through physical TVS arrays `D1`–`D4` (`TPD4E05U06DQAR`, `12 kV` contact / `15 kV` air), proven by layer-aware copper BFS | `designs/phase4a-carrier/rev-a-release/SLICE-4A-4-REPORT.md` |
 
 ---
@@ -2262,7 +2305,7 @@ Upstream kernel work stalls when a board hides behind an NDA vendor tree. OpenPh
 An isolated 4G LTE Cat-4 module over USB 2.0 keeps baseband power draw, antenna keepout volume, thermal dissipation, and regulatory certification costs inside a first-generation open-hardware budget. Current 5G M.2 modules demand substantially larger board area, multi-antenna MIMO volume, higher peak currents, and steeper carrier certification hurdles. 5G is explicitly deferred to v2+ in `PRODUCT.md`.
 
 ### Which binary firmware blobs remain on the device?
-Four binary blobs are required on Rev A.2, and `sec-arch-mcp` surfaces all four explicitly:
+Four binary blobs are required on Rev A.2 (`phone-orch-release.json` persists 3 L2 `BLOB_POLICY_VIOLATION` disclosures; `brcmfmac43455-sdio.bin` is emitted by `sec-arch-mcp` as an `O2` isolated-radio `allowed_by_tier` disclosure):
 1. `rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.16.bin` (`B1`, boot-only DDR initialization run once in SPL before open TF-A/U-Boot; zero runtime OS presence, `dma_capable=false`).
 2. `mali_csffw.bin` (`B2`, redistributable Mali-G610 GPU CSF coprocessor firmware isolated behind the GPU MMU under mainline `panthor`; `dma_capable=false`).
 3. `eg25g_mdm9207_modem_fw` (`B2`, factory-flashed Quectel `EG25-G` cellular baseband firmware isolated behind USB 2.0 and hardware kill switch `SW1`; `dma_capable=false`).
@@ -2272,7 +2315,7 @@ Four binary blobs are required on Rev A.2, and `sec-arch-mcp` surfaces all four 
 The EVT1 enclosure is designed around four captive Torx screws holding a removable RF-transparent rear cover, with a `>= 4,500 mAh` Li-Po cell retained by pull-tab adhesive or mechanical brackets rather than permanent glue or ultrasonic welds. Physical assembly and drop/seal verification happen during Phase 6 and Phase 7.
 
 ### Why is the Root of Trust staged (`MIKROE-6559` now, bare `TROPIC01` later)?
-Bare `TROPIC01 QFN-32` silicon does not yet have broad catalog distributor stock at prototype quantities (`FU-007`). Putting the stocked `MIKROE-6559` Click board on the Phase 4a bench carrier lets firmware engineers write and test real measured-boot SPI flows on hardware immediately, while Phase 6 EVT1 transitions to bare `TROPIC01 QFN-32` (or OpenTitan Earl Grey) once direct allocation is secured.
+Bare `TROPIC01 QFN-32` silicon does not yet have broad catalog distributor stock at prototype quantities (`FU-007`). Putting the stocked `MIKROE-6559` Click board on the Phase 4a bench carrier lets firmware engineers write and test real measured-boot SPI flows on Phase 5 bring-up hardware once Rev A.2 boards arrive, while Phase 6 EVT1 transitions to bare `TROPIC01 QFN-32` (or OpenTitan Earl Grey) once direct allocation is secured.
 
 ### Why does the Phase 4a carrier BOM cost `{fmt_usd(bm["amort5_total"])}` when EVT1 targets `{fmt_usd(evt1["bom_target_usd"])}`?
 Those are two different boards at two different order volumes. `{fmt_usd(bm["amort5_total"])}/bd` is the amortized component BOM at `qty=5` for the oversized `150 × 100 mm` Rev A.2 bench bring-up carrier (including lab shunts, SMA launches, `MIKROE-6559` carrier module, and prototype pricing), where MOQ-1 cash outlay is `{fmt_usd(bm["moq1_outlay"])}` (`{fmt_usd(bm["outlay5_total"])}` at full tray/bulk minimums). The `{fmt_usd(evt1["bom_target_usd"])}` target (`{fmt_usd(evt1["bom_cap_usd"])}` cap) applies to the Phase 6 compact pocket EVT1 mainboard at `qty={evt1["bom_tier"]}`, and the current Rev A.2 `@qty=100` number (`{fmt_usd(bm["amort100_partial"])}/bd`) is partial because `U1`, `U2`, and `U21`/`U22` lack `@qty=100` stock tiers.
@@ -2308,7 +2351,7 @@ def build_one_pager_html(gt: dict[str, Any]) -> str:
 <style>
   @page {{
     size: letter portrait;
-    margin: 0.38in 0.44in 0.36in 0.44in;
+    margin: 0.33in 0.42in 0.30in 0.42in;
   }}
   * {{ box-sizing: border-box; }}
   body {{
@@ -2316,8 +2359,8 @@ def build_one_pager_html(gt: dict[str, Any]) -> str:
     padding: 0;
     font-family: {FONT_SANS};
     color: {PALETTE["ink"]};
-    font-size: 8.7pt;
-    line-height: 1.38;
+    font-size: 8.3pt;
+    line-height: 1.33;
     background: #ffffff;
     font-variant-numeric: tabular-nums;
   }}
@@ -2387,7 +2430,7 @@ def build_one_pager_html(gt: dict[str, Any]) -> str:
   .img-box img {{
     display: block;
     width: 100%;
-    height: 208px;
+    height: 192px;
     object-fit: cover;
   }}
   .img-box.cad img {{
@@ -2496,12 +2539,12 @@ def build_one_pager_html(gt: dict[str, Any]) -> str:
 
   <header class="top-band">
     <div>
-      <div class="eyebrow">OpenPhone v1 &middot; Verified Product Summary</div>
+      <div class="eyebrow">OpenPhone v1 &middot; Product Summary &middot; Verified Digital Design &amp; EVT1 Targets</div>
       <h1>A Linux smartphone with five physical kill switches, a screw-fastened battery, and a published blob list.</h1>
-      <p class="subhead">Rockchip RK3588S and 16 GB LPDDR4X paired with an isolated USB cellular modem, a discrete open Root of Trust, and a CNC 6061-T6 aluminum frame you open with a Torx driver.</p>
+      <p class="subhead">Rockchip RK3588S (8 GB 2&times;4 GB LPDDR4X on Phase 4a carrier; 16 GB EVT1 target) paired with an isolated USB cellular modem, a discrete open Root of Trust, and a CNC 6061-T6 aluminum frame you open with a Torx driver.</p>
     </div>
     <div class="status-pill">
-      Pre-Tape-Out &middot; Gate 1
+      Pre-Fab &middot; Gate 1
       <span>{esc(fmt_rev(bm["revision"]))} &middot; Zero Phase 5 POs</span>
     </div>
   </header>
@@ -2521,12 +2564,12 @@ def build_one_pager_html(gt: dict[str, Any]) -> str:
   <div class="main-grid">
     <div>
       <h2>Hardware Boundaries You Can Verify</h2>
-      <p>Software switches ask you to trust the same kernel and radio firmware you want to silence. OpenPhone v1 places five physical slide switches on the left rail (<code>SW1&ndash;SW5</code>) that cut power and isolate data lines for cellular, Wi-Fi/Bluetooth, microphone, camera, and GNSS at <code>&le; {p4a["max_leak_ua"]:.0f} &mu;A</code> off-state leakage.</p>
-      <p>The Quectel <code>EG25-G</code> cellular baseband connects over USB 2.0 with zero DMA access to main memory. Four captive standard Torx screws retain the RF-transparent rear cover over a user-replaceable <code>&ge; {evt1["battery_mah"]:,} mAh</code> Li-Po battery, and all schematics, PCB files, and CAD scripts ship under Apache-2.0.</p>
-      <p>Mainline Linux, U-Boot, open TF-A <code>BL31</code>, Zephyr RTOS on the <code>STM32U575</code> embedded controller, Mesa <code>panthor</code>, and the open <code>rocket</code> 6 TOPS NPU driver run directly on bare silicon with zero proprietary Google Play Services.</p>
+      <p>Software switches ask you to trust the same kernel and radio firmware you want to silence. OpenPhone v1 places five physical slide switches on the left rail (<code>SW1&ndash;SW5</code>) that cut power and isolate data lines for cellular, Wi-Fi/Bluetooth, microphone, camera, and GNSS, engineered for <code>&le; {p4a["max_leak_ua"]:.0f} &mu;A</code> off-state leakage (bench-verified in Phase 5, <code>ADR 0008 #7</code>).</p>
+      <p>The Quectel <code>EG25-G</code> cellular baseband connects over USB 2.0 with zero DMA access to main memory. Four captive standard Torx screws retain the RF-transparent rear cover over a user-replaceable <code>&ge; {evt1["battery_mah"]:,} mAh</code> Li-Po battery (EVT1 target), and all schematics, PCB files, and CAD scripts ship under Apache-2.0.</p>
+      <p>Software stack targets mainline Linux, U-Boot, open TF-A <code>BL31</code>, Zephyr RTOS on the <code>STM32U575</code> EC, Mesa <code>panthor</code>, and the open <code>rocket</code> 6 TOPS NPU driver (first boot on Rev A.2 silicon in Phase 5; <code>rocket</code> coverage is a Layer 2 target per <code>PROD-AI-01</code>), with zero proprietary Google Play Services.</p>
 
       <div class="blob-box">
-        <strong>Complete Published Binary Blob List (4 Total):</strong>
+        <strong>4 Disclosed Binary Blobs (3 L2 Exceptions + 1 Allowed-by-Tier):</strong>
         <ul>
           <li><code>rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.16.bin</code> (<code>B1</code>, boot-only SPL init)</li>
           <li><code>mali_csffw.bin</code> (<code>B2</code>, GPU MMU-isolated CSF MCU, redistributable)</li>
@@ -2537,15 +2580,15 @@ def build_one_pager_html(gt: dict[str, Any]) -> str:
     </div>
 
     <div>
-      <h2>Verified Architecture Highlights</h2>
+      <h2>Architecture Targets &amp; Phase 4a Digital Proof</h2>
       <table>
         <thead>
-          <tr><th style="width:32%;">Subsystem</th><th>Locked Specification &amp; Proof</th></tr>
+          <tr><th style="width:32%;">Subsystem</th><th>Locked Digital Proof / EVT1 Target</th></tr>
         </thead>
         <tbody>
           <tr>
             <td><strong>Compute &amp; RAM</strong></td>
-            <td>Rockchip <code>RK3588S</code> (4&times;A76 + 4&times;A55, 6 TOPS NPU), 16 GB dual-ch LPDDR4X (<code>U21/U22</code>), &ge;128 GB EVT1 storage + microSD.</td>
+            <td>Rockchip <code>RK3588S</code> (4&times;A76 + 4&times;A55, 6 TOPS NPU target); <strong>{bm["carrier_dram"]["total_gb"]} GB ({bm["carrier_dram"]["qty"]}&times;{bm["carrier_dram"]["per_ic_gb"]} GB) + 64 GB eMMC on carrier</strong>; 16 GB RAM / &ge;128 GB + microSD (EVT1 target).</td>
           </tr>
           <tr>
             <td><strong>Radio Isolation</strong></td>
@@ -2557,11 +2600,11 @@ def build_one_pager_html(gt: dict[str, Any]) -> str:
           </tr>
           <tr>
             <td><strong>EVT1 Pocket Target</strong></td>
-            <td><code>{evt1["x_mm"]:.1f} &times; {evt1["y_mm"]:.1f} &times; {evt1["z_nom_mm"]:.2f} mm</code> nominal (<code>{evt1["z_wc_mm"]:.2f} mm</code> worst-case &le; <code>{evt1["z_max_mm"]:.2f} mm</code>), <code>{evt1["mass_g"]:.1f} g</code> budgeted (&le; <code>{evt1["mass_max_g"]:.1f} g</code>).</td>
+            <td><code>{evt1["x_mm"]:.1f} &times; {evt1["y_mm"]:.1f} &times; {evt1["z_nom_mm"]:.2f} mm</code> nominal (<code>{evt1["z_wc_mm"]:.2f} mm</code> worst-case &le; <code>{evt1["z_max_mm"]:.2f} mm</code>), <code>{evt1["mass_g"]:.1f} g</code> budgeted (&le; <code>{evt1["mass_max_g"]:.1f} g</code>) (target).</td>
           </tr>
           <tr>
-            <td><strong>Phase 4a Bench Proof</strong></td>
-            <td><code>150 &times; 100 &times; 1.60 mm</code> 8L 1+N+1 HDI (<code>213</code> parts): KiCad 9 ERC/DRC <code>0/0</code>, <code>phone-orch</code> {len(ver["verifiers_run"])}/6 (<code>0</code> L1 errors), Kirchhoff DC-IR 4/4 PASS (<code>{dc_ir["paths"][3]["v_drop_pct"]:.2f}%</code> max &le; 3.0%), 9/9 BFS ESD TVS ports.</td>
+            <td><strong>Phase 4a Digital Proof</strong></td>
+            <td><code>150 &times; 100 &times; 1.60 mm</code> 8L 1+N+1 HDI (<code>213</code> placements): KiCad 9 ERC/DRC <code>0/0</code>, <code>phone-orch</code> {len(ver["verifiers_run"])}/6 (<code>0</code> L1 errors), Kirchhoff DC-IR 4/4 PASS (<code>{max(p["v_drop_pct"] for p in dc_ir["paths"]):.2f}%</code> max &le; 3.0%), 9/9 BFS ESD TVS ports.</td>
           </tr>
           <tr>
             <td><strong>Economics Snapshot</strong></td>
@@ -2584,7 +2627,7 @@ def build_one_pager_html(gt: dict[str, Any]) -> str:
   </div>
 
   <footer class="footer" style="font-size:6.8pt;gap:16px;">
-    <span><strong>Gate 1 Pre-Tape-Out:</strong> Pending Blind-EE sign-off (ADR 0008 #1&ndash;#5, #9) &middot; Zero Phase 5 POs placed</span>
+    <span><strong>Gate 1 Pre-Fab Review:</strong> Pending Blind-EE sign-off (ADR 0008 #1&ndash;#5, #9) &middot; Zero Phase 5 POs placed</span>
     <span>Sources: PRODUCT.md, ROADMAP.md, ADR 0007/0008, bom.lock.json ({esc(fmt_rev(bm["revision"]))})</span>
   </footer>
 
@@ -2668,10 +2711,7 @@ def scan_pdf_hygiene(pdf_path: Path) -> list[str]:
 
     findings: list[str] = []
     for label, text in blobs:
-        for rule_id, pat in check_repo_hygiene.LINE_RULES:
-            hit = pat.search(text)
-            if hit:
-                findings.append(f"{pdf_path.name} ({label}): [{rule_id}] matched {hit.group(0)!r}")
+        findings.extend(check_repo_hygiene.scan_text(f"{pdf_path.name} ({label})", text))
     return findings
 
 

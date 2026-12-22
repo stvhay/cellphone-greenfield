@@ -160,7 +160,7 @@
         "U22"
       ],
       "qty_per_board": 2,
-      "role": "8 GB LPDDR4X-4266 RAM (x2 = 16 GB, 200-FBGA)",
+      "role": "4 GB (32 Gbit) LPDDR4X-4266 RAM (x2 = 8 GB carrier total, 200-FBGA)",
       "manufacturer_norm": "sk_hynix",
       "status": "LCSC_ONLY_VERIFY_AT_PO_CHECKOUT",
       "bom_lock_snapshot": {
@@ -197,13 +197,13 @@
         "unit_price_qty5_usd": null,
         "unit_price_qty100_usd": null,
         "price_breaks": [],
-        "notes": "Zero listing on DigiKey v4 and zero in-stock active Western 8 GB LPDDR4X 200-FBGA drop-in alternates (see lpddr4x_alternates[]). China/LCSC-only silicon; bom.lock.json LCSC C19192462 snapshot had 47 units ($80.05 @ qty-5, unpriced @ qty-100)."
+        "notes": "Zero listing on DigiKey v4 (Mouser auth error; DigiKey-only live query). See lpddr4x_alternates[] for 64 Gbit (8 GB/IC = 16 GB EVT1 target) upgrade candidates, which are NOT direct 32 Gbit drop-ins. China/LCSC-only silicon; bom.lock.json LCSC C19192462 snapshot had 47 units ($80.05 @ qty-5, unpriced @ qty-100)."
       },
       "mouser_live": {
         "status": "auth_error",
         "error": "Mouser API rejected API key."
       },
-      "po_action": "HIGHEST SUPPLY RISK: Verify live LCSC C19192462 stock at PO checkout (qty-5 needs 10\u201312 ICs, 2/board); secure direct Micron MT53E2G32D4DE-046 WT:C or SK Hynix allocation well ahead of Phase 6 qty-100."
+      "po_action": "HIGHEST SUPPLY RISK: Verify live LCSC C19192462 (32 Gbit / 4 GB per IC, 8 GB total on carrier) stock at PO checkout (qty-5 needs 10\u201312 ICs, 2/board); qualify 32 Gbit direct drop-ins separately or secure 64 Gbit (16 GB EVT1 target) Micron/SK Hynix allocation for Phase 6."
     },
     {
       "mpn": "FEMDNN064G-C9A61",
@@ -1102,6 +1102,7 @@
       "po_action": "Ready for qty-5 and qty-100 PO on DigiKey (and LCSC PCBA where stocked)."
     }
   ],
+  "lpddr4x_alternates_scope": "evt1_64gbit_16gb_upgrade_candidates_not_direct_32gbit_dropin_digikey_v4_only",
   "lpddr4x_alternates": [
     {
       "query_family": "MT53E2G32D4DE",
