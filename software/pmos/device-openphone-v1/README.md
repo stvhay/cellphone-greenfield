@@ -6,10 +6,11 @@ Pre-fab Alpine/musl `postmarketOS` device package skeleton for **OpenPhone v1 (R
 
 | File | Purpose |
 | :--- | :--- |
-| `APKBUILD` | Alpine package recipe installing `deviceinfo`, the boot-ack OpenRC service, and the initramfs hook. Defaults to `Phosh`, `ModemManager` + `eg25-manager`, `PipeWire`, and `Flatpak`. |
-| `deviceinfo` | `postmarketOS` target metadata: mainline `RK3588S`, `rockchip/rk3588s-openphone-revb` DTB, `ttyS2` (`UART2_M0` `1500000` baud), `panthor` GPU, `AP_EC_I2C` target `0x38`, `ACK_BOOT_OK` opcode `0x05`. |
-| `openphone-boot-ack.initd` | OpenRC service that sends `ACK_BOOT_OK` (`0x05`) to `U3` (`STM32U575` EC) over `AP_EC_I2C` @ `0x38` **only after** `dm-verity` root verification (`V` state) and read-only `/` mount succeed. Refusal lets the EC 60 s watchdog trigger automatic A/B rollback. |
-| `initfs-hook-verity-tropic.sh` | Initramfs hook opening read-only `dm-verity` root (`root_a`/`root_b`) with `--panic-on-corruption` and unsealing LUKS2 `userdata` with `TROPIC01` (`U2`) + interactive user PIN/passphrase (with break-glass recovery passphrase fallback). |
+| `APKBUILD` | Alpine package recipe installing `deviceinfo`, `/etc/openphone/verity-roots.env` (pre-build placeholder), the enabled `openphone-boot-ack` OpenRC service, and the initramfs hook. Defaults to `Phosh`, `ModemManager` + `eg25-manager`, `PipeWire`, and `Flatpak`. |
+| `deviceinfo` | `postmarketOS` target metadata: mainline `RK3588S`, `rockchip/rk3588s-openphone-revb` DTB, `ttyS2` (`UART2_M0` `1500000` baud), `panthor` GPU, signed FIT policy (`CONFIG_FIT_SIGNATURE=y`, `CONFIG_LEGACY_IMAGE_FORMAT=n`, `deviceinfo_generate_extlinux_config="false"`), `AP_EC_I2C` on `I2C2_M0` (`i2c@feaa0000`, default `/dev/i2c-2`) -> `0x38`. |
+| `verity-roots.env` | Pre-build placeholder config installed to `/etc/openphone/verity-roots.env`; replaced with release `dm-verity` root hashes when baking the signed FIT initramfs. |
+| `openphone-boot-ack.initd` | OpenRC service (`need localmount dbus`, `after bootmisc display-manager phosh ModemManager`) that resolves `AP_EC_I2C` from sysfs OF nodes (default `/dev/i2c-2`), verifies live `/` `major:minor` against `/dev/mapper/openphone-root`, strict `ro` mount, and `dmsetup status` `verity ... V` (fail closed), and sends `i2ctransfer -y <bus> w1@0x38 0x05 r5@0x38` validating `status == 0x00`, `boot_ok == 0x01`, and `watchdog_armed == 0x00`. |
+| `initfs-hook-verity-tropic.sh` | Initramfs hook sourcing authenticated `/etc/openphone/verity-roots.env`, actively aborting on any `/proc/cmdline` `verity_root_hash` override, opening superblock-bearing `dm-verity` root (`--panic-on-corruption --hash-offset=0`), and unsealing LUKS2 `userdata` via `/usr/libexec/openphone-tropic-unseal` (failing closed on absence/failure; 24-word recovery passphrase requires explicit opt-in). |
 
 ## App Ecosystem Policy (`Waydroid` Opt-In)
 
@@ -18,9 +19,9 @@ Pre-fab Alpine/musl `postmarketOS` device package skeleton for **OpenPhone v1 (R
 
 ## Related Artifacts
 
-- [`software/ab-image/flash_layout.json`](../../ab-image/flash_layout.json) — `U24` (`32 MiB` `W25Q256JWEIQ`) and `U23` (`64 GB` / `>= 128 GB`) partition maps.
-- [`software/ab-image/build_ab_images.py`](../../ab-image/build_ab_images.py) — Deterministic `U24` NOR + `dm-verity` + `FIT` manifest builder.
-- [`software/ab-image/qemu/run_qemu_ab_proof.py`](../../ab-image/qemu/run_qemu_ab_proof.py) — Bare-metal AArch64 `QEMU -M virt` A/B boot-proof harness.
+- [`software/ab-image/flash_layout.json`](../../ab-image/flash_layout.json) — `D1-R2` `U24` (`32 MiB` `W25Q256JWEIQ` with `boot_idb` @ `0x00000000`) and `U23` (`64 GB` / `>= 128 GB`) partition maps.
+- [`software/ab-image/build_ab_images.py`](../../ab-image/build_ab_images.py) — Deterministic `U24` NOR + Linux `dm-verity` v1 superblock + dual signed Slot A/B `FIT` manifest builder.
+- [`software/ab-image/qemu/run_qemu_ab_proof.py`](../../ab-image/qemu/run_qemu_ab_proof.py) — Bare-metal AArch64 boot-selection smoke harness with built-in AArch64 instruction interpreter.
 
 ## Stage Disclosure
 

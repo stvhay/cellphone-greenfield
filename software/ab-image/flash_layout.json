@@ -1,6 +1,7 @@
 {
   "schema_version": "1.0",
   "target": "openphone-v1-rev-b",
+  "layout_revision": "D1-R2",
   "coordinate_note": "Storage layout offsets and sizes are unsigned byte integers; zero overlaps; NOR erase-block aligned to 65536 B.",
   "u24_spi_nor": {
     "refdes": "U24",
@@ -20,6 +21,11 @@
         "size_bytes": 128,
         "header_version": 1,
         "signature_bytes": 64,
+        "flags_enum": {
+          "normal": 0,
+          "recovery": 1,
+          "boot_idb": 2
+        },
         "signature_scope": "bytes [0..56] signed via TROPIC01 (or mock SHA-256 test key in pre-fab CI)"
       },
       "env_meta": {
@@ -27,68 +33,83 @@
         "magic_u32_le": "0x4D45504F",
         "size_bytes": 64,
         "max_tries": 3,
+        "min_rollback_counter_floor": 1,
+        "sequence_wrap_policy": "reject_uint32_max_increment",
         "watchdog_timeout_s": 60,
         "crc32_scope": "IEEE CRC-32 over bytes [0..28]",
         "sha256_scope": "SHA-256 over bytes [0..32]"
       }
     },
     "budgets": {
-      "boot_nor_slot_max_bytes": 4194304,
-      "boot_nor_slot_max_mib": 4,
-      "boot_nor_payload_max_bytes": 4194176,
+      "boot_idb_max_bytes": 524288,
+      "boot_idb_max_kib": 512,
+      "boot_idb_payload_max_bytes": 524160,
+      "boot_idb_rkns_file_offset_bytes": 32768,
+      "boot_idb_rkns_file_offset_hex": "0x00008000",
+      "boot_nor_slot_max_bytes": 3670016,
+      "boot_nor_slot_max_mib": 3.5,
+      "boot_nor_payload_max_bytes": 3669888,
       "boot_nor_expected_fit_bytes": 1835008,
-      "recovery_max_bytes": 24117248,
-      "recovery_max_mib": 23,
-      "recovery_payload_max_bytes": 24117120,
+      "recovery_max_bytes": 24641536,
+      "recovery_max_mib": 23.5,
+      "recovery_payload_max_bytes": 24641408,
       "recovery_expected_fit_bytes": 16777216
     },
     "partitions": [
       {
-        "name": "nor_header",
+        "name": "boot_idb",
         "offset_bytes": 0,
         "offset_hex": "0x00000000",
-        "size_bytes": 65536,
-        "size_hex": "0x00010000",
-        "size_mib": 0.0625,
-        "contents": "NOR partition directory JSON (padded with 0xFF)",
-        "verified_by": "U3 metadata check"
+        "size_bytes": 524288,
+        "size_hex": "0x00080000",
+        "size_mib": 0.5,
+        "slot_id": 0,
+        "opbn_flags": 2,
+        "rkns_file_offset_bytes": 32768,
+        "rkns_file_offset_hex": "0x00008000",
+        "contents": "OPBN header (slot_id=0, flags=2) + RK3588S BootROM RKNS idblock @ file offset 0x00008000 covered by EC SHA-256 + TROPIC01 sig",
+        "verified_by": "U3 + U2 TROPIC01 before AP_NPOR release (covers BootROM 0x00008000 RKNS region)"
       },
       {
         "name": "boot_nor_a",
-        "offset_bytes": 65536,
-        "offset_hex": "0x00010000",
-        "size_bytes": 4194304,
-        "size_hex": "0x00400000",
-        "size_mib": 4.0,
+        "offset_bytes": 524288,
+        "offset_hex": "0x00080000",
+        "size_bytes": 3670016,
+        "size_hex": "0x00380000",
+        "size_mib": 3.5,
         "slot_id": 0,
-        "contents": "OPBN header + rk3588_ddr_* (B1) + TF-A BL31 + U-Boot Slot A",
+        "opbn_flags": 0,
+        "contents": "OPBN header (slot_id=0, flags=0) + rk3588_ddr_* (B1) + TF-A BL31 + U-Boot Slot A",
         "verified_by": "U3 + U2 TROPIC01 before AP_NPOR release"
       },
       {
         "name": "boot_nor_b",
-        "offset_bytes": 4259840,
-        "offset_hex": "0x00410000",
-        "size_bytes": 4194304,
-        "size_hex": "0x00400000",
-        "size_mib": 4.0,
+        "offset_bytes": 4194304,
+        "offset_hex": "0x00400000",
+        "size_bytes": 3670016,
+        "size_hex": "0x00380000",
+        "size_mib": 3.5,
         "slot_id": 1,
-        "contents": "OPBN header + rk3588_ddr_* (B1) + TF-A BL31 + U-Boot Slot B",
+        "opbn_flags": 0,
+        "contents": "OPBN header (slot_id=1, flags=0) + rk3588_ddr_* (B1) + TF-A BL31 + U-Boot Slot B",
         "verified_by": "U3 + U2 TROPIC01 before AP_NPOR release"
       },
       {
         "name": "recovery",
-        "offset_bytes": 8454144,
-        "offset_hex": "0x00810000",
-        "size_bytes": 24117248,
-        "size_hex": "0x01700000",
-        "size_mib": 23.0,
-        "contents": "OPBN header (flags bit 0 = 1) + minimal Alpine recovery kernel/initramfs + USB/serial tools",
+        "offset_bytes": 7864320,
+        "offset_hex": "0x00780000",
+        "size_bytes": 24641536,
+        "size_hex": "0x01780000",
+        "size_mib": 23.5,
+        "slot_id": 0,
+        "opbn_flags": 1,
+        "contents": "OPBN header (slot_id=0, flags=1) + minimal Alpine recovery kernel/initramfs + USB/serial tools",
         "verified_by": "U3 + U2 TROPIC01; survives corrupt eMMC/UFS"
       },
       {
         "name": "env_meta_a",
-        "offset_bytes": 32571392,
-        "offset_hex": "0x01F10000",
+        "offset_bytes": 32505856,
+        "offset_hex": "0x01F00000",
         "size_bytes": 262144,
         "size_hex": "0x00040000",
         "size_mib": 0.25,
@@ -97,8 +118,8 @@
       },
       {
         "name": "env_meta_b",
-        "offset_bytes": 32833536,
-        "offset_hex": "0x01F50000",
+        "offset_bytes": 32768000,
+        "offset_hex": "0x01F40000",
         "size_bytes": 262144,
         "size_hex": "0x00040000",
         "size_mib": 0.25,
@@ -107,11 +128,11 @@
       },
       {
         "name": "tropic01_nv_reserved",
-        "offset_bytes": 33095680,
-        "offset_hex": "0x01F90000",
-        "size_bytes": 458752,
-        "size_hex": "0x00070000",
-        "size_mib": 0.4375,
+        "offset_bytes": 33030144,
+        "offset_hex": "0x01F80000",
+        "size_bytes": 524288,
+        "size_hex": "0x00080000",
+        "size_mib": 0.5,
         "contents": "Reserved for TROPIC01 public cert chain, enrolled user pubkeys, and measured boot NV staging",
         "verified_by": "U3 + U2 TROPIC01"
       }
@@ -122,6 +143,8 @@
     "gpt_alignment_bytes": 1048576,
     "gpt_overhead_bytes": 33554432,
     "dm_verity_block_bytes": 4096,
+    "dm_verity_format": "dm-verity-v1-superblock",
+    "dm_verity_hash_offset_bytes": 4096,
     "common_fixed_partitions": [
       {
         "name": "boot_a",
@@ -129,7 +152,7 @@
         "size_mib": 128,
         "fs_type": "fit-raw",
         "readonly": true,
-        "contents": "Signed FIT image (Linux kernel + rk3588s-openphone-revb.dtb + initramfs) Slot A"
+        "contents": "Signed FIT image (Linux kernel + rk3588s-openphone-revb.dtb + initramfs with baked verity-roots.env) Slot A"
       },
       {
         "name": "boot_b",
@@ -137,7 +160,7 @@
         "size_mib": 128,
         "fs_type": "fit-raw",
         "readonly": true,
-        "contents": "Signed FIT image (Linux kernel + rk3588s-openphone-revb.dtb + initramfs) Slot B"
+        "contents": "Signed FIT image (Linux kernel + rk3588s-openphone-revb.dtb + initramfs with baked verity-roots.env) Slot B"
       },
       {
         "name": "root_a",
@@ -145,7 +168,7 @@
         "size_mib": 4096,
         "fs_type": "squashfs-erofs+dm-verity",
         "readonly": true,
-        "contents": "Immutable postmarketOS (Alpine/musl) rootfs + trailing dm-verity Merkle tree Slot A"
+        "contents": "Immutable postmarketOS (Alpine/musl) rootfs + dm-verity v1 superblock & top-down Merkle tree Slot A"
       },
       {
         "name": "root_b",
@@ -153,7 +176,7 @@
         "size_mib": 4096,
         "fs_type": "squashfs-erofs+dm-verity",
         "readonly": true,
-        "contents": "Immutable postmarketOS (Alpine/musl) rootfs + trailing dm-verity Merkle tree Slot B"
+        "contents": "Immutable postmarketOS (Alpine/musl) rootfs + dm-verity v1 superblock & top-down Merkle tree Slot B"
       }
     ],
     "fixed_partitions_total_bytes": 8858370048,

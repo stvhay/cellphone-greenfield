@@ -16,15 +16,19 @@ deviceinfo_keyboard="false"
 deviceinfo_external_storage="false"
 
 # Mainline RK3588S serial debug console (UART2_M0 @ 1500000 baud)
-deviceinfo_kernel_cmdline="console=ttyS2,1500000n8 earlycon=uart8250,mmio32,0xfeb50000 rootwait ro dm-mod.create=openphone-root"
+# dm-verity root is activated in the signed FIT initramfs using baked /etc/openphone/verity-roots.env
+# (never via kernel cmdline dm-mapper overrides or untrusted /proc/cmdline root hashes).
+deviceinfo_kernel_cmdline="console=ttyS2,1500000n8 earlycon=uart8250,mmio32,0xfeb50000 rootwait ro"
 deviceinfo_serial_console="ttyS2"
 deviceinfo_serial_console_baud="1500000"
 
-# Bootloader / image format (U-Boot FIT on U23 boot_a/boot_b, SPL/TF-A/U-Boot in U24 32 MiB NOR)
+# Signed FIT boot policy (U-Boot on U24 32 MiB NOR -> signed raw FIT on U23 boot_a/boot_b):
+#   U-Boot MUST be built with CONFIG_FIT_SIGNATURE=y and CONFIG_LEGACY_IMAGE_FORMAT=n.
+#   Unsigned extlinux.conf / legacy boot scripts are explicitly disabled.
 deviceinfo_flash_method="none"
 deviceinfo_generate_bootimg="false"
-deviceinfo_generate_extlinux_config="true"
-deviceinfo_boot_filesystem="ext4"
+deviceinfo_generate_extlinux_config="false"
+deviceinfo_boot_filesystem="none"
 deviceinfo_root_filesystem="squashfs"
 deviceinfo_cgpt_kpart="false"
 
@@ -34,8 +38,11 @@ deviceinfo_mesa_driver="panthor"
 deviceinfo_modules_initfs="dm_verity dm_crypt aes xts sha256 rockchip_drm i2c_rk3x"
 
 # Hardware telephony / audio / EC interface constants
-# AP_EC_I2C target address on U3 STM32U575 = 0x38; ACK_BOOT_OK opcode = 0x05
+# AP_EC_I2C on RK3588S I2C2_M0 (i2c@feaa0000, default /dev/i2c-2) -> U3 STM32U575 @ 0x38
+deviceinfo_ec_i2c_of_node="i2c@feaa0000"
+deviceinfo_ec_i2c_default_bus="/dev/i2c-2"
 deviceinfo_ec_i2c_addr="0x38"
+deviceinfo_ec_get_boot_status_opcode="0x04"
 deviceinfo_ec_ack_boot_ok_opcode="0x05"
 
 # App policy: native Flatpak + pmOS repos by default; Waydroid is strictly opt-in.
