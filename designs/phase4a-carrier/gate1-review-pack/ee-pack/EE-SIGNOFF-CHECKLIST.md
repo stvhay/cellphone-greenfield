@@ -3,8 +3,8 @@
 - **Project / Board:** `openphone-v1-phase4a` (`openphone-v1-phase4a-carrier`, Rev `rev-a.2`)
 - **Governance Basis:** [ADR 0008 §3](../../../../docs/adr/0008-phase4a-8l-hdi-stackup-and-release-gate.md) — **Phase 4 Exit / Gate 1 Pre-Fab (`#1–#5, #9`)** blocks copper fabrication & PCBA purchase orders. **Phase 5 Bench Qualification (`#6–#8`)** is strictly separated below and gates post-PCBA bring-up sign-off.
 - **Automated Layer 1–3 Baseline:** KiCad 9.0.9 ERC `0/0`, DRC `0/0` (`0` unconnected, `0` parity), `dfm-compliance-mcp` `0` L1 errors, `phone-orch` `6/6` native verifiers PASS, 2D-FD-mesh Kirchhoff `G*V=I` DC-IR (`schema_version=0.3.0`) PASS, `v2-verify-4a4-r4` PASS (`23/23` findings closed).
-- **Track A Live Supply Refresh (`#9`):** Pending Track A merge — run build_gate1_ee_pack.py --no-remote after integration
-- **Track A Remote Solver Proofs:** Pending Track A merge — run build_gate1_ee_pack.py --no-remote after integration
+- **Track A Live Supply Refresh (`#9`):** Loaded ([`live-supply-refresh.json`](live-supply-refresh.json) / [`live-supply-refresh.md`](live-supply-refresh.md), `2026-12-22T04:19:13Z`: `11/15` DigiKey v4 live in stock, `4` LCSC-only checkout verify; Mouser API key rejected — rotate before dual-Western PO quoting)
+- **Track A Remote Solver Proofs:** Loaded ([`remote-solver-proofs.json`](remote-solver-proofs.json), `2026-12-22T04:20:56Z`: `smoke_remote_pass=True`, backends: `ElmerSolver, dtc+qemu+renode, ngspice, openEMS`)
 
 > **HARD GATE RULE:** Items **`#1`–`#5`** MUST remain **`[ ] OPEN — AWAITING BLIND HUMAN EE SIGN-OFF`** until an independent human electrical engineer reviews the schematic PDF, assembly/copper PDFs, 3D renders, BOM/iBOM, and `U1` ballmap audit table and signs below.
 
@@ -17,7 +17,7 @@
 | **`#3`** Solid Copper Planes, Return-Path Stitching & EMI Shield Grounding | `[ ] OPEN — AWAITING BLIND HUMAN EE SIGN-OFF` | Inspect `pcb/openphone-v1-phase4a-copper-layers.pdf`: unbroken `In1.Cu` (`13,806.27 mm²`) / `In6.Cu` (`13,969.31 mm²`) GND planes, `<= 2.0 mm` shield perimeter stitching vias, `rf_keepout_{lte,wifi,gnss}` (`y ∈ [58.0, 66.0] mm`) clearance, and `In3.Cu`/`In4.Cu` shielding (`FU-018`). | `________________` | `____-__-__` | `________` |
 | **`#4`** Kelvin 4-Wire Sensing & `U30` `100 ns` I²C Hold-Time Compliance | `[ ] OPEN — AWAITING BLIND HUMAN EE SIGN-OFF` | Inspect `RS1`–`RS4` symmetric `F.Cu` `0.15 mm` Kelvin sense pairs (`ΔL <= 1.10 mm`, Section 5) and confirm Zephyr `ec_i2c1` driver enforces TI `>= 100 ns` address-MSB hold time on `U30` (`0x4a`, `A0 = SDA`). | `________________` | `____-__-__` | `________` |
 | **`#5`** High-Speed Impedance & Length-Matching Sign-Off | `[ ] OPEN — AWAITING BLIND HUMAN EE SIGN-OFF` | Verify `8L 1+N+1` stackup impedance targets (Section 4) and intra-/inter-pair skew budgets across dual-channel LPDDR4X (`U21`/`U22`, `80 Ω`/`40 Ω`, `<= 15 ps`), MIPI CSI-2/DSI (`100 Ω`, `<= 10 ps`), USB 3.2/USB2 (`90 Ω`, `<= 5 ps`), and `50 Ω` GCPW SMA launches (`J9`–`J11`, `FU-016`). | `________________` | `____-__-__` | `________` |
-| **`#9`** Live Distributor PO Stock & Pricing Refresh | `[ ] OPEN — PENDING TRACK A LIVE SUPPLY REFRESH` | Confirm live stock & single-unit `BULK`/`TRAY` checkout for `STOCK_CLIFF` SKUs (`U1` `C7422743`, `U2` `MIKROE-6559`, `U21`/`U22` `C19192462`, `U23` `C49284704`) and `U3`/`U4` before releasing POs. | `________________` | `____-__-__` | `________` |
+| **`#9`** Live Distributor PO Stock & Pricing Refresh | `[ ] OPEN — LIVE REFRESH LOADED (`2026-12-22T04:19:13Z`: `11/15` DigiKey live, `4` LCSC-only), AWAITING FINAL PRE-PO SIGN-OFF` | Confirm live stock & single-unit `BULK`/`TRAY` checkout for `STOCK_CLIFF` SKUs (`U1` `C7422743`, `U2` `MIKROE-6559`, `U21`/`U22` `C19192462`, `U23` `C49284704`) and `U3`/`U4` before releasing POs. | `________________` | `____-__-__` | `________` |
 
 ### Final Fabrication Release Disposition
 

@@ -3,7 +3,7 @@
 - **Project / Revision:** `openphone-v1-phase4a-carrier` (`rev-a.2`)
 - **Lockfile Schema / PCBA Profile:** `epf.bom.lock.v1` (`pcba=jlcpcb`, `bom_sha256=c7bf4af1aeda10d582988a321ff9baab4f39186f401bad0ad8a51d9cb009f574`)
 - **Line / Placement Count:** **`80` unique BOM lines / `213` placements** (+ `4` plated M3 mounting holes `MH1`–`MH4`)
-- **Live Supply Refresh (`ADR 0008 §3 #9`):** Pending Track A merge — run build_gate1_ee_pack.py --no-remote after integration
+- **Live Supply Refresh (`ADR 0008 §3 #9`):** Loaded from [`../live-supply-refresh.json`](../live-supply-refresh.json) (`2026-12-22T04:19:13Z`): `11/15` critical SKUs live in stock on DigiKey v4; `4/15` China/LCSC-only (`LCSC_ONLY_VERIFY_AT_PO_CHECKOUT`); Mouser API key rejected (`dev-pass` rotation required before dual-Western PO quoting).
 - **Companion Files:** [`BOM.csv`](BOM.csv), [`BOM.xlsx`](BOM.xlsx) (4 worksheets with live `SUM` formulas), [`ibom.html`](ibom.html) (offline interactive placement viewer)
 
 ## 1. Exact Locked Cost Summary

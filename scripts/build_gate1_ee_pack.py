@@ -943,13 +943,31 @@ def write_bom_xlsx(
     tot_outlay_100 = Decimal(bom_lock["tier_totals_outlay"]["100"])
     tot_placements = sum(r["qty"] for r in rows)
 
+    live_ts = (
+        live_supply.get("refreshed_at_utc")
+        or live_supply.get("refreshed_at")
+        or live_supply.get("timestamp")
+        or "present"
+        if isinstance(live_supply, dict)
+        else ""
+    )
+    solver_ts = (
+        solver_proofs.get("verified_at_utc")
+        or solver_proofs.get("verified_at")
+        or solver_proofs.get("timestamp")
+        or "present"
+        if isinstance(solver_proofs, dict)
+        else ""
+    )
     live_status_str = (
-        f"Loaded ({live_supply.get('refreshed_at', live_supply.get('timestamp', 'present'))})"
+        f"Loaded ({live_ts}; DigiKey v4: {(live_supply.get('summary') or {}).get('western_digikey_in_stock_count', '?')}/"
+        f"{(live_supply.get('summary') or {}).get('total_critical_skus', '?')} in stock; Mouser key rotation needed)"
         if isinstance(live_supply, dict)
         else PENDING_TRACK_A_MSG
     )
     solver_status_str = (
-        f"Loaded ({solver_proofs.get('verified_at', solver_proofs.get('timestamp', 'present'))})"
+        f"Loaded ({solver_ts}; smoke_remote={solver_proofs.get('smoke_remote_pass')}, "
+        f"{len(solver_proofs.get('backends') or {})} backends)"
         if isinstance(solver_proofs, dict)
         else PENDING_TRACK_A_MSG
     )
@@ -1132,17 +1150,26 @@ def write_bom_xlsx(
     for r in cliff_lines:
         lr = r["live_rec"] or {}
         if isinstance(live_supply, dict):
+            dk = lr.get("digikey_live") if isinstance(lr.get("digikey_live"), dict) else {}
             l_status = str(lr.get("status", "queried"))
-            l_stock = lr.get("stock_qty", lr.get("stock", ""))
-            l_price = lr.get("unit_price_5", lr.get("unit_price", ""))
+            l_stock = dk.get("physical_stock_qty", lr.get("stock_qty", lr.get("stock", "")))
+            raw_price = dk.get("unit_price_qty5_usd", lr.get("unit_price_5", lr.get("unit_price", "")))
+            try:
+                l_price: Any = Decimal(str(raw_price)) if raw_price not in ("", None) else ""
+            except Exception:
+                l_price = str(raw_price)
         else:
             l_status = PENDING_TRACK_A_MSG
             l_stock = ""
             l_price = ""
         action = (
-            "FU-009: RK3588S2 permanently blocked (AN37/AN38 VSS vs MIPI_CSI0); verify live LCSC/Mouser stock pre-PO"
-            if r["mpn"] == "RK3588S"
-            else "Verify live distributor stock & single-unit pricing before Gate 1 PO release (ADR 0008 #9)"
+            str(lr.get("po_action"))
+            if isinstance(live_supply, dict) and lr.get("po_action")
+            else (
+                "FU-009: RK3588S2 permanently blocked (AN37/AN38 VSS vs MIPI_CSI0); verify live LCSC/Mouser stock pre-PO"
+                if r["mpn"] == "RK3588S"
+                else "Verify live distributor stock & single-unit pricing before Gate 1 PO release (ADR 0008 #9)"
+            )
         )
         risk_rows.append(
             [
@@ -1213,11 +1240,24 @@ def write_bom_md(
     ]
     rf_counter = Counter(flag for r in rows for flag in r["risk_flags"])
 
-    live_note = (
-        f"Loaded from `ee-pack/live-supply-refresh.json` (`{live_supply.get('refreshed_at', live_supply.get('timestamp', 'present'))}`)."
-        if isinstance(live_supply, dict)
-        else PENDING_TRACK_A_MSG
-    )
+    if isinstance(live_supply, dict):
+        live_ts = (
+            live_supply.get("refreshed_at_utc")
+            or live_supply.get("refreshed_at")
+            or live_supply.get("timestamp")
+            or "present"
+        )
+        lsum = live_supply.get("summary") or {}
+        dk_ok = lsum.get("western_digikey_in_stock_count", "?")
+        tot_skus = lsum.get("total_critical_skus", "?")
+        lcsc_only = lsum.get("lcsc_only_verify_at_po_checkout_count", "?")
+        live_note = (
+            f"Loaded from [`../live-supply-refresh.json`](../live-supply-refresh.json) (`{live_ts}`): "
+            f"`{dk_ok}/{tot_skus}` critical SKUs live in stock on DigiKey v4; `{lcsc_only}/{tot_skus}` China/LCSC-only "
+            f"(`LCSC_ONLY_VERIFY_AT_PO_CHECKOUT`); Mouser API key rejected (`dev-pass` rotation required before dual-Western PO quoting)."
+        )
+    else:
+        live_note = PENDING_TRACK_A_MSG
 
     lines: list[str] = [
         "# Phase 4a Carrier Rev A.2 — Procurement & Assembly BOM Summary",
@@ -2115,16 +2155,27 @@ def write_ee_signoff_checklist_md(
 
     # Item #9 status dynamically reflects Track A live-supply-refresh.json if present
     if isinstance(live_supply, dict):
-        ts = live_supply.get("refreshed_at") or live_supply.get("timestamp") or "present"
-        item9_status = f"[ ] OPEN — LIVE REFRESH LOADED (`{ts}`), AWAITING FINAL PRE-PO EE SIGN-OFF"
-        track_a_supply_line = f"Loaded (`ee-pack/live-supply-refresh.json`, timestamp `{ts}`)"
+        ts = live_supply.get("refreshed_at_utc") or live_supply.get("refreshed_at") or live_supply.get("timestamp") or "present"
+        lsum = live_supply.get("summary") or {}
+        dk_ok = lsum.get("western_digikey_in_stock_count", "?")
+        tot_skus = lsum.get("total_critical_skus", "?")
+        lcsc_only = lsum.get("lcsc_only_verify_at_po_checkout_count", "?")
+        item9_status = f"[ ] OPEN — LIVE REFRESH LOADED (`{ts}`: `{dk_ok}/{tot_skus}` DigiKey live, `{lcsc_only}` LCSC-only), AWAITING FINAL PRE-PO SIGN-OFF"
+        track_a_supply_line = (
+            f"Loaded ([`live-supply-refresh.json`](live-supply-refresh.json) / [`live-supply-refresh.md`](live-supply-refresh.md), "
+            f"`{ts}`: `{dk_ok}/{tot_skus}` DigiKey v4 live in stock, `{lcsc_only}` LCSC-only checkout verify; Mouser API key rejected — rotate before dual-Western PO quoting)"
+        )
     else:
         item9_status = "[ ] OPEN — PENDING TRACK A LIVE SUPPLY REFRESH"
         track_a_supply_line = PENDING_TRACK_A_MSG
 
     if isinstance(solver_proofs, dict):
-        sts = solver_proofs.get("verified_at") or solver_proofs.get("timestamp") or "present"
-        track_a_solver_line = f"Loaded (`ee-pack/remote-solver-proofs.json`, timestamp `{sts}`)"
+        sts = solver_proofs.get("verified_at_utc") or solver_proofs.get("verified_at") or solver_proofs.get("timestamp") or "present"
+        backends = ", ".join(sorted((solver_proofs.get("backends") or {}).keys()))
+        track_a_solver_line = (
+            f"Loaded ([`remote-solver-proofs.json`](remote-solver-proofs.json), `{sts}`: "
+            f"`smoke_remote_pass={solver_proofs.get('smoke_remote_pass')}`, backends: `{backends}`)"
+        )
     else:
         track_a_solver_line = PENDING_TRACK_A_MSG
 
