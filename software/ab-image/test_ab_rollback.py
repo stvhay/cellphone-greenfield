@@ -2360,6 +2360,177 @@ class TestPmosPackageAndShellHooks(unittest.TestCase):
         self.assertEqual(proc_src.returncode, 0, proc_src.stderr)
 
 
+class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
+    """Challenger R2-3 / D11 closure: prove W25Q256JWEIM hardware BP lock (0x00000000..0x01F7FFFF,
+    WPS=0, CMP=1, TB=0, BP[3:0]=0100b, SRL=0, SRP=1, PC2=/WP=LOW) blocks runtime normal-OS NOR writes
+    and SR-1/SR-2/SR-3 modifications, while EC-attested recovery Updater Mode cleanly updates the
+    inactive boot_nor slot + alternating env_meta (preserving newer OTA records), refuses updater mode
+    if an unobserved AP_ALIVE_EC reset fault is latched, and relocks PC2=LOW before normal boot.
+    """
+
+    BP_LOCK_END = 0x01F80000  # Winbond W25Q256JW Rev J §7.1.11 p.22: Blocks 0..503 (0x00000000..0x01F7FFFF)
+
+    class _W25Q256JWEIMModel:
+        def __init__(self, backing: bytearray) -> None:
+            self.nor = backing
+            # Hardware-locked default after EC boot verification:
+            self.qe = 0
+            self.wps = 0
+            self.adp = 0
+            self.srl = 0
+            self.srp = 1
+            self.cmp = 1
+            self.tb = 0
+            self.bp = 0b0100  # Lower 63/64 = 0x00000000..0x01F7FFFF
+            self.pc2_wp_n_high = False  # Fail-closed LOW during normal OS
+            self.bp_unlocked_for_updater = False
+
+        def sr_locked(self) -> bool:
+            return (self.srl == 1) or (self.srl == 0 and self.srp == 1 and not self.pc2_wp_n_high)
+
+        def write_status_register(self, reg_num: int, **updates: int) -> bool:
+            """Winbond Rev J §7.1.1 p.17 & §8.2.5 p.33: SRL=0, SRP=1, /WP=0 locks SR-1 (01h), SR-2 (31h), AND SR-3 (11h)."""
+            if reg_num not in (1, 2, 3) or self.sr_locked():
+                return False
+            for k, v in updates.items():
+                setattr(self, k, v)
+            return True
+
+        def is_address_protected(self, offset: int, length: int) -> bool:
+            if self.wps == 0 and self.cmp == 1 and self.tb == 0 and self.bp == 0b0100:
+                return offset < TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode.BP_LOCK_END
+            return False
+
+        def write_region(self, offset: int, data: bytes) -> bool:
+            if self.is_address_protected(offset, len(data)):
+                return False
+            self.nor[offset : offset + len(data)] = data
+            return True
+
+    def _make_signed_region(self, slot_id: int, rollback_counter: int, payload: bytes, *, flags: int, key: bytes) -> bytes:
+        return ab.pack_opbn_header(slot_id, rollback_counter, payload, flags=flags, key=key) + payload
+
+    def test_runtime_normal_os_writes_to_bp_locked_range_and_sr123_fail_closed(self) -> None:
+        key = b"openphone-r3-updater-test-key-v1"
+        nor = bytearray(33_554_432)
+        idb_raw = self._make_signed_region(0, 1, ab.make_deterministic_idb_payload(), flags=ab.FLAG_IDB, key=key)
+        slot_a_raw = self._make_signed_region(0, 1, b"slot-a-v1" * 16, flags=ab.FLAG_NORMAL, key=key)
+        rec_raw = self._make_signed_region(0, 1, b"recovery-v1" * 16, flags=ab.FLAG_RECOVERY, key=key)
+        env_raw = ab.pack_opem_record(sequence=1, active_slot=0, tries_remaining=3, boot_ok=1, min_rollback_counter=1, last_good_slot=0)
+
+        for name, blob in (("boot_idb", idb_raw), ("boot_nor_a", slot_a_raw), ("recovery", rec_raw), ("env_meta_a", env_raw)):
+            off, _ = ab.PARTITION_MAP[name]
+            nor[off : off + len(blob)] = blob
+
+        flash = self._W25Q256JWEIMModel(nor)
+        self.assertFalse(flash.pc2_wp_n_high)
+        self.assertTrue(flash.sr_locked())
+
+        # Every protected partition in 0x00000000..0x01F7FFFF MUST fail closed at runtime while PC2=LOW
+        for part in ("boot_idb", "boot_nor_a", "boot_nor_b", "recovery", "env_meta_a", "env_meta_b"):
+            off, _ = ab.PARTITION_MAP[part]
+            before = bytes(flash.nor[off : off + 64])
+            self.assertFalse(flash.write_region(off, b"\xff" * 64), f"runtime write to {part} must fail closed")
+            self.assertEqual(bytes(flash.nor[off : off + 64]), before)
+
+        # Attempting to flip SR-1 (BP), SR-2 (CMP/QE), or SR-3 (WPS/ADP) while PC2=LOW MUST fail closed!
+        self.assertFalse(flash.write_status_register(1, bp=0))
+        self.assertFalse(flash.write_status_register(2, cmp=0, qe=1))
+        self.assertFalse(flash.write_status_register(3, wps=1, adp=1))
+        self.assertEqual((flash.bp, flash.cmp, flash.qe, flash.wps, flash.adp), (0b0100, 1, 0, 0, 0))
+
+        # Only tropic01_nv_reserved (0x01F80000..0x01FFFFFF) is outside the lower 63/64 BP lock
+        nv_off, _ = ab.PARTITION_MAP["tropic01_nv_reserved"]
+        self.assertEqual(nv_off, self.BP_LOCK_END)
+        self.assertTrue(flash.write_region(nv_off, b"NVLOG01"))
+        self.assertEqual(bytes(flash.nor[nv_off : nv_off + 7]), b"NVLOG01")
+
+    def test_ec_attested_recovery_updater_mode_succeeds_preserves_newer_ota_relocks_and_refuses_on_alive_fault(self) -> None:
+        key = b"openphone-r3-updater-test-key-v1"
+        nor = bytearray(33_554_432)
+        idb_raw = self._make_signed_region(0, 1, ab.make_deterministic_idb_payload(), flags=ab.FLAG_IDB, key=key)
+        slot_a_raw = self._make_signed_region(0, 1, b"slot-a-v1" * 16, flags=ab.FLAG_NORMAL, key=key)
+        slot_b_staged = self._make_signed_region(1, 2, b"slot-b-v2-ota" * 16, flags=ab.FLAG_NORMAL, key=key)
+        rec_raw = self._make_signed_region(0, 1, b"recovery-updater-v1" * 16, flags=ab.FLAG_RECOVERY, key=key)
+        env_init = ab.pack_opem_record(sequence=5, active_slot=0, tries_remaining=3, boot_ok=1, min_rollback_counter=1, last_good_slot=0)
+
+        for name, blob in (("boot_idb", idb_raw), ("boot_nor_a", slot_a_raw), ("recovery", rec_raw), ("env_meta_a", env_init)):
+            off, _ = ab.PARTITION_MAP[name]
+            nor[off : off + len(blob)] = blob
+
+        flash = self._W25Q256JWEIMModel(nor)
+
+        def ec_enter_updater_mode(ap_alive_unobserved_fault: bool, rot_rec_floor: int) -> tuple[bool, str]:
+            # Step 2 of D11: U3 holds AP_NPOR=0, refuses if unobserved AP_ALIVE_EC fault latched,
+            # verifies immutable recovery FIT against TROPIC01 + monotonic floor, then raises PC2=HIGH.
+            if ap_alive_unobserved_fault:
+                flash.pc2_wp_n_high = False
+                return False, "REFUSED_UNOBSERVED_AP_ALIVE_EC_FAULT"
+            rec_off, rec_sz = ab.PARTITION_MAP["recovery"]
+            ok_rec, _reason, hdr_rec = ab.verify_opbn_region(
+                bytes(flash.nor[rec_off : rec_off + rec_sz]),
+                expected_slot_id=0,
+                min_rollback_counter=rot_rec_floor,
+                key=key,
+                expect_recovery=True,
+            )
+            if not ok_rec or hdr_rec is None or hdr_rec.get("flags") != ab.FLAG_RECOVERY:
+                flash.pc2_wp_n_high = False
+                return False, "REFUSED_INVALID_RECOVERY_FIT"
+            flash.pc2_wp_n_high = True
+            self.assertTrue(flash.write_status_register(1, bp=0))
+            self.assertTrue(flash.write_status_register(2, cmp=0))
+            return True, "OTA_UPDATER_GRANTED"
+
+        def ec_finish_updater_relock() -> None:
+            # Step 4 of D11: U3 drops PB0=0, reclaims U43, re-applies BP lock (0x0..0x01F7FFFF), drives PC2=LOW.
+            self.assertTrue(flash.write_status_register(1, srp=1, tb=0, bp=0b0100))
+            self.assertTrue(flash.write_status_register(2, srl=0, cmp=1, qe=0))
+            self.assertTrue(flash.write_status_register(3, wps=0, adp=0))
+            flash.pc2_wp_n_high = False
+
+        # (a) Unobserved AP_ALIVE_EC reset fault MUST refuse updater mode and keep PC2=LOW!
+        granted, reason = ec_enter_updater_mode(ap_alive_unobserved_fault=True, rot_rec_floor=1)
+        self.assertFalse(granted)
+        self.assertEqual(reason, "REFUSED_UNOBSERVED_AP_ALIVE_EC_FAULT")
+        self.assertFalse(flash.pc2_wp_n_high)
+        self.assertTrue(flash.sr_locked())
+
+        # (b) Clean EC-attested recovery Updater Mode succeeds, writes inactive boot_nor_b + alternating env_meta_b (seq=6)
+        granted, reason = ec_enter_updater_mode(ap_alive_unobserved_fault=False, rot_rec_floor=1)
+        self.assertTrue(granted)
+        self.assertEqual(reason, "OTA_UPDATER_GRANTED")
+        self.assertTrue(flash.pc2_wp_n_high)
+
+        sb_off, _ = ab.PARTITION_MAP["boot_nor_b"]
+        eb_off, _ = ab.PARTITION_MAP["env_meta_b"]
+        self.assertTrue(flash.write_region(sb_off, slot_b_staged))
+        ota_env = ab.pack_opem_record(sequence=6, active_slot=1, tries_remaining=3, boot_ok=0, min_rollback_counter=1, last_good_slot=0)
+        self.assertTrue(flash.write_region(eb_off, ota_env))
+
+        # Verify "never clobber a newer OTA record": a stale deferred ACK with sequence <= 6 must not overwrite seq=6
+        ea_off, ea_sz = ab.PARTITION_MAP["env_meta_a"]
+        _, eb_sz = ab.PARTITION_MAP["env_meta_b"]
+        cur_src, cur_rec = ab.select_valid_env_meta(bytes(flash.nor[ea_off : ea_off + ea_sz]), bytes(flash.nor[eb_off : eb_off + eb_sz]))
+        self.assertEqual((cur_src, cur_rec["sequence"], cur_rec["active_slot"]), ("env_meta_b", 6, 1))
+
+        # (c) FINISH_UPDATER_REBOOT relocks BP + PC2=LOW before normal boot
+        ec_finish_updater_relock()
+        self.assertFalse(flash.pc2_wp_n_high)
+        self.assertTrue(flash.sr_locked())
+        self.assertFalse(flash.write_region(sb_off, b"\x00" * 32), "relocked boot_nor_b must reject writes after updater exit")
+
+        # (d) Normal EC boot gate verifies slot B (v2) cleanly without clobbering newer OTA (even with stale pending ACK seq=6)!
+        tracker = AckTracker()
+        tracker.pending_journal_opem = ab.unpack_opem_record(
+            ab.pack_opem_record(sequence=6, active_slot=0, tries_remaining=3, boot_ok=1, min_rollback_counter=1, last_good_slot=0)
+        )
+        rel = simulate_boot_release(flash.nor, key=key, rot_monotonic_floor=1, rot_idb_monotonic_floor=1, tracker=tracker)
+        self.assertFalse(rel.halted, f"expected slot B release, got {rel}")
+        self.assertEqual(rel.slot_id, 1)
+        self.assertEqual(rel.slot_rollback_counter, 2)
+
+
 class TestAArch64BootSelectionSmoke(unittest.TestCase):
     def test_all_six_scenarios_execute_via_aarch64_interpreter(self) -> None:
         boot_bin, labels = qemu_smoke.build_aarch64_ab_proof_bin()

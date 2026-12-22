@@ -2,7 +2,7 @@
   "schema_version": "0.1.0",
   "base_intent": "designs/phase4a-carrier/rev-a-release/electrical-intent.json",
   "base_source_sha256": "92d96cf7fa6163aad8746633a9b3b6bc0a843bc6356ed6b4ecaada8978deb78b",
-  "rev_b_source_sha256": "7bba0dbbb04a739f69b9e39db2889308cb35d0edbf0de083da4ba45662c87b15",
+  "rev_b_source_sha256": "3a95b46c8818f79f442704554f25485cd3551972de03dbcc92caad2a24a3d93c",
   "adr_ref": "ADR-0009, ADR-0010",
   "ballmap_ref": "designs/phase4a-carrier/rev-a-release/rk3588s-ballmap-rev1.1.json",
   "datasheet_checks_required": [],
@@ -30,15 +30,15 @@
       "D3": "U24.DI_IO0",
       "D4": "U24.DO_IO1"
     },
-    "quad_spi_accounting": "1-bit/Dual SPI via 1x 4-channel TMUX1574PWR (U43); U24 WP_N (pin 3, IO2) is driven by U3.PC2 (pin 10, FT_ha) with an external 10 kOhm pull-down to GND (fail-closed hardware write-protect at reset; requires QE=0 W25Q256JWEIM in M2 BOM); U24 HOLD_N (pin 7, IO3) remains tied HIGH to 1V8_AON via 10 kOhm pull-up; U1 AT38/AT40 marked RESERVED_QUAD_SPI_PHASE6 and NOT connected across U43.",
+    "quad_spi_accounting": "1-bit/Dual SPI via 1x 4-channel TMUX1574PWR (U43); active Rev B U24 is W25Q256JWEIM (QE=0 default, JEDEC EFh 80h 19h, PENDING_M2_TRUTH_PIN); U24 WP_N (pin 3, IO2) is driven by U3.PC2 (pin 10, FT_ha, output-only) with an external 10 kOhm pull-down to GND (fail-closed hardware write-protect at reset); U24 HOLD_N (pin 7, IO3) remains tied HIGH to 1V8_AON via 10 kOhm pull-up; U1 AT38/AT40 marked RESERVED_QUAD_SPI_PHASE6 and NOT connected across U43.",
     "wp_n_hardware_control": {
       "u3_pin_number": 10,
       "u3_pin_name": "PC2",
-      "u3_io_structure": "FT_ha (ST DS13737 Rev 10 Table 26 p.107; chosen over PC0/PC1 pins 8/9 which are occupied by Rev A.2 EC_I2C3 FUSB302B 0x22)",
+      "u3_io_structure": "FT_ha (ST DS13737 Rev 10 Table 26 p.107; chosen over PC0/PC1 pins 8/9 which are occupied by Rev A.2 EC_I2C3 FUSB302B 0x22; output-only never EXTI2)",
       "u24_pin": "pin 3 (WP_N_IO2)",
       "default_strap": "external 10 kOhm pull-down to GND (fail-closed LOW = hardware write-protected at reset)",
-      "winbond_silicon_note": "CRITICAL M2 BOM REQUIREMENT: Rev A.2 frozen U24 W25Q256JWEIQ ('Q' suffix) has QE=1 factory-fixed (disabling pin 3 /WP). Rev B M2 Stage A MUST bind U24 to pin-compatible WSON-8 W25Q256JWEIM ('M' suffix, QE=0 default, O0 openness) so SRP0=1 + Block Protect + PC2=LOW enforces true hardware write-protection of boot_idb/boot_nor_a/boot_nor_b/recovery/env_meta_a/env_meta_b.",
-      "ota_write_protocol": "U3 sets W25Q256JWEIM QE=0, SRP0=1, BP covering 0x00000000..0x01F80000 and drives PC2=LOW before releasing AP_NPOR (PB0=1). Any OTA write to U24 occurs ONLY while U3 holds AP_NPOR=LOW (PB0=0), owns U43 A-side (SEL=0, EN_N=0), temporarily drives PC2=HIGH, programs/verifies against TROPIC01 (U2), and restores PC2=LOW before releasing AP_NPOR."
+      "winbond_silicon_note": "Active Rev B U24 is switched immediately to W25Q256JWEIM ('M' suffix, QE=0 default, JEDEC EFh 80h 19h, O0 openness, PENDING_M2_TRUTH_PIN; frozen Rev A.2 w25q256jweiq.component-truth.json untouched). Per Winbond W25Q256JW Rev J §7.1.1 p.17, §7.1.4 p.18, §7.1.11 p.22, §8.2.5 p.33, §10.6-10.7 pp.94-96: SRL=0, SRP=1, /WP=0 locks SR-1/SR-2/SR-3 (incl. WPS/ADP), and WPS=0, CMP=1, TB=0, BP[3:0]=0100b locks Blocks 0..503 (0x00000000..0x01F7FFFF, lower 63/64 = 32,256 KiB), leaving only 0x01F80000..0x01FFFFFF (tropic01_nv_reserved) unprotected.",
+      "ota_write_protocol": "Normal OS never sees PC2=HIGH (0x00000000..0x01F7FFFF is hardware read-only). Signed OTA uses EC-attested recovery Updater Mode: openphone-ota stages signed bundle on eMMC and sends REQUEST_UPDATER_MODE over AP_EC_I2C (0x38); U3 holds AP_NPOR=0, refuses if any unobserved AP_ALIVE_EC fault occurred, verifies immutable recovery FIT vs TROPIC01 + monotonic floor, sets OTA_UPDATER_GRANTED in GET_BOOT_STATUS, raises PC2=HIGH solely for that single verified recovery boot (120 s updater WDT), recovery writes ONLY inactive boot_nor + paired env_meta (preserving newer OTA records) and sends FINISH_UPDATER_REBOOT, then U3 drops PB0=0, reclaims U43, runs ABh + BUSY poll + 66h/99h, re-applies QE=0/WPS=0/ADP=0/SRL=0/SRP=1/CMP=1/TB=0/BP[3:0]=0100b, drives PC2=LOW, re-verifies vs TROPIC01, and boots the new slot."
     }
   },
   "u44_u45_audio_wiring": {
@@ -359,7 +359,7 @@
       "target_ref": "security.usb3_iso.U47",
       "change_type": "added",
       "rail": "VDD_USB3_PHY_1V8",
-      "note": "adr0010_usb30_host2_u47_A0n_to_u4_pin29; CML 0-1.2V VCM PHY powered by H34 (RK806S-5 PLDO2 1.8V) & J36 (PLDO1 0.85V)"
+      "note": "adr0010_usb30_host2_u47_A0n_to_u4_pin29; CML 0-1.2V VCM PHY powered by H34 (RK806S-5 PLDO2 1.8V) & J36 (dedicated U51 TPS74601PDRVR 0.85V LDO off VDD_3V3_IO Slot 5)"
     },
     {
       "ball_id": "D42",
@@ -368,7 +368,7 @@
       "target_ref": "security.usb3_iso.U47",
       "change_type": "added",
       "rail": "VDD_USB3_PHY_1V8",
-      "note": "adr0010_usb30_host2_u47_A0p_to_u4_pin31; CML 0-1.2V VCM PHY powered by H34 (RK806S-5 PLDO2 1.8V) & J36 (PLDO1 0.85V)"
+      "note": "adr0010_usb30_host2_u47_A0p_to_u4_pin31; CML 0-1.2V VCM PHY powered by H34 (RK806S-5 PLDO2 1.8V) & J36 (dedicated U51 TPS74601PDRVR 0.85V LDO off VDD_3V3_IO Slot 5)"
     },
     {
       "ball_id": "D41",
@@ -377,7 +377,7 @@
       "target_ref": "security.usb3_iso.U47",
       "change_type": "added",
       "rail": "VDD_USB3_PHY_1V8",
-      "note": "adr0010_usb30_host2_u47_A1n_100nf_cap_to_u4_pin35; CML 0-1.2V VCM PHY powered by H34 (RK806S-5 PLDO2 1.8V) & J36 (PLDO1 0.85V)"
+      "note": "adr0010_usb30_host2_u47_A1n_100nf_cap_to_u4_pin35; CML 0-1.2V VCM PHY powered by H34 (RK806S-5 PLDO2 1.8V) & J36 (dedicated U51 TPS74601PDRVR 0.85V LDO off VDD_3V3_IO Slot 5)"
     },
     {
       "ball_id": "E41",
@@ -386,7 +386,7 @@
       "target_ref": "security.usb3_iso.U47",
       "change_type": "added",
       "rail": "VDD_USB3_PHY_1V8",
-      "note": "adr0010_usb30_host2_u47_A1p_100nf_cap_to_u4_pin37; CML 0-1.2V VCM PHY powered by H34 (RK806S-5 PLDO2 1.8V) & J36 (PLDO1 0.85V)"
+      "note": "adr0010_usb30_host2_u47_A1p_100nf_cap_to_u4_pin37; CML 0-1.2V VCM PHY powered by H34 (RK806S-5 PLDO2 1.8V) & J36 (dedicated U51 TPS74601PDRVR 0.85V LDO off VDD_3V3_IO Slot 5)"
     },
     {
       "ball_id": "AW6",
@@ -405,6 +405,15 @@
       "change_type": "retained_from_rev_a",
       "rail": "VDD_3V3_IO",
       "note": "adr0010_usb20_host0_u10_to_u4_pin9; USB2 PHY analog supply AT10 USB20_AVDD_3V3 (3.3V) + AT13/14 1.8V + AT11/12 0.75V"
+    },
+    {
+      "ball_id": "D39",
+      "ballmap_pin_name": "SPI2_CLK_M0/GPIO1_A6_d",
+      "rev_b_signal": "GPIO1_A6_d",
+      "target_ref": "ec.ctrl.U3",
+      "change_type": "added",
+      "rail": "1V8_AON",
+      "note": "r3_ap_alive_ec_internal_reset_detector: fixed 1.8V VCCIO1_1V8 domain (H31 already wired to 1V8_AON in Rev A), hardware _d reset pull-down + ext 10 kOhm PD to GND (tau ~150 ns) -> U3.PD2 (pin 54 EXTI2 NVIC prio 0); resets to input-PD on CRU_GLB_SRST_FST/SND, soc_wdt_rstn, and soc_tsadc_rstn (RK3588 TRM Ch.2-3)"
     }
   ],
   "u3_delta": [
@@ -653,9 +662,9 @@
       "provenance": "ST_DS13737_REV10_TABLE26_P107_VERIFIED",
       "ds13737_table26_page": 107,
       "af_mode": "GPIO_PP",
-      "exti_line": 2,
+      "exti_line": null,
       "io_structure": "FT_ha",
-      "note": "o2_structural_u24_pin3_wp_n_hardware_write_protect_requires_w25q256jweim_qe0_in_m2"
+      "note": "r3_o2_structural_u24_pin3_wp_n_hardware_write_protect_active_w25q256jweim_qe0_output_only_never_exti2"
     },
     {
       "pin_number": 15,
@@ -666,7 +675,7 @@
       "provenance": "ST_DS13737_REV10_TABLE26_P108_VERIFIED",
       "ds13737_table26_page": 108,
       "af_mode": "GPIO_OD_NFET",
-      "exti_line": 1,
+      "exti_line": null,
       "io_structure": "FT_hat",
       "note": "o3_m2_pin67_reset_n_open_drain_nfet_driver_zero_backpower_when_sw1_off"
     },
@@ -679,22 +688,61 @@
       "provenance": "ST_DS13737_REV10_TABLE26_P114_VERIFIED",
       "ds13737_table26_page": 114,
       "af_mode": "GPIO_OD_NFET",
-      "exti_line": 10,
+      "exti_line": null,
       "io_structure": "FT_fhv",
       "note": "o3_m2_pin8_w_disable1_n_open_drain_nfet_driver_10k_pu_to_vdd_bb_1v8_sw"
     },
     {
       "pin_number": 36,
       "pin_name": "PB15",
-      "rev_b_signal": "BB_FULL_CARD_PWR_OFF_N_DRV",
+      "rev_b_signal": "BB_FULL_CARD_PWR_OFF_N",
       "bus_id": null,
-      "pull": "ext_100k_pd_on_nfet_gate_m2_pin6_10k_pu_to_vdd_bb_1v8_sw",
+      "pull": "ext_100k_pd_to_gnd_into_u52_sn74lvc1g17_non_inverting_buffer_ucpd_dbdis_1",
       "provenance": "ST_DS13737_REV10_TABLE26_P115_VERIFIED",
       "ds13737_table26_page": 115,
-      "af_mode": "GPIO_OD_NFET",
-      "exti_line": 15,
+      "af_mode": "GPIO_PP",
+      "exti_line": null,
       "io_structure": "FT_c",
-      "note": "o3_m2_pin6_full_card_power_off_n_open_drain_nfet_driver_10k_pu_to_vdd_bb_1v8_sw_ec_sets_ucpd_dbdis_1"
+      "note": "r3_critic_r2_4_non_inverting_push_pull_via_u52_sn74lvc1g17dbvr_powered_by_vdd_bb_1v8_sw_ioff_guarantees_m2_pin6_0v_through_ec_reset_stalled_ec_sw1_off_u9_fault_and_tpr_120ms"
+    },
+    {
+      "pin_number": 44,
+      "pin_name": "PA11",
+      "rev_b_signal": "BB_PWR_GOOD_SW",
+      "bus_id": null,
+      "pull": "driven_by_u49_sn74lvc1g08_y_kill_sw_cell_and_u9_pg",
+      "provenance": "ST_DS13737_REV10_TABLE26_P120_VERIFIED",
+      "ds13737_table26_page": 120,
+      "af_mode": "EXTI11_IN",
+      "exti_line": 11,
+      "io_structure": "FT_u",
+      "note": "r3_critic_r2_4_monitors_u49_bb_pwr_good_sw_clears_pb15_low_on_falling_edge_enforces_tpr_ge_120ms_on_every_rising_edge"
+    },
+    {
+      "pin_number": 54,
+      "pin_name": "PD2",
+      "rev_b_signal": "AP_ALIVE_EC",
+      "bus_id": null,
+      "pull": "ext_10k_pd_to_gnd_on_u1_d39_gpio1_a6_d",
+      "provenance": "ST_DS13737_REV10_TABLE26_P122_VERIFIED",
+      "ds13737_table26_page": 122,
+      "af_mode": "EXTI2_IN",
+      "exti_line": 2,
+      "io_structure": "FT",
+      "note": "r3_challenger_r2_2_ap_internal_reset_detector_exti2_nvic_prio0_sub_10us_pb0_low_before_bootrom_fspi_probe_or_emmc_fallback"
+    },
+    {
+      "pin_number": 62,
+      "pin_name": "PB9",
+      "rev_b_signal": "EC_AP_RST_LATCH_CLK",
+      "bus_id": null,
+      "pull": "ext_10k_pd_to_gnd_into_u53_sn74lvc1g74_clk",
+      "provenance": "ST_DS13737_REV10_TABLE26_P126_VERIFIED",
+      "ds13737_table26_page": 126,
+      "af_mode": "GPIO_PP",
+      "exti_line": null,
+      "io_structure": "FT_f",
+      "note": "r3_critic_r2_3_clocks_u53_sn74lvc1g74dcur_release_after_u24_reverify_output_only_never_exti9"
     }
   ],
   "datasheet_checks_closed": [
@@ -713,20 +761,20 @@
     {
       "id": "check_3_ap_reset_sense_warm_reset",
       "status": "CLOSED",
-      "summary": "Structurally closed across all 5 reset vectors (PMIC_RESETB, EC PB0, PSCI/CRU_GLB_SRST_FST, AP WDT, TSADC TSHUT): U3.PC2 (pin 10, FT_ha, ext 10 kOhm PD) drives U24.WP_N (pin 3) LOW with SRP0=1 + Block Protect active before AP_NPOR release (M2 switches U24 to QE=0 W25Q256JWEIM), preventing compromised AP writes prior to any internal CRU warm reset; U3.PC4 (pin 24, EXTI4, FT_ha) monitors post-U18 AP_NPOR (distinct from U5.40->U18.1 PMIC_RESETB) as external-reset defense-in-depth.",
-      "primary_citation": "Rockchip RK3588 TRM CRU/WDT/TSADC; ARM TF-A plat/rockchip/rk3588; Winbond W25Q256JW Rev J (QE=0 /WP + SRP0); ST DS13737 Rev 10 Table 26 pp.107,110"
+      "summary": "Structurally closed across ALL 5 reset vectors x 4 flash states: (1) Active Rev B U24 switched to Winbond W25Q256JWEIM (QE=0 default, JEDEC EFh 80h 19h, Rev J \u00a77.1.4 p.18 & \u00a710.6-10.7 pp.94-96) with U3.PC2 (pin 10, ext 10 kOhm PD) driving /WP=LOW + SRL=0, SRP=1, WPS=0, CMP=1, TB=0, BP[3:0]=0100b locking SR-1/SR-2/SR-3 (01h/31h/11h, \u00a77.1.1 p.17 & \u00a78.2.5 p.33) and Blocks 0..503 (0x00000000..0x01F7FFFF, lower 63/64 = 32,256 KiB, \u00a77.1.11 p.22); (2) Hardware U53 (TI SN74LVC1G74DCUR, SCES794G, PRE_N=D=1V8_AON, CLR_N=PMIC_RESETB, CLK=U3.PB9 pin 62, Q->U18.1) latches any PMIC_RESETB pulse >= 6.2 ns (vs RK806S >= 5 ms) until EC re-verifies; (3) AP_ALIVE_EC (U1.D39 GPIO1_A6_d in VCCIO1_1V8 + ext 10 kOhm PD -> U3.PD2 pin 54 EXTI2 NVIC prio 0) detects any CRU/WDT/TSHUT internal reset in < 10 us, drops PB0=0 before BootROM probes FSPI or falls back to eMMC/SD, reclaims U43, runs ABh + tRES1 (30 us) + RDSR1.BUSY poll (up to 2.5 s > tBE2 2.0 s) + 66h/99h (tRST 30 us), verifies SR locks, and re-verifies U24 vs U2 TROPIC01; (4) U3.PC4 (pin 24, EXTI4) retains external post-U18 AP_NPOR defense-in-depth; (5) EC-attested recovery Updater Mode preserves signed OTA without exposing PC2=HIGH to normal OS.",
+      "primary_citation": "Winbond W25Q256JW SPI Rev J (2021-03-10) \u00a77.1.1 p.17, \u00a77.1.4 p.18, \u00a77.1.11 p.22, \u00a78.1.1 p.25, \u00a78.2.5 p.33, \u00a78.2.35 p.63, \u00a78.2.50 p.77, AC p.84, \u00a710.6-10.7 pp.94-96; TI SCES794G SN74LVC1G74DCUR \u00a76.6-6.7 p.7; Rockchip RK3588 TRM Ch.2-3 CRU/GRF/WDT/TSADC; ST DS13737 Rev 10 Table 26 pp.107,110,122,126"
     },
     {
       "id": "check_4_stm32u575rit6_ds13737_lqfp64",
       "status": "CLOSED",
-      "summary": "ALL 64/64 pins of U3 STM32U575RIT6 LQFP-64 non-SMPS reconciled directly against ST DS13737 Rev 10 Table 26 (pp.104-127) and Fig. 24 (p.151): 23 Rev A.2 wired + 22 Rev B u3_delta (45 wired) + 11 system/power/ground incl. VCAP pin 30 (4.7 uF ESR < 20 mOhm) + 8 verified spare GPIOs = 64/64 with full ST I/O structures, 0 pin conflicts, 0 EXTI collisions.",
+      "summary": "ALL 64/64 pins of U3 STM32U575RIT6 LQFP-64 non-SMPS reconciled directly against ST DS13737 Rev 10 Table 26 (pp.104-127) and Fig. 24 (p.151): 23 Rev A.2 wired + 25 Rev B u3_delta (48 wired, adding PA11 pin 44 BB_PWR_GOOD_SW EXTI11, PD2 pin 54 AP_ALIVE_EC EXTI2, PB9 pin 62 EC_AP_RST_LATCH_CLK) + 11 system/power/ground incl. VCAP pin 30 (4.7 uF ESR < 20 mOhm) + 5 verified spare GPIOs = 64/64 with full ST I/O structures, 0 pin conflicts, 0 EXTI collisions (10 unique EXTI IRQ lines: 0,2,3,4,5,6,7,8,9,11; PA8 polled).",
       "primary_citation": "ST DS13737 Rev 10 (sha256 f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345) Table 26 pp.104-127, Fig. 12 p.93, Fig. 24 p.151"
     },
     {
       "id": "check_5_rk3588s_1253_ball_and_fu009_bsdl",
       "status": "CLOSED_INVENTORY_PARTIAL_FU009_M2_GATED",
-      "summary": "All 1,253 RK3588S balls audited programmatically (666 GND, 184 power across 69 rail groups incl. H34=PLDO2 1.8V & J36=PLDO1 0.85V, 402 signal, 1 NC AK9, 0 conflicts). FU-009 status split honestly: ball_inventory=CLOSED_1253_OF_1253, preliminary_26_reconciliation=PARTIAL_22_OF_26_4_OPEN_M2_DRAM_ODT_CA (AM2/H1/B7/A33 OPEN pending M2 LPDDR4X channel truth), supply_rail_mapping=MAPPED, stackup_8l_feasibility=PRELIMINARY_PENDING_M2_ROUTING (0/0 DRC required in M2).",
-      "primary_citation": "designs/phase4a-carrier/rev-a-release/rk3588s-ballmap-rev1.1.json (Rockchip RK3588S Datasheet Rev 1.1, sha256 349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44)"
+      "summary": "All 1,253 RK3588S balls audited programmatically (666 GND, 184 power across 69 rail groups incl. Rev B active USB3 PHY rails H34=RK806S-5 PLDO2 1.80 V Slot 5 & J36=dedicated U51 TI TPS74601PDRVR 0.85 V LDO off VDD_3V3_IO Slot 5, 402 signal, 1 NC AK9, 0 conflicts). FU-009 status split honestly: ball_inventory=CLOSED_1253_OF_1253, preliminary_26_reconciliation=PARTIAL_22_OF_26_4_OPEN_M2_DRAM_ODT_CA (AM2/H1/B7/A33 OPEN pending M2 LPDDR4X channel truth), supply_rail_mapping=PARTIAL_2_OF_69_REV_B_ACTIVE_USB3_RAILS_MAPPED_67_DEFERRED_TO_M2, stackup_8l_feasibility=PRELIMINARY_PENDING_M2_ROUTING (0/0 DRC required in M2).",
+      "primary_citation": "designs/phase4a-carrier/rev-a-release/rk3588s-ballmap-rev1.1.json (Rockchip RK3588S Datasheet Rev 1.1, sha256 349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44); Rockchip RK806S Datasheet Rev 1.5 Table 4-3 p.31; TI SBVS337A TPS74601PDRVR \u00a76.5 pp.4-5 & \u00a78.1.1 Eq.2-3 p.18"
     }
   ],
   "ap_reset_sense_wiring": {
@@ -735,56 +783,145 @@
     "u3_exti_line": 4,
     "u3_io_structure": "FT_ha (ST DS13737 Rev 10 Table 26 p.110, 5 V tolerant powered, 1.8 V domain)",
     "pull": "ext_10k_pd_sense_npor",
-    "pmic_reset_net": "PMIC_RESETB (U5.40 -> U18.1 SN74LVC1G08DBVR input A; bidirectional PMIC reset net isolated upstream of U18 per RK806S \u00a74.1.4 p.28)",
-    "monitored_net": "AP_NPOR (post-U18.4 SN74LVC1G08DBVR output feeding U1.V42 NPOR only; distinct from pre-U18 PMIC_RESETB)",
+    "pmic_reset_net": "PMIC_RESETB (U5.40 -> U53.CLR_N pin 6; bidirectional PMIC reset net isolated upstream of U53/U18 per RK806S \u00a74.1.4 p.28)",
+    "monitored_net": "AP_NPOR (post-U18.4 SN74LVC1G08DBVR output = U53.Q AND U3.PB0 feeding U1.V42 NPOR; sensed by U3.PC4 EXTI4 as external-reset defense-in-depth)",
+    "u53_pmic_reset_latch": {
+      "refdes": "U53",
+      "hierarchical_id": "security.rst_latch.U53",
+      "mpn": "SN74LVC1G74DCUR",
+      "ti_doc_ref": "TI SCES794G (Sep 2021, 8-pin VSSOP DCU, VCC 1.65-5.5 V, Ioff-rated)",
+      "truth_pin_status": "PENDING_M2_TRUTH_PIN",
+      "supply_rail": "1V8_AON (dom_ec)",
+      "pin_pre_n": "pin 7 tied HIGH to 1V8_AON",
+      "pin_d": "pin 2 tied HIGH to 1V8_AON",
+      "pin_clr_n": "pin 6 <- PMIC_RESETB (U5.40; async clear t_w >= 6.2 ns @ 1.8 V, t_pd <= 12.9 ns per SCES794G \u00a76.6-6.7 p.7 vs RK806S-5 RESETB >= 5 ms pulse -> >= 800,000x timing margin)",
+      "pin_clk": "pin 1 <- U3.PB9 (LQFP-64 pin 62, FT_f, EC_AP_RST_LATCH_CLK, ext 10 kOhm PD to GND; rising edge sets Q=1 ONLY after U3 completes U24 re-verification)",
+      "pin_q": "pin 5 -> U18.1 (AP_NPOR = U53.Q AND U3.PB0; latches LOW on any PMIC_RESETB glitch >= 6.2 ns regardless of EC ISR latency)"
+    },
+    "ap_alive_ec_internal_reset_detector": {
+      "u1_ball": "D39",
+      "u1_pin_name": "SPI2_CLK_M0/GPIO1_A6_d",
+      "u1_io_domain": "VCCIO1_1V8 (fixed 1.8 V, U1.H31 already wired to 1V8_AON in Rev A.2 netlist)",
+      "u1_reset_behavior": "Hardware _d internal reset pull-down; resets to input-PD on CRU_GLB_SRST_FST, CRU_GLB_SRST_SND, soc_wdt_rstn, and soc_tsadc_rstn (Rockchip RK3588 TRM Part 1 Ch.2 CRU & Ch.3 PMU_GRF/IOC)",
+      "external_pull": "ext_10k_pd_to_gnd (tau ~150 ns on ~15 pF trace/pad capacitance)",
+      "u3_pin_number": 54,
+      "u3_pin_name": "PD2",
+      "u3_exti_line": 2,
+      "u3_io_structure": "FT (ST DS13737 Rev 10 Table 26 p.122)",
+      "nvic_priority": 0,
+      "isr_latency_max_us": 10.0,
+      "runtime_handshake": "Verified SPL/U-Boot drives U1.D39 HIGH before jumping to kernel; Linux DTS gpio-hog holds GPIO1_A6 HIGH throughout normal execution. Once armed, ANY falling edge fires U3 EXTI2 (NVIC prio 0, < 10 us) -> immediate PB0=0 (AP_NPOR=LOW before RK3588S BootROM probes FSPI or falls back to eMMC/SD/MaskROM), reclaims U43 A-side, executes mandatory flash recovery sequence (ABh + tRES1 30 us + RDSR1.BUSY poll up to 2.5 s > tBE2 2.0 s max + 66h/99h + tRST 30 us), verifies SR locks (QE=0, WPS=0, SRL=0, SRP=1, CMP=1, TB=0, BP[3:0]=0100b), re-verifies U24 vs U2 TROPIC01, and only then re-clocks U53/releases PB0=1."
+    },
     "u24_wp_n_structural_lock": {
+      "active_u24_mpn": "W25Q256JWEIM",
+      "active_u24_jedec_id_9fh": "EFh 80h 19h (distinct from W25Q256JWEIQ EFh 60h 19h; supported in upstream Linux spi-nor winbond.c & mainline U-Boot spi-nor-ids.c as w25q256jwm)",
+      "active_u24_truth_pin_status": "PENDING_M2_TRUTH_PIN (frozen Rev A.2 w25q256jweiq.component-truth.json untouched)",
       "u3_pin_number": 10,
       "u3_pin_name": "PC2",
-      "u3_io_structure": "FT_ha (ST DS13737 Rev 10 Table 26 p.107)",
+      "u3_io_structure": "FT_ha (ST DS13737 Rev 10 Table 26 p.107; output-only, never EXTI2)",
       "u24_pin": "pin 3 (WP_N_IO2)",
       "pull": "ext_10k_pd_to_gnd",
       "fail_closed_state": "LOW (write-protected) at reset and throughout normal AP execution",
-      "w25q256_protection_mode": "QE=0 (requires W25Q256JWEIM M-suffix in M2 BOM; Rev A.2 W25Q256JWEIQ Q-suffix has factory-fixed QE=1), SRP0=1, SRP1=0, Block Protect locking boot_idb/boot_nor_a/boot_nor_b/recovery/env_meta_a/env_meta_b (0x00000000..0x01F80000) while PC2=LOW.",
-      "ota_mediation": "AP cannot directly modify EC-verified boot partitions on U24 during runtime. OTA writes to U24 occur ONLY under EC mediation while U3 holds AP_NPOR=LOW (PB0=0), owns U43 A-side (SEL=0, EN_N=0), raises PC2=HIGH, writes/verifies hashes against TROPIC01 (U2), and returns PC2=LOW before releasing PB0=1."
+      "winbond_revj_citations": {
+        "ordering_qe0_default": "Winbond W25Q256JW SPI Rev J (2021-03-10) \u00a77.1.4 p.18, \u00a78.1.1 p.25, \u00a710.6 p.94 & \u00a710.7 p.96: 'M' suffix (W25Q256JWEIM, WSON-8 8x6mm, top mark 25Q256JWEM) has programmable QE=0 factory default with /WP & /HOLD active; 'Q' suffix (W25Q256JWEIQ) has fixed QE=1 disabling /WP.",
+        "sr1_sr2_sr3_hardware_lock": "Winbond W25Q256JW SPI Rev J \u00a77.1.1 p.17 & \u00a78.2.5 p.33: Three Status Registers (SR-1 01h: SRP/TB/BP[3:0]; SR-2 31h: CMP/LB[3:1]/QE/SRL; SR-3 11h: DRV1/DRV0/WPS/ADP). With SRL=0, SRP=1, /WP=0 -> Hardware Protected: ALL Status Register writes (01h, 31h, 11h, incl. volatile 50h writes to WPS/ADP) are locked and ignored.",
+        "bp_lower_63_64_row": "Winbond W25Q256JW SPI Rev J \u00a77.1.11 p.22 (WPS=0, CMP=1): TB=0, BP3=0, BP2=1, BP1=0, BP0=0 protects Blocks 0 thru 503 = 0x00000000..0x01F7FFFF (32,256 KB, Lower 63/64), leaving ONLY 0x01F80000..0x01FFFFFF (512 KiB tropic01_nv_reserved, Blocks 504..511) unprotected.",
+        "recovery_ac_timings": "Winbond W25Q256JW SPI Rev J \u00a78.2.35 p.63, \u00a78.2.50 p.77, AC Table p.84: ABh tRES1 <= 30 us; D8h 64 KB Block Erase tBE2 = 200 ms typ / 2,000 ms max (EC polls RDSR1.BUSY up to 2,500 ms); 66h/99h Software Reset tRST <= 30 us (clears volatile B7h 4-byte ADS=1 back to ADP=0 3-byte mode); tWHSL >= 20 ns, tSHWL >= 100 ns, tW <= 30 ms."
+      },
+      "w25q256_protection_mode": "Active W25Q256JWEIM (QE=0, WPS=0, ADP=0, SRL=0, SRP=1, CMP=1, TB=0, BP[3:0]=0100b): locks SR-1/SR-2/SR-3 and 0x00000000..0x01F7FFFF (boot_idb, boot_nor_a, boot_nor_b, recovery, env_meta_a, env_meta_b) while PC2=LOW.",
+      "ota_mediation_updater_mode": {
+        "mode_name": "EC_ATTESTED_RECOVERY_UPDATER_MODE",
+        "normal_os_pc2_state": "ALWAYS_LOW_READ_ONLY_0x00000000_0x01F7FFFF",
+        "step_1_stage": "Normal OS (openphone-ota) stages signed update bundle on eMMC userdata/staging, sends REQUEST_UPDATER_MODE over AP_EC_I2C (0x38), and triggers reboot.",
+        "step_2_ec_verify_and_grant": "U3 holds AP_NPOR=0 (PB0=0), REFUSES updater mode if any unobserved AP_ALIVE_EC reset fault is latched, verifies immutable recovery FIT in U24 against U2 TROPIC01 + monotonic floor, marks OTA_UPDATER_GRANTED in GET_BOOT_STATUS, raises PC2=HIGH solely for this single verified recovery boot (120 s updater watchdog), hands U43 to B-side, and boots recovery.",
+        "step_3_recovery_write": "EC-attested recovery verifies staged bundle signature, writes ONLY the inactive boot_nor slot + paired alternating env_meta (preserving 'never clobber a newer OTA record' invariant), and sends FINISH_UPDATER_REBOOT over AP_EC_I2C.",
+        "step_4_ec_relock_and_reverify": "U3 immediately drops PB0=0, reclaims U43 A-side, executes ABh + BUSY poll + 66h/99h, re-applies QE=0, WPS=0, ADP=0, SRL=0, SRP=1, CMP=1, TB=0, BP[3:0]=0100b (0x00000000..0x01F7FFFF), drives PC2=LOW, re-verifies boot_idb + target slot against U2 TROPIC01, and releases AP_NPOR (with 60 s x 3 rollback watchdog).",
+        "m4_m5_protocol_note": "M4 adds bounded updater opcodes/flags cleanly to AP_EC_I2C allowlist without relaxing SW1-SW5/JEITA/TROPIC01 invariants; M1 software/ab-image/test_ab_rollback.py proves runtime BP-locked rejection, EC-attested updater success + newer-OTA preservation + PC2 relock, and refusal on latched AP_ALIVE_EC fault."
+      }
     },
     "reset_vectors_enumerated": [
       {
         "vector": "PMIC_RESETB",
         "reaches_ap_npor": true,
         "reaches_pc4_exti4": true,
-        "mitigation": "U5.40 drives U18.1 LOW -> U18.4 (AP_NPOR) falls -> U3.PC4 (EXTI4) ISR immediately deasserts PB0=0 (locking AP_NPOR LOW across short pulses), re-acquires U43 A-side, re-verifies U24 against U2 TROPIC01, and re-releases PB0=1.",
-        "primary_citation": "Rockchip RK806S Datasheet Rev 1.5 \u00a74.1.4 (p.28); rev-a-release/netlist-spec.json PMIC_RESETB (U5.40->U18.1) vs AP_NPOR (U18.4->U1.V42)"
+        "hardware_latch": "U53 SN74LVC1G74DCUR CLR_N latches Q=0 on any pulse >= 6.2 ns (RK806S RESETB >= 5 ms)",
+        "reaches_pd2_ap_alive_ec": true,
+        "flash_state_matrix": {
+          "normal": "U53 latches AP_NPOR=0 immediately; U3 reclaims U43, runs ABh+BUSY+66h/99h, verifies SR locks & U24 vs U2, clocks U53 via PB9 & releases PB0=1.",
+          "b9h_deep_power_down": "U53 holds AP_NPOR=0; U3 issues ABh + waits tRES1 (30 us max) before reading/verifying U24 -> BootROM never sees sleeping flash or falls back to eMMC/SD.",
+          "d8h_erase_busy_0x01f80000": "U53 holds AP_NPOR=0; U3 polls RDSR1.BUSY up to 2.5 s (> tBE2 2.0 s max) until erase completes, then issues 66h/99h and verifies U24.",
+          "b7h_volatile_4b_mode": "U53 holds AP_NPOR=0; U3 issues 66h/99h + waits tRST (30 us max) restoring ADP=0 3-byte mode before BootROM handoff."
+        },
+        "mitigation": "U5.40 drives U53.CLR_N LOW -> U53.Q latches LOW in <= 12.9 ns -> U18.4 (AP_NPOR) stays latched LOW regardless of EC ISR latency; PC4/EXTI4 + PD2/EXTI2 alert EC to drop PB0=0, reclaim U43, run full flash recovery (ABh + BUSY poll + 66h/99h), check SR locks, re-verify U24 vs U2, and clock U53 via PB9 before releasing AP_NPOR.",
+        "primary_citation": "Rockchip RK806S Datasheet Rev 1.5 \u00a74.1.4 p.28 (>= 5 ms RESETB); TI SCES794G SN74LVC1G74DCUR \u00a76.6-6.7 p.7 (t_w >= 6.2 ns, t_pd <= 12.9 ns @ 1.8 V); Winbond W25Q256JW Rev J \u00a78.2.35/\u00a78.2.50/AC p.84"
       },
       {
         "vector": "EC_PB0_RESET_HOLD",
         "reaches_ap_npor": true,
         "reaches_pc4_exti4": true,
-        "mitigation": "U3.PB0 (ext 10 kOhm PD) drives U18.2 LOW -> AP_NPOR held LOW deterministically during cold boot, EC watchdog recovery, or EC-mediated OTA until U24 attestation succeeds.",
-        "primary_citation": "ST DS13737 Rev 10 Table 26 p.110 (PB0 TT_ha); TI SCES217AA SN74LVC1G08DBVR (U18)"
+        "hardware_latch": "U3.PB0 (ext 10 kOhm PD) directly gates U18.2 LOW",
+        "reaches_pd2_ap_alive_ec": true,
+        "flash_state_matrix": {
+          "normal": "PB0=0 holds AP_NPOR=0 deterministically during POR, watchdog rollback, or EC-attested OTA relock.",
+          "b9h_deep_power_down": "U3 issues ABh + tRES1 (30 us) on U43 A-side before verification.",
+          "d8h_erase_busy_0x01f80000": "U3 polls RDSR1.BUSY up to 2.5 s before 66h/99h and verification.",
+          "b7h_volatile_4b_mode": "U3 issues 66h/99h + tRST (30 us) restoring 3-byte mode before handoff."
+        },
+        "mitigation": "U3.PB0 (ext 10 kOhm PD) holds U18.2 LOW deterministically until U24 recovery, SR lock check, and TROPIC01 attestation succeed.",
+        "primary_citation": "ST DS13737 Rev 10 Table 26 p.110 (PB0 TT_ha); TI SCES217AA SN74LVC1G08DBVR (U18); Winbond W25Q256JW Rev J \u00a78.2.35/\u00a78.2.50"
       },
       {
         "vector": "PSCI_SYSTEM_RESET_CRU_GLB_SRST_FST",
         "reaches_ap_npor": false,
         "reaches_pc4_exti4": false,
-        "mitigation": "RK3588S NPOR (V42) is input-only; PSCI SYSTEM_RESET writes CRU_GLB_SRST_FST internally without toggling AP_NPOR. Closed structurally in hardware by U3.PC2 -> U24.WP_N=LOW + SRP0=1 + BP: compromised AP cannot modify boot_idb/boot_nor_*/recovery/env_meta_* prior to warm reset, so BootROM can only re-execute already EC-attested immutable NOR images.",
-        "primary_citation": "Rockchip RK3588 TRM Part 1 Ch.2 CRU (CRU_GLB_SRST_FST / NPOR input-only); ARM TF-A plat/rockchip/rk3588/drivers/pmu/pmu.c rockchip_soc_soft_reset()"
+        "hardware_latch": "AP_ALIVE_EC (U1.D39 -> U3.PD2 EXTI2 NVIC prio 0, < 10 us -> PB0=0)",
+        "reaches_pd2_ap_alive_ec": true,
+        "flash_state_matrix": {
+          "normal": "CRU_GLB_SRST_FST resets U1.D39 to input-PD -> PD2 EXTI2 drops PB0=0 in < 10 us before BootROM probes FSPI; U24 WP_N=LOW already prevented NOR modification; U3 re-verifies U24 vs U2.",
+          "b9h_deep_power_down": "Even if compromised AP sent B9h immediately before CRU_GLB_SRST_FST, PD2 EXTI2 drops PB0=0 in < 10 us (before BootROM FSPI read/eMMC fallback), U3 sends ABh + tRES1 (30 us) and re-verifies U24 -> zero eMMC/SD fallback.",
+          "d8h_erase_busy_0x01f80000": "Even if AP triggered D8h erase on unprotected 0x01F80000 before CRU reset, PD2 EXTI2 drops PB0=0 in < 10 us, U3 polls RDSR1.BUSY up to 2.5 s (> tBE2 2.0 s max), then runs 66h/99h and re-verifies U24 -> zero eMMC/SD fallback.",
+          "b7h_volatile_4b_mode": "PD2 EXTI2 drops PB0=0 in < 10 us; U3 runs 66h/99h + tRST (30 us) clearing volatile ADS=1 back to 3-byte mode and re-verifies U24."
+        },
+        "mitigation": "Dual closure: (1) U3.PC2 -> U24.WP_N=LOW + SRL=0/SRP=1/WPS=0/CMP=1/BP[3:0]=0100b on active W25Q256JWEIM prevents AP tampering with SR-1/2/3 or 0x00000000..0x01F7FFFF; (2) AP_ALIVE_EC (U1.D39 -> U3.PD2 EXTI2 NVIC prio 0) catches CRU_GLB_SRST_FST/SND in < 10 us, asserts PB0=0 before BootROM probes FSPI or falls back to eMMC/SD, executes ABh + BUSY poll + 66h/99h, checks SR locks, and re-verifies U24 vs U2.",
+        "primary_citation": "Rockchip RK3588 TRM Part 1 Ch.2 CRU (CRU_GLB_SRST_FST/SND) & Ch.3 IOC (GPIO1_A6_d reset pull-down); ARM TF-A plat/rockchip/rk3588/drivers/pmu/pmu.c; Winbond W25Q256JW Rev J \u00a77.1.1/\u00a77.1.11/\u00a78.2.35/\u00a78.2.50/AC p.84"
       },
       {
         "vector": "AP_WATCHDOG_CRU_RESET",
         "reaches_ap_npor": false,
         "reaches_pc4_exti4": false,
-        "mitigation": "Internal AP WDT triggers CRU global reset without asserting external AP_NPOR. Closed structurally by U24.WP_N=LOW hardware write-protect (immutable verified NOR content) plus EC 60 s ACK_BOOT_OK rollback watchdog.",
-        "primary_citation": "Rockchip RK3588 TRM Part 1 Ch.2 CRU (wdt_glb_srst) & Ch.16 WDT"
+        "hardware_latch": "AP_ALIVE_EC (U1.D39 -> U3.PD2 EXTI2 NVIC prio 0, < 10 us -> PB0=0)",
+        "reaches_pd2_ap_alive_ec": true,
+        "flash_state_matrix": {
+          "normal": "soc_wdt_rstn resets U1.D39 to input-PD -> PD2 EXTI2 drops PB0=0 in < 10 us; U3 reclaims U43, verifies SR locks & U24 vs U2, and enforces 60 s x 3 rollback watchdog.",
+          "b9h_deep_power_down": "PD2 EXTI2 drops PB0=0 in < 10 us; U3 executes ABh + tRES1 (30 us) before re-verification -> zero eMMC/SD fallback.",
+          "d8h_erase_busy_0x01f80000": "PD2 EXTI2 drops PB0=0 in < 10 us; U3 polls RDSR1.BUSY up to 2.5 s then 66h/99h and re-verifies -> zero eMMC/SD fallback.",
+          "b7h_volatile_4b_mode": "PD2 EXTI2 drops PB0=0 in < 10 us; U3 executes 66h/99h + tRST (30 us) restoring 3-byte mode."
+        },
+        "mitigation": "soc_wdt_rstn resets GPIO1_A6_d -> AP_ALIVE_EC falls -> U3.PD2 EXTI2 drops PB0=0 in < 10 us, reclaims U43, recovers flash state (ABh/BUSY/66h-99h), checks W25Q256JWEIM locks, and re-verifies U24 vs U2 before AP release.",
+        "primary_citation": "Rockchip RK3588 TRM Part 1 Ch.2 CRU (soc_wdt_rstn) & Ch.16 WDT; Winbond W25Q256JW Rev J \u00a77.1.1/\u00a77.1.11/\u00a78.2.35/\u00a78.2.50"
       },
       {
         "vector": "TSADC_TSHUT_CRU_RESET",
         "reaches_ap_npor": false,
         "reaches_pc4_exti4": false,
-        "mitigation": "TSADC thermal shutdown (TSHUT) resets SoC via CRU (or optional PMIC TSHUT_PMIC). CRU path closed structurally by U24.WP_N=LOW hardware write-protect; PMIC shutdown path also caught by PC4/EXTI4 on restart.",
-        "primary_citation": "Rockchip RK3588 TRM Part 1 Ch.2 CRU (tsadc_tshut_crst) & Ch.21 TSADC"
+        "hardware_latch": "CRU path: AP_ALIVE_EC (U1.D39 -> U3.PD2 EXTI2 < 10 us -> PB0=0); PMIC TSHUT path: U53 SN74LVC1G74DCUR CLR_N latch",
+        "reaches_pd2_ap_alive_ec": true,
+        "flash_state_matrix": {
+          "normal": "soc_tsadc_rstn resets U1.D39 -> PD2 EXTI2 drops PB0=0 in < 10 us (and PMIC TSHUT latches U53.Q=0); U3 re-verifies U24 vs U2.",
+          "b9h_deep_power_down": "PB0=0 / U53.Q=0 held; U3 runs ABh + tRES1 (30 us) before re-verification -> zero eMMC/SD fallback.",
+          "d8h_erase_busy_0x01f80000": "PB0=0 / U53.Q=0 held; U3 polls RDSR1.BUSY up to 2.5 s then 66h/99h -> zero eMMC/SD fallback.",
+          "b7h_volatile_4b_mode": "PB0=0 / U53.Q=0 held; U3 runs 66h/99h + tRST (30 us) restoring 3-byte mode."
+        },
+        "mitigation": "CRU TSHUT path caught by AP_ALIVE_EC (PD2/EXTI2 < 10 us -> PB0=0) + W25Q256JWEIM WP_N=LOW; PMIC TSHUT path additionally latched by U53 SN74LVC1G74DCUR + PC4/EXTI4.",
+        "primary_citation": "Rockchip RK3588 TRM Part 1 Ch.2 CRU (soc_tsadc_rstn) & Ch.21 TSADC; TI SCES794G SN74LVC1G74DCUR; Winbond W25Q256JW Rev J"
       }
     ],
-    "warm_reset_gate_policy": "Two-layer closure: (1) Primary structural invariant against ALL AP-internal warm resets (PSCI/CRU, AP WDT, TSADC TSHUT) \u2014 U3.PC2 (pin 10, ext 10 kOhm PD) holds U24.WP_N (pin 3) LOW with SRP0=1 + Block Protect active (W25Q256JWEIM QE=0 in M2 BOM) before releasing AP_NPOR, making EC-verified boot partitions hardware-immutable while AP runs; OTA writes to U24 occur only while U3 holds AP_NPOR=LOW and owns U43 A-side. (2) External-reset defense-in-depth \u2014 U3.PC4 (pin 24, EXTI4) senses post-U18 AP_NPOR and immediately re-holds PB0=0 on any PMIC_RESETB event for full U24 re-verification against TROPIC01 (U2).",
+    "m4_m6_virtual_hil_closure_cases": [
+      "Case 1 (Protected-write & B9h/D8h/B7h + CRU warm reset): AP issues B9h deep power-down OR 06h+D8h erase on 0x01F80000 OR B7h 4-byte mode, writes rogue RKNS to eMMC sector 64, and triggers CRU_GLB_SRST_FST -> AP_ALIVE_EC falls -> U3 EXTI2 drops PB0=0 in < 10 us, reclaims U43, runs ABh + BUSY poll + 66h/99h, verifies SR locks & U24 vs U2, and boots verified NOR (zero eMMC fallback).",
+      "Case 2 (Short PMIC_RESETB latch): PMIC_RESETB pulses LOW for >= 10 ns while EC interrupts masked -> U53 SN74LVC1G74DCUR latches AP_NPOR=LOW until EC re-verifies U24 and clocks U53 via PB9.",
+      "Case 3 (EC-attested recovery Updater Mode & fault refusal): Normal OS write to 0x00000000..0x01F7FFFF fails closed with PC2=LOW; REQUEST_UPDATER_MODE refused if unobserved AP_ALIVE_EC fault is latched; clean updater mode verifies recovery FIT, raises PC2=HIGH solely for that boot, writes inactive slot + alternating env_meta (preserving newer OTA), relocks BP + PC2=LOW on FINISH_UPDATER_REBOOT, and re-verifies."
+    ],
+    "warm_reset_gate_policy": "Three-layer hardware closure: (1) Active W25Q256JWEIM (QE=0 default) with U3.PC2 -> /WP=LOW + SRL=0, SRP=1, WPS=0, CMP=1, TB=0, BP[3:0]=0100b locks SR-1/SR-2/SR-3 and 0x00000000..0x01F7FFFF during all normal AP execution; (2) AP_ALIVE_EC (U1.D39 GPIO1_A6_d -> U3.PD2 EXTI2 NVIC prio 0) catches every internal CRU/WDT/TSHUT reset in < 10 us, drops PB0=0 before BootROM probes FSPI or falls back to eMMC/SD, runs ABh + BUSY poll (up to 2.5 s) + 66h/99h, checks SR locks, and re-verifies U24 vs U2; (3) Hardware U53 (SN74LVC1G74DCUR, CLR_N=PMIC_RESETB, CLK=U3.PB9) latches external PMIC_RESETB pulses >= 6.2 ns with PC4/EXTI4 defense-in-depth; signed OTA uses EC-attested recovery Updater Mode.",
     "existing_irq_exti_lines": [
       0,
       3,
@@ -794,705 +931,611 @@
       8,
       9
     ],
+    "added_irq_exti_lines": [
+      2,
+      4,
+      11
+    ],
+    "all_unique_irq_exti_lines": [
+      0,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      11
+    ],
     "polled_exti_line_avoided": 8,
     "conflict_free": true
   },
   "u47_usb3_iso_wiring": {
-    "iso_ref": "security.usb3_iso.U47",
-    "mpn": "TMUXHS4212IRKSR",
+    "isolator_ref": "security.usb3_iso.U47",
+    "isolator_mpn": "TMUXHS4212IRKSR",
+    "ti_doc_ref": "TI SLASEP7A (May 2022) \u2014 20-pin VQFN RKS, 1.8 V +/-10% (1.71-1.98 V) or 3.3 V single supply",
     "truth_pin_status": "PENDING_M2_TRUTH_PIN",
-    "alternate_note": "HD3SS3212IRKSR is NOT a 1.8 V drop-in alternate (requires 2.7-3.6 V VCC and level-shifted OEn if ever substituted; omitted from 1V8_AON BOM).",
-    "package": "VQFN-20 (RKS, 2.5x4.5 mm)",
-    "ti_doc_ref": "TI SLASEP7A (May 2022, TMUXHS4212: 13 GHz BW, 5 Ohm typ / 8.4 Ohm max RON, 1.8 V mode 1.71-1.98 V, ICC 180/250 uA, ISTDN 2/5 uA @ OEn=VCC, IHIZ,HS <= 5 uA)",
-    "supply_rail": "1V8_AON (explicitly listed in 1V8_AON.sinks; operates continuously on 1V8_AON)",
-    "mandatory_reserved_ties": "Pins 1 (RSVD1) and 10 (RSVD2) MUST be tied to VCC (1V8_AON) per TI SLASEP7A \u00a75 Table 5-1.",
-    "en_pin": "OEn (pin 2, active-LOW): driven push-pull (GPIO_PP) by U39A (SN74AUP2G14DCKR Schmitt inverter of SW1, net CELL_USB_nOE / KILL_CELL_ACTIVE_H, shared with U10.6 OE, with ext 10 kOhm PU R20 to 1V8_AON). Active-supply shutdown (VCC=1V8_AON, OEn=VCC) enforces ISTDN <= 5 uA and IHIZ,HS <= 5 uA (never relies on VCC=0 Ioff).",
-    "sel_pin": "SEL (pin 9): tied LOW to GND (selects Port A <-> Port B; Port C NC with internal 20 kOhm PD).",
-    "ac_coupling_caps": "Place 2x 100 nF 0402/0201 X7R AC-coupling caps on U1 TX pairs (E41/D41 -> U47.A1p/A1n -> U4.37/35 USB_SS_RX). Do NOT duplicate external AC caps on RM520N-GL TX pairs (U4.31/29 -> U47.B0p/B0n -> U1.D42/C42) \u2014 RM520N-GL integrates internal TX AC caps (leave 0R/100nF dual-footprint for Rel-19 modules whose TX lacks internal caps).",
-    "channel_map": {
-      "U1.C42 USB30_SSRXN": "U47.A0n (pin 4) <-> U47.B0n (pin 18) <- U4.29 USB_SS_TX_M",
-      "U1.D42 USB30_SSRXP": "U47.A0p (pin 3) <-> U47.B0p (pin 19) <- U4.31 USB_SS_TX_P",
-      "U1.D41 USB30_SSTXN": "U47.A1n (pin 8) <-> U47.B1n (pin 16) -> U4.35 USB_SS_RX_M (100 nF AC cap on U1 TX)",
-      "U1.E41 USB30_SSTXP": "U47.A1p (pin 7) <-> U47.B1p (pin 17) -> U4.37 USB_SS_RX_P (100 nF AC cap on U1 TX)"
+    "hd3ss3212_note": "HD3SS3212IRKSR REMOVED as 1.8 V drop-in alternate (requires 2.7-3.6 V VCC and level-shifted OEn; not pin/supply compatible with 1V8_AON).",
+    "supply_rail": "1V8_AON (explicitly listed in 1V8_AON.sinks; 1.71-1.98 V within TMUXHS4212 1.8 V mode)",
+    "mandatory_reserved_ties": "Pin 1 (RSVD1) and Pin 10 (RSVD2) MUST be tied to VCC (1V8_AON) per TI SLASEP7A \u00a75 Pin Functions",
+    "sel_pin": "Pin 9 (SEL) tied LOW (GND) -> fixed A<->B active channel; C ports NC",
+    "en_pin": "Pin 2 (OEn, active-LOW) driven push-pull (GPIO_PP) by U39A CELL_USB_nOE (KILL_CELL_ACTIVE_H) with 10 kOhm PU R20 to 1V8_AON (HIGH when SW1=OFF -> active-supply shutdown)",
+    "off_state_isolation_mechanism": "Active-supply shutdown (VCC = 1V8_AON powered, OEn = VCC): ISTDN <= 5 uA and IHIZ,HS <= 5 uA per TI SLASEP7A \u00a76.5 (does NOT rely on unpowered VCC=0 Ioff)",
+    "pair_mapping": {
+      "U1_C42_USB30_SSRXN": "U47.A0n (pin 4) <-> U47.B0n (pin 18) <-> R_BB_SS_RX_N (0R 0201: POPULATED on RM520N-GL -AA, DNP on RM255C-GL RedCap) <-> U4.29 (USB_SS_TX_M; RM520N-GL has internal TX AC cap \u2014 do NOT duplicate)",
+      "U1_D42_USB30_SSRXP": "U47.A0p (pin 3) <-> U47.B0p (pin 19) <-> R_BB_SS_RX_P (0R 0201: POPULATED on RM520N-GL -AA, DNP on RM255C-GL RedCap) <-> U4.31 (USB_SS_TX_P; RM520N-GL has internal TX AC cap \u2014 do NOT duplicate)",
+      "U1_D41_USB30_SSTXN": "U1.D41 -> U47.A1n (pin 8) <-> U47.B1n (pin 16) -> C_BB_SS_TX_N (100 nF 0201: POPULATED on RM520N-GL -AA, DNP on RM255C-GL RedCap) -> U4.35 (USB_SS_RX_M)",
+      "U1_E41_USB30_SSTXP": "U1.E41 -> U47.A1p (pin 7) <-> U47.B1p (pin 17) -> C_BB_SS_TX_P (100 nF 0201: POPULATED on RM520N-GL -AA, DNP on RM255C-GL RedCap) -> U4.37 (USB_SS_RX_P)"
     },
-    "phy_power_balls": {
-      "H34": {
-        "pin_name": "PCIE20_SATA30_USB30_2_AVDD_1V8",
-        "source_rail": "VDD_USB3_PHY_1V8 (RK806S-5 U5 PLDO2, 1.8 V +/-3%, 300 mA max, free in Rev A.2)",
-        "filter": "120 Ohm @ 100 MHz ferrite bead + 4.7 uF + 1 uF + 100 nF 0201/0402 X5R"
-      },
-      "J36": {
-        "pin_name": "PCIE20_SATA30_USB30_2_AVDD_0V85",
-        "source_rail": "VDD_USB3_PHY_0V85 (RK806S-5 U5 PLDO1, 0.85 V +/-3%, 500 mA max, free in Rev A.2; completely independent of VDD_CPU_BIG_0V85 BUCK1 CPU DVFS)",
-        "filter": "120 Ohm @ 100 MHz ferrite bead + 4.7 uF + 1 uF + 100 nF 0201/0402 X5R"
-      }
-    },
-    "usb2_companion_path": {
-      "iso_ref": "radio.bb_usb_iso.U10",
-      "mpn": "TS3USB221ARSER",
-      "ap_side": "U1.AW6 (USB20_HOST0_DP) -> U10.8 (D+), U1.AV6 (USB20_HOST0_DM) -> U10.7 (D-)",
-      "modem_side": "U10.1 (1D+) -> U4.7 (USB_DP), U10.2 (1D-) -> U4.9 (USB_DM)",
-      "oe_control": "U10.6 (OE, active-LOW) driven push-pull by U39A (CELL_USB_nOE / KILL_CELL_ACTIVE_H, shared with U47.OEn); U10.9 (S) tied LOW (Port 1)",
-      "supply_rail": "VDD_3V3_IO (matching U1 AT10 USB20_AVDD_3V3)",
-      "split_companion_note": "xHCI USB30_HOST2 carries SuperSpeed (5 Gbps) while separate EHCI USB20_HOST0 carries HS (480 Mbps / EDL / RedCap); M5 ModemManager/killswitchd must bind both USB bus paths."
-    },
-    "impedance_ohm": 90
-  },
-  "vcc_bb_3v7_power_path": {
-    "rail_id": "VCC_BB_3V7",
-    "selected_topology": "TI TPS259470ARPWR (5.5 A continuous True Reverse-Current Blocking ideal-diode eFuse, VQFN-HR 10-pin RPW 2.0x2.0 mm, Active Production, -40..+125 C)",
-    "rejected_alternatives": [
-      "TPS22975DSGR (6 A load switch: REJECTED in R2 because it lacks True Reverse-Current Blocking required by ADR 0010 \u00a73 and lacks hardware OVLO to bound VSYS <= 4.40 V)",
-      "TPS62A06DRLR (6 A synchronous buck-only: cannot boost above VIN; 67.5 mOhm effective path + inductor area/2.2 MHz ripple)"
-    ],
-    "source_ref": "power.bb_sw.U9",
-    "truth_pin_status": "PENDING_M2_TRUTH_PIN",
-    "ti_doc_ref": "TI SLVSFC9C (Oct 2020, Revised May 2026; TPS259470ARPWR: VIN 2.7-23 V, 5.5 A cont, RON 28.2 mOhm typ @ 25C / 45.0 mOhm max @ 2.7-23 V 3 A -40..+125C, back-to-back ideal-diode RCB VREVTH -29.3 mV typ, OVLO VOV(R) 1.183/1.20/1.223 V 1.2 us typ, ILIM 0.5-6 A)",
-    "en_uvlo_pin_gating": "EN/UVLO (pin 1) hardware-gated by SW1 (KILL_SW_CELL): when SW1=OFF, NFET clamps EN/UVLO=0 V (< VSD(F)=0.45 V -> ISD 4.4 uA typ / 28.7 uA max, full hardware cutoff); when SW1=ON, VSYS divider sets hardware UVLO falling=3.25 V / rising=3.58 V as backup to EC cutoff.",
-    "ovlo_hardware_protection": {
-      "target_nom_v": 4.296,
-      "resistor_divider": "R_OV1 = 258 kOhm 0.1% (top) / R_OV2 = 100 kOhm 0.1% (bottom) -> ratio 3.580 +/-0.0052",
-      "v_ovlo_rising_min_v": 4.229,
-      "v_ovlo_rising_typ_v": 4.296,
-      "v_ovlo_rising_max_v": 4.385,
-      "margin_below_4v40_min_mv": 15.0,
-      "margin_below_4v40_typ_mv": 104.0,
-      "v_ovlo_falling_typ_v": 3.902,
-      "response_time_us_typ": 1.2
-    },
-    "ilim_and_dvdt": {
-      "ilim_a": 5.0,
-      "r_ilm_ohm": "665 Ohm 1% (RILM = 3334 / ILIM per TI SLVSFC9C Eq. 5; scalable fast-trip 2x ILIM = 10 A)",
-      "itimer": "C_ITIMER selected for transient blanking of 4 A RF bursts without nuisance trips",
-      "dvdt_soft_start": "C_dVdT = 4.7 nF -> ~1 V/ms (~3.7 ms ramp into 506 uF bulk+MLCC -> ~0.51 A inrush, preventing VSYS_NVDC sag on hot enable)"
-    },
-    "bq25890_vreg_and_ec_inhibit_policy": {
-      "ti_bq25890_doc_ref": "TI SLUSC86D (Oct 2022) \u00a78.5 p.11: RON(BATFET)=11 mOhm typ / 19 mOhm max (-40..+125C), VSYS(MAX)=4.40 V typ / 4.42 V max at VBAT=4.35 V unloaded, REG06 POR/watchdog default=4.208 V +/-0.5%, IBAT(FET_OCP)=9 A <= 1 s / 6 A cont, ISYS buck=5 A",
-      "mandatory_m4_vreg_cap": "Lock BQ25890 REG06 <= 4.192 V (4.144 V recommended for >= 85 mV nuisance-trip margin below V_OVLO(R)min = 4.229 V at zero load). Never program VREG=4.352 V!",
-      "mandatory_m4_low_batt_policy": "Kelvin-sensed VBAT_SENSE (U6 BAT pins 13/14 & INA232 U27): (1) VBAT_SENSE < 3.65 V (battery-only) -> EC interrupts AP for cellular TX back-off (<= 1.5 A cap, keeping >= 3.348 V / +213 mV margin); (2) VBAT_SENSE < 3.55 V (battery-only) -> EC deliberately inhibits cellular via BB_W_DISABLE1_N=LOW and BB_FULL_CARD_PWR_OFF_N=LOW (keeping AP/EC alive down to 3.30 V pack cutoff). Guarantee: whenever U4 is operating, VCC_BB_3V7 stays strictly within 3.135-4.385 V (< 4.40 V)."
-    },
-    "fault_and_edge_cases": {
-      "hot_insertion": "U9 dV/dt soft-start (~0.51 A into 506 uF) + active current limit prevents VSYS collapse; RCB blocks reverse current if a pre-charged card/bulk is present.",
-      "charger_watchdog_or_por_reset": "BQ25890 watchdog (40 s default) or POR resets REG06 to 4.208 V (+/-0.5% -> 4.299 V max unloaded); U9 hardware OVLO (<= 4.385 V < 4.40 V) protects U4 autonomously even if EC is hung.",
-      "forbidden_vreg_4v352_or_4v35_pack": "Pre-charged 4.35 V pack or forbidden REG06=4.352 V pushes unloaded VSYS to 4.40-4.42 V (SLUSC86D p.11); U9 OVLO disconnects U4 within 1.2 us typ at <= 4.385 V.",
-      "source_collapse_with_440uf_bulk": "TPS259470 back-to-back ideal-diode FETs enter RCB within microseconds when VIN - VOUT < VREVTH (-29.3 mV typ), blocking all 440 uF bulk discharge back into collapsing VSYS_NVDC (IREVLKG(OFF) = 4.86 uA typ).",
-      "sw1_off_discharge": "SW1=OFF clamps U9 EN/UVLO=0 V (ISD 4.4 uA typ) and opens U48 (VDD_BB_1V8_SW -> 0 V via 150 Ohm QOD); optional 1 kOhm bleed on VCC_BB_3V7 or module internal load discharges 440 uF cleanly with zero reverse flow to VSYS_NVDC."
-    },
-    "bulk_capacitance_and_ripple_budget": {
-      "requirement": "< 100 mVpp ripple per RM520N-GL Table 36 p.65 & RM255C-GL Table 35 p.62",
-      "bypass_network": "2x 220 uF low-ESR polymer (<= 25 mOhm ESR each -> 12.5 mOhm parallel) + 3x 22 uF X5R + Quectel MLCC array (100 nF, 6.8 nF, 220 pF, 68 pF, 15 pF, 9.1 pF, 4.7 pF) + 5 V working TVS right at U4 pins 2/4/70/72/74; VCC trace >= 3 mm wide.",
-      "ripple_analysis": "BQ25890 1.5 MHz steady buck ripple attenuated through U9 RON + 506 uF bank to < 10 mVpp. Worst-case 0->3 A (RM520N-GL) / 0->4 A (RM255C-GL) RF burst ESR step across 12.5 mOhm || MLCC array = 37.5 mV / 50.0 mV + ~25-35 mV loop-response droop = < 85 mVpp (< 100 mV spec; SPICE + bench oscilloscope validation in M2/Phase 5)."
-    },
-    "vsys_burst_reconciliation": {
-      "algebraic_sum_sinks_ma": 8050.0,
-      "sink_breakdown_ma": {
-        "power.pmic.U5_rated_max": 3400.0,
-        "power.bb_sw.U9_peak_rm255c": 4000.0,
-        "power.wifi_buckboost.U29_input_burst": 650.0
-      },
-      "coexistence_derated_burst_ma": 7000.0,
-      "vsys_i_rated_ma": 9000.0,
-      "vbat_pack_i_rated_ma": 10000.0,
-      "coexistence_derating_policy": "Explicit coexistence/duty-cycle de-rating policy: during <= 1 s 4.0 A cellular peak burst (RM255C-GL; 3.0 A cont RM520N-GL), AP thermal/power governor caps U5 PMIC draw <= 2.5 A and Wi-Fi coexistence caps U29 <= 0.5 A -> 7.0 A coincident peak <= 7.65 A (85% of BQ25890 9.0 A <= 1 s BATFET IBAT(FET_OCP) per SLUSC86D \u00a78.3; steady <= 1.75 A vs 5.0 A buck / 6.0 A continuous BATFET). Rev B bench bring-up REQUIRES USB-PD 9 V/3 A (27 W) or 12 V/3 A (36 W) adapter input."
-    },
-    "declared_rail_bounds": {
-      "v_nom_v": 3.76,
-      "v_tol_pct": 16.5,
-      "v_min_v": 3.1396,
-      "v_max_v": 4.3804,
-      "i_rated_ma": 5500.0,
-      "load_ma_steady": 450.0,
-      "load_ma_burst": 4000.0
-    },
-    "dropout_math": {
-      "r_vbat_to_vsys_max_mohm": 34.0,
-      "r_tps259470_ron_typ_mohm": 28.2,
-      "r_tps259470_ron_max_mohm": 45.0,
-      "r_pcb_vcc_bb_mohm": 15.0,
-      "r_u9_plus_pcb_max_mohm": 60.0,
-      "matrix": [
+    "redcap_reserved_ss_stuffing_links": {
+      "policy": "Critic R2-5 closure: Quectel RM255C-GL Hardware Design V1.0.0 Table 5 marks pins 29/31/35/37 RESERVED and requires them electrically unconnected. Explicit 0201 series stuffing links physically open all 4 SuperSpeed paths on RM255C-GL RedCap builds while preserving single TX AC-cap set per transmitter and 90 Ohm routing on RM520N-GL -AA.",
+      "links": [
         {
-          "mode": "battery_only_coex_1v8a_sys",
-          "vbat_pack_v": 3.2725,
-          "i_sys_a": 1.8,
-          "loads": {
-            "0.0A": {
-              "vsys_v": 3.2113,
-              "vcc_bb_max_ron_v": 3.2113,
-              "vcc_bb_typ_ron_v": 3.2113,
-              "margin_above_3v135_mv": 76.3,
-              "disposition": "EC_INHIBIT_CELLULAR_OFF"
-            },
-            "1.5A": {
-              "vsys_v": 3.1603,
-              "vcc_bb_max_ron_v": 3.0703,
-              "vcc_bb_typ_ron_v": 3.0955,
-              "margin_above_3v135_mv": -64.7,
-              "disposition": "EC_INHIBIT_CELLULAR_OFF"
-            },
-            "3.0A": {
-              "vsys_v": 3.1093,
-              "vcc_bb_max_ron_v": 2.9293,
-              "vcc_bb_typ_ron_v": 2.9797,
-              "margin_above_3v135_mv": -205.7,
-              "disposition": "EC_INHIBIT_CELLULAR_OFF"
-            },
-            "4.0A": {
-              "vsys_v": 3.0753,
-              "vcc_bb_max_ron_v": 2.8353,
-              "vcc_bb_typ_ron_v": 2.9025,
-              "margin_above_3v135_mv": -299.7,
-              "disposition": "EC_INHIBIT_CELLULAR_OFF"
-            }
-          }
+          "refdes": "R_BB_SS_RX_N",
+          "m2_pin": 29,
+          "value": "0 Ohm 0201",
+          "rm520n_gl_aa": "POPULATED",
+          "rm255c_gl_redcap": "DNP"
         },
         {
-          "mode": "battery_only_coex_1v8a_sys",
-          "vbat_pack_v": 3.55,
-          "i_sys_a": 1.8,
-          "loads": {
-            "0.0A": {
-              "vsys_v": 3.4888,
-              "vcc_bb_max_ron_v": 3.4888,
-              "vcc_bb_typ_ron_v": 3.4888,
-              "margin_above_3v135_mv": 353.8,
-              "disposition": "OPERATING_PASS"
-            },
-            "1.5A": {
-              "vsys_v": 3.4378,
-              "vcc_bb_max_ron_v": 3.3478,
-              "vcc_bb_typ_ron_v": 3.373,
-              "margin_above_3v135_mv": 212.8,
-              "disposition": "OPERATING_PASS"
-            },
-            "3.0A": {
-              "vsys_v": 3.3868,
-              "vcc_bb_max_ron_v": 3.2068,
-              "vcc_bb_typ_ron_v": 3.2572,
-              "margin_above_3v135_mv": 71.8,
-              "disposition": "EC_TX_BACKOFF_CAP_1V5A"
-            },
-            "4.0A": {
-              "vsys_v": 3.3528,
-              "vcc_bb_max_ron_v": 3.1128,
-              "vcc_bb_typ_ron_v": 3.18,
-              "margin_above_3v135_mv": -22.2,
-              "disposition": "EC_TX_BACKOFF_CAP_1V5A"
-            }
-          }
+          "refdes": "R_BB_SS_RX_P",
+          "m2_pin": 31,
+          "value": "0 Ohm 0201",
+          "rm520n_gl_aa": "POPULATED",
+          "rm255c_gl_redcap": "DNP"
         },
         {
-          "mode": "battery_only_coex_1v8a_sys",
-          "vbat_pack_v": 3.6,
-          "i_sys_a": 1.8,
-          "loads": {
-            "0.0A": {
-              "vsys_v": 3.5388,
-              "vcc_bb_max_ron_v": 3.5388,
-              "vcc_bb_typ_ron_v": 3.5388,
-              "margin_above_3v135_mv": 403.8,
-              "disposition": "OPERATING_PASS"
-            },
-            "1.5A": {
-              "vsys_v": 3.4878,
-              "vcc_bb_max_ron_v": 3.3978,
-              "vcc_bb_typ_ron_v": 3.423,
-              "margin_above_3v135_mv": 262.8,
-              "disposition": "OPERATING_PASS"
-            },
-            "3.0A": {
-              "vsys_v": 3.4368,
-              "vcc_bb_max_ron_v": 3.2568,
-              "vcc_bb_typ_ron_v": 3.3072,
-              "margin_above_3v135_mv": 121.8,
-              "disposition": "EC_TX_BACKOFF_CAP_1V5A"
-            },
-            "4.0A": {
-              "vsys_v": 3.4028,
-              "vcc_bb_max_ron_v": 3.1628,
-              "vcc_bb_typ_ron_v": 3.23,
-              "margin_above_3v135_mv": 27.8,
-              "disposition": "EC_TX_BACKOFF_CAP_1V5A"
-            }
-          }
+          "refdes": "C_BB_SS_TX_N",
+          "m2_pin": 35,
+          "value": "100 nF 0201",
+          "rm520n_gl_aa": "POPULATED",
+          "rm255c_gl_redcap": "DNP"
         },
         {
-          "mode": "battery_only_coex_1v8a_sys",
-          "vbat_pack_v": 3.65,
-          "i_sys_a": 1.8,
-          "loads": {
-            "0.0A": {
-              "vsys_v": 3.5888,
-              "vcc_bb_max_ron_v": 3.5888,
-              "vcc_bb_typ_ron_v": 3.5888,
-              "margin_above_3v135_mv": 453.8,
-              "disposition": "OPERATING_PASS"
-            },
-            "1.5A": {
-              "vsys_v": 3.5378,
-              "vcc_bb_max_ron_v": 3.4478,
-              "vcc_bb_typ_ron_v": 3.473,
-              "margin_above_3v135_mv": 312.8,
-              "disposition": "OPERATING_PASS"
-            },
-            "3.0A": {
-              "vsys_v": 3.4868,
-              "vcc_bb_max_ron_v": 3.3068,
-              "vcc_bb_typ_ron_v": 3.3572,
-              "margin_above_3v135_mv": 171.8,
-              "disposition": "OPERATING_PASS"
-            },
-            "4.0A": {
-              "vsys_v": 3.4528,
-              "vcc_bb_max_ron_v": 3.2128,
-              "vcc_bb_typ_ron_v": 3.28,
-              "margin_above_3v135_mv": 77.8,
-              "disposition": "OPERATING_PASS"
-            }
-          }
-        },
-        {
-          "mode": "battery_only_coex_1v8a_sys",
-          "vbat_pack_v": 3.7,
-          "i_sys_a": 1.8,
-          "loads": {
-            "0.0A": {
-              "vsys_v": 3.6388,
-              "vcc_bb_max_ron_v": 3.6388,
-              "vcc_bb_typ_ron_v": 3.6388,
-              "margin_above_3v135_mv": 503.8,
-              "disposition": "OPERATING_PASS"
-            },
-            "1.5A": {
-              "vsys_v": 3.5878,
-              "vcc_bb_max_ron_v": 3.4978,
-              "vcc_bb_typ_ron_v": 3.523,
-              "margin_above_3v135_mv": 362.8,
-              "disposition": "OPERATING_PASS"
-            },
-            "3.0A": {
-              "vsys_v": 3.5368,
-              "vcc_bb_max_ron_v": 3.3568,
-              "vcc_bb_typ_ron_v": 3.4072,
-              "margin_above_3v135_mv": 221.8,
-              "disposition": "OPERATING_PASS"
-            },
-            "4.0A": {
-              "vsys_v": 3.5028,
-              "vcc_bb_max_ron_v": 3.2628,
-              "vcc_bb_typ_ron_v": 3.33,
-              "margin_above_3v135_mv": 127.8,
-              "disposition": "OPERATING_PASS"
-            }
-          }
-        },
-        {
-          "mode": "battery_only_coex_1v8a_sys",
-          "vbat_pack_v": 4.35,
-          "i_sys_a": 1.8,
-          "loads": {
-            "0.0A": {
-              "vsys_v": 4.2888,
-              "vcc_bb_max_ron_v": 4.2888,
-              "vcc_bb_typ_ron_v": 4.2888,
-              "margin_above_3v135_mv": 1153.8,
-              "disposition": "OPERATING_PASS"
-            },
-            "1.5A": {
-              "vsys_v": 4.2378,
-              "vcc_bb_max_ron_v": 4.1478,
-              "vcc_bb_typ_ron_v": 4.173,
-              "margin_above_3v135_mv": 1012.8,
-              "disposition": "OPERATING_PASS"
-            },
-            "3.0A": {
-              "vsys_v": 4.1868,
-              "vcc_bb_max_ron_v": 4.0068,
-              "vcc_bb_typ_ron_v": 4.0572,
-              "margin_above_3v135_mv": 871.8,
-              "disposition": "OPERATING_PASS"
-            },
-            "4.0A": {
-              "vsys_v": 4.1528,
-              "vcc_bb_max_ron_v": 3.9128,
-              "vcc_bb_typ_ron_v": 3.98,
-              "margin_above_3v135_mv": 777.8,
-              "disposition": "OPERATING_PASS"
-            }
-          }
-        },
-        {
-          "mode": "battery_only_heavy_2v5a_sys",
-          "vbat_pack_v": 3.2725,
-          "i_sys_a": 2.5,
-          "loads": {
-            "0.0A": {
-              "vsys_v": 3.1875,
-              "vcc_bb_max_ron_v": 3.1875,
-              "vcc_bb_typ_ron_v": 3.1875,
-              "margin_above_3v135_mv": 52.5,
-              "disposition": "EC_INHIBIT_CELLULAR_OFF"
-            },
-            "1.5A": {
-              "vsys_v": 3.1365,
-              "vcc_bb_max_ron_v": 3.0465,
-              "vcc_bb_typ_ron_v": 3.0717,
-              "margin_above_3v135_mv": -88.5,
-              "disposition": "EC_INHIBIT_CELLULAR_OFF"
-            },
-            "3.0A": {
-              "vsys_v": 3.0855,
-              "vcc_bb_max_ron_v": 2.9055,
-              "vcc_bb_typ_ron_v": 2.9559,
-              "margin_above_3v135_mv": -229.5,
-              "disposition": "EC_INHIBIT_CELLULAR_OFF"
-            },
-            "4.0A": {
-              "vsys_v": 3.0515,
-              "vcc_bb_max_ron_v": 2.8115,
-              "vcc_bb_typ_ron_v": 2.8787,
-              "margin_above_3v135_mv": -323.5,
-              "disposition": "EC_INHIBIT_CELLULAR_OFF"
-            }
-          }
-        },
-        {
-          "mode": "battery_only_heavy_2v5a_sys",
-          "vbat_pack_v": 3.55,
-          "i_sys_a": 2.5,
-          "loads": {
-            "0.0A": {
-              "vsys_v": 3.465,
-              "vcc_bb_max_ron_v": 3.465,
-              "vcc_bb_typ_ron_v": 3.465,
-              "margin_above_3v135_mv": 330.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "1.5A": {
-              "vsys_v": 3.414,
-              "vcc_bb_max_ron_v": 3.324,
-              "vcc_bb_typ_ron_v": 3.3492,
-              "margin_above_3v135_mv": 189.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "3.0A": {
-              "vsys_v": 3.363,
-              "vcc_bb_max_ron_v": 3.183,
-              "vcc_bb_typ_ron_v": 3.2334,
-              "margin_above_3v135_mv": 48.0,
-              "disposition": "EC_TX_BACKOFF_CAP_1V5A"
-            },
-            "4.0A": {
-              "vsys_v": 3.329,
-              "vcc_bb_max_ron_v": 3.089,
-              "vcc_bb_typ_ron_v": 3.1562,
-              "margin_above_3v135_mv": -46.0,
-              "disposition": "EC_TX_BACKOFF_CAP_1V5A"
-            }
-          }
-        },
-        {
-          "mode": "battery_only_heavy_2v5a_sys",
-          "vbat_pack_v": 3.6,
-          "i_sys_a": 2.5,
-          "loads": {
-            "0.0A": {
-              "vsys_v": 3.515,
-              "vcc_bb_max_ron_v": 3.515,
-              "vcc_bb_typ_ron_v": 3.515,
-              "margin_above_3v135_mv": 380.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "1.5A": {
-              "vsys_v": 3.464,
-              "vcc_bb_max_ron_v": 3.374,
-              "vcc_bb_typ_ron_v": 3.3992,
-              "margin_above_3v135_mv": 239.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "3.0A": {
-              "vsys_v": 3.413,
-              "vcc_bb_max_ron_v": 3.233,
-              "vcc_bb_typ_ron_v": 3.2834,
-              "margin_above_3v135_mv": 98.0,
-              "disposition": "EC_TX_BACKOFF_CAP_1V5A"
-            },
-            "4.0A": {
-              "vsys_v": 3.379,
-              "vcc_bb_max_ron_v": 3.139,
-              "vcc_bb_typ_ron_v": 3.2062,
-              "margin_above_3v135_mv": 4.0,
-              "disposition": "EC_TX_BACKOFF_CAP_1V5A"
-            }
-          }
-        },
-        {
-          "mode": "battery_only_heavy_2v5a_sys",
-          "vbat_pack_v": 3.65,
-          "i_sys_a": 2.5,
-          "loads": {
-            "0.0A": {
-              "vsys_v": 3.565,
-              "vcc_bb_max_ron_v": 3.565,
-              "vcc_bb_typ_ron_v": 3.565,
-              "margin_above_3v135_mv": 430.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "1.5A": {
-              "vsys_v": 3.514,
-              "vcc_bb_max_ron_v": 3.424,
-              "vcc_bb_typ_ron_v": 3.4492,
-              "margin_above_3v135_mv": 289.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "3.0A": {
-              "vsys_v": 3.463,
-              "vcc_bb_max_ron_v": 3.283,
-              "vcc_bb_typ_ron_v": 3.3334,
-              "margin_above_3v135_mv": 148.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "4.0A": {
-              "vsys_v": 3.429,
-              "vcc_bb_max_ron_v": 3.189,
-              "vcc_bb_typ_ron_v": 3.2562,
-              "margin_above_3v135_mv": 54.0,
-              "disposition": "OPERATING_PASS"
-            }
-          }
-        },
-        {
-          "mode": "battery_only_heavy_2v5a_sys",
-          "vbat_pack_v": 3.7,
-          "i_sys_a": 2.5,
-          "loads": {
-            "0.0A": {
-              "vsys_v": 3.615,
-              "vcc_bb_max_ron_v": 3.615,
-              "vcc_bb_typ_ron_v": 3.615,
-              "margin_above_3v135_mv": 480.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "1.5A": {
-              "vsys_v": 3.564,
-              "vcc_bb_max_ron_v": 3.474,
-              "vcc_bb_typ_ron_v": 3.4992,
-              "margin_above_3v135_mv": 339.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "3.0A": {
-              "vsys_v": 3.513,
-              "vcc_bb_max_ron_v": 3.333,
-              "vcc_bb_typ_ron_v": 3.3834,
-              "margin_above_3v135_mv": 198.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "4.0A": {
-              "vsys_v": 3.479,
-              "vcc_bb_max_ron_v": 3.239,
-              "vcc_bb_typ_ron_v": 3.3062,
-              "margin_above_3v135_mv": 104.0,
-              "disposition": "OPERATING_PASS"
-            }
-          }
-        },
-        {
-          "mode": "battery_only_heavy_2v5a_sys",
-          "vbat_pack_v": 4.35,
-          "i_sys_a": 2.5,
-          "loads": {
-            "0.0A": {
-              "vsys_v": 4.265,
-              "vcc_bb_max_ron_v": 4.265,
-              "vcc_bb_typ_ron_v": 4.265,
-              "margin_above_3v135_mv": 1130.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "1.5A": {
-              "vsys_v": 4.214,
-              "vcc_bb_max_ron_v": 4.124,
-              "vcc_bb_typ_ron_v": 4.1492,
-              "margin_above_3v135_mv": 989.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "3.0A": {
-              "vsys_v": 4.163,
-              "vcc_bb_max_ron_v": 3.983,
-              "vcc_bb_typ_ron_v": 4.0334,
-              "margin_above_3v135_mv": 848.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "4.0A": {
-              "vsys_v": 4.129,
-              "vcc_bb_max_ron_v": 3.889,
-              "vcc_bb_typ_ron_v": 3.9562,
-              "margin_above_3v135_mv": 754.0,
-              "disposition": "OPERATING_PASS"
-            }
-          }
-        },
-        {
-          "mode": "adapter_usbpd_low_batt_3v2725_sysmin_3v7",
-          "vbat_pack_v": 3.2725,
-          "vsys_source_v": 3.7,
-          "note": "BQ25890 buck regulates VSYS >= 3.70 V (REG03 SYS_MIN=3.7V); 4A peak draws supplement",
-          "loads": {
-            "0.0A": {
-              "vsys_v": 3.7,
-              "vcc_bb_max_ron_v": 3.7,
-              "margin_above_3v135_mv": 565.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "1.5A": {
-              "vsys_v": 3.7,
-              "vcc_bb_max_ron_v": 3.61,
-              "margin_above_3v135_mv": 475.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "3.0A": {
-              "vsys_v": 3.7,
-              "vcc_bb_max_ron_v": 3.52,
-              "margin_above_3v135_mv": 385.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "4.0A": {
-              "vsys_v": 3.7,
-              "vcc_bb_max_ron_v": 3.46,
-              "margin_above_3v135_mv": 325.0,
-              "disposition": "OPERATING_PASS"
-            }
-          }
-        },
-        {
-          "mode": "adapter_usbpd_nom_batt_3v70",
-          "vbat_pack_v": 3.7,
-          "vsys_source_v": 3.75,
-          "note": "BQ25890 buck regulates VSYS ~ VBAT + 50 mV; 5A converter + BATFET supplement up to 9A",
-          "loads": {
-            "0.0A": {
-              "vsys_v": 3.75,
-              "vcc_bb_max_ron_v": 3.75,
-              "margin_above_3v135_mv": 615.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "1.5A": {
-              "vsys_v": 3.75,
-              "vcc_bb_max_ron_v": 3.66,
-              "margin_above_3v135_mv": 525.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "3.0A": {
-              "vsys_v": 3.75,
-              "vcc_bb_max_ron_v": 3.57,
-              "margin_above_3v135_mv": 435.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "4.0A": {
-              "vsys_v": 3.75,
-              "vcc_bb_max_ron_v": 3.51,
-              "margin_above_3v135_mv": 375.0,
-              "disposition": "OPERATING_PASS"
-            }
-          }
-        },
-        {
-          "mode": "adapter_usbpd_vreg_4v144_ec_rec_unloaded",
-          "vbat_pack_v": 4.144,
-          "vsys_source_v": 4.214,
-          "note": "EC recommended VREG=4.144 V (+/-0.5%) + 70 mV max unloaded delta = 4.214 V < V_OVLO(R)min 4.229 V (zero nuisance trip)",
-          "loads": {
-            "0.0A": {
-              "vsys_v": 4.214,
-              "vcc_bb_max_ron_v": 4.214,
-              "margin_above_3v135_mv": 1079.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "1.5A": {
-              "vsys_v": 4.214,
-              "vcc_bb_max_ron_v": 4.124,
-              "margin_above_3v135_mv": 989.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "3.0A": {
-              "vsys_v": 4.214,
-              "vcc_bb_max_ron_v": 4.034,
-              "margin_above_3v135_mv": 899.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "4.0A": {
-              "vsys_v": 4.214,
-              "vcc_bb_max_ron_v": 3.974,
-              "margin_above_3v135_mv": 839.0,
-              "disposition": "OPERATING_PASS"
-            }
-          }
-        },
-        {
-          "mode": "adapter_usbpd_vreg_4v208_por_unloaded",
-          "vbat_pack_v": 4.208,
-          "vsys_source_v": 4.299,
-          "note": "BQ25890 POR/watchdog default VREG=4.208 V (+0.5% + 70 mV = 4.299 V); OVLO bounds VCC_BB <= 4.385 V < 4.40 V",
-          "loads": {
-            "0.0A": {
-              "vsys_v": 4.299,
-              "vcc_bb_max_ron_v": 0.0,
-              "margin_above_3v135_mv": null,
-              "disposition": "OVLO_TRIP_OFF_PROTECTED_BELOW_4V40"
-            },
-            "1.5A": {
-              "vsys_v": 4.299,
-              "vcc_bb_max_ron_v": 4.209,
-              "margin_above_3v135_mv": 1074.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "3.0A": {
-              "vsys_v": 4.299,
-              "vcc_bb_max_ron_v": 4.119,
-              "margin_above_3v135_mv": 984.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "4.0A": {
-              "vsys_v": 4.299,
-              "vcc_bb_max_ron_v": 4.059,
-              "margin_above_3v135_mv": 924.0,
-              "disposition": "OPERATING_PASS"
-            }
-          }
-        },
-        {
-          "mode": "adapter_usbpd_precharged_4v35_unloaded",
-          "vbat_pack_v": 4.35,
-          "vsys_source_v": 4.42,
-          "note": "TI SLUSC86D \u00a78.5 p.11 VSYS(MAX)=4.40 V typ / 4.42 V max at VBAT=4.35 V unloaded -> TPS259470 OVLO trips OFF at <= 4.385 V (< 4.40 V) in 1.2 us typ!",
-          "loads": {
-            "0.0A": {
-              "vsys_v": 4.42,
-              "vcc_bb_max_ron_v": 0.0,
-              "margin_above_3v135_mv": null,
-              "disposition": "OVLO_TRIP_OFF_PROTECTED_BELOW_4V40"
-            },
-            "1.5A": {
-              "vsys_v": 4.42,
-              "vcc_bb_max_ron_v": 4.33,
-              "margin_above_3v135_mv": 1195.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "3.0A": {
-              "vsys_v": 4.42,
-              "vcc_bb_max_ron_v": 4.24,
-              "margin_above_3v135_mv": 1105.0,
-              "disposition": "OPERATING_PASS"
-            },
-            "4.0A": {
-              "vsys_v": 4.42,
-              "vcc_bb_max_ron_v": 4.18,
-              "margin_above_3v135_mv": 1045.0,
-              "disposition": "OPERATING_PASS"
-            }
-          }
+          "refdes": "C_BB_SS_TX_P",
+          "m2_pin": 37,
+          "value": "100 nF 0201",
+          "rm520n_gl_aa": "POPULATED",
+          "rm255c_gl_redcap": "DNP"
         }
       ]
-    }
+    },
+    "u10_usb2_symmetry": {
+      "isolator_ref": "radio.bb_usb_iso.U10",
+      "isolator_mpn": "TS3USB221ARSER",
+      "ap_side": "U1.AW6 (USB20_HOST0_DP) / U1.AV6 (USB20_HOST0_DM) -> U10.8 (D+) / U10.7 (D-)",
+      "modem_side": "U10.1 (1D+) / U10.2 (1D-) -> U4.7 (USB_DP) / U4.9 (USB_DM)",
+      "oe_pin": "U10.6 (OE, active-LOW) driven push-pull by U39A CELL_USB_nOE (KILL_CELL_ACTIVE_H, SW1_BB_USB2_ISO_OEN) \u2014 identical SW1 gate as U47.OEn",
+      "split_companion_note": "RK3588S USB30_HOST2 (xHCI SS) and USB20_HOST0 (EHCI HS) are distinct host controllers; M5 ModemManager/udev rules handle split SS/HS enumeration (and USB 2.0-only EDL/RedCap fallback)."
+    },
+    "phy_power_rails": {
+      "H34_PCIE20_SATA30_USB30_2_AVDD_1V8": {
+        "rail_id": "VDD_USB3_PHY_1V8",
+        "source_ref": "power.pmic.U5",
+        "regulator": "RK806S-5 PLDO2 (1.80 V +/-3%, 300 mA max, POR default 1.8 V in Slot 5 per RK806S Rev 1.5 Table 4-3 p.31; free in Rev A.2)",
+        "filtering": "ferrite bead (120 Ohm @ 100 MHz) + 4.7 uF + 1 uF + 100 nF"
+      },
+      "J36_PCIE20_SATA30_USB30_2_AVDD_0V85": {
+        "rail_id": "VDD_USB3_PHY_0V85",
+        "source_ref": "power.usb3_ldo_0v85.U51",
+        "mpn": "TPS74601PDRVR",
+        "ti_doc_ref": "TI SBVS337A (Dec 2018, 6-pin WSON DRV 2.0x2.0 mm, 1.0 A, VIN 1.5-6.0 V, VFB = 0.55 V +/-1.0% -40..+85 C / +/-1.5% -40..+125 C, IFB <= 0.1 uA, RPULLDOWN = 95 Ohm, tSTR = 500 us)",
+        "truth_pin_status": "PENDING_M2_TRUTH_PIN",
+        "why_pldo1_removed": "Stock RK806S-5 PLDO1 defaults to 1.8 V in Slot 3 at POR (RK806S Datasheet Rev 1.5 Table 4-3 p.31), which would over-voltage J36 (0.85 V +/-3%) on cold start before AP firmware could reprogram it.",
+        "input_and_enable": "U51.IN (pin 6) and U51.EN (pin 4) tied directly to VDD_3V3_IO (RK806S-5 BUCK4, 3.30 V +/-3%, 5.0 A, Slot 5) -> co-rises in Slot 5 with H34 (PLDO2 1.80 V, Slot 5) and regulates strictly inside [0.8245, 0.8755] V from microsecond zero of POR.",
+        "fb_divider": {
+          "r1_ohm": 10000.0,
+          "r2_ohm": 18200.0,
+          "resistor_tol_pct": 0.1,
+          "vout_nom_v": 0.852198,
+          "vout_min_85c_v": 0.842079,
+          "vout_max_85c_v": 0.862332,
+          "vout_min_125c_v": 0.837821,
+          "vout_max_125c_v": 0.866596,
+          "target_min_v": 0.8245,
+          "target_max_v": 0.8755,
+          "margin_min_125c_mv": 13.32,
+          "margin_max_125c_mv": 8.9,
+          "eq3_r1_plus_r2_kohm": 28.2,
+          "eq3_limit_kohm": 852.2,
+          "headroom_min_v": 2.334,
+          "vdo_max_1a_v": 0.92,
+          "pd_nom_150ma_w": 0.367,
+          "pd_max_150ma_w": 0.384
+        },
+        "filtering": "ferrite bead (120 Ohm @ 100 MHz) + 4.7 uF + 1 uF + 100 nF"
+      }
+    },
+    "differential_impedance_ohm": 90.0,
+    "ac_coupling_caps": "2x 100 nF 0201 (C_BB_SS_TX_P/N) on U1 TX -> U4 RX (pins 35/37) POPULATED on RM520N-GL -AA / DNP on RM255C-GL; 2x 0 Ohm 0201 (R_BB_SS_RX_P/N) on U4 TX -> U1 RX (pins 29/31) POPULATED on RM520N-GL -AA / DNP on RM255C-GL (RM520N-GL integrates TX AC caps internally)."
+  },
+  "vcc_bb_3v7_power_path": {
+    "source_ref": "power.bb_sw.U9",
+    "mpn": "TPS552892RYQR",
+    "ti_doc_ref": "TI SLVSH28A (Apr 2023) \u2014 4-MOSFET integrated synchronous buck-boost, 21-pin RYQ VQFN-HR 3.0x5.0 mm, VIN 3.0-36 V, ILIM_AVG 7.0 A min / 8.0 A typ, VREF 1.188/1.200/1.212 V (+/-1% -40..+125 C), NO I2C required",
+    "truth_pin_status": "PENDING_M2_TRUTH_PIN",
+    "architectural_rationale": "Replaces direct-VSYS TPS259470ARPWR eFuse (abandoned after direct-VSYS OVLO-vs-charging overlap and 3.90 V latch-off recoil). Fully regulated 3.79 V synchronous buck-boost decouples U4 VCC completely from BQ25890 VSYS_NVDC across both low-battery boost (down to UVLO) and adapter/VREG/load-release buck (up to 4.42 V+) with ZERO OVLO trips and ZERO latch-off.",
+    "pin_configuration": {
+      "isp_pin12_isn_pin13": "Tied together to VOUT (disables external 50 mV RSENSE current limit; relies on internal ILIM_AVG = 7.0 A min / 8.0 A typ, SLVSH28A \u00a77.3.11 p.19)",
+      "cdc_pin16": "Floating (cable droop compensation disabled; IFB_CDC <= 0.3 uA accounted in VOUT_max corner)",
+      "mode_pin2": "Tied LOW (Auto PFM power-save mode with zero-reverse-current diode emulation, SLVSH28A \u00a77.4.2 p.20)",
+      "extvcc_pin21": "Floating (internal VCC LDO powered from max(VIN, VOUT), SLVSH28A \u00a77.3.2 p.14)",
+      "vcc_pin18": "4.7 uF X5R decoupling capacitor to AGND",
+      "boot1_boot2": "0.1 uF X7R bootstrap capacitors",
+      "fsw_setting": "R_FSW = 49.9 kOhm 1% -> fSW = 400 kHz",
+      "inductor": {
+        "inductance_uh": 2.2,
+        "isat_min_a": 12.0,
+        "dcr_max_mohm": 15.0,
+        "fsw_khz": 400.0,
+        "worst_case_boost_3v65_4a": {
+          "D": 0.186,
+          "i_l_dc_a": 4.91,
+          "delta_i_l_a": 0.71,
+          "i_pk_a": 5.27,
+          "f_rhpz_khz": 45.4
+        },
+        "worst_case_boost_uvlo_3v133_4a": {
+          "D": 0.255,
+          "i_l_dc_a": 5.37,
+          "delta_i_l_a": 0.91,
+          "i_pk_a": 5.83,
+          "margin_below_7a_ilim_a": 1.63
+        },
+        "worst_case_buck_4v42_4a": {
+          "D": 0.911,
+          "i_l_dc_a": 4.0,
+          "delta_i_l_a": 0.66,
+          "i_pk_a": 4.33
+        }
+      },
+      "pg_pin": "Open-drain Power Good with 10 kOhm pull-up to 1V8_AON -> U49.B (SN74LVC1G08DBVR) gating U48.ON & U3.PA11"
+    },
+    "fb_divider_corner_analysis": {
+      "r_fb_up_ohm": 100000.0,
+      "r_fb_bt_ohm": 46400.0,
+      "resistor_tol_pct": 0.1,
+      "vref_min_typ_max_v": [
+        1.188,
+        1.2,
+        1.212
+      ],
+      "ifb_lkg_max_ua": 0.1,
+      "ifb_cdc_max_ua": 0.3,
+      "vout_nom_v": 3.786207,
+      "vout_max_no_lkg_v": 3.829298,
+      "vout_max_corner_v": 3.869338,
+      "margin_below_4v40_mv": 530.66,
+      "vout_min_corner_v": 3.733239,
+      "margin_above_3v135_no_cu_mv": 598.24,
+      "pcb_copper_drop_mohm": 15.0,
+      "vout_min_3a_dc_v": 3.688239,
+      "vout_min_4a_dc_v": 3.673239,
+      "margin_above_3v135_4a_dc_mv": 538.24,
+      "declared_rail_nom_v": 3.79,
+      "declared_rail_tol_pct": 5.0,
+      "declared_rail_min_v": 3.6005,
+      "declared_rail_max_v": 3.9795,
+      "i_rated_ma": 5000.0,
+      "load_ma_steady": 450.0,
+      "load_ma_burst": 4000.0,
+      "burst_utilization_pct": 80.0
+    },
+    "shutdown_blocking_and_discharge": {
+      "isd_vin_typ_max_ua": [
+        0.8,
+        3.0
+      ],
+      "ivout_lkg_typ_max_ua": [
+        1.0,
+        20.0
+      ],
+      "citation": "TI SLVSH28A \u00a76.5 p.6 (ISD = 0.8 uA typ / 3 uA max into VIN; IVOUT_LKG = 1 uA typ / 20 uA max at VOUT=20 V, VSW2=0 V, Tj<=125 C)",
+      "external_discharge_network": {
+        "fet_refdes": "Q_BB_DISCHG",
+        "fet_mpn": "DMN2058U",
+        "gate_net": "KILL_CELL_ACTIVE_H (U39A = NOT(SW1); HIGH when SW1=OFF, LOW when SW1=ON -> < 1 uA leakage while ON)",
+        "bleed_resistor_ohm": 100.0,
+        "bleed_resistor_rating_w": 0.25,
+        "peak_power_w": 0.15,
+        "bulk_capacitance_uf": 506.0,
+        "tau_ms": 50.6,
+        "five_tau_ms": 253.0
+      }
+    },
+    "sw1_gated_en_uvlo": {
+      "topology": "High-side PFET Q_UV_P above R_UV1 gated by low-side NFET Q_UV_N (gate = SW1 KILL_SW_CELL). When SW1=OFF: Q_UV_N OFF -> Q_UV_P OFF -> EN/UVLO pulled to 0.0 V (< 0.4 V shutdown threshold) via R_UV2 with < 1 uA leakage from VSYS_NVDC.",
+      "r_uv1_ohm": 30100.0,
+      "r_uv2_ohm": 16900.0,
+      "resistor_tol_pct": 0.1,
+      "vuvlo_min_typ_max_v": [
+        1.2,
+        1.23,
+        1.26
+      ],
+      "vuvlo_hys_mv": 10.0,
+      "iuvlo_min_typ_max_ua": [
+        4.4,
+        5.0,
+        5.6
+      ],
+      "citation": "TI SLVSH28A \u00a76.5 p.6 & \u00a77.3.4 Eq.1-2 p.14",
+      "v_in_on_min_typ_max_v": [
+        3.333,
+        3.4207,
+        3.5086
+      ],
+      "v_in_off_min_typ_max_v": [
+        3.1368,
+        3.2424,
+        3.3482
+      ],
+      "hysteresis_typ_mv": 178.3,
+      "v_in_off_min_margin_above_3v00_mv": 136.8,
+      "note_life_drift": "Even with +/-0.2% combined initial+tempco/aging drift, V_IN(OFF)_min = 3.133 V > 3.00 V TPS552892 VIN_min at every corner."
+    },
+    "vsys_burst_reconciliation": {
+      "r_vbat_vsys_max_mohm": 34.0,
+      "r_vbat_vsys_breakdown": "BQ25890 BATFET RON max 19.0 mOhm (-40..+125 C, TI SLUSC86D \u00a78.5 p.11) + 15.0 mOhm shunt/connector/PCB",
+      "u9_assumed_efficiency_pct": 92.0,
+      "algebraic_sum_sinks_ma": 8890.0,
+      "algebraic_sum_note": "Unthrottled algebraic sum at VBAT=3.65 V (VSYS=3.40 V): U5 peak 3.40 A + U29 peak 0.65 A + U9 boost input 4.84 A (at 4.0 A / 3.79 V / 92% eta) = 8.89 A.",
+      "coexistence_derating_policy": "Mandatory M4 coexistence cap: during <= 1 s 4.0 A RedCap burst, I_sys = I_U5 + I_U29 <= 2.5 A (2.0 A U5 + FULL 0.5 A permitted Wi-Fi U29) -> I_BAT = 2.50 + 4.84 = 7.34 A <= 7.65 A (85% of BQ25890 9.0 A <= 1 s IBAT(FET_OCP)); declared VSYS_NVDC/VBAT_PACK load_ma_burst = 7350 mA (81.7% of 9000 mA). During 3.0 A continuous RM520N-GL on battery (3.65 V), I_sys <= 2.4 A (1.9 A U5 + 0.5 A U29) -> I_BAT = 2.40 + 3.58 = 5.98 A <= 6.0 A continuous BATFET limit (on USB-PD adapter, I_sys = 3.0 A = 2.5 A U5 + 0.5 A U29 draws 5.0 A from buck + <= 1.53 A battery supplement).",
+      "coexistence_derated_burst_ma": 7350.0,
+      "bq25890_ibat_1s_limit_ma": 9000.0,
+      "bq25890_ibat_cont_limit_ma": 6000.0,
+      "bq25890_buck_limit_ma": 5000.0,
+      "bench_usb_pd_requirement": "Rev B bench bring-up requires USB-PD 9 V/3 A (27 W) or 12 V/3 A (36 W)."
+    },
+    "m4_ec_policy": {
+      "vreg_policy": "Standard Li-ion BQ25890 REG06 VREG = 4.208 V (M4 kicks/manages BQ25890 watchdog and sets REG03 SYS_MIN = 3.7 V; even POR 4.208 V / SYS_MIN 3.5 V / forbidden 4.352 V regulate cleanly at 3.733-3.869 V via U9 Buck mode with zero OVLO trip or latch-off).",
+      "tx_backoff_vbat_lt_3v65": "Battery-only (and USB-PD low-pack VBAT < 3.55 V): when VBAT_SENSE < 3.65 V, EC signals AP TX back-off <= 2.0 A (keeps I_BAT <= 4.93 A <= 6.0 A cont on battery @ 3.55 V and keeps USB-PD low-pack 3.2725 V in buck-only mode at I_tot = 4.85 A <= 5.0 A!).",
+      "inhibit_vbat_lt_3v45": "Battery-only VBAT_SENSE < 3.45 V: EC inhibits cellular (BB_W_DISABLE1_N = LOW) cleanly above U9 hardware UVLO falling threshold (3.137-3.348 V); if U9 UVLO ever trips on extreme droop, U49 drops BB_PWR_GOOD_SW -> U48 cuts VDD_BB_1V8_SW and U3.PA11 clears PB15=0 for clean re-timed startup."
+    },
+    "dynamic_ripple_and_transient_target": {
+      "status": "M2_SPICE_AND_BENCH_TARGET_NOT_STACKED_DC_GUARANTEE",
+      "quectel_limit_mvpp": 100.0,
+      "soft_start_tss_ms": [
+        2.5,
+        3.6,
+        5.0
+      ],
+      "output_capacitors": "2x 220 uF low-ESR polymer (<= 25 mOhm each) + 3x 22 uF X5R + Quectel MLCC array (100 nF..4.7 pF) = 506 uF total + 5 V TVS",
+      "verification_gate": "Time-domain 0->4 A and 4->0 A load-step ripple/overshoot and RHPZ boost-mode phase margin MUST be simulated in M2 SPICE and measured on Phase 5 bench hardware (not claimed as stacked DC arithmetic)."
+    },
+    "operating_charging_supplement_matrix": [
+      {
+        "case": "3.2725 V batt-only (I_sys=2.5 A: 2.0 A U5 + 0.5 A U29)",
+        "mode": "battery_only",
+        "vbat_v": 3.2725,
+        "i_sys_a": 2.5,
+        "wifi_coload_a": 0.5,
+        "loads": {
+          "0.0A": {
+            "vsys_v": 3.188,
+            "i_in_u9_a": 0.0,
+            "i_bat_a": 2.5,
+            "vcc_bb_v": "UVLO_OFF/EC_INHIBIT"
+          },
+          "1.5A": {
+            "vsys_v": 3.12,
+            "i_in_u9_a": 1.98,
+            "i_bat_a": 4.48,
+            "vcc_bb_v": "UVLO_OFF/EC_INHIBIT"
+          },
+          "2.0A": {
+            "vsys_v": 3.097,
+            "i_in_u9_a": 2.66,
+            "i_bat_a": 5.16,
+            "vcc_bb_v": "UVLO_OFF/EC_INHIBIT"
+          },
+          "3.0A": {
+            "vsys_v": 3.05,
+            "i_in_u9_a": 4.05,
+            "i_bat_a": 6.55,
+            "vcc_bb_v": "UVLO_OFF/EC_INHIBIT"
+          },
+          "4.0A": {
+            "vsys_v": 3.001,
+            "i_in_u9_a": 5.49,
+            "i_bat_a": 7.99,
+            "vcc_bb_v": "UVLO_OFF/EC_INHIBIT"
+          }
+        },
+        "disposition": "EC_INHIBIT (< 3.45 V) + HW U9 UVLO (< 3.242 V typ); U49 disables U48 -> 0 V clean off-state"
+      },
+      {
+        "case": "3.45 V batt-only (EC inhibit floor; I_sys=2.5 A: 2.0 A U5 + 0.5 A U29)",
+        "mode": "battery_only",
+        "vbat_v": 3.45,
+        "i_sys_a": 2.5,
+        "wifi_coload_a": 0.5,
+        "loads": {
+          "0.0A": {
+            "vsys_v": 3.365,
+            "i_in_u9_a": 0.0,
+            "i_bat_a": 2.5,
+            "vcc_bb_v": "3.733-3.869 V (idle ON)"
+          },
+          "1.5A": {
+            "vsys_v": 3.301,
+            "i_in_u9_a": 1.87,
+            "i_bat_a": 4.37,
+            "vcc_bb_v": "EC_INHIBIT_THRESHOLD"
+          },
+          "2.0A": {
+            "vsys_v": 3.28,
+            "i_in_u9_a": 2.51,
+            "i_bat_a": 5.01,
+            "vcc_bb_v": "EC_INHIBIT_THRESHOLD"
+          },
+          "3.0A": {
+            "vsys_v": 3.235,
+            "i_in_u9_a": 3.82,
+            "i_bat_a": 6.32,
+            "vcc_bb_v": "BLOCKED_BY_BACKOFF_INHIBIT"
+          },
+          "4.0A": {
+            "vsys_v": 3.19,
+            "i_in_u9_a": 5.16,
+            "i_bat_a": 7.66,
+            "vcc_bb_v": "BLOCKED_BY_BACKOFF_INHIBIT"
+          }
+        },
+        "disposition": "EC inhibits cellular below 3.45 V (idle VSYS 3.365 V > V_IN(OFF)_max 3.348 V)"
+      },
+      {
+        "case": "3.55 V batt-only (EC TX back-off <= 2.0 A; I_sys=2.5 A: 2.0 A U5 + 0.5 A U29)",
+        "mode": "battery_only",
+        "vbat_v": 3.55,
+        "i_sys_a": 2.5,
+        "wifi_coload_a": 0.5,
+        "loads": {
+          "0.0A": {
+            "vsys_v": 3.465,
+            "i_in_u9_a": 0.0,
+            "i_bat_a": 2.5,
+            "vcc_bb_v": "3.733-3.869 V (Boost)"
+          },
+          "1.5A": {
+            "vsys_v": 3.403,
+            "i_in_u9_a": 1.81,
+            "i_bat_a": 4.31,
+            "vcc_bb_v": "3.711-3.869 V (Boost PASS)"
+          },
+          "2.0A": {
+            "vsys_v": 3.382,
+            "i_in_u9_a": 2.43,
+            "i_bat_a": 4.93,
+            "vcc_bb_v": "3.703-3.869 V (Boost PASS; VSYS > 3.348 V max UVLO; I_BAT 4.93 A <= 6 A)"
+          },
+          "3.0A": {
+            "vsys_v": 3.339,
+            "i_in_u9_a": 3.7,
+            "i_bat_a": 6.2,
+            "vcc_bb_v": "BLOCKED_BY_EC_2A_BACKOFF"
+          },
+          "4.0A": {
+            "vsys_v": 3.295,
+            "i_in_u9_a": 5.0,
+            "i_bat_a": 7.5,
+            "vcc_bb_v": "BLOCKED_BY_EC_2A_BACKOFF"
+          }
+        },
+        "disposition": "OPERATING_PASS at <= 2.0 A TX back-off (+34 mV above V_IN(OFF)_max, +568 mV above 3.135 V at U4)"
+      },
+      {
+        "case": "3.65 V batt-only (Full RedCap 4.0 A <= 1 s burst; I_sys=2.5 A: 2.0 A U5 + 0.5 A U29)",
+        "mode": "battery_only",
+        "vbat_v": 3.65,
+        "i_sys_a": 2.5,
+        "wifi_coload_a": 0.5,
+        "loads": {
+          "0.0A": {
+            "vsys_v": 3.565,
+            "i_in_u9_a": 0.0,
+            "i_bat_a": 2.5,
+            "vcc_bb_v": "3.733-3.869 V (Boost)"
+          },
+          "1.5A": {
+            "vsys_v": 3.505,
+            "i_in_u9_a": 1.76,
+            "i_bat_a": 4.26,
+            "vcc_bb_v": "3.711-3.869 V (Boost)"
+          },
+          "2.0A": {
+            "vsys_v": 3.485,
+            "i_in_u9_a": 2.36,
+            "i_bat_a": 4.86,
+            "vcc_bb_v": "3.703-3.869 V (Boost)"
+          },
+          "3.0A": {
+            "vsys_v": 3.443,
+            "i_in_u9_a": 3.59,
+            "i_bat_a": 6.09,
+            "vcc_bb_v": "3.688-3.869 V (Boost; use I_sys<=2.4A for <=6.0A cont)"
+          },
+          "4.0A": {
+            "vsys_v": 3.4,
+            "i_in_u9_a": 4.84,
+            "i_bat_a": 7.34,
+            "vcc_bb_v": "3.673-3.869 V (Boost PASS; +52 mV > UVLO_max, I_BAT 7.34 A <= 7.65 A)"
+          }
+        },
+        "disposition": "FULL_OPERATING_FLOOR_PASS (+538 mV above 3.135 V at U4 even at 4.0 A with 15 mOhm Cu drop)"
+      },
+      {
+        "case": "3.65 V batt-only (RM520N 3.0 A cont; I_sys=2.4 A: 1.9 A U5 + 0.5 A U29)",
+        "mode": "battery_only_cont_derated",
+        "vbat_v": 3.65,
+        "i_sys_a": 2.4,
+        "wifi_coload_a": 0.5,
+        "loads": {
+          "3.0A": {
+            "vsys_v": 3.447,
+            "i_in_u9_a": 3.58,
+            "i_bat_a": 5.98,
+            "vcc_bb_v": "3.688-3.869 V (Boost PASS; I_BAT 5.98 A <= 6.0 A cont BATFET)"
+          }
+        },
+        "disposition": "OPERATING_PASS (continuous 3.0 A RM520N with full 0.5 A Wi-Fi co-load inside 6.0 A cont BATFET rating)"
+      },
+      {
+        "case": "3.2725 V low-pack USB-PD (POR REG03 SYS_MIN=3.5 V & M4 SYS_MIN=3.7 V; I_sys=2.5 A: 2.0 A U5 + 0.5 A U29)",
+        "mode": "adapter_usbpd_low_pack_supplement",
+        "vbat_v": 3.2725,
+        "sys_min_por_v": 3.5,
+        "sys_min_m4_v": 3.7,
+        "i_sys_a": 2.5,
+        "wifi_coload_a": 0.5,
+        "loads": {
+          "2.0A_por_3v5": {
+            "vsys_v": 3.5,
+            "i_in_u9_a": 2.35,
+            "i_tot_a": 4.85,
+            "i_buck_a": 4.85,
+            "i_bat_sup_a": 0.0,
+            "vcc_bb_v": "3.703-3.869 V (BUCK-ONLY PASS)"
+          },
+          "2.0A_m4_3v7": {
+            "vsys_v": 3.7,
+            "i_in_u9_a": 2.22,
+            "i_tot_a": 4.72,
+            "i_buck_a": 4.72,
+            "i_bat_sup_a": 0.0,
+            "vcc_bb_v": "3.703-3.869 V (BUCK-ONLY PASS)"
+          },
+          "4.0A_supplement": {
+            "vsys_v": 3.182,
+            "i_in_u9_a": 5.17,
+            "i_tot_a": 7.67,
+            "i_buck_a": 5.0,
+            "i_bat_sup_a": 2.67,
+            "vcc_bb_v": "BLOCKED_BY_EC_2A_LOW_PACK_BACKOFF (else VSYS 3.182 V < UVLO_typ 3.242 V)"
+          }
+        },
+        "disposition": "EC low-pack TX back-off <= 2.0 A (VBAT < 3.55 V) keeps I_tot <= 4.85 A <= 5.0 A buck limit -> ZERO supplement collapse at BOTH SYS_MIN=3.5 V POR and 3.7 V M4!"
+      },
+      {
+        "case": "3.55 V low-pack USB-PD Supplement Mode (POR SYS_MIN=3.5 V & M4 SYS_MIN=3.7 V; I_sys=2.5 A / 3.0 A incl. 0.5 A Wi-Fi)",
+        "mode": "adapter_usbpd_supplement",
+        "vbat_v": 3.55,
+        "sys_min_por_v": 3.5,
+        "sys_min_m4_v": 3.7,
+        "i_sys_a": 2.5,
+        "wifi_coload_a": 0.5,
+        "loads": {
+          "3.0A_isys_3v0": {
+            "vsys_v": 3.498,
+            "i_in_u9_a": 3.53,
+            "i_tot_a": 6.53,
+            "i_buck_a": 5.0,
+            "i_bat_sup_a": 1.53,
+            "vcc_bb_v": "3.688-3.869 V (SUPPLEMENT PASS; +150 mV > UVLO_max)"
+          },
+          "4.0A_isys_2v5": {
+            "vsys_v": 3.474,
+            "i_in_u9_a": 4.74,
+            "i_tot_a": 7.24,
+            "i_buck_a": 5.0,
+            "i_bat_sup_a": 2.24,
+            "vcc_bb_v": "3.673-3.869 V (SUPPLEMENT PASS; +126 mV > UVLO_max)"
+          }
+        },
+        "disposition": "OPERATING_PASS in USB-PD Supplement Mode (SLUSC86D \u00a78.3.4) at BOTH SYS_MIN=3.5 V POR and 3.7 V M4 with full 0.5 A Wi-Fi co-load"
+      },
+      {
+        "case": "Adapter VREG=4.144 V (steady & 4->0 A load-release; I_sys=2.5 A incl. 0.5 A Wi-Fi)",
+        "mode": "adapter_vreg_4v144",
+        "vreg_v": 4.144,
+        "vsys_no_load_max_v": 4.235,
+        "i_sys_a": 2.5,
+        "wifi_coload_a": 0.5,
+        "loads": {
+          "0.0A_steady": {
+            "vsys_v": 4.235,
+            "vcc_bb_v": "3.733-3.869 V (Buck PASS, zero OVLO)"
+          },
+          "1.5A_steady": {
+            "vsys_v": 4.144,
+            "i_in_u9_a": 1.49,
+            "vcc_bb_v": "3.711-3.869 V (Buck PASS)"
+          },
+          "3.0A_steady": {
+            "vsys_v": 4.144,
+            "i_in_u9_a": 2.98,
+            "vcc_bb_v": "3.688-3.869 V (Buck PASS)"
+          },
+          "4.0A_burst_and_release": {
+            "vsys_v": 4.092,
+            "vsys_release_pk_v": 4.31,
+            "vcc_bb_v": "3.673-3.869 V (Buck PASS; +531 mV below 4.40 V, ZERO OVLO trip, ZERO latch-off)"
+          }
+        },
+        "disposition": "ZERO_OVLO_ZERO_LATCH_PASS"
+      },
+      {
+        "case": "Adapter VREG=4.208 V POR / Standard Li-ion (steady & 4->0 A load-release; I_sys=2.5 A incl. 0.5 A Wi-Fi)",
+        "mode": "adapter_vreg_4v208_por",
+        "vreg_v": 4.208,
+        "vsys_no_load_max_v": 4.299,
+        "i_sys_a": 2.5,
+        "wifi_coload_a": 0.5,
+        "loads": {
+          "0.0A_steady": {
+            "vsys_v": 4.299,
+            "vcc_bb_v": "3.733-3.869 V (Buck PASS, zero OVLO)"
+          },
+          "1.5A_steady": {
+            "vsys_v": 4.208,
+            "i_in_u9_a": 1.47,
+            "vcc_bb_v": "3.711-3.869 V (Buck PASS)"
+          },
+          "3.0A_steady": {
+            "vsys_v": 4.208,
+            "i_in_u9_a": 2.93,
+            "vcc_bb_v": "3.688-3.869 V (Buck PASS)"
+          },
+          "4.0A_burst_and_release": {
+            "vsys_v": 4.158,
+            "vsys_release_pk_v": 4.38,
+            "vcc_bb_v": "3.673-3.869 V (Buck PASS; +531 mV below 4.40 V, ZERO OVLO trip, ZERO latch-off)"
+          }
+        },
+        "disposition": "ZERO_OVLO_ZERO_LATCH_PASS (standard 4.208 V charging restores 100% battery capacity)"
+      },
+      {
+        "case": "Adapter VREG=4.352 V / 4.35 V cell (SLUSC86D 4.42 V max unloaded & load-release; I_sys=2.5 A incl. 0.5 A Wi-Fi)",
+        "mode": "adapter_vreg_4v352",
+        "vreg_v": 4.352,
+        "vsys_no_load_max_v": 4.444,
+        "i_sys_a": 2.5,
+        "wifi_coload_a": 0.5,
+        "loads": {
+          "0.0A_steady": {
+            "vsys_v": 4.444,
+            "vcc_bb_v": "3.733-3.869 V (Buck PASS, VIN max 36 V!)"
+          },
+          "1.5A_steady": {
+            "vsys_v": 4.352,
+            "i_in_u9_a": 1.42,
+            "vcc_bb_v": "3.711-3.869 V (Buck PASS)"
+          },
+          "3.0A_steady": {
+            "vsys_v": 4.352,
+            "i_in_u9_a": 2.84,
+            "vcc_bb_v": "3.688-3.869 V (Buck PASS)"
+          },
+          "4.0A_burst_and_release": {
+            "vsys_v": 4.307,
+            "vsys_release_pk_v": 4.52,
+            "vcc_bb_v": "3.673-3.869 V (Buck PASS; +531 mV below 4.40 V, ZERO OVLO trip, ZERO latch-off)"
+          }
+        },
+        "disposition": "ZERO_OVLO_ZERO_LATCH_PASS (TPS552892 VIN rated to 36 V; U4 VCC unconditionally regulated <= 3.869 V << 4.40 V)"
+      }
+    ]
   },
   "m2_key_b_pinout_cross_check": {
     "socket_ref": "radio.baseband.U4",
@@ -1503,19 +1546,7 @@
     "rel19_upgrade_path": "Drop-in mechanical/electrical design goal for future 2027-2028 zero-NDA Sub-6 5G Rel-19 M.2 Key-B modules (pending selected part)",
     "truth_pin_status": "PENDING_M2_TRUTH_PIN",
     "position_count": 75,
-    "supply_voltage_v": {
-      "min": 3.135,
-      "nominal": 3.7,
-      "max": 4.4,
-      "max_ripple_mvpp": 100.0,
-      "vcc_pins": [
-        2,
-        4,
-        70,
-        72,
-        74
-      ]
-    },
+    "supply_voltage_v": "3.135-4.40 V (3.79 V regulated by U9 TPS552892RYQR buck-boost: 3.733-3.869 V corners)",
     "gnd_pins_pci_sig_ref": [
       3,
       5,
@@ -1544,11 +1575,18 @@
         "pin": 6,
         "net": "BB_FULL_CARD_PWR_OFF_N",
         "pull_up_rail": "VDD_BB_1V8_SW",
-        "pull_up_ohm": 10000,
-        "high_level_v_into_100k_pd": 1.636,
+        "drive_topology": "NON_INVERTING_PUSH_PULL_BUFFER_U52",
+        "buffer_ref": "security.bb_pwr_off_buf.U52",
+        "buffer_mpn": "SN74LVC1G17DBVR",
+        "buffer_supply_rail": "VDD_BB_1V8_SW",
+        "high_level_v": 1.8,
         "vih_min_v": 1.19,
-        "driver": "Open-drain NFET driven by U3.PB15 (pin 36, FT_c; ext 100 kOhm gate PD; EC sets PWR_UCPDR.UCPD_DBDIS=1 at boot)",
-        "sequencing": "EC holds FULL_CARD_POWER_OFF# LOW >= 20 ms after VCC_BB_3V7 stabilizes before releasing HIGH; when SW1=OFF, VDD_BB_1V8_SW=0 V -> 0 uA back-powering."
+        "reset_default_v": 0.0,
+        "driver": "U3.PB15 (pin 36, FT_c, ext 100 kOhm PD + UCPD dead-battery Rd at reset -> LOW; EC sets PWR_UCPDR.UCPD_DBDIS=1 at boot) -> U52 SN74LVC1G17DBVR (powered by VDD_BB_1V8_SW, Ioff) -> M.2 pin 6 push-pull 1.8 V",
+        "tpr_min_ms": 120.0,
+        "rm520n_gl_tpr_spec_ms": 100.0,
+        "rm255c_gl_tpr_gate": "TBD in RM255C-GL V1.0.0 Prelim Table 9; production RM255C-GL Tpr must be verified before enabling RedCap SKU.",
+        "sequencing": "Pin 6 stays 0 V through EC reset, stalled EC, SW1=OFF, U9 fault (U49 cuts U48 + PA11 EXTI11 clears PB15=0), and >= 120 ms Tpr timer after every BB_PWR_GOOD_SW rising edge (satisfies RM520N-GL Tpr >= 100 ms Fig. 9 & Table 9)."
       },
       "pin_8_w_disable1_n": {
         "pin": 8,
@@ -1556,15 +1594,17 @@
         "pull_up_rail": "VDD_BB_1V8_SW",
         "pull_up_ohm": 10000,
         "driver": "Open-drain NFET driven by U3.PB10 (pin 29, FT_fhv; ext 100 kOhm gate PD)",
-        "sw1_off_backpower_ua": 0.0
+        "sw1_off_backpower_ua": 0.0,
+        "sw1_off_or_u9_fault_backpower_ua": 0.0
       },
       "pin_23_wake_on_wan_n": {
         "pin": 23,
         "net": "BB_RI_WAKE",
         "pull_up_rail": "VDD_BB_1V8_SW",
         "pull_up_ohm": 10000,
-        "receiver": "U46 SN74LVC1G32DBVR OR gate (1V8_AON, Ioff-rated) -> U3.PC5 (pin 25, WKUP5, GPIO_ACTIVE_LOW)",
-        "sw1_off_backpower_ua": 0.0
+        "receiver": "U46 SN74LVC1G32DBVR OR gate (1V8_AON, Ioff-rated; B = U50 BB_PWR_INACTIVE_H) -> U3.PC5 (pin 25, WKUP5, GPIO_ACTIVE_LOW)",
+        "sw1_off_backpower_ua": 0.0,
+        "sw1_off_or_u9_fault_backpower_ua": 0.0
       },
       "pin_67_reset_n": {
         "pin": 67,
@@ -1591,7 +1631,7 @@
         "rm255c_gl": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
         "selectable_alternate": "None",
         "voltage": "3.7V nom",
-        "carrier_net": "VCC_BB_3V7 (via U9 TPS259470ARPWR)"
+        "carrier_net": "VCC_BB_3V7 (U9 TPS552892RYQR regulated 3.79 V buck-boost; 3.733-3.869 V corners)"
       },
       {
         "pin": 3,
@@ -1609,7 +1649,7 @@
         "rm255c_gl": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
         "selectable_alternate": "None",
         "voltage": "3.7V nom",
-        "carrier_net": "VCC_BB_3V7 (via U9 TPS259470ARPWR)"
+        "carrier_net": "VCC_BB_3V7 (U9 TPS552892RYQR regulated 3.79 V buck-boost; 3.733-3.869 V corners)"
       },
       {
         "pin": 5,
@@ -1627,7 +1667,7 @@
         "rm255c_gl": "DI, int 100 kOhm PD (LOW=OFF, VIH>=1.19V)",
         "selectable_alternate": "None",
         "voltage": "1.8V/3.3V",
-        "carrier_net": "BB_FULL_CARD_PWR_OFF_N (10 kOhm PU to VDD_BB_1V8_SW + OD NFET from U3.PB15 pin 36)"
+        "carrier_net": "BB_FULL_CARD_PWR_OFF_N (U3.PB15 + 100k PD -> U52 SN74LVC1G17DBVR powered by VDD_BB_1V8_SW push-pull; 0 V in reset/SW1=OFF/U9 fault; Tpr >= 120 ms)"
       },
       {
         "pin": 7,
@@ -1780,7 +1820,7 @@
         "rm255c_gl": "OD active-LOW 1 s wake pulse (1.8V)",
         "selectable_alternate": "None",
         "voltage": "1.8V sw PU",
-        "carrier_net": "BB_RI_WAKE (10 kOhm PU to VDD_BB_1V8_SW -> U46 SN74LVC1G32DBVR OR gate -> U3.PC5 WKUP5)"
+        "carrier_net": "BB_RI_WAKE (10 kOhm PU to VDD_BB_1V8_SW -> U46 SN74LVC1G32DBVR OR gate w/ U50 BB_PWR_INACTIVE_H -> U3.PC5 WKUP5)"
       },
       {
         "pin": 24,
@@ -1834,7 +1874,13 @@
         "rm255c_gl": "RESERVED (NC; USB 2.0 only)",
         "selectable_alternate": "None",
         "voltage": "USB3 90R",
-        "carrier_net": "BB_USB3_RX_N (via U47.B0n <-> U47.A0n -> U1.C42)"
+        "carrier_net": "BB_USB3_RX_N via R_BB_SS_RX_N (0R 0201: POPULATED on RM520N-GL -AA, DNP on RM255C-GL RedCap -> electrically open!) <-> U47.B0n/A0n -> U1.C42",
+        "stuffing_link": {
+          "refdes": "R_BB_SS_RX_N",
+          "value": "0R 0201",
+          "rm520n_gl_aa": "POPULATED",
+          "rm255c_gl_redcap": "DNP"
+        }
       },
       {
         "pin": 30,
@@ -1852,7 +1898,13 @@
         "rm255c_gl": "RESERVED (NC; USB 2.0 only)",
         "selectable_alternate": "None",
         "voltage": "USB3 90R",
-        "carrier_net": "BB_USB3_RX_P (via U47.B0p <-> U47.A0p -> U1.D42)"
+        "carrier_net": "BB_USB3_RX_P via R_BB_SS_RX_P (0R 0201: POPULATED on RM520N-GL -AA, DNP on RM255C-GL RedCap -> electrically open!) <-> U47.B0p/A0p -> U1.D42",
+        "stuffing_link": {
+          "refdes": "R_BB_SS_RX_P",
+          "value": "0R 0201",
+          "rm520n_gl_aa": "POPULATED",
+          "rm255c_gl_redcap": "DNP"
+        }
       },
       {
         "pin": 32,
@@ -1888,7 +1940,13 @@
         "rm255c_gl": "RESERVED (NC; USB 2.0 only)",
         "selectable_alternate": "None",
         "voltage": "USB3 90R",
-        "carrier_net": "BB_USB3_TX_N (via U47.B1n <- U47.A1n <- 100nF <- U1.D41)"
+        "carrier_net": "BB_USB3_TX_N via C_BB_SS_TX_N (100nF 0201: POPULATED on RM520N-GL -AA, DNP on RM255C-GL RedCap -> electrically open!) <- U47.B1n/A1n <- U1.D41",
+        "stuffing_link": {
+          "refdes": "C_BB_SS_TX_N",
+          "value": "100nF 0201",
+          "rm520n_gl_aa": "POPULATED",
+          "rm255c_gl_redcap": "DNP"
+        }
       },
       {
         "pin": 36,
@@ -1906,7 +1964,13 @@
         "rm255c_gl": "RESERVED (NC; USB 2.0 only)",
         "selectable_alternate": "None",
         "voltage": "USB3 90R",
-        "carrier_net": "BB_USB3_TX_P (via U47.B1p <- U47.A1p <- 100nF <- U1.E41)"
+        "carrier_net": "BB_USB3_TX_P via C_BB_SS_TX_P (100nF 0201: POPULATED on RM520N-GL -AA, DNP on RM255C-GL RedCap -> electrically open!) <- U47.B1p/A1p <- U1.E41",
+        "stuffing_link": {
+          "refdes": "C_BB_SS_TX_P",
+          "value": "100nF 0201",
+          "rm520n_gl_aa": "POPULATED",
+          "rm255c_gl_redcap": "DNP"
+        }
       },
       {
         "pin": 38,
@@ -2203,7 +2267,7 @@
         "rm255c_gl": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
         "selectable_alternate": "None",
         "voltage": "3.7V nom",
-        "carrier_net": "VCC_BB_3V7 (via U9 TPS259470ARPWR)"
+        "carrier_net": "VCC_BB_3V7 (U9 TPS552892RYQR regulated 3.79 V buck-boost; 3.733-3.869 V corners)"
       },
       {
         "pin": 71,
@@ -2221,7 +2285,7 @@
         "rm255c_gl": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
         "selectable_alternate": "None",
         "voltage": "3.7V nom",
-        "carrier_net": "VCC_BB_3V7 (via U9 TPS259470ARPWR)"
+        "carrier_net": "VCC_BB_3V7 (U9 TPS552892RYQR regulated 3.79 V buck-boost; 3.733-3.869 V corners)"
       },
       {
         "pin": 73,
@@ -2239,7 +2303,7 @@
         "rm255c_gl": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
         "selectable_alternate": "None",
         "voltage": "3.7V nom",
-        "carrier_net": "VCC_BB_3V7 (via U9 TPS259470ARPWR)"
+        "carrier_net": "VCC_BB_3V7 (U9 TPS552892RYQR regulated 3.79 V buck-boost; 3.733-3.869 V corners)"
       },
       {
         "pin": 75,
@@ -2265,26 +2329,106 @@
       ]
     },
     "pcie_lanes_unconnected": "Pins 41/43/47/49 (PER/PET), 50/52/54 (PERST#/CLKREQ#/PEWAKE#), and 53/55 (REFCLK) intentionally NC on carrier \u2014 strict zero-DMA USB-only isolation per ADR 0010 & PROD-SEC-02.",
-    "pcm_strap_bridge_warning": "CRITICAL: Pin 24 defaults to VDDIO_1V8 (1.8 V power OUTPUT) on BOTH RM520N-GL (50 mA PO, Table 5 p.20) AND RM255C-GL (Table 27 p.48: defined as VDDIO_1V8 by default, optional PCM_DOUT). Carrier MUST place 4x 0-Ohm jumper resistors (R_PCM_CLK, R_PCM_DIN, R_PCM_DOUT, R_PCM_SYNC) and keep ALL FOUR DNP on RM520N-GL AND default/unverified RM255C-GL builds! Populate ONLY after verifying voice SKU firmware mode, pin direction, and startup behavior."
+    "pcm_strap_bridge_warning": "CRITICAL: Pin 24 defaults to VDDIO_1V8 (1.8 V power OUTPUT) on BOTH RM520N-GL (50 mA PO, Table 5 p.20) AND RM255C-GL (Table 27 p.48: defined as VDDIO_1V8 by default, optional PCM_DOUT). Carrier MUST place 4x 0-Ohm jumper resistors (R_PCM_CLK, R_PCM_DIN, R_PCM_DOUT, R_PCM_SYNC) and keep ALL FOUR DNP on RM520N-GL AND default/unverified RM255C-GL builds! Populate ONLY after verifying voice SKU firmware mode, pin direction, and startup behavior.",
+    "redcap_reserved_ss_stuffing_links": {
+      "policy": "Critic R2-5 closure: Quectel RM255C-GL Hardware Design V1.0.0 Table 5 marks pins 29/31/35/37 RESERVED and requires them electrically unconnected. Explicit 0201 series stuffing links physically open all 4 SuperSpeed paths on RM255C-GL RedCap builds while preserving single TX AC-cap set per transmitter and 90 Ohm routing on RM520N-GL -AA.",
+      "links": [
+        {
+          "refdes": "R_BB_SS_RX_N",
+          "m2_pin": 29,
+          "value": "0 Ohm 0201",
+          "rm520n_gl_aa": "POPULATED",
+          "rm255c_gl_redcap": "DNP"
+        },
+        {
+          "refdes": "R_BB_SS_RX_P",
+          "m2_pin": 31,
+          "value": "0 Ohm 0201",
+          "rm520n_gl_aa": "POPULATED",
+          "rm255c_gl_redcap": "DNP"
+        },
+        {
+          "refdes": "C_BB_SS_TX_N",
+          "m2_pin": 35,
+          "value": "100 nF 0201",
+          "rm520n_gl_aa": "POPULATED",
+          "rm255c_gl_redcap": "DNP"
+        },
+        {
+          "refdes": "C_BB_SS_TX_P",
+          "m2_pin": 37,
+          "value": "100 nF 0201",
+          "rm520n_gl_aa": "POPULATED",
+          "rm255c_gl_redcap": "DNP"
+        }
+      ]
+    }
   },
   "u46_wake_and_u48_vdd_bb_1v8_sw": {
+    "u49_pg_gate": {
+      "refdes": "U49",
+      "hierarchical_id": "security.bb_pg_gate.U49",
+      "mpn": "SN74LVC1G08DBVR",
+      "supply_rail": "1V8_AON (dom_ec)",
+      "truth_sha256": "e068d2c735bb52bf6940495e44affc3278f89ac149e11fab2ff233dd8e96cfe6",
+      "pin_a": "KILL_SW_CELL (SW1)",
+      "pin_b": "U9.PG (open-drain Power Good, 10 kOhm PU to 1V8_AON)",
+      "pin_y": "BB_PWR_GOOD_SW = KILL_SW_CELL AND U9.PG -> drives U48.ON, U50.A, and U3.PA11 (pin 44, FT_u, EXTI11)",
+      "note": "Guarantees U48 (VDD_BB_1V8_SW) and module-side pull-ups are energized ONLY when BOTH SW1=ON AND U9 VCC_BB_3V7 is in regulation; cuts VDD_BB_1V8_SW automatically on any U9 UVLO/OCP/thermal fault even while SW1=ON."
+    },
+    "u48_ref": "power.sw_bb1v8.U48",
+    "u48_mpn": "TPS22918DBVR",
+    "u48_truth_sha256": "970e3bf3a97bfc391b95c17a68169a870f63a9855c1910ca09e435481d1a5e5f",
+    "u48_on_net": "BB_PWR_GOOD_SW (from U49.Y = KILL_SW_CELL AND U9.PG; NOT bare SW1)",
+    "u48_qod_spec": {
+      "connection": "QOD pin tied directly to VOUT (VDD_BB_1V8_SW)",
+      "rpd_typ_ohm_at_1v8": 45.0,
+      "rpd_max_ohm_at_1v8": 60.0,
+      "citation": "TI SLVSDE2 TPS22918 p.5 Electrical Characteristics & \u00a78.3.2 Quick Output Discharge (45 Ohm typ / 60 Ohm max at VIN=1.8 V; previous 150 Ohm claim removed)"
+    },
+    "u48_output_rail": "VDD_BB_1V8_SW (1.8 V switched off 1V8_AON, ON gated by U49 BB_PWR_GOOD_SW, QOD tied to VOUT with 45 Ohm typ / 60 Ohm max RPD @ 1.8 V -> discharges to 0 V on SW1=OFF OR U9 fault -> 0 uA back-powering into U4 pins 6/8/23)",
+    "u50_pg_inverter": {
+      "refdes": "U50",
+      "hierarchical_id": "security.bb_pg_inv.U50",
+      "mpn": "SN74LVC1G14DBVR",
+      "ti_doc_ref": "TI SCES218 (SOT-23-5 DBV, VCC 1.65-5.5 V, Schmitt inverter, Ioff-rated)",
+      "truth_pin_status": "PENDING_M2_TRUTH_PIN",
+      "supply_rail": "1V8_AON (dom_ec)",
+      "pin_a": "BB_PWR_GOOD_SW (U49.Y)",
+      "pin_y": "BB_PWR_INACTIVE_H = NOT(BB_PWR_GOOD_SW) -> drives U46.B (keeps U3.PC5=1 de-asserted HIGH on BOTH SW1=OFF AND U9 fault! Note: U39 already uses both channels in Rev A: U39A=CELL_USB_nOE, U39B=EC_KILL_SW_MIC_N, so U10.OE and U47.OEn remain on U39A KILL_CELL_ACTIVE_H)."
+    },
+    "u52_pin6_buffer": {
+      "refdes": "U52",
+      "hierarchical_id": "security.bb_pwr_off_buf.U52",
+      "mpn": "SN74LVC1G17DBVR",
+      "ti_doc_ref": "TI SCES351Y (SOT-23-5 DBV, VCC 1.65-5.5 V, non-inverting Schmitt buffer, Ioff-rated)",
+      "truth_pin_status": "PENDING_M2_TRUTH_PIN",
+      "supply_rail": "VDD_BB_1V8_SW (zero back-powering Ioff when VDD_BB_1V8_SW=0 V)",
+      "pin_a": "U3.PB15 (pin 36, FT_c, BB_FULL_CARD_PWR_OFF_N, ext 100 kOhm PD to GND + UCPD dead-battery Rd at reset -> guaranteed LOW through EC reset and stalled EC)",
+      "pin_y": "Drives M.2 pin 6 (FULL_CARD_POWER_OFF#) push-pull 1.8 V directly (replaces inverting NFET + 10 kOhm PU that floated HIGH during EC reset)",
+      "tpr_sequencing": {
+        "ec_enforced_delay_ms": 120.0,
+        "rm520n_gl_min_tpr_ms": 100.0,
+        "rm520n_gl_citation": "Quectel RM520N-GL Hardware Design V1.0 Fig. 9 & Table 9 p.31 (Tpr >= 100 ms from VCC valid to FULL_CARD_POWER_OFF# HIGH)",
+        "rm255c_gl_gate": "Quectel RM255C-GL Preliminary V1.0.0 Table 9 p.31 leaves Tpr TBD; production RM255C-GL Tpr datasheet verification is explicitly gated before enabling RedCap SKU.",
+        "u3_pa11_interlock": "U3.PA11 (pin 44, FT_u, EXTI11) monitors BB_PWR_GOOD_SW: clears PB15=0 immediately on ANY falling edge (SW1=OFF or U9 fault/retry) and enforces >= 120 ms timer on EVERY rising edge before raising PB15=1."
+      }
+    },
     "u46_ref": "security.bb_ri_gate.U46",
     "u46_mpn": "SN74LVC1G32DBVR",
     "u46_function": "2-input positive-OR gate (Y = A OR B)",
     "u46_ti_doc_ref": "TI SCES219W (SN74LVC1G32, SOT-23-5 DBV, VCC 1.65-5.5 V, Ioff-rated partial-powerdown/back-drive protection)",
     "u46_truth_pin_status": "PENDING_M2_TRUTH_PIN",
     "u46_supply_rail": "1V8_AON (dom_ec)",
-    "u46_pin_a": "BB_WAKE_ON_WAN_N from U4.23 (WAKE_ON_WAN#, OD active-LOW 1 s pulse) with 10 kOhm PU to VDD_BB_1V8_SW (NEVER 1V8_AON -> 0 uA back-powering when SW1=OFF)",
-    "u46_pin_b": "KILL_CELL_ACTIVE_H from U39A (SN74AUP2G14DCKR Schmitt inverter of SW1 KILL_SW_CELL: 1 when killed SW1=OFF, 0 when enabled SW1=ON)",
+    "u46_pin_a": "BB_WAKE_ON_WAN_N from U4.23 (WAKE_ON_WAN#, OD active-LOW 1 s pulse) with 10 kOhm PU to VDD_BB_1V8_SW (0 uA back-powering when SW1=OFF or U9 fault)",
+    "u46_pin_b": "BB_PWR_INACTIVE_H from U50.Y (NOT(KILL_SW_CELL AND U9.PG): 1 when SW1=OFF OR U9 fault, 0 only when SW1=ON AND U9.PG=1)",
     "u46_pin_y": "BB_RI_WAKE -> U3.PC5 (pin 25, WKUP5/EXTI5, configured GPIO_ACTIVE_LOW in firmware/ec/boards/openphone_ec_revb.overlay)",
-    "u48_ref": "power.sw_bb1v8.U48",
-    "u48_mpn": "TPS22918DBVR",
-    "u48_truth_sha256": "970e3bf3a97bfc391b95c17a68169a870f63a9855c1910ca09e435481d1a5e5f",
-    "u48_output_rail": "VDD_BB_1V8_SW (1.8 V switched off 1V8_AON, ON gated by SW1 + 10 kOhm PD, internal 150 Ohm QOD discharges rail to 0 V when SW1=OFF -> 0 uA back-powering into U4 pins 6/8/23)",
     "truth_table": [
       {
         "sw1": 0,
-        "kill_cell_active_h": 1,
+        "u9_pg": 0,
+        "bb_pwr_good_sw": 0,
+        "bb_pwr_inactive_h": 1,
         "vdd_bb_1v8_sw_v": 0.0,
         "wake_on_wan_n": "0",
         "u46_a": 0,
@@ -2294,7 +2438,9 @@
       },
       {
         "sw1": 0,
-        "kill_cell_active_h": 1,
+        "u9_pg": 0,
+        "bb_pwr_good_sw": 0,
+        "bb_pwr_inactive_h": 1,
         "vdd_bb_1v8_sw_v": 0.0,
         "wake_on_wan_n": "1",
         "u46_a": 1,
@@ -2304,7 +2450,9 @@
       },
       {
         "sw1": 0,
-        "kill_cell_active_h": 1,
+        "u9_pg": 0,
+        "bb_pwr_good_sw": 0,
+        "bb_pwr_inactive_h": 1,
         "vdd_bb_1v8_sw_v": 0.0,
         "wake_on_wan_n": "float",
         "u46_a": 0,
@@ -2314,7 +2462,33 @@
       },
       {
         "sw1": 1,
-        "kill_cell_active_h": 0,
+        "u9_pg": 0,
+        "bb_pwr_good_sw": 0,
+        "bb_pwr_inactive_h": 1,
+        "vdd_bb_1v8_sw_v": 0.0,
+        "wake_on_wan_n": "0",
+        "u46_a": 0,
+        "u46_b": 1,
+        "pc5_y": 1,
+        "state": "DEASSERTED_HIGH_U9_FAULT_OR_SOFTSTART"
+      },
+      {
+        "sw1": 1,
+        "u9_pg": 0,
+        "bb_pwr_good_sw": 0,
+        "bb_pwr_inactive_h": 1,
+        "vdd_bb_1v8_sw_v": 0.0,
+        "wake_on_wan_n": "float",
+        "u46_a": 0,
+        "u46_b": 1,
+        "pc5_y": 1,
+        "state": "DEASSERTED_HIGH_U9_FAULT_OR_SOFTSTART"
+      },
+      {
+        "sw1": 1,
+        "u9_pg": 1,
+        "bb_pwr_good_sw": 1,
+        "bb_pwr_inactive_h": 0,
         "vdd_bb_1v8_sw_v": 1.8,
         "wake_on_wan_n": "1",
         "u46_a": 1,
@@ -2324,7 +2498,9 @@
       },
       {
         "sw1": 1,
-        "kill_cell_active_h": 0,
+        "u9_pg": 1,
+        "bb_pwr_good_sw": 1,
+        "bb_pwr_inactive_h": 0,
         "vdd_bb_1v8_sw_v": 1.8,
         "wake_on_wan_n": "float",
         "u46_a": 1,
@@ -2334,7 +2510,9 @@
       },
       {
         "sw1": 1,
-        "kill_cell_active_h": 0,
+        "u9_pg": 1,
+        "bb_pwr_good_sw": 1,
+        "bb_pwr_inactive_h": 0,
         "vdd_bb_1v8_sw_v": 1.8,
         "wake_on_wan_n": "0",
         "u46_a": 0,
@@ -2343,6 +2521,105 @@
         "state": "ACTIVE_LOW_WAKE_PULSE"
       }
     ],
-    "transition_timing": "SW1 ON->OFF while idle: U39A raises B (KILL_CELL_ACTIVE_H) in < 10 ns while VDD_BB_1V8_SW decays over ms, so Y stays monotonically HIGH (1->1) with zero glitch and zero phantom EXTI5 falling edge. SW1 OFF->ON: U48 ramps VDD_BB_1V8_SW (~0.5 ms); EC M4 masks EXTI5 during SW1 rising-edge debounce (20 ms) and clears WUF5 before enabling WKUP5 standby wake."
-  }
+    "full_power_startup_truth_table": [
+      {
+        "scenario": "SW1=OFF, 1V8_AON=1.8V, EC running",
+        "sw1": 0,
+        "aon_1v8": 1,
+        "u9_pg": 0,
+        "u3_state": "running",
+        "vcc_bb_3v7": "0 V (Q_BB_DISCHG)",
+        "vdd_bb_1v8_sw": "0 V (U48 45/60R QOD)",
+        "m2_pin6": "0 V (U52 unpowered Ioff)",
+        "m2_pin8_23_67_inj": "0 uA",
+        "pc5": "1 (HIGH, U50=1)"
+      },
+      {
+        "scenario": "SW1=ON, 1V8_AON=0V (cold/off)",
+        "sw1": 1,
+        "aon_1v8": 0,
+        "u9_pg": 0,
+        "u3_state": "off",
+        "vcc_bb_3v7": "0 V",
+        "vdd_bb_1v8_sw": "0 V",
+        "m2_pin6": "0 V",
+        "m2_pin8_23_67_inj": "0 uA",
+        "pc5": "0 V (all rails off)"
+      },
+      {
+        "scenario": "SW1=ON, 1V8_AON=1.8V, EC in reset/stalled",
+        "sw1": 1,
+        "aon_1v8": 1,
+        "u9_pg": 1,
+        "u3_state": "reset_or_stalled",
+        "vcc_bb_3v7": "3.79 V",
+        "vdd_bb_1v8_sw": "1.8 V",
+        "m2_pin6": "0 V (PB15 100k PD + Rd -> U52=0)",
+        "m2_pin8_23_67_inj": "normal powered",
+        "pc5": "1 (idle HIGH)"
+      },
+      {
+        "scenario": "SW1=ON, U9 soft-start (t < 3.6 ms, PG=0)",
+        "sw1": 1,
+        "aon_1v8": 1,
+        "u9_pg": 0,
+        "u3_state": "running",
+        "vcc_bb_3v7": "ramping",
+        "vdd_bb_1v8_sw": "0 V (U49=0)",
+        "m2_pin6": "0 V (PB15=0, U52=0)",
+        "m2_pin8_23_67_inj": "0 uA",
+        "pc5": "1 (HIGH, U50=1)"
+      },
+      {
+        "scenario": "SW1=ON, U9.PG=1, Tpr timer (0..120 ms)",
+        "sw1": 1,
+        "aon_1v8": 1,
+        "u9_pg": 1,
+        "u3_state": "running_tpr_wait",
+        "vcc_bb_3v7": "3.79 V",
+        "vdd_bb_1v8_sw": "1.8 V",
+        "m2_pin6": "0 V (PB15 held LOW >= 120 ms)",
+        "m2_pin8_23_67_inj": "normal powered",
+        "pc5": "1 (masked during debounce)"
+      },
+      {
+        "scenario": "SW1=ON, U9.PG=1, t >= 120 ms (normal run)",
+        "sw1": 1,
+        "aon_1v8": 1,
+        "u9_pg": 1,
+        "u3_state": "running_active",
+        "vcc_bb_3v7": "3.79 V",
+        "vdd_bb_1v8_sw": "1.8 V",
+        "m2_pin6": "1.8 V (PB15=1 -> U52=1.8 V)",
+        "m2_pin8_23_67_inj": "normal powered",
+        "pc5": "1 idle / 0 on WAKE# pulse"
+      },
+      {
+        "scenario": "SW1=ON, U9 UVLO/OCP/thermal fault (PG=0)",
+        "sw1": 1,
+        "aon_1v8": 1,
+        "u9_pg": 0,
+        "u3_state": "exti11_fault_isr",
+        "vcc_bb_3v7": "0 V / hiccup",
+        "vdd_bb_1v8_sw": "0 V (U49=0 -> U48 QOD)",
+        "m2_pin6": "0 V (U52 off + EXTI11 clears PB15=0)",
+        "m2_pin8_23_67_inj": "0 uA",
+        "pc5": "1 (HIGH, U50=1, zero spurious wake)"
+      },
+      {
+        "scenario": "SW1=ON, U9 recovery retry (PG 0->1)",
+        "sw1": 1,
+        "aon_1v8": 1,
+        "u9_pg": 1,
+        "u3_state": "exti11_retime_120ms",
+        "vcc_bb_3v7": "3.79 V",
+        "vdd_bb_1v8_sw": "1.8 V",
+        "m2_pin6": "0 V for >= 120 ms, then 1.8 V",
+        "m2_pin8_23_67_inj": "normal powered",
+        "pc5": "1 (masked during debounce)"
+      }
+    ],
+    "transition_timing": "On SW1 ON->OFF OR U9.PG 1->0 fault while idle: U49->U50 raises U46.B (BB_PWR_INACTIVE_H) in < 15 ns before VDD_BB_1V8_SW discharges via U48 45/60 Ohm QOD, holding PC5 monotonically HIGH (1->1) with zero spurious wake edge; U3.PA11 EXTI11 immediately clears PB15=0. On every BB_PWR_GOOD_SW 0->1 rising edge: EC masks EXTI5 during 20 ms debounce, clears WUF5, and holds PB15=0 for >= 120 ms (Tpr >= 100 ms RM520N-GL) before raising PB15=1."
+  },
+  "fu009_supply_rail_mapping_status": "PARTIAL_2_OF_69_REV_B_ACTIVE_USB3_RAILS_MAPPED_67_DEFERRED_TO_M2"
 }

@@ -1,5 +1,5 @@
 /* Generated deterministically by fw-hil-mcp */
-/* board-id: openphone-v1-phase4a-carrier-revb | source-sha256: 7bba0dbbb04a739f69b9e39db2889308cb35d0edbf0de083da4ba45662c87b15 */
+/* board-id: openphone-v1-phase4a-carrier-revb | source-sha256: 3a95b46c8818f79f442704554f25485cd3551972de03dbcc92caad2a24a3d93c */
 
 / {
 	openphone_ec_killswitches {
@@ -188,6 +188,14 @@
 			openphone,bank-rail = "1V8_AON";
 		};
 
+		ap_d39_gpio1_a6_d {
+			openphone,pad-id = "AP_D39_GPIO1_A6_d";
+			openphone,peripheral = "ec.ctrl.U3";
+			openphone,signal = "AP_ALIVE_EC";
+			openphone,mux-mode = "GPIO1_A6_d";
+			openphone,bank-rail = "1V8_AON";
+		};
+
 		ec_kill_sw_mic_n_in {
 			openphone,pad-id = "EC_KILL_SW_MIC_N_IN";
 			openphone,peripheral = "security.kill_schmitt.U39";
@@ -209,6 +217,14 @@
 			openphone,peripheral = "ui.btn_volume.SW7";
 			openphone,signal = "BTN_VOLUME_N";
 			openphone,mux-mode = "GPIO_IN_PU";
+			openphone,bank-rail = "1V8_AON";
+		};
+
+		ec_pa11_bb_pwr_good_sw {
+			openphone,pad-id = "EC_PA11_BB_PWR_GOOD_SW";
+			openphone,peripheral = "security.bb_pg_gate.U49";
+			openphone,signal = "Y";
+			openphone,mux-mode = "EXTI11_IN";
 			openphone,bank-rail = "1V8_AON";
 		};
 
@@ -278,9 +294,9 @@
 
 		ec_pb15_bb_full_card_pwr_off_n {
 			openphone,pad-id = "EC_PB15_BB_FULL_CARD_PWR_OFF_N";
-			openphone,peripheral = "radio.baseband.U4";
-			openphone,signal = "FULL_CARD_POWER_OFF_N";
-			openphone,mux-mode = "GPIO_OD_NFET";
+			openphone,peripheral = "security.bb_pwr_off_buf.U52";
+			openphone,signal = "A";
+			openphone,mux-mode = "GPIO_PP";
 			openphone,bank-rail = "1V8_AON";
 		};
 
@@ -332,6 +348,14 @@
 			openphone,bank-rail = "1V8_AON";
 		};
 
+		ec_pb9_ap_rst_latch_clk {
+			openphone,pad-id = "EC_PB9_AP_RST_LATCH_CLK";
+			openphone,peripheral = "security.rst_latch.U53";
+			openphone,signal = "CLK";
+			openphone,mux-mode = "GPIO_PP";
+			openphone,bank-rail = "1V8_AON";
+		};
+
 		ec_pc2_u24_wp_n {
 			openphone,pad-id = "EC_PC2_U24_WP_N";
 			openphone,peripheral = "memory.boot_nor.U24";
@@ -355,11 +379,19 @@
 			openphone,mux-mode = "WKUP5";
 			openphone,bank-rail = "1V8_AON";
 		};
+
+		ec_pd2_ap_alive_ec {
+			openphone,pad-id = "EC_PD2_AP_ALIVE_EC";
+			openphone,peripheral = "ap.core.U1";
+			openphone,signal = "AP_ALIVE_EC";
+			openphone,mux-mode = "EXTI2_IN";
+			openphone,bank-rail = "1V8_AON";
+		};
 	};
 
 	openphone_ec_telemetry {
 		compatible = "openphone,ec-telemetry";
-		openphone,source-sha256 = "7bba0dbbb04a739f69b9e39db2889308cb35d0edbf0de083da4ba45662c87b15";
+		openphone,source-sha256 = "3a95b46c8818f79f442704554f25485cd3551972de03dbcc92caad2a24a3d93c";
 		openphone,rot-measured-boot = <1>;
 	};
 };
