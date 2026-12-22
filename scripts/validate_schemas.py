@@ -432,6 +432,7 @@ def check_report_subcodes(report: dict[str, Any], registry: dict[str, str]) -> l
 
 
 def load_upstream_diagnostic_codes() -> tuple[set[str], str]:
+    masked_source = "<sibling>/sculta-lint/src/lib.rs"
     if not UPSTREAM_SCULTA_LINT.is_file():
         return set(PINNED_DIAGNOSTIC_CODES), "pinned fallback (upstream repo not found)"
     text = UPSTREAM_SCULTA_LINT.read_text(encoding="utf-8")
@@ -441,11 +442,11 @@ def load_upstream_diagnostic_codes() -> tuple[set[str], str]:
         re.DOTALL,
     )
     if not match:
-        raise RuntimeError(f"Could not locate DiagnosticCode::as_str in {UPSTREAM_SCULTA_LINT}")
+        raise RuntimeError(f"Could not locate DiagnosticCode::as_str in {masked_source}")
     codes = set(re.findall(r'Self::\w+\s*=>\s*"([A-Z0-9_]+)"', match.group(1)))
     if len(codes) != 25:
         raise RuntimeError(f"Expected 25 upstream DiagnosticCode entries, parsed {len(codes)}")
-    return codes, str(UPSTREAM_SCULTA_LINT)
+    return codes, masked_source
 
 
 def run_negative_self_tests(

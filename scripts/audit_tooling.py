@@ -277,7 +277,7 @@ def probe_remote_solver_host(host: str | None = None) -> dict[str, Any]:
     if not target:
         return {"configured": False, "reachable": False}
     if target.startswith("-") or not re.fullmatch(r"[A-Za-z0-9._@-]+", target):
-        return {"configured": True, "reachable": False}
+        return {"configured": True, "valid": False}
 
     remote_script = (
         "echo ARCH=$(uname -m);"
@@ -415,6 +415,8 @@ def format_markdown(report: dict[str, Any]) -> str:
         remote = report["remote_solver_host"]
         if not remote.get("configured"):
             lines.append("- **Status:** not configured (set `CG_SOLVER_HOST` or pass `--host <ssh_host>`)")
+        elif remote.get("valid") is False:
+            lines.append("- **Status:** invalid host (must match `^[A-Za-z0-9._@-]+$` and not start with `-`)")
         elif not remote.get("reachable"):
             lines.append("- **Status:** unreachable via SSH (`BatchMode=yes`, `ConnectTimeout=3`)")
         else:
