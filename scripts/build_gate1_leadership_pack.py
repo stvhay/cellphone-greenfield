@@ -1110,6 +1110,7 @@ def summarize_remote_solvers(optional_solvers: dict[str, Any] | None) -> tuple[s
             name for name, b in backends.items()
             if isinstance(b, dict) and b.get("ok") is True and str(b.get("fixture", "")).startswith("designs/phase4a-carrier/")
         )
+        expected_carrier = ("ElmerSolver", "dtc+qemu+renode", "ngspice")
         ref_liveness = sorted(
             name for name, b in backends.items()
             if isinstance(b, dict) and not str(b.get("fixture", "")).startswith("designs/phase4a-carrier/")
@@ -1126,13 +1127,13 @@ def summarize_remote_solvers(optional_solvers: dict[str, Any] | None) -> tuple[s
         )
         md = (
             f"**Remote Solver Proofs:** Integrated from `ee-pack/remote-solver-proofs.json` "
-            f"(`{verified_at}`): **{len(carrier_pass)}/{len(carrier_pass)} carrier-fixture backends PASS** "
+            f"(`{verified_at}`): **{len(carrier_pass)}/{len(expected_carrier)} carrier-fixture backends PASS** "
             f"(`{', '.join(carrier_pass)}`){ref_note_md}{digest_note}."
         )
         ht = (
             '<div class="callout callout-green">'
             f'<strong>Remote x86_64 Solver Proofs Integrated:</strong> <code>ee-pack/remote-solver-proofs.json</code> '
-            f'(<code>{esc(str(verified_at))}</code>) &mdash; <strong>{len(carrier_pass)}/{len(carrier_pass)} carrier-fixture backends PASS</strong> '
+            f'(<code>{esc(str(verified_at))}</code>) &mdash; <strong>{len(carrier_pass)}/{len(expected_carrier)} carrier-fixture backends PASS</strong> '
             f'(<code>{esc(", ".join(carrier_pass))}</code>){ref_note_ht}.'
             "</div>"
         )

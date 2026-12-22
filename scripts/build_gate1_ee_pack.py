@@ -1969,8 +1969,13 @@ def write_bringup_md(
         ref = tp["refdes"]
         net = tp["pins"][0]["net"]
         pp = pp_by_ref.get(ref, {})
+        note = (
+            "VDD_CAM_1V8 bench probe (probe J4.15 for VDD_CAM_2V8, J4.16/TP11 for VDD_CAM_1V8, J4.17 for VDD_CAM_1V2)"
+            if ref == "TP11"
+            else pp.get("notes", "")
+        )
         lines.append(
-            f"| **`{ref}`** | `{net}` | `{pp.get('x_mm', '')}` | `{pp.get('y_mm', '')}` | `{pp.get('layer', 'top')}` | {pp.get('notes', '')} |"
+            f"| **`{ref}`** | `{net}` | `{pp.get('x_mm', '')}` | `{pp.get('y_mm', '')}` | `{pp.get('layer', 'top')}` | {note} |"
         )
 
     lines.extend(
@@ -2181,6 +2186,7 @@ def write_ee_signoff_checklist_md(
     if isinstance(solver_proofs, dict):
         sts = solver_proofs.get("verified_at_utc") or solver_proofs.get("verified_at") or solver_proofs.get("timestamp") or "present"
         backends_dict = solver_proofs.get("backends") or {}
+        expected_carrier = ("ElmerSolver", "dtc+qemu+renode", "ngspice")
         carrier_pass = sorted(
             name for name, b in backends_dict.items()
             if isinstance(b, dict) and b.get("ok") is True and str(b.get("fixture", "")).startswith("designs/phase4a-carrier/")
@@ -2191,7 +2197,7 @@ def write_ee_signoff_checklist_md(
         )
         track_a_solver_line = (
             f"Loaded ([`remote-solver-proofs.json`](remote-solver-proofs.json), `{sts}`: "
-            f"`{len(carrier_pass)}/{len(carrier_pass)}` carrier-fixture backends PASS [`{', '.join(carrier_pass)}`]; "
+            f"`{len(carrier_pass)}/{len(expected_carrier)}` carrier-fixture backends PASS [`{', '.join(carrier_pass)}`]; "
             f"`{', '.join(ref_liveness)}` liveness on reference sample [expected exit `3`, not a carrier RF proof])"
         )
     else:

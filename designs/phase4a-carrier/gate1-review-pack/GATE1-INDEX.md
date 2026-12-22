@@ -33,7 +33,7 @@
 
 | Relative Path | Bytes | SHA-256 | Description |
 | :--- | ---: | :--- | :--- |
-| [`ee-pack/BRINGUP.md`](ee-pack/BRINGUP.md) | `22,560` | `9fa7419e31aba036f6580553079ef95771f84d573562e9a8986511acfc208bd5` | Phase 5 lab bring-up runbook (incl. Rev A.2 debug-header constraints) |
+| [`ee-pack/BRINGUP.md`](ee-pack/BRINGUP.md) | `22,639` | `0692d2f564fb4be50bbe49c717523a6f6f44412ce00dd1450b8c46919ca734ac` | Phase 5 lab bring-up runbook (incl. Rev A.2 debug-header constraints) |
 | [`ee-pack/EE-SIGNOFF-CHECKLIST.md`](ee-pack/EE-SIGNOFF-CHECKLIST.md) | `36,896` | `d1bd629ac67df6f9aebd056cd340c19a55c5ab36dc9f0383fe84374280cfa1ac` | Blind human EE pre-fab checklist (#1–#5/#9 OPEN) & U1 ballmap audit |
 | [`ee-pack/bom/BOM.csv`](ee-pack/bom/BOM.csv) | `29,860` | `93c9b8dbc9f0f19cf80e8fc5c3c32ad1b6792123a789c75d9de3a99f7e593ca0` | 80-line / 213-placement procurement CSV |
 | [`ee-pack/bom/BOM.md`](ee-pack/bom/BOM.md) | `5,816` | `c9f0eb908d96d11f86dcf458977f557924ef38637ea105857d8b556cb120cad7` | Procurement summary, top-15 & stock-cliff tables |

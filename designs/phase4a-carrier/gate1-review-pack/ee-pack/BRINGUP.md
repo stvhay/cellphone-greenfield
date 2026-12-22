@@ -34,7 +34,7 @@ Extracted verbatim from `rev-a-release/netlist-spec.json` and `rev-a-release/pla
 | **`TP8`** | `VDD_WIFI_VBAT_3V7` | `-7.5` | `42.0` | `top` | VDD_WIFI_VBAT_3V7 bench probe |
 | **`TP9`** | `VDD_WIFI_VIO_1V8` | `11.5` | `36.5` | `top` | VDD_WIFI_VIO_1V8 bench probe |
 | **`TP10`** | `VDD_GNSS_3V3` | `56.5` | `38.5` | `top` | VDD_GNSS_3V3 bench probe |
-| **`TP11`** | `VDD_CAM_1V8` | `38.5` | `-48.0` | `top` | VDD_CAM_2V8/1V2/1V8 probe |
+| **`TP11`** | `VDD_CAM_1V8` | `38.5` | `-48.0` | `top` | VDD_CAM_1V8 bench probe (probe J4.15 for VDD_CAM_2V8, J4.16/TP11 for VDD_CAM_1V8, J4.17 for VDD_CAM_1V2) |
 | **`TP12`** | `VDD_MIC_1V8` | `-45.0` | `-39.0` | `top` | VDD_MIC_1V8 bench probe |
 | **`TP13`** | `AP_NPOR` | `10.5` | `-15.0` | `top` | AP_NPOR reset probe |
 | **`TP14`** | `ROT_SPI_SCK_3V3` | `20.0` | `-3.5` | `top` | ROT_SPI_SCK probe |
