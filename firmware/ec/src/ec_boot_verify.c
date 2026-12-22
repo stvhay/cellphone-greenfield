@@ -79,6 +79,8 @@ void ec_core_state_init(ec_core_state_t *state, const ec_hal_t *hal)
     state->watchdog_timeout_ms = EC_BOOT_WATCHDOG_TIMEOUT_MS;
     /* Withheld (0) until ec_i2c1_configure_and_verify() passes TIMINGR readback. */
     state->ec_i2c1_sda_hold_ns = 0U;
+    /* Host/CLI default; Zephyr explicitly sets this from device_is_ready(i2c2) && i2c_target_register() == 0. */
+    state->i2c_target_ready = true;
     state->battery_pd.charge_cap_mv = EC_CHARGE_MAX_VOLTAGE_MV;
     state->battery_pd.charge_cap_ma = EC_CHARGE_MAX_CURRENT_MA;
     ec_mux_tracker_init(&state->mux);
@@ -754,12 +756,14 @@ int ec_boot_gate_release_ex(ec_core_state_t *state,
     }
     state->trusted_idb_floor = idb_floor;
 
-    /* 5. Read BOTH redundant OPEM records from U24 FIRST (never blindly flush before reading NOR!). */
-    if (hal->nor_read(hal->ctx, EC_NOR_ENV_META_A_OFFSET, raw_env_a, sizeof(raw_env_a)) != 0) {
-        memset(raw_env_a, 0, sizeof(raw_env_a));
-    }
-    if (hal->nor_read(hal->ctx, EC_NOR_ENV_META_B_OFFSET, raw_env_b, sizeof(raw_env_b)) != 0) {
-        memset(raw_env_b, 0, sizeof(raw_env_b));
+    /* 5. Read BOTH redundant OPEM records from U24 FIRST (B01: never substitute zeros on read error!). */
+    {
+        int rc_read_a = hal->nor_read(hal->ctx, EC_NOR_ENV_META_A_OFFSET, raw_env_a, sizeof(raw_env_a));
+        int rc_read_b = hal->nor_read(hal->ctx, EC_NOR_ENV_META_B_OFFSET, raw_env_b, sizeof(raw_env_b));
+        if (rc_read_a != 0 || rc_read_b != 0) {
+            rc = EC_RC_ERR_IO;
+            goto fail_closed;
+        }
     }
 
     rc = ec_opem_select_best(raw_env_a, raw_env_b, &env, &env_src);
@@ -767,77 +771,99 @@ int ec_boot_gate_release_ex(ec_core_state_t *state,
         goto fail_closed;
     }
 
-    /* 5b. Replay any valid 2-phase OPAJ ACK journal (MC0, MC1, then newer-only OPEM) before clearing it. */
+    /* 5b. Require full persistence hooks in deferred mode; replay OPAJ journal strictly before clearing. */
+    if (state->defer_rot_commit_to_gate &&
+        (hal->nv_load_journal == NULL ||
+         hal->nv_clear_journal == NULL ||
+         hal->nor_erase_sector == NULL ||
+         hal->nor_program == NULL)) {
+        rc = EC_RC_ERR_BAD_STATE;
+        goto fail_closed;
+    }
     if (hal->nv_load_journal != NULL) {
         uint8_t raw_journal[EC_ACK_JOURNAL_SIZE];
         size_t j_len = 0U;
+        int j_rc = hal->nv_load_journal(hal->ctx, raw_journal, sizeof(raw_journal), &j_len);
 
-        if (hal->nv_load_journal(hal->ctx, raw_journal, sizeof(raw_journal), &j_len) == 0 &&
-            j_len == EC_ACK_JOURNAL_SIZE) {
+        if (j_rc < 0) {
+            rc = EC_RC_ERR_IO;
+            goto fail_closed;
+        }
+        if (j_rc == 0) {
             ec_ack_journal_t journal;
+            ec_opem_record_t j_env;
 
-            if (ec_ack_journal_decode(raw_journal, &journal) == EC_RC_OK) {
-                ec_opem_record_t j_env;
-
-                /* Replay target_mc0_floor idempotently to TROPIC01 (keep journal intact on error). */
-                if (journal.target_mc0_floor > trusted_floor) {
-                    if (hal->rot_commit_monotonic_floor == NULL) {
-                        rc = EC_RC_ERR_BAD_STATE;
-                        goto fail_closed;
-                    }
-                    if (hal->rot_commit_monotonic_floor(hal->ctx, journal.target_mc0_floor) != 0) {
-                        rc = EC_RC_ERR_IO;
-                        goto fail_closed;
-                    }
-                    trusted_floor = journal.target_mc0_floor;
-                    state->trusted_monotonic_floor = trusted_floor;
-                }
-
-                /* Replay target_mc1_floor idempotently to TROPIC01 (keep journal intact on error). */
-                if (journal.target_mc1_floor > idb_floor) {
-                    if (hal->rot_commit_idb_monotonic_floor == NULL) {
-                        rc = EC_RC_ERR_BAD_STATE;
-                        goto fail_closed;
-                    }
-                    if (hal->rot_commit_idb_monotonic_floor(hal->ctx, journal.target_mc1_floor) != 0) {
-                        rc = EC_RC_ERR_IO;
-                        goto fail_closed;
-                    }
-                    idb_floor = journal.target_mc1_floor;
-                    state->trusted_idb_floor = idb_floor;
-                }
-
-                /* Reconcile journal.opem_raw to alternate NOR ONLY if strictly newer than NOR best. */
-                if (ec_opem_decode(journal.opem_raw, &j_env) == EC_RC_OK &&
-                    j_env.sequence > env.sequence) {
-                    if (hal->nor_erase_sector != NULL && hal->nor_program != NULL) {
-                        rc = opem_commit_alt(hal, env_src, &j_env, &env_src);
-                        if (rc != EC_RC_OK) {
-                            goto fail_closed;
-                        }
-                    }
-                    env = j_env;
-                }
-
-                /* Clear journal ONLY after MC0, MC1, and NOR reconciliation ALL succeeded. */
-                if (hal->nv_clear_journal != NULL) {
-                    if (hal->nv_clear_journal(hal->ctx) != 0) {
-                        rc = EC_RC_ERR_IO;
-                        goto fail_closed;
-                    }
-                }
-                state->env_dirty = false;
-                journal_replayed = true;
+            if (j_len != EC_ACK_JOURNAL_SIZE ||
+                ec_ack_journal_decode(raw_journal, &journal) != EC_RC_OK ||
+                ec_opem_decode(journal.opem_raw, &j_env) != EC_RC_OK) {
+                rc = EC_RC_ERR_IO;
+                goto fail_closed;
             }
+
+            /* Replay target_mc0_floor idempotently to TROPIC01 (keep journal intact on error). */
+            if (journal.target_mc0_floor > trusted_floor) {
+                if (hal->rot_commit_monotonic_floor == NULL) {
+                    rc = EC_RC_ERR_BAD_STATE;
+                    goto fail_closed;
+                }
+                if (hal->rot_commit_monotonic_floor(hal->ctx, journal.target_mc0_floor) != 0) {
+                    rc = EC_RC_ERR_IO;
+                    goto fail_closed;
+                }
+                trusted_floor = journal.target_mc0_floor;
+                state->trusted_monotonic_floor = trusted_floor;
+            }
+
+            /* Replay target_mc1_floor idempotently to TROPIC01 (keep journal intact on error). */
+            if (journal.target_mc1_floor > idb_floor) {
+                if (hal->rot_commit_idb_monotonic_floor == NULL) {
+                    rc = EC_RC_ERR_BAD_STATE;
+                    goto fail_closed;
+                }
+                if (hal->rot_commit_idb_monotonic_floor(hal->ctx, journal.target_mc1_floor) != 0) {
+                    rc = EC_RC_ERR_IO;
+                    goto fail_closed;
+                }
+                idb_floor = journal.target_mc1_floor;
+                state->trusted_idb_floor = idb_floor;
+            }
+
+            /* Reconcile journal.opem_raw to alternate NOR ONLY if strictly newer than NOR best. */
+            if (j_env.sequence > env.sequence) {
+                if (hal->nor_erase_sector == NULL || hal->nor_program == NULL) {
+                    rc = EC_RC_ERR_BAD_STATE;
+                    goto fail_closed;
+                }
+                rc = opem_commit_alt(hal, env_src, &j_env, &env_src);
+                if (rc != EC_RC_OK) {
+                    goto fail_closed;
+                }
+                env = j_env;
+            }
+
+            /* Clear journal ONLY after MC0, MC1, and NOR reconciliation ALL succeeded. */
+            if (hal->nv_clear_journal != NULL) {
+                if (hal->nv_clear_journal(hal->ctx) != 0) {
+                    rc = EC_RC_ERR_IO;
+                    goto fail_closed;
+                }
+            }
+            state->env_dirty = false;
+            journal_replayed = true;
+        } else if (j_rc != EC_NV_EMPTY) {
+            rc = EC_RC_ERR_IO;
+            goto fail_closed;
         }
     }
 
     /* 5c. Warm re-entry without NV journal: flush RAM env_dirty ONLY if strictly newer than NOR best! */
     if (!journal_replayed && state->env_dirty) {
-        if (state->env.sequence > env.sequence &&
-            hal->nor_erase_sector != NULL &&
-            hal->nor_program != NULL) {
+        if (state->env.sequence > env.sequence) {
             ec_env_source_t flushed_src = env_src;
+            if (hal->nor_erase_sector == NULL || hal->nor_program == NULL) {
+                rc = EC_RC_ERR_BAD_STATE;
+                goto fail_closed;
+            }
             rc = opem_commit_alt(hal, env_src, &state->env, &flushed_src);
             if (rc != EC_RC_OK) {
                 goto fail_closed;
@@ -1035,6 +1061,12 @@ int ec_boot_gate_release_ex(ec_core_state_t *state,
         ec_opbn_header_t rec_hdr;
         uint8_t rec_measurement[32];
 
+        /* R3-1: Hold AP_NPOR LOW if AP_EC_I2C target cannot convey EC_BOOT_SLOT_RECOVERY (2) to SPL. */
+        if (!state->i2c_target_ready) {
+            rc = EC_RC_ERR_BAD_STATE;
+            goto fail_closed;
+        }
+
         rc = verify_opbn_region(hal,
                                 EC_NOR_RECOVERY_OFFSET,
                                 EC_NOR_RECOVERY_SIZE,
@@ -1090,7 +1122,7 @@ int ec_boot_gate_release_ex(ec_core_state_t *state,
         if (result_out != NULL) {
             result_out->ok = true;
             result_out->idb_verified = true;
-            result_out->selected_slot = 0U;
+            result_out->selected_slot = EC_BOOT_SLOT_RECOVERY;
             result_out->rollback_counter = rec_hdr.rollback_counter;
             result_out->trusted_floor = trusted_floor;
             result_out->trusted_idb_floor = idb_floor;
@@ -1242,7 +1274,9 @@ int ec_boot_ack_ok(ec_core_state_t *state)
 
     if (state->defer_rot_commit_to_gate) {
         /* ISR-safe deferred mode (Zephyr): persist 2-phase OPAJ journal FIRST, NEVER touch U2 RoT or U24 NOR! */
-        if (state->hal->nv_save_journal == NULL) {
+        if (state->hal->nv_save_journal == NULL ||
+            state->hal->nv_load_journal == NULL ||
+            state->hal->nv_clear_journal == NULL) {
             return EC_RC_ERR_BAD_STATE;
         }
         if (state->hal->nv_save_journal(state->hal->ctx, raw_journal, sizeof(raw_journal)) != 0) {
@@ -1366,5 +1400,110 @@ int ec_watchdog_tick(ec_core_state_t *state, uint32_t delta_ms)
         }
     }
 
+    return EC_RC_OK;
+}
+
+int ec_run_aux_init_and_boot_gate(ec_core_state_t *state,
+                                  const ec_hal_t *hal,
+                                  const ec_aux_init_ops_t *ops,
+                                  bool allow_recovery,
+                                  ec_boot_result_t *br)
+{
+    uint8_t sw_mask = 0U;
+    bool btn_pwr = false;
+    bool btn_vol = false;
+    bool ri_high = false;
+    int rc;
+
+    if (state == NULL) {
+        return EC_RC_ERR_ARG;
+    }
+
+    /* 1. ec_i2c1 + TIMINGR validation (non-fatal; withhold hold telemetry on error). */
+    if (ops != NULL && ops->i2c1_init_and_validate != NULL) {
+        if (ops->i2c1_init_and_validate(ops->ctx, state) != 0) {
+            state->ec_i2c1_sda_hold_ns = 0U;
+        }
+    } else {
+        state->ec_i2c1_sda_hold_ns = 0U;
+    }
+
+    /* 2. Input GPIOs + unique EXTI IRQs + initial sample (non-fatal; withhold switch state on any error). */
+    state->input_irq_ok = (ops != NULL &&
+                           ops->input_irq_init != NULL &&
+                           ops->input_irq_init(ops->ctx) == 0);
+    if (ops != NULL && ops->input_sample != NULL) {
+        rc = ops->input_sample(ops->ctx, &sw_mask, &btn_pwr, &btn_vol, &ri_high);
+        state->input_sample_ok = (rc == 0);
+    } else {
+        state->input_sample_ok = false;
+    }
+    if (!state->input_sample_ok) {
+        ec_wake_init(&state->wake, 0U);
+    } else {
+        ec_wake_init(&state->wake, sw_mask);
+        state->wake.btn_power_pressed = (uint8_t)(btn_pwr ? 1U : 0U);
+        state->wake.btn_volume_pressed = (uint8_t)(btn_vol ? 1U : 0U);
+    }
+    state->switch_mask_valid = (state->input_irq_ok && state->input_sample_ok);
+
+    /* 3. AP_EC_I2C target registration (non-fatal for normal boot; required for explicit recovery handoff). */
+    state->i2c_target_ready = (ops != NULL &&
+                               ops->i2c2_target_register != NULL &&
+                               ops->i2c2_target_register(ops->ctx) == 0);
+
+    /* 4. Unconditionally invoke the boot gate. */
+    if (ops != NULL && ops->run_boot_gate != NULL) {
+        return ops->run_boot_gate(ops->ctx, state, hal, allow_recovery, br);
+    }
+    return ec_boot_gate_release_ex(state, hal, allow_recovery, br);
+}
+
+int ec_spl_resolve_boot_target(ec_core_state_t *state,
+                               const uint8_t raw_env_a[EC_OPEM_RECORD_SIZE],
+                               const uint8_t raw_env_b[EC_OPEM_RECORD_SIZE],
+                               uint32_t *nor_offset_out,
+                               uint32_t *slot_out)
+{
+    uint8_t resp[EC_PROTO_MAX_RESP_LEN];
+    size_t resp_len = 0U;
+    ec_opem_record_t env;
+    ec_env_source_t src = EC_ENV_SOURCE_NONE;
+    int rc;
+
+    if (nor_offset_out == NULL || slot_out == NULL) {
+        return EC_RC_ERR_ARG;
+    }
+    *nor_offset_out = 0U;
+    *slot_out = 0U;
+
+    /* R3-1: Recovery is selected ONLY when EC GET_BOOT_STATUS (0x04) explicitly signals it. */
+    if (state != NULL &&
+        ec_protocol_handle_cmd(state,
+                               EC_OP_GET_BOOT_STATUS,
+                               NULL,
+                               0U,
+                               resp,
+                               sizeof(resp),
+                               &resp_len) == EC_STATUS_OK &&
+        resp_len == EC_RESP_LEN_BOOT_STATUS &&
+        resp[0] == EC_BOOT_SLOT_RECOVERY &&
+        (resp[15] & EC_BOOT_STATUS_FLAG_RECOVERY) != 0U) {
+        *nor_offset_out = EC_NOR_RECOVERY_OFFSET;
+        *slot_out = EC_BOOT_SLOT_RECOVERY;
+        return EC_RC_OK;
+    }
+
+    if (raw_env_a == NULL || raw_env_b == NULL) {
+        return EC_RC_ERR_ARG;
+    }
+
+    /* Normal boot: SPL follows strictly the highest-sequence valid OPEM active_slot (no autonomous fallback). */
+    rc = ec_opem_select_best(raw_env_a, raw_env_b, &env, &src);
+    if (rc != EC_RC_OK) {
+        return rc;
+    }
+    *slot_out = env.active_slot;
+    *nor_offset_out = (env.active_slot == 0U) ? EC_NOR_BOOT_A_OFFSET : EC_NOR_BOOT_B_OFFSET;
     return EC_RC_OK;
 }

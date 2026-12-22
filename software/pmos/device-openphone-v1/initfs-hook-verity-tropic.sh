@@ -325,6 +325,20 @@ setup_dm_verity_root() {
 		"$_root_dev" "$VERITY_MAPPER" "$_root_dev" "$_auth_root_hash"
 
 	_verified_data_sectors="$((_auth_data_blocks * 8))"
+	_verified_root_majmin=""
+	if [ -b "$_root_dev" ] && command -v stat >/dev/null 2>&1; then
+		_rdev_hex="$(stat -L -c '%t:%T' "$_root_dev" 2>/dev/null || true)"
+		case "$_rdev_hex" in
+			*:*)
+				_rh_maj="${_rdev_hex%%:*}"
+				_rh_min="${_rdev_hex#*:}"
+				case "$_rh_maj:$_rh_min" in
+					''|*[!0-9a-fA-F:]*|:|:*|*:) ;;
+					*) _verified_root_majmin="$(printf '%d:%d' "0x$_rh_maj" "0x$_rh_min" 2>/dev/null || true)" ;;
+				esac
+				;;
+		esac
+	fi
 	_vr_dir="$(dirname "$VERIFIED_ROOT_FILE")"
 	mkdir -p "$_vr_dir"
 	{
@@ -333,6 +347,9 @@ setup_dm_verity_root() {
 		printf 'VERIFIED_DATA_SECTORS=%s\n' "$_verified_data_sectors"
 		printf 'VERIFIED_ROOT_DEV=%s\n' "$_root_dev"
 		printf 'VERIFIED_HASH_OFFSET=%s\n' "$_auth_hash_offset"
+		if [ -n "$_verified_root_majmin" ]; then
+			printf 'VERIFIED_ROOT_MAJMIN=%s\n' "$_verified_root_majmin"
+		fi
 	} > "$VERIFIED_ROOT_FILE"
 	log_info "dm-verity root verified and mapped at /dev/mapper/$VERITY_MAPPER (recorded $VERIFIED_ROOT_FILE)"
 }

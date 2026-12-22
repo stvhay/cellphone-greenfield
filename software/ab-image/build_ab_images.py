@@ -1140,23 +1140,25 @@ def verify_fit_manifest(
     if not mock_tropic01_verify(key, sig_input_56, sig_bytes):
         return False, "bad_signature"
 
-    if verity_roots_env_bytes is not None:
-        actual_env_sha = sha256_hex(verity_roots_env_bytes)
-        if not hmac.compare_digest(env_sha.lower(), actual_env_sha):
-            return False, "verity_roots_env_sha256_mismatch"
-        try:
-            env_kv = parse_verity_roots_env(verity_roots_env_bytes)
-        except Exception:
-            return False, "verity_roots_env_parse_error"
-        suffix = "A" if expected_slot_id == 0 else "B"
-        if not hmac.compare_digest(env_kv.get(f"ROOT_HASH_{suffix}", "").lower(), root_hash.lower()):
-            return False, "verity_roots_env_root_mismatch"
-        if env_kv.get(f"VERITY_DATA_BLOCKS_{suffix}") != str(data_blocks):
-            return False, "verity_roots_env_blocks_mismatch"
-        if env_kv.get(f"VERITY_HASH_OFFSET_{suffix}") != str(hash_offset):
-            return False, "verity_roots_env_offset_mismatch"
-        if not hmac.compare_digest(env_kv.get("VERITY_SALT", "").lower(), verity_salt.lower()):
-            return False, "verity_roots_env_salt_mismatch"
+    if verity_roots_env_bytes is None:
+        return False, "missing_verity_roots_env"
+
+    actual_env_sha = sha256_hex(verity_roots_env_bytes)
+    if not hmac.compare_digest(env_sha.lower(), actual_env_sha):
+        return False, "verity_roots_env_sha256_mismatch"
+    try:
+        env_kv = parse_verity_roots_env(verity_roots_env_bytes)
+    except Exception:
+        return False, "verity_roots_env_parse_error"
+    suffix = "A" if expected_slot_id == 0 else "B"
+    if not hmac.compare_digest(env_kv.get(f"ROOT_HASH_{suffix}", "").lower(), root_hash.lower()):
+        return False, "verity_roots_env_root_mismatch"
+    if env_kv.get(f"VERITY_DATA_BLOCKS_{suffix}") != str(data_blocks):
+        return False, "verity_roots_env_blocks_mismatch"
+    if env_kv.get(f"VERITY_HASH_OFFSET_{suffix}") != str(hash_offset):
+        return False, "verity_roots_env_offset_mismatch"
+    if not hmac.compare_digest(env_kv.get("VERITY_SALT", "").lower(), verity_salt.lower()):
+        return False, "verity_roots_env_salt_mismatch"
 
     return True, "ok"
 

@@ -1283,15 +1283,18 @@ fn audit_boot_nor_mux(
 fn audit_ec_protocol(
     proto: &EcProtocolSpec,
     intent: &ElectricalIntent,
+    instances_by_id: &BTreeMap<&str, &Instance>,
     domain_classes: &BTreeMap<&str, TrustDomainClass>,
     diags: &mut Vec<Diagnostic>,
 ) -> bool {
     let mut ok = true;
     let bus_id = proto.bus_id.trim();
-    let target_base = format!(
-        "security.ec_protocol.{}",
-        if bus_id.is_empty() { "<empty>" } else { bus_id }
-    );
+    let canonical_target = String::from("security.ec_protocol.ap_ec_i2c");
+    let target_base = if bus_id.is_empty() || !bus_id.eq_ignore_ascii_case("ap_ec_i2c") {
+        canonical_target.clone()
+    } else {
+        format!("security.ec_protocol.{bus_id}")
+    };
 
     if proto.schema_version != "0.1.0" {
         ok = false;
@@ -1321,7 +1324,24 @@ fn audit_ec_protocol(
                 "BUS_ADDR_COLLISION",
                 target_base.clone(),
                 "AP<->EC I2C protocol `bus_id` must be non-empty.",
-                "Set `ec_protocol.bus_id` to the AP<->EC I2C bus identifier (e.g., `ap_ec_i2c`).",
+                "Set `ec_protocol.bus_id` to canonical Rev B D4 `\"ap_ec_i2c\"`.",
+            ),
+            None,
+            None,
+            None,
+            None,
+        ));
+    } else if !bus_id.eq_ignore_ascii_case("ap_ec_i2c") {
+        ok = false;
+        diags.push(with_details(
+            make_error(
+                DiagnosticCode::Collision,
+                "BUS_ADDR_COLLISION",
+                target_base.clone(),
+                format!(
+                    "AP<->EC I2C protocol `bus_id` `{bus_id}` violates canonical Rev B D4 bus identifier `ap_ec_i2c`."
+                ),
+                "Set `ec_protocol.bus_id` to canonical Rev B D4 `\"ap_ec_i2c\"`.",
             ),
             None,
             None,
@@ -1372,117 +1392,73 @@ fn audit_ec_protocol(
         Some(_) => {}
     }
 
-    // Cross-check bus_id and canonical 0x38 target_addr_7bit against intent bus_links & pinmux_assignments
-    if !bus_id.is_empty() {
-        let ap_ec_i2c_links: Vec<&BusLink> = intent
-            .bus_links
-            .iter()
-            .filter(|l| {
-                if l.bus_type != BusType::I2c {
-                    return false;
-                }
-                let fc = domain_classes.get(l.from_domain.as_str()).copied();
-                let tc = domain_classes.get(l.to_domain.as_str()).copied();
-                matches!(
-                    (fc, tc),
-                    (
-                        Some(TrustDomainClass::ApRichOs),
-                        Some(TrustDomainClass::EmbeddedController)
-                    ) | (
-                        Some(TrustDomainClass::EmbeddedController),
-                        Some(TrustDomainClass::ApRichOs)
-                    )
-                )
-            })
-            .collect();
-
-        let link_matches_bus = |l: &BusLink| -> bool {
-            l.link_id.eq_ignore_ascii_case(bus_id)
-                || l.link_id.eq_ignore_ascii_case(&format!("link_{bus_id}"))
-        };
-
-        let matching_ap_ec_links: Vec<&BusLink> = ap_ec_i2c_links
-            .iter()
-            .copied()
-            .filter(|l| link_matches_bus(l))
-            .collect();
-
-        if matching_ap_ec_links.is_empty() {
-            ok = false;
-            diags.push(with_details(
-                make_error(
-                    DiagnosticCode::Collision,
-                    "BUS_ADDR_COLLISION",
-                    target_base.clone(),
-                    format!(
-                        "AP<->EC I2C protocol `bus_id` `{bus_id}` has no matching AP<->EC I2C link in `intent.bus_links`."
-                    ),
-                    "Declare the AP<->EC I2C bus link (e.g., `link_ap_ec_i2c` at `shared_bus_address: \"0x38\"`) in `intent.bus_links`.",
-                ),
-                None,
-                None,
-                None,
-                None,
-            ));
-        }
-
-        for link in &matching_ap_ec_links {
-            let link_addr = link
-                .shared_bus_address
-                .as_deref()
-                .and_then(parse_i2c_addr_7bit);
-            if link_addr != Some(CANONICAL_EC_TARGET_ADDR_7BIT)
-                || (parsed_target_addr.is_some() && link_addr != parsed_target_addr)
-            {
-                ok = false;
-                let actual_str = link.shared_bus_address.as_deref().unwrap_or("<missing>");
-                diags.push(with_details(
-                    make_error(
-                        DiagnosticCode::Collision,
-                        "BUS_ADDR_COLLISION",
-                        target_base.clone(),
-                        format!(
-                            "AP<->EC I2C link `{}` `shared_bus_address` `{actual_str}` must match canonical Rev B D4 EC target address `0x38` (protocol declares `{}`).",
-                            link.link_id, proto.target_addr_7bit
-                        ),
-                        "Set `shared_bus_address` on the AP<->EC I2C link and `ec_protocol.target_addr_7bit` to `\"0x38\"`.",
-                    ),
-                    None,
-                    None,
-                    None,
-                    None,
-                ));
+    // Cross-check canonical D3-R3 `link_ap_ec_i2c` and EC target pinmux `PB13`/`PB14` at `0x38`
+    let ap_ec_i2c_links: Vec<&BusLink> = intent
+        .bus_links
+        .iter()
+        .filter(|l| {
+            if l.bus_type != BusType::I2c {
+                return false;
             }
-        }
+            let fc = domain_classes.get(l.from_domain.as_str()).copied();
+            let tc = domain_classes.get(l.to_domain.as_str()).copied();
+            matches!(
+                (fc, tc),
+                (
+                    Some(TrustDomainClass::ApRichOs),
+                    Some(TrustDomainClass::EmbeddedController)
+                ) | (
+                    Some(TrustDomainClass::EmbeddedController),
+                    Some(TrustDomainClass::ApRichOs)
+                )
+            )
+        })
+        .collect();
 
-        let bus_pinmux_addrs: Vec<&str> = intent
-            .pinmux_assignments
-            .iter()
-            .filter(|p| {
-                p.bus_id
-                    .as_deref()
-                    .is_some_and(|b| b.eq_ignore_ascii_case(bus_id))
-            })
-            .filter_map(|p| p.i2c_addr_7bit.as_deref())
-            .collect();
-        let pinmux_addrs_canonical = !bus_pinmux_addrs.is_empty()
-            && bus_pinmux_addrs.iter().all(|addr_str| {
-                let parsed = parse_i2c_addr_7bit(addr_str);
-                parsed == Some(CANONICAL_EC_TARGET_ADDR_7BIT)
-                    && (parsed_target_addr.is_none() || parsed == parsed_target_addr)
-            });
-        if !pinmux_addrs_canonical {
+    let matching_ap_ec_links: Vec<&BusLink> = ap_ec_i2c_links
+        .iter()
+        .copied()
+        .filter(|l| l.link_id.eq_ignore_ascii_case("link_ap_ec_i2c"))
+        .collect();
+
+    if matching_ap_ec_links.is_empty() {
+        ok = false;
+        diags.push(with_details(
+            make_error(
+                DiagnosticCode::Collision,
+                "BUS_ADDR_COLLISION",
+                target_base.clone(),
+                "Canonical AP<->EC I2C link `link_ap_ec_i2c` is missing from `intent.bus_links`."
+                    .to_string(),
+                "Declare `link_ap_ec_i2c` (AP<->EC I2C, `shared_bus_address: \"0x38\"`) in `intent.bus_links`.",
+            ),
+            None,
+            None,
+            None,
+            None,
+        ));
+    }
+
+    for link in &matching_ap_ec_links {
+        let link_addr = link
+            .shared_bus_address
+            .as_deref()
+            .and_then(parse_i2c_addr_7bit);
+        if link_addr != Some(CANONICAL_EC_TARGET_ADDR_7BIT)
+            || (parsed_target_addr.is_some() && link_addr != parsed_target_addr)
+        {
             ok = false;
+            let actual_str = link.shared_bus_address.as_deref().unwrap_or("<missing>");
             diags.push(with_details(
                 make_error(
                     DiagnosticCode::Collision,
                     "BUS_ADDR_COLLISION",
                     target_base.clone(),
                     format!(
-                        "Pinmux assignments on AP<->EC I2C bus `{bus_id}` must declare canonical Rev B D4 EC target address `0x38` (got [{}]).",
-                        bus_pinmux_addrs.join(", ")
+                        "AP<->EC I2C link `{}` `shared_bus_address` `{actual_str}` must match canonical Rev B D4 EC target address `0x38` (protocol declares `{}`).",
+                        link.link_id, proto.target_addr_7bit
                     ),
-                    "Bind the EC target pins (e.g., `PB13`/`PB14`) on `ap_ec_i2c` to `i2c_addr_7bit: \"0x38\"`.",
+                    "Set `shared_bus_address` on `link_ap_ec_i2c` and `ec_protocol.target_addr_7bit` to `\"0x38\"`.",
                 ),
                 None,
                 None,
@@ -1490,6 +1466,65 @@ fn audit_ec_protocol(
                 None,
             ));
         }
+    }
+
+    let bus_pinmux: Vec<_> = intent
+        .pinmux_assignments
+        .iter()
+        .filter(|p| {
+            p.bus_id
+                .as_deref()
+                .is_some_and(|b| b.eq_ignore_ascii_case("ap_ec_i2c"))
+        })
+        .collect();
+    let bus_pinmux_addrs: Vec<&str> = bus_pinmux
+        .iter()
+        .filter_map(|p| p.i2c_addr_7bit.as_deref())
+        .collect();
+    let all_declared_addrs_canonical = bus_pinmux_addrs.iter().all(|addr_str| {
+        let parsed = parse_i2c_addr_7bit(addr_str);
+        parsed == Some(CANONICAL_EC_TARGET_ADDR_7BIT)
+            && (parsed_target_addr.is_none() || parsed == parsed_target_addr)
+    });
+    let has_ec_pad_0x38 = |pin_tok: &str| -> bool {
+        bus_pinmux.iter().any(|p| {
+            let is_ec = instances_by_id
+                .get(p.peripheral.as_str())
+                .and_then(|inst| domain_classes.get(inst.trust_domain.as_str()).copied())
+                == Some(TrustDomainClass::EmbeddedController);
+            if !is_ec {
+                return false;
+            }
+            let pad_match = ident_tokens(&p.pad_id).iter().any(|t| t == pin_tok)
+                || ident_tokens(&p.signal).iter().any(|t| t == pin_tok);
+            if !pad_match {
+                return false;
+            }
+            let parsed = p.i2c_addr_7bit.as_deref().and_then(parse_i2c_addr_7bit);
+            parsed == Some(CANONICAL_EC_TARGET_ADDR_7BIT)
+                && (parsed_target_addr.is_none() || parsed == parsed_target_addr)
+        })
+    };
+    let ec_pb13_ok = has_ec_pad_0x38("pb13");
+    let ec_pb14_ok = has_ec_pad_0x38("pb14");
+    if !all_declared_addrs_canonical || !ec_pb13_ok || !ec_pb14_ok {
+        ok = false;
+        diags.push(with_details(
+            make_error(
+                DiagnosticCode::Collision,
+                "BUS_ADDR_COLLISION",
+                target_base.clone(),
+                format!(
+                    "Pinmux assignments on canonical `ap_ec_i2c` must bind EC target pads `PB13` (found={ec_pb13_ok}) and `PB14` (found={ec_pb14_ok}) to `0x38` with zero non-canonical addresses (got [{}]).",
+                    bus_pinmux_addrs.join(", ")
+                ),
+                "Bind EC (`EmbeddedController` domain) target pins `PB13` and `PB14` on `ap_ec_i2c` to `i2c_addr_7bit: \"0x38\"`.",
+            ),
+            None,
+            None,
+            None,
+            None,
+        ));
     }
 
     if !(proto.io_voltage_v.is_finite() && (1.7..=1.9).contains(&proto.io_voltage_v)) {
@@ -3280,9 +3315,9 @@ pub fn evaluate_security_with_extras(
         }
         ok
     });
-    let ec_protocol_verified = extras
-        .and_then(|e| e.ec_protocol.as_ref())
-        .map(|proto| audit_ec_protocol(proto, intent, &domain_classes, &mut diags));
+    let ec_protocol_verified = extras.and_then(|e| e.ec_protocol.as_ref()).map(|proto| {
+        audit_ec_protocol(proto, intent, &instances_by_id, &domain_classes, &mut diags)
+    });
 
     let elapsed_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
     let mut report = VerifierReport::from_diagnostics(TOOL_NAME, strict, Some(elapsed_ms), diags);

@@ -88,6 +88,13 @@ extern "C" {
 #define EC_SW4_CAM_BIT                  (1U << 3)
 #define EC_SW5_GNSS_BIT                 (1U << 4)
 
+/* GET_BOOT_STATUS resp[0] slot discriminator & resp[15] flags (R3-1). */
+#define EC_BOOT_SLOT_A                  0U
+#define EC_BOOT_SLOT_B                  1U
+#define EC_BOOT_SLOT_RECOVERY           2U
+#define EC_BOOT_STATUS_FLAG_NPOR_REL    (1U << 0)
+#define EC_BOOT_STATUS_FLAG_RECOVERY    (1U << 1)
+
 /* Response lengths (little-endian packed wire formats). */
 #define EC_RESP_LEN_SWITCH_STATE        4U
 #define EC_RESP_LEN_RAIL_TELEMETRY      28U

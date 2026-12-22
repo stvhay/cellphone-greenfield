@@ -88,6 +88,13 @@ typedef struct mock_hw {
     bool               fail_rot_commit_idb_floor;
     bool               fail_nv_save_journal;
     bool               fail_nv_clear_journal;
+    bool               fail_nv_load_journal_once;
+    bool               fail_nor_read_env_a_once;
+    bool               fail_nor_read_env_b_once;
+    bool               use_nv_load_len_override;
+    size_t             nv_load_len_override;
+    bool               use_nv_load_rc_override;
+    int                nv_load_rc_override;
     bool               fail_nor_program_partial;
     bool               fail_charger_hook;
     bool               fail_rtc_hook;
@@ -119,6 +126,14 @@ static int mock_nor_read(void *ctx, uint32_t offset, uint8_t *buf, size_t len)
     mock_hw_t *hw = (mock_hw_t *)ctx;
     /* N9: Enforce EC U43 mux ownership on every SPI NOR read. */
     if (!(!hw->en_n && hw->sel == EC_NOR_MUX_OWNER_EC)) {
+        return -1;
+    }
+    if (hw->fail_nor_read_env_a_once && offset == EC_NOR_ENV_META_A_OFFSET) {
+        hw->fail_nor_read_env_a_once = false;
+        return -1;
+    }
+    if (hw->fail_nor_read_env_b_once && offset == EC_NOR_ENV_META_B_OFFSET) {
+        hw->fail_nor_read_env_b_once = false;
         return -1;
     }
     if ((uint64_t)offset + (uint64_t)len > EC_NOR_TOTAL_SIZE) {
@@ -383,9 +398,26 @@ static int mock_nv_load_journal(void *ctx, uint8_t *raw_out, size_t cap, size_t 
     if (raw_out == NULL || len_out == NULL || cap < EC_ACK_JOURNAL_SIZE) {
         return -1;
     }
+    if (hw->fail_nv_load_journal_once) {
+        hw->fail_nv_load_journal_once = false;
+        return -1;
+    }
+    if (hw->use_nv_load_rc_override) {
+        *len_out = 0U;
+        return hw->nv_load_rc_override;
+    }
     if (!hw->nv_journal_valid) {
         *len_out = 0U;
-        return -1;
+        return EC_NV_EMPTY;
+    }
+    if (hw->use_nv_load_len_override) {
+        size_t n = hw->nv_load_len_override;
+        if (n > cap) {
+            n = cap;
+        }
+        memcpy(raw_out, hw->nv_journal, n);
+        *len_out = n;
+        return 0;
     }
     memcpy(raw_out, hw->nv_journal, hw->nv_journal_len);
     *len_out = hw->nv_journal_len;
@@ -801,6 +833,14 @@ static void test_i2c_timingr_and_readback_rejection(void)
     /* Post-resume with clock lookup failure (0 Hz) clears stale 150 ns telemetry */
     CHECK(ec_i2c1_revalidate_timing(&st, &hal, 0U, 400000U, &tr) == EC_RC_ERR_ARG);
     CHECK(st.ec_i2c1_sda_hold_ns == 0U);
+
+    /* B03: Strict domain clock selection helper (never falls back to PCLK when domain clock exists) */
+    CHECK(ec_i2c1_select_clock_hz(true, -5, 0U, 0, 160000000U) == 0U);
+    CHECK(ec_i2c1_select_clock_hz(true, 0, 0U, 0, 160000000U) == 0U);
+    CHECK(ec_i2c1_select_clock_hz(true, 0, 48000000U, 0, 160000000U) == 48000000U);
+    CHECK(ec_i2c1_select_clock_hz(false, -5, 0U, 0, 160000000U) == 160000000U);
+    CHECK(ec_i2c1_select_clock_hz(false, -5, 0U, -5, 160000000U) == 0U);
+    CHECK(ec_i2c1_select_clock_hz(false, -5, 0U, 0, 0U) == 0U);
 
     printf("[PASS] test_i2c_timingr_and_readback_rejection (0x30962939 + B03 revalidation)\n");
 }
@@ -1534,20 +1574,132 @@ static void test_deferred_ack_journal_and_recovery(uint8_t *nor_buf)
     CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_HASH);
     CHECK(!res.ok && !res.recovery_used && !hw.ap_npor_released && st.halted_safe && hw.en_n);
 
-    /* Explicit allow_recovery=true -> verifies recovery (flags=1) & releases AP_NPOR=1! */
+    /* Explicit allow_recovery=true -> verifies recovery (flags=1), signals EC_BOOT_SLOT_RECOVERY (2) via 0x04! */
+    {
+        uint32_t init_slot;
+        for (init_slot = 0U; init_slot < 2U; ++init_slot) {
+            uint8_t status_resp[EC_PROTO_MAX_RESP_LEN];
+            size_t status_len = 0U;
+            write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 5U + init_slot, init_slot, 3U, 1U, 2U, init_slot);
+            /* Fail closed when i2c_target_ready == false (cannot convey recovery target to SPL) */
+            ec_core_state_init(&st, &hal);
+            st.i2c_target_ready = false;
+            CHECK(ec_boot_gate_release_ex(&st, &hal, true, &res) == EC_RC_ERR_BAD_STATE);
+            CHECK(!res.ok && !res.recovery_used && !hw.ap_npor_released && st.halted_safe && hw.en_n);
+
+            ec_core_state_init(&st, &hal);
+            CHECK(ec_boot_gate_release_ex(&st, &hal, true, &res) == EC_RC_OK);
+            CHECK(res.ok && res.recovery_used && res.idb_verified && res.ap_npor_released && hw.recovery_extended);
+            CHECK(res.selected_slot == EC_BOOT_SLOT_RECOVERY);
+            CHECK(st.recovery_active && !st.watchdog_armed);
+            CHECK(ec_protocol_handle_cmd(&st, EC_OP_GET_BOOT_STATUS, NULL, 0U,
+                                         status_resp, sizeof(status_resp), &status_len) == EC_STATUS_OK);
+            CHECK(status_len == EC_RESP_LEN_BOOT_STATUS);
+            CHECK(status_resp[0] == EC_BOOT_SLOT_RECOVERY);
+            CHECK((status_resp[15] & EC_BOOT_STATUS_FLAG_NPOR_REL) != 0U);
+            CHECK((status_resp[15] & EC_BOOT_STATUS_FLAG_RECOVERY) != 0U);
+            CHECK(ec_boot_ack_ok(&st) == EC_RC_ERR_BAD_STATE); /* Recovery cannot masquerade as A/B ACK */
+        }
+    }
+
+    /* 6. B01: One-shot nor_read error MUST fail closed preserving newer OTA seq=13 in env_meta_a! */
+    mock_hw_init(&hw, nor_buf);
+    hw.trusted_floor = 2U;
+    hw.trusted_idb_floor = 2U;
+    hal = mock_make_hal(&hw);
+    write_boot_idb(&hw, 3U);
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 10U, 1U, 3U, 0U, 2U, 0U);
+    write_boot_slot(&hw, 0U, 5U, EC_OPBN_FLAG_NORMAL, payload_a, (uint32_t)sizeof(payload_a));
+    write_boot_slot(&hw, 1U, 5U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
     ec_core_state_init(&st, &hal);
-    CHECK(ec_boot_gate_release_ex(&st, &hal, true, &res) == EC_RC_OK);
-    CHECK(res.ok && res.recovery_used && res.idb_verified && res.ap_npor_released && hw.recovery_extended);
-    CHECK(st.recovery_active && !st.watchdog_armed);
-    CHECK(ec_boot_ack_ok(&st) == EC_RC_ERR_BAD_STATE); /* Recovery cannot masquerade as A/B ACK */
+    st.defer_rot_commit_to_gate = true;
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(ec_boot_ack_ok(&st) == EC_RC_OK); /* OPAJ holds seq=12 (Slot B healthy, MC0=5, MC1=3) */
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 13U, 0U, 3U, 0U, 5U, 1U); /* Newer AP OTA 13 */
+
+    /* One-shot read error on env_meta_a MUST NOT zero A or erase seq=13! */
+    ec_core_state_init(&st, &hal);
+    st.defer_rot_commit_to_gate = true;
+    hw.fail_nor_read_env_a_once = true;
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_IO);
+    CHECK(!hw.ap_npor_released && hw.en_n && hw.nv_journal_valid);
+    {
+        ec_opem_record_t check_a;
+        CHECK(ec_opem_decode(hw.nor + EC_NOR_ENV_META_A_OFFSET, &check_a) == EC_RC_OK);
+        CHECK(check_a.sequence == 13U && check_a.active_slot == 0U);
+    }
+
+    /* One-shot read error on env_meta_b also fails closed */
+    ec_core_state_init(&st, &hal);
+    st.defer_rot_commit_to_gate = true;
+    hw.fail_nor_read_env_b_once = true;
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_IO);
+    CHECK(!hw.ap_npor_released && hw.en_n && hw.nv_journal_valid);
+
+    /* One-shot nv_load_journal error, short j_len, unexpected rc, and corrupt journal ALL fail closed! */
+    ec_core_state_init(&st, &hal);
+    st.defer_rot_commit_to_gate = true;
+    hw.fail_nv_load_journal_once = true;
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_IO);
+    CHECK(!hw.ap_npor_released && hw.nv_journal_valid);
+
+    hw.use_nv_load_len_override = true;
+    hw.nv_load_len_override = EC_ACK_JOURNAL_SIZE - 1U;
+    ec_core_state_init(&st, &hal);
+    st.defer_rot_commit_to_gate = true;
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_IO);
+    hw.use_nv_load_len_override = false;
+
+    hw.use_nv_load_rc_override = true;
+    hw.nv_load_rc_override = 7; /* neither 0 nor EC_NV_EMPTY (1) */
+    ec_core_state_init(&st, &hal);
+    st.defer_rot_commit_to_gate = true;
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_IO);
+    hw.use_nv_load_rc_override = false;
+
+    hw.nv_journal[10] ^= 0xFFU; /* corrupt CRC/SHA of journal */
+    ec_core_state_init(&st, &hal);
+    st.defer_rot_commit_to_gate = true;
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_IO);
+    CHECK(!hw.ap_npor_released && hw.nv_journal_valid);
+    hw.nv_journal[10] ^= 0xFFU; /* restore */
+
+    /* Deferred mode with missing persistence hook fails closed */
+    {
+        ec_hal_t bad_hal = hal;
+        bad_hal.nv_clear_journal = NULL;
+        ec_core_state_init(&st, &bad_hal);
+        st.defer_rot_commit_to_gate = true;
+        CHECK(ec_boot_gate_release(&st, &bad_hal, &res) == EC_RC_ERR_BAD_STATE);
+        CHECK(!hw.ap_npor_released);
+    }
+
+    /* Retry with healthy hooks converges: MC0=5, MC1=3, OTA seq=13 preserved (13->14 Slot A), journal cleared! */
+    ec_core_state_init(&st, &hal);
+    st.defer_rot_commit_to_gate = true;
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(res.selected_slot == 0U && res.env_sequence == 14U && st.env.tries_remaining == 2U);
+    CHECK(hw.trusted_floor == 5U && hw.trusted_idb_floor == 3U && !hw.nv_journal_valid);
 
     /* Tampered recovery -> HALTS SAFE even with allow_recovery=true! */
+    mock_hw_init(&hw, nor_buf);
+    hw.trusted_floor = 2U;
+    hw.trusted_idb_floor = 2U;
+    hal = mock_make_hal(&hw);
+    write_boot_idb(&hw, 2U);
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 5U, 0U, 3U, 1U, 2U, 0U);
+    write_boot_slot(&hw, 0U, 2U, EC_OPBN_FLAG_NORMAL, payload_a, (uint32_t)sizeof(payload_a));
+    write_boot_slot(&hw, 1U, 2U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
+    hw.nor[EC_NOR_BOOT_A_OFFSET + EC_OPBN_HEADER_SIZE] ^= 0xFFU;
+    hw.nor[EC_NOR_BOOT_B_OFFSET + EC_OPBN_HEADER_SIZE] ^= 0xFFU;
+    write_opbn_region(&hw, EC_NOR_RECOVERY_OFFSET, 0U, 2U, EC_OPBN_FLAG_RECOVERY,
+                      payload_rec, (uint32_t)sizeof(payload_rec));
     hw.nor[EC_NOR_RECOVERY_OFFSET + EC_OPBN_HEADER_SIZE] ^= 0x55U;
     ec_core_state_init(&st, &hal);
     CHECK(ec_boot_gate_release_ex(&st, &hal, true, &res) == EC_RC_ERR_HASH);
     CHECK(!res.ok && !res.recovery_used && !hw.ap_npor_released && st.halted_safe && hw.en_n);
 
-    printf("[PASS] test_deferred_ack_journal_and_recovery (B01/N1/N4/OPAJ/idb-ACK/allow_recovery)\n");
+    printf("[PASS] test_deferred_ack_journal_and_recovery (R3-1/B01/N1/N4/OPAJ/idb-ACK/allow_recovery)\n");
 }
 
 static void test_protocol_wake_null_hooks_and_i2c_combined(void)
@@ -1587,7 +1739,17 @@ static void test_protocol_wake_null_hooks_and_i2c_combined(void)
     st.active_rollback_counter = 1U;
     st.watchdog_armed = true;
 
-    /* 0x01 GET_SWITCH_STATE */
+    /* 0x01 GET_SWITCH_STATE: withheld (EC_ERR_BAD_STATE, 0 bytes) until switch_mask_valid == true (B11/NEW-3) */
+    snapshot = st;
+    CHECK(!st.switch_mask_valid);
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_GET_SWITCH_STATE, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_ERR_BAD_STATE);
+    CHECK(resp_len == 0U && memcmp(&st, &snapshot, sizeof(st)) == 0);
+    /* ec_wake_update_switches() MUST NOT mark an invalid mask valid */
+    CHECK(ec_wake_update_switches(&st, 0x1FU) == EC_RC_OK);
+    CHECK(!st.switch_mask_valid);
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_GET_SWITCH_STATE, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_ERR_BAD_STATE);
+
+    st.switch_mask_valid = true;
     CHECK(ec_protocol_handle_cmd(&st, EC_OP_GET_SWITCH_STATE, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
     CHECK(resp_len == EC_RESP_LEN_SWITCH_STATE && resp[0] == 0x1FU);
 
@@ -1753,14 +1915,24 @@ static void test_wake_sw1_gating_and_all_sources(void)
     memset(&hw, 0, sizeof(hw));
     hal = mock_make_hal(&hw);
     ec_core_state_init(&st, &hal);
+    st.switch_mask_valid = true;
 
     CHECK(!hw.int_n_asserted && st.wake.wake_reason_mask == 0U);
     ec_wake_update_switches(&st, 0x1EU); /* Kill SW1 */
     CHECK((st.wake.wake_reason_mask & EC_WAKE_SW1_CELL) != 0U && hw.int_n_asserted);
 
-    /* Spurious RI while SW1 is killed MUST be ignored */
+    /* Spurious RI while SW1 is killed and switch_mask_valid == true MUST be ignored */
     ec_wake_signal_modem_ri(&st);
     CHECK((st.wake.wake_reason_mask & EC_WAKE_MODEM_RI) == 0U);
+
+    /* When switch_mask_valid == false (e.g. failed IRQ/sample), RI passes through (hardware U46 gates SW1) */
+    st.switch_mask_valid = false;
+    st.wake.switch_mask = 0U;
+    ec_wake_signal_modem_ri(&st);
+    CHECK((st.wake.wake_reason_mask & EC_WAKE_MODEM_RI) != 0U);
+    ec_wake_clear(&st, EC_WAKE_MODEM_RI);
+    st.switch_mask_valid = true;
+    st.wake.switch_mask = 0x1EU;
 
     ec_wake_update_switches(&st, 0x1FU); /* Re-enable SW1 */
     ec_wake_signal_modem_ri(&st);
@@ -1837,15 +2009,15 @@ static void test_exti_uniqueness_int_retry_and_midgate_btn(uint8_t *nor_buf)
     hal = mock_make_hal(&hw);
     ec_core_state_init(&st, &hal);
 
-    /* Assert failure leaves int_n_asserted == false and returns EC_RC_ERR_IO */
+    /* Assert failure leaves int_n_asserted == false, sets int_n_sync_pending, and returns EC_RC_ERR_IO */
     hw.fail_int_n_write = true;
     CHECK(ec_wake_signal_fusb302b(&st) == EC_RC_ERR_IO);
-    CHECK(!st.wake.int_n_asserted && !hw.int_n_asserted);
+    CHECK(!st.wake.int_n_asserted && !hw.int_n_asserted && st.wake.int_n_sync_pending);
     CHECK((st.wake.wake_reason_mask & EC_WAKE_FUSB302B_PD) != 0U);
-    /* Retry after transient error clears -> asserts cleanly */
+    /* Retry after transient error clears -> asserts cleanly and clears int_n_sync_pending */
     hw.fail_int_n_write = false;
     CHECK(ec_wake_sync_int_n(&st) == EC_RC_OK);
-    CHECK(st.wake.int_n_asserted && hw.int_n_asserted);
+    CHECK(st.wake.int_n_asserted && hw.int_n_asserted && !st.wake.int_n_sync_pending);
 
     /* Deassert failure on ec_wake_pop_all leaves int_n_asserted == true (pending_after == true) */
     hw.fail_int_n_write = true;
@@ -1860,7 +2032,17 @@ static void test_exti_uniqueness_int_retry_and_midgate_btn(uint8_t *nor_buf)
     /* Retry deassert -> succeeds cleanly */
     hw.fail_int_n_write = false;
     CHECK(ec_wake_sync_int_n(&st) == EC_RC_OK);
-    CHECK(!st.wake.int_n_asserted && !hw.int_n_asserted);
+    CHECK(!st.wake.int_n_asserted && !hw.int_n_asserted && !st.wake.int_n_sync_pending);
+
+    /* PA8-only switch transition from idle with transient INT_N write failure marks pending and retries without new edge */
+    st.switch_mask_valid = true;
+    hw.fail_int_n_write = true;
+    CHECK(ec_wake_update_switches(&st, 0x0FU) == EC_RC_ERR_IO); /* clear SW5/PA8 */
+    CHECK(!st.wake.int_n_asserted && st.wake.int_n_sync_pending);
+    CHECK((st.wake.wake_reason_mask & EC_WAKE_SW5_GNSS) != 0U);
+    hw.fail_int_n_write = false;
+    CHECK(ec_wake_sync_int_n(&st) == EC_RC_OK);
+    CHECK(!st.wake.int_n_sync_pending && st.wake.int_n_asserted && hw.int_n_asserted);
 
     /* 3. N5: BTN_POWER press during an in-flight boot gate is ignored; consumption re-checks state */
     {
@@ -1912,6 +2094,276 @@ static void test_exti_uniqueness_int_retry_and_midgate_btn(uint8_t *nor_buf)
     printf("[PASS] test_exti_uniqueness_int_retry_and_midgate_btn (B11/NEW-1/N5/N9)\n");
 }
 
+/* Host fault-injection harness for ec_run_aux_init_and_boot_gate() (NEW-3/B11/B03/R3-1). */
+typedef struct aux_fault_ctx {
+    int  i2c1_rc;
+    int  irq_init_rc;
+    int  sample_rc;
+    int  i2c2_rc;
+    bool gate_called;
+    bool i2c1_called;
+    bool irq_called;
+    bool sample_called;
+    bool i2c2_called;
+    uint8_t fake_sw_mask;
+    ec_core_state_t *captured_state;
+} aux_fault_ctx_t;
+
+static int aux_cb_i2c1(void *ctx, ec_core_state_t *state)
+{
+    aux_fault_ctx_t *f = (aux_fault_ctx_t *)ctx;
+    f->i2c1_called = true;
+    if (f->i2c1_rc == 0) {
+        state->ec_i2c1_sda_hold_ns = 150U;
+    } else {
+        /* Even if a buggy callback set stale hold telemetry, orchestrator must clear it. */
+        state->ec_i2c1_sda_hold_ns = 150U;
+    }
+    return f->i2c1_rc;
+}
+
+static int aux_cb_irq(void *ctx)
+{
+    aux_fault_ctx_t *f = (aux_fault_ctx_t *)ctx;
+    f->irq_called = true;
+    return f->irq_init_rc;
+}
+
+static int aux_cb_sample(void *ctx, uint8_t *sw_mask, bool *btn_pwr, bool *btn_vol, bool *ri)
+{
+    aux_fault_ctx_t *f = (aux_fault_ctx_t *)ctx;
+    f->sample_called = true;
+    if (f->sample_rc != 0) {
+        return f->sample_rc;
+    }
+    *sw_mask = f->fake_sw_mask;
+    *btn_pwr = false;
+    *btn_vol = false;
+    *ri = false;
+    return 0;
+}
+
+static int aux_cb_i2c2(void *ctx)
+{
+    aux_fault_ctx_t *f = (aux_fault_ctx_t *)ctx;
+    f->i2c2_called = true;
+    return f->i2c2_rc;
+}
+
+static int aux_cb_gate(void *ctx,
+                       ec_core_state_t *state,
+                       const ec_hal_t *hal,
+                       bool allow_recovery,
+                       ec_boot_result_t *br)
+{
+    aux_fault_ctx_t *f = (aux_fault_ctx_t *)ctx;
+    f->gate_called = true;
+    f->captured_state = state;
+    return ec_boot_gate_release_ex(state, hal, allow_recovery, br);
+}
+
+static void test_aux_init_fault_injection_pm_resume_and_spl_handoff(uint8_t *nor_buf)
+{
+    mock_hw_t hw;
+    ec_hal_t hal;
+    ec_core_state_t st;
+    ec_boot_result_t res;
+    uint8_t resp[EC_PROTO_MAX_RESP_LEN];
+    size_t resp_len = 0U;
+    static const uint8_t payload_a[256] = { 0xA1 };
+    static const uint8_t payload_b[256] = { 0xB2 };
+    static const uint8_t payload_rec[256] = { 0xE5 };
+    size_t c;
+
+    mock_hw_init(&hw, nor_buf);
+    hw.trusted_floor = 2U;
+    hw.trusted_idb_floor = 2U;
+    hal = mock_make_hal(&hw);
+    write_boot_idb(&hw, 2U);
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 10U, 0U, 3U, 1U, 2U, 0U);
+    write_boot_slot(&hw, 0U, 2U, EC_OPBN_FLAG_NORMAL, payload_a, (uint32_t)sizeof(payload_a));
+    write_boot_slot(&hw, 1U, 2U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
+
+    /* 1. Fault-inject EVERY auxiliary failure (i2c1, IRQ idx0/idx6/add_cb, sample, i2c2). */
+    {
+        const struct {
+            const char *name;
+            int i2c1_rc;
+            int irq_rc;
+            int sample_rc;
+            int i2c2_rc;
+            bool expect_hold_ok;
+            bool expect_sw_valid;
+            bool expect_i2c_ready;
+        } cases[] = {
+            { "all_ok",                 0,    0,    0,    0,    true,  true,  true  },
+            { "i2c1_not_ready",       -19,    0,    0,    0,    false, true,  true  },
+            { "i2c1_configure_fail",   -5,    0,    0,    0,    false, true,  true  },
+            { "i2c1_timingr_fail",    -11,    0,    0,    0,    false, true,  true  },
+            { "i2c1_domain_clk_zero",  -2,    0,    0,    0,    false, true,  true  },
+            { "irq_idx0_fail_readable", 0,   -5,    0,    0,    true,  false, true  },
+            { "irq_idx6_fail_readable", 0,  -16,    0,    0,    true,  false, true  },
+            { "gpio_add_cb_fail",       0,  -22,    0,    0,    true,  false, true  },
+            { "initial_sample_fail",    0,    0,   -5,    0,    true,  false, true  },
+            { "i2c2_target_reg_fail",   0,    0,    0,  -19,    true,  true,  false },
+        };
+
+        for (c = 0U; c < sizeof(cases) / sizeof(cases[0]); ++c) {
+            aux_fault_ctx_t fx;
+            ec_aux_init_ops_t ops;
+
+            memset(&fx, 0, sizeof(fx));
+            fx.i2c1_rc = cases[c].i2c1_rc;
+            fx.irq_init_rc = cases[c].irq_rc;
+            fx.sample_rc = cases[c].sample_rc;
+            fx.i2c2_rc = cases[c].i2c2_rc;
+            fx.fake_sw_mask = 0x1FU;
+
+            memset(&ops, 0, sizeof(ops));
+            ops.ctx = &fx;
+            ops.i2c1_init_and_validate = aux_cb_i2c1;
+            ops.input_irq_init = aux_cb_irq;
+            ops.input_sample = aux_cb_sample;
+            ops.i2c2_target_register = aux_cb_i2c2;
+            ops.run_boot_gate = aux_cb_gate;
+
+            ec_core_state_init(&st, &hal);
+            CHECK(ec_run_aux_init_and_boot_gate(&st, &hal, &ops, false, &res) == EC_RC_OK);
+            CHECK(fx.gate_called && fx.i2c1_called && fx.irq_called && fx.sample_called && fx.i2c2_called);
+            CHECK(res.ok && res.ap_npor_released && hw.ap_npor_released);
+            CHECK((st.ec_i2c1_sda_hold_ns >= 100U) == cases[c].expect_hold_ok);
+            CHECK(st.switch_mask_valid == cases[c].expect_sw_valid);
+            CHECK(st.i2c_target_ready == cases[c].expect_i2c_ready);
+
+            resp_len = 0U;
+            if (!cases[c].expect_sw_valid) {
+                CHECK(ec_protocol_handle_cmd(&st, EC_OP_GET_SWITCH_STATE, NULL, 0U,
+                                             resp, sizeof(resp), &resp_len) == EC_ERR_BAD_STATE);
+                CHECK(resp_len == 0U);
+            } else {
+                CHECK(ec_protocol_handle_cmd(&st, EC_OP_GET_SWITCH_STATE, NULL, 0U,
+                                             resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
+                CHECK(resp_len == EC_RESP_LEN_SWITCH_STATE && resp[0] == 0x1FU);
+            }
+        }
+    }
+
+    /* 2. PA8 poll helper retries pending INT_N sync even when gnss_pin_val stays unchanged or errors. */
+    ec_core_state_init(&st, &hal);
+    st.switch_mask_valid = true;
+    hw.int_n_asserted = false;
+    hw.fail_int_n_write = true;
+    CHECK(ec_poll_gnss_and_retry_int(&st, 0) == EC_RC_ERR_IO); /* SW5 1->0, INT write fails */
+    CHECK(!st.wake.int_n_asserted && st.wake.int_n_sync_pending);
+    hw.fail_int_n_write = false;
+    CHECK(ec_poll_gnss_and_retry_int(&st, 0) == EC_RC_OK); /* Identical pin value retries sync! */
+    CHECK(st.wake.int_n_asserted && !st.wake.int_n_sync_pending && hw.int_n_asserted);
+
+    /* 3. Two-clock domain lookup failure + valid PCLK yields 0 Hz and invalidates hold telemetry. */
+    {
+        uint32_t clk = ec_i2c1_select_clock_hz(true, -5, 0U, 0, 160000000U);
+        ec_i2c_timing_result_t tr;
+        CHECK(clk == 0U);
+        st.ec_i2c1_sda_hold_ns = 150U;
+        CHECK(ec_i2c1_revalidate_timing(&st, &hal, clk, 400000U, &tr) == EC_RC_ERR_ARG);
+        CHECK(st.ec_i2c1_sda_hold_ns == 0U);
+    }
+
+    /* 4. i2c2 target registration failure holds AP_NPOR=0 in explicit recovery mode (R3-1). */
+    hw.nor[EC_NOR_BOOT_A_OFFSET + EC_OPBN_HEADER_SIZE] ^= 0xFFU;
+    hw.nor[EC_NOR_BOOT_B_OFFSET + EC_OPBN_HEADER_SIZE] ^= 0xFFU;
+    write_opbn_region(&hw, EC_NOR_RECOVERY_OFFSET, 0U, 2U, EC_OPBN_FLAG_RECOVERY,
+                      payload_rec, (uint32_t)sizeof(payload_rec));
+    {
+        aux_fault_ctx_t fx;
+        ec_aux_init_ops_t ops;
+        memset(&fx, 0, sizeof(fx));
+        fx.i2c2_rc = -19;
+        fx.fake_sw_mask = 0x1FU;
+        memset(&ops, 0, sizeof(ops));
+        ops.ctx = &fx;
+        ops.i2c1_init_and_validate = aux_cb_i2c1;
+        ops.input_irq_init = aux_cb_irq;
+        ops.input_sample = aux_cb_sample;
+        ops.i2c2_target_register = aux_cb_i2c2;
+        ec_core_state_init(&st, &hal);
+        CHECK(ec_run_aux_init_and_boot_gate(&st, &hal, &ops, true, &res) == EC_RC_ERR_BAD_STATE);
+        CHECK(!res.ok && !res.recovery_used && !hw.ap_npor_released);
+    }
+
+    /* 5. SPL consumer ec_spl_resolve_boot_target(): normal A, normal B, and recovery for BOTH A and B! */
+    {
+        uint32_t off = 0U;
+        uint32_t slot = 99U;
+        uint32_t init_slot;
+
+        for (init_slot = 0U; init_slot < 2U; ++init_slot) {
+            write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 20U + init_slot, init_slot, 3U, 1U, 2U, init_slot);
+            /* Without recovery active (fresh state), SPL strictly follows OPEM active_slot. */
+            ec_core_state_init(&st, &hal);
+            CHECK(ec_spl_resolve_boot_target(&st,
+                                             hw.nor + EC_NOR_ENV_META_A_OFFSET,
+                                             hw.nor + EC_NOR_ENV_META_B_OFFSET,
+                                             &off,
+                                             &slot) == EC_RC_OK);
+            CHECK(slot == init_slot);
+            CHECK(off == ((init_slot == 0U) ? EC_NOR_BOOT_A_OFFSET : EC_NOR_BOOT_B_OFFSET));
+
+            /* With explicit recovery verified, SPL selects ONLY recovery (0x00780000 / slot 2) and ACK is refused. */
+            CHECK(ec_boot_gate_release_ex(&st, &hal, true, &res) == EC_RC_OK);
+            CHECK(res.recovery_used && res.selected_slot == EC_BOOT_SLOT_RECOVERY);
+            CHECK(ec_spl_resolve_boot_target(&st,
+                                             hw.nor + EC_NOR_ENV_META_A_OFFSET,
+                                             hw.nor + EC_NOR_ENV_META_B_OFFSET,
+                                             &off,
+                                             &slot) == EC_RC_OK);
+            CHECK(slot == EC_BOOT_SLOT_RECOVERY && off == EC_NOR_RECOVERY_OFFSET);
+            CHECK(ec_boot_ack_ok(&st) == EC_RC_ERR_BAD_STATE);
+        }
+    }
+
+    /* 6. Critic R3 B02 exact parity cases in C11 (deferred OPAJ mode across Gate 1 -> ACK -> AP OTA -> Gate 2):
+     *   (a) A=2, B=5, IDB=2, floors 2/2; pending B@10->11; stage A@13; ACK B; Gate 2 -> slot=1, seq=15, boot_ok=0, tries=2, MC0=5, MC1=2
+     *   (b) No OTA; duplicate ACK B; Gate 2 -> slot=1, seq=12, boot_ok=1, tries=3, MC0=5, MC1=2 */
+    mock_hw_init(&hw, nor_buf);
+    hw.trusted_floor = 2U;
+    hw.trusted_idb_floor = 2U;
+    hal = mock_make_hal(&hw);
+    write_boot_idb(&hw, 2U);
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 10U, 1U, 3U, 0U, 2U, 0U);
+    write_boot_slot(&hw, 0U, 2U, EC_OPBN_FLAG_NORMAL, payload_a, (uint32_t)sizeof(payload_a));
+    write_boot_slot(&hw, 1U, 5U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
+    ec_core_state_init(&st, &hal);
+    st.defer_rot_commit_to_gate = true;
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(res.selected_slot == 1U && res.env_sequence == 11U);
+    CHECK(ec_boot_ack_ok(&st) == EC_RC_OK);
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 13U, 0U, 3U, 0U, 2U, 1U);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(res.selected_slot == 1U && res.env_sequence == 15U && st.env.boot_ok == 0U &&
+          st.env.tries_remaining == 2U && hw.trusted_floor == 5U && hw.trusted_idb_floor == 2U);
+
+    mock_hw_init(&hw, nor_buf);
+    hw.trusted_floor = 2U;
+    hw.trusted_idb_floor = 2U;
+    hal = mock_make_hal(&hw);
+    write_boot_idb(&hw, 2U);
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 10U, 1U, 3U, 0U, 2U, 0U);
+    write_boot_slot(&hw, 0U, 2U, EC_OPBN_FLAG_NORMAL, payload_a, (uint32_t)sizeof(payload_a));
+    write_boot_slot(&hw, 1U, 5U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
+    ec_core_state_init(&st, &hal);
+    st.defer_rot_commit_to_gate = true;
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(ec_boot_ack_ok(&st) == EC_RC_OK);
+    CHECK(ec_boot_ack_ok(&st) == EC_RC_OK); /* duplicate ACK strictly idempotent */
+    CHECK(st.env.sequence == 12U && hw.nv_save_count == 1U);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(res.selected_slot == 1U && res.env_sequence == 12U && st.env.boot_ok == 1U &&
+          st.env.tries_remaining == 3U && hw.trusted_floor == 5U && hw.trusted_idb_floor == 2U);
+
+    printf("[PASS] test_aux_init_fault_injection_pm_resume_and_spl_handoff (NEW-3/B02/B03/B11/R3-1)\n");
+}
+
 int main(void)
 {
     uint8_t *nor_buf = (uint8_t *)calloc(1U, EC_NOR_TOTAL_SIZE);
@@ -1931,6 +2383,7 @@ int main(void)
     test_protocol_wake_null_hooks_and_i2c_combined();
     test_wake_sw1_gating_and_all_sources();
     test_exti_uniqueness_int_retry_and_midgate_btn(nor_buf);
+    test_aux_init_fault_injection_pm_resume_and_spl_handoff(nor_buf);
 
     free(nor_buf);
     printf("[PASS] All test_ec_core closure suites passed.\n");

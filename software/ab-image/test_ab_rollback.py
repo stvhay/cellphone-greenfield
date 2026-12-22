@@ -20,6 +20,7 @@ import sys
 import tempfile
 import unittest
 import zlib
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -45,34 +46,74 @@ def _write_alt_env_meta(nor: bytearray, current_source: str, new_rec: bytes) -> 
     return target_source
 
 
-def simulate_boot_step(
+@dataclass
+class BootRelease:
+    """Retained EC boot-release identity binding ACK_BOOT_OK strictly to what actually booted (B02)."""
+
+    target: str
+    slot_id: int
+    reason: str
+    boot_generation: int
+    released_env_source: str
+    released_env: dict[str, Any] | None
+    slot_rollback_counter: int
+    idb_rollback_counter: int
+    rot_monotonic_floor: int
+    rot_idb_monotonic_floor: int
+    recovery_used: bool
+    halted: bool
+
+
+@dataclass
+class AckTracker:
+    """Tracks boot generations, idempotent ACK identity, and deferred OPAJ journal (B02)."""
+
+    boot_generation: int = 0
+    last_acked_generation: int = 0
+    last_acked_slot: int = -1
+    last_acked_rollback_counter: int = 0
+    last_acked_idb_counter: int = 0
+    last_acked_opem: dict[str, Any] | None = None
+    last_mc0: int = 1
+    last_mc1: int = 1
+    pending_journal_opem: dict[str, Any] | None = None
+    pending_mc0: int = 1
+    pending_mc1: int = 1
+
+
+def simulate_boot_release(
     nor: bytearray,
     key: bytes,
     *,
     rot_monotonic_floor: int = 1,
     rot_idb_monotonic_floor: int = 1,
     allow_recovery: bool = False,
-) -> tuple[str, int, str]:
-    """Model U3 EC boot-attempt state machine over a D1-R2/D1-R3 32 MiB U24 NOR image.
+    tracker: AckTracker | None = None,
+) -> BootRelease:
+    """Model U3 EC boot-attempt state machine returning retained BootRelease identity."""
+    boot_gen = 1
+    if tracker is not None:
+        tracker.boot_generation += 1
+        boot_gen = tracker.boot_generation
 
-    Matches firmware/ec C11 (`ec_boot_gate_release`) 100%:
-      1. Redundant OPEM selection (higher valid sequence wins).
-      2. Independent trusted RoT monotonic floors:
-           - boot_idb verified against MC1 (`rot_idb_monotonic_floor`) ONLY.
-           - boot_nor_{a,b} verified against `max(opem.min_rb, MC0)`.
-      3. Mandatory boot_idb verification at 0x00000000 (slot_id=0, flags=2, RKNS @ 0x00008000).
-      4. Pending slot accounting (`boot_ok == 0`):
-           - If `tries == 0`: revert to `last_good_slot` with `boot_ok = 0` (watchdog armed)
-             writing ONLY the alternate `env_meta` slot.
-           - Else: decrement `tries` writing ONLY the alternate `env_meta` slot.
-      5. Candidate verification (`[active, 1 - active]`):
-           - On fallback to `alt = 1 - active`: persist alternate `env_meta` with
-             `active_slot = alt, boot_ok = 0` so ACK binds strictly to the released candidate.
-      6. If both normal slots fail: HALT SAFE by default (`allow_recovery=False`); enter
-         verified U24 `recovery` (`flags=1`) ONLY when `allow_recovery=True`.
-    """
+    def _halt(reason: str, env_src: str = "none", env_rec: dict[str, Any] | None = None) -> BootRelease:
+        return BootRelease(
+            target="halt",
+            slot_id=-1,
+            reason=reason,
+            boot_generation=boot_gen,
+            released_env_source=env_src,
+            released_env=dict(env_rec) if env_rec is not None else None,
+            slot_rollback_counter=0,
+            idb_rollback_counter=0,
+            rot_monotonic_floor=rot_monotonic_floor,
+            rot_idb_monotonic_floor=rot_idb_monotonic_floor,
+            recovery_used=False,
+            halted=True,
+        )
+
     if rot_monotonic_floor < 1 or rot_idb_monotonic_floor < 1:
-        return "halt", -1, "invalid_rot_floor"
+        return _halt("invalid_rot_floor")
 
     ea_off, ea_size = ab.PARTITION_MAP["env_meta_a"]
     eb_off, eb_size = ab.PARTITION_MAP["env_meta_b"]
@@ -80,6 +121,26 @@ def simulate_boot_step(
         bytes(nor[ea_off : ea_off + ea_size]),
         bytes(nor[eb_off : eb_off + eb_size]),
     )
+
+    # D1-R3 / B02: Replay any deferred OPAJ journal BEFORE boot_idb/slot verification!
+    if tracker is not None and tracker.pending_journal_opem is not None:
+        rot_monotonic_floor = max(rot_monotonic_floor, tracker.pending_mc0)
+        rot_idb_monotonic_floor = max(rot_idb_monotonic_floor, tracker.pending_mc1)
+        j_env = tracker.pending_journal_opem
+        if j_env["sequence"] > rec["sequence"]:
+            j_raw = ab.pack_opem_record(
+                j_env["sequence"],
+                j_env["active_slot"],
+                j_env["tries_remaining"],
+                j_env["boot_ok"],
+                j_env["min_rollback_counter"],
+                j_env["last_good_slot"],
+            )
+            env_source = _write_alt_env_meta(nor, env_source, j_raw)
+            rec = ab.unpack_opem_record(j_raw)
+        tracker.pending_journal_opem = None
+        tracker.last_mc0 = rot_monotonic_floor
+        tracker.last_mc1 = rot_idb_monotonic_floor
 
     active = rec["active_slot"]
     last_good = rec["last_good_slot"]
@@ -90,22 +151,22 @@ def simulate_boot_step(
 
     # Always verify boot_idb @ 0x00000000 against independent MC1 ONLY before AP_NPOR!
     idb_off, idb_size = ab.PARTITION_MAP["boot_idb"]
-    ok_idb, reason_idb, _ = ab.verify_opbn_region(
+    ok_idb, reason_idb, idb_hdr = ab.verify_opbn_region(
         bytes(nor[idb_off : idb_off + idb_size]),
         expected_slot_id=0,
         min_rollback_counter=rot_idb_monotonic_floor,
         key=key,
         expect_idb=True,
     )
-    if not ok_idb:
-        return "halt", -1, f"boot_idb_failed:{reason_idb}"
+    if not ok_idb or idb_hdr is None:
+        return _halt(f"boot_idb_failed:{reason_idb}", env_source, rec)
 
     # Pending slot accounting (boot_ok == 0) committed ONLY to alternate env_meta BEFORE release.
     rolled_back_now = False
+    current_env = dict(rec)
     if boot_ok == 0:
         seq = ab.increment_opem_sequence(seq)
         if tries == 0:
-            # Exhausted tries: revert candidate to last_good_slot keeping boot_ok=0 (watchdog armed!).
             active = last_good
             boot_ok = 0
             rolled_back_now = True
@@ -115,6 +176,7 @@ def simulate_boot_step(
             seq, active, tries, boot_ok, rec["min_rollback_counter"], last_good
         )
         env_source = _write_alt_env_meta(nor, env_source, new_rec)
+        current_env = ab.unpack_opem_record(new_rec)
 
     def try_slot(slot_id: int) -> tuple[bool, str, dict[str, Any] | None]:
         name = "boot_nor_a" if slot_id == 0 else "boot_nor_b"
@@ -127,134 +189,223 @@ def simulate_boot_step(
             expected_flags=ab.FLAG_NORMAL,
         )
 
-    ok_active, reason_active, _ = try_slot(active)
-    if ok_active:
+    ok_active, reason_active, active_hdr = try_slot(active)
+    if ok_active and active_hdr is not None:
         slot_name = "boot_nor_a" if active == 0 else "boot_nor_b"
-        if rolled_back_now:
-            return slot_name, active, "auto_reverted_to_last_good"
-        return slot_name, active, "active_verified"
+        return BootRelease(
+            target=slot_name,
+            slot_id=active,
+            reason="auto_reverted_to_last_good" if rolled_back_now else "active_verified",
+            boot_generation=boot_gen,
+            released_env_source=env_source,
+            released_env=dict(current_env),
+            slot_rollback_counter=active_hdr["rollback_counter"],
+            idb_rollback_counter=idb_hdr["rollback_counter"],
+            rot_monotonic_floor=rot_monotonic_floor,
+            rot_idb_monotonic_floor=rot_idb_monotonic_floor,
+            recovery_used=False,
+            halted=False,
+        )
 
     # Try alternate normal slot and persist alternate env_meta (active_slot=alt, boot_ok=0).
     alt = 1 - active
-    ok_alt, reason_alt, _ = try_slot(alt)
-    if ok_alt:
+    ok_alt, reason_alt, alt_hdr = try_slot(alt)
+    if ok_alt and alt_hdr is not None:
         seq = ab.increment_opem_sequence(seq)
         fb_rec = ab.pack_opem_record(
             seq, alt, tries, 0, rec["min_rollback_counter"], last_good
         )
-        _write_alt_env_meta(nor, env_source, fb_rec)
-        return ("boot_nor_a" if alt == 0 else "boot_nor_b"), alt, f"fallback_from_{reason_active}"
+        env_source = _write_alt_env_meta(nor, env_source, fb_rec)
+        current_env = ab.unpack_opem_record(fb_rec)
+        return BootRelease(
+            target="boot_nor_a" if alt == 0 else "boot_nor_b",
+            slot_id=alt,
+            reason=f"fallback_from_{reason_active}",
+            boot_generation=boot_gen,
+            released_env_source=env_source,
+            released_env=dict(current_env),
+            slot_rollback_counter=alt_hdr["rollback_counter"],
+            idb_rollback_counter=idb_hdr["rollback_counter"],
+            rot_monotonic_floor=rot_monotonic_floor,
+            rot_idb_monotonic_floor=rot_idb_monotonic_floor,
+            recovery_used=False,
+            halted=False,
+        )
 
     if not allow_recovery:
-        return "halt", -1, f"all_slots_failed:{reason_alt}"
+        return _halt(f"all_slots_failed:{reason_alt}", env_source, current_env)
 
     # Explicit recovery request ONLY: verify U24 recovery partition (slot_id=0, flags=1)
     r_off, r_size = ab.PARTITION_MAP["recovery"]
-    ok_rec, reason_rec, _ = ab.verify_opbn_region(
+    ok_rec, reason_rec, rec_hdr = ab.verify_opbn_region(
         bytes(nor[r_off : r_off + r_size]),
         0,
         effective_min_rb,
         key=key,
         expect_recovery=True,
     )
-    if ok_rec:
-        return "recovery", -1, "recovery_verified"
-    return "halt", -1, f"recovery_failed:{reason_rec}"
+    if ok_rec and rec_hdr is not None:
+        return BootRelease(
+            target="recovery",
+            slot_id=-1,
+            reason="recovery_verified",
+            boot_generation=boot_gen,
+            released_env_source=env_source,
+            released_env=dict(current_env),
+            slot_rollback_counter=rec_hdr["rollback_counter"],
+            idb_rollback_counter=idb_hdr["rollback_counter"],
+            rot_monotonic_floor=rot_monotonic_floor,
+            rot_idb_monotonic_floor=rot_idb_monotonic_floor,
+            recovery_used=True,
+            halted=False,
+        )
+    return _halt(f"recovery_failed:{reason_rec}", env_source, current_env)
+
+
+def simulate_boot_step(
+    nor: bytearray,
+    key: bytes,
+    *,
+    rot_monotonic_floor: int = 1,
+    rot_idb_monotonic_floor: int = 1,
+    allow_recovery: bool = False,
+) -> tuple[str, int, str]:
+    """Thin wrapper over simulate_boot_release() returning (target, slot_id, reason)."""
+    rel = simulate_boot_release(
+        nor,
+        key,
+        rot_monotonic_floor=rot_monotonic_floor,
+        rot_idb_monotonic_floor=rot_idb_monotonic_floor,
+        allow_recovery=allow_recovery,
+    )
+    return rel.target, rel.slot_id, rel.reason
 
 
 def simulate_ack_boot_ok(
     nor: bytearray,
     key: bytes,
     *,
-    rot_monotonic_floor: int = 1,
-    rot_idb_monotonic_floor: int = 1,
-    fit_manifest: dict[str, Any] | None = None,
-    verity_roots_env_bytes: bytes | None = None,
-    verified_root_hash: str | None = None,
+    release: BootRelease,
+    fit_manifest: dict[str, Any] | None,
+    verity_roots_env_bytes: bytes | None,
+    verified_root_hash: str | None,
+    verified_hash_offset: int | None,
+    verified_data_blocks: int | None,
+    tracker: AckTracker | None = None,
     boot_verified: bool = True,
+    defer_to_next_gate: bool = False,
 ) -> tuple[dict[str, Any], int, int]:
-    """Commit active slot healthy and advance independent MC0 (boot_nor) & MC1 (boot_idb) floors.
+    """Strict development boot-to-ACK model bound to retained BootRelease identity (B02 + B09).
 
-    When fit_manifest / verity_roots_env_bytes / verified_root_hash are supplied, strictly verifies
-    manifest signature, slot id, exact rollback counter match, and verity-roots.env binding before ACK.
-    Writes updated OPEM ONLY to the alternate env_meta slot.
-    Returns (committed_opem_record, new_mc0_floor, new_mc1_floor).
+    Refuses halted/recovery releases, requires ALL FIT/verity/env evidence, never reselects
+    the ACK target from mutable NOR (preserving newer AP-staged OTA records), and makes
+    duplicate ACKs within the same boot generation strictly idempotent.
     """
     if not boot_verified:
         raise RuntimeError("cannot ACK unverified boot")
-    if rot_monotonic_floor < 1 or rot_idb_monotonic_floor < 1:
+    if release.halted or release.recovery_used or release.slot_id not in (0, 1) or release.released_env is None:
+        raise RuntimeError("cannot ACK halted, recovery, or non-normal boot release")
+    if release.rot_monotonic_floor < 1 or release.rot_idb_monotonic_floor < 1:
         raise RuntimeError("invalid RoT monotonic floor (< 1)")
 
-    ea_off, ea_size = ab.PARTITION_MAP["env_meta_a"]
-    eb_off, eb_size = ab.PARTITION_MAP["env_meta_b"]
-    env_source, rec = ab.select_valid_env_meta(
-        bytes(nor[ea_off : ea_off + ea_size]),
-        bytes(nor[eb_off : eb_off + eb_size]),
-    )
+    # B09: ALL FIT manifest, verity-roots.env, root hash, and geometry evidence are MANDATORY.
+    if fit_manifest is None:
+        raise RuntimeError("cannot ACK without signed FIT manifest")
+    if verity_roots_env_bytes is None:
+        raise RuntimeError("cannot ACK without verity-roots.env bytes")
+    if verified_root_hash is None or not isinstance(verified_root_hash, str):
+        raise RuntimeError("cannot ACK without verified_root_hash")
+    if verified_hash_offset is None or isinstance(verified_hash_offset, bool) or not isinstance(verified_hash_offset, int):
+        raise RuntimeError("cannot ACK without verified_hash_offset")
+    if verified_data_blocks is None or isinstance(verified_data_blocks, bool) or not isinstance(verified_data_blocks, int):
+        raise RuntimeError("cannot ACK without verified_data_blocks")
 
-    idb_off, idb_size = ab.PARTITION_MAP["boot_idb"]
-    ok_idb, reason_idb, idb_hdr = ab.verify_opbn_region(
-        bytes(nor[idb_off : idb_off + idb_size]),
-        expected_slot_id=0,
-        min_rollback_counter=rot_idb_monotonic_floor,
-        key=key,
-        expect_idb=True,
-    )
-    if not ok_idb or idb_hdr is None:
-        raise RuntimeError(f"cannot ACK with invalid boot_idb: {reason_idb}")
+    rel_slot = release.slot_id
+    rel_env = release.released_env
+    effective_min_rb = max(rel_env["min_rollback_counter"], release.rot_monotonic_floor)
 
-    active = rec["active_slot"]
-    slot_name = "boot_nor_a" if active == 0 else "boot_nor_b"
-    s_off, s_size = ab.PARTITION_MAP[slot_name]
-    effective_min_rb = max(rec["min_rollback_counter"], rot_monotonic_floor)
-    ok, reason, hdr = ab.verify_opbn_region(
-        bytes(nor[s_off : s_off + s_size]),
-        expected_slot_id=active,
+    ok_fit, reason_fit = ab.verify_fit_manifest(
+        fit_manifest,
+        expected_slot_id=rel_slot,
         min_rollback_counter=effective_min_rb,
+        expected_root_hash=verified_root_hash,
+        expected_data_blocks=verified_data_blocks,
+        expected_hash_offset_bytes=verified_hash_offset,
+        verity_roots_env_bytes=verity_roots_env_bytes,
         key=key,
-        expected_flags=ab.FLAG_NORMAL,
     )
-    if not ok or hdr is None:
-        raise RuntimeError(f"cannot ACK unverified slot {slot_name}: {reason}")
-
-    # End-to-end FIT manifest + verity-roots.env verification when provided
-    if fit_manifest is not None or verity_roots_env_bytes is not None or verified_root_hash is not None:
-        if fit_manifest is None:
-            raise RuntimeError("cannot ACK without signed FIT manifest")
-        ok_fit, reason_fit = ab.verify_fit_manifest(
-            fit_manifest,
-            expected_slot_id=active,
-            min_rollback_counter=effective_min_rb,
-            expected_root_hash=verified_root_hash,
-            verity_roots_env_bytes=verity_roots_env_bytes,
-            key=key,
+    if not ok_fit:
+        raise RuntimeError(f"cannot ACK: FIT manifest verification failed ({reason_fit})")
+    if fit_manifest.get("rollback_counter") != release.slot_rollback_counter:
+        raise RuntimeError(
+            f"cannot ACK: FIT rollback_counter ({fit_manifest.get('rollback_counter')}) "
+            f"!= released slot {rel_slot} rollback_counter ({release.slot_rollback_counter})"
         )
-        if not ok_fit:
-            raise RuntimeError(f"cannot ACK: FIT manifest verification failed ({reason_fit})")
-        if fit_manifest.get("rollback_counter") != hdr["rollback_counter"]:
-            raise RuntimeError(
-                f"cannot ACK: FIT rollback_counter ({fit_manifest.get('rollback_counter')}) "
-                f"!= {slot_name} rollback_counter ({hdr['rollback_counter']})"
-            )
+
+    # B02: Duplicate ACK for the exact same boot identity is strictly idempotent (zero sequence bump!).
+    if (
+        tracker is not None
+        and tracker.last_acked_opem is not None
+        and tracker.last_acked_generation == release.boot_generation
+        and tracker.last_acked_slot == rel_slot
+        and tracker.last_acked_rollback_counter == release.slot_rollback_counter
+        and tracker.last_acked_idb_counter == release.idb_rollback_counter
+    ):
+        return dict(tracker.last_acked_opem), tracker.last_mc0, tracker.last_mc1
 
     # Advance independent RoT monotonic counters MC0 & MC1 ONLY on confirmed ACK_BOOT_OK!
-    new_mc0 = max(rot_monotonic_floor, rec["min_rollback_counter"], hdr["rollback_counter"])
-    new_mc1 = max(rot_idb_monotonic_floor, idb_hdr["rollback_counter"])
-
-    updated = ab.pack_opem_record(
-        sequence=ab.increment_opem_sequence(rec["sequence"]),
-        active_slot=active,
+    new_mc0 = max(
+        release.rot_monotonic_floor,
+        rel_env["min_rollback_counter"],
+        release.slot_rollback_counter,
+    )
+    new_mc1 = max(release.rot_idb_monotonic_floor, release.idb_rollback_counter)
+    ack_seq = ab.increment_opem_sequence(rel_env["sequence"])
+    ack_raw = ab.pack_opem_record(
+        sequence=ack_seq,
+        active_slot=rel_slot,
         tries_remaining=ab.MAX_TRIES,
         boot_ok=1,
         min_rollback_counter=new_mc0,
-        last_good_slot=active,
+        last_good_slot=rel_slot,
     )
-    _write_alt_env_meta(nor, env_source, updated)
-    _, out = ab.select_valid_env_meta(
+    ack_rec = ab.unpack_opem_record(ack_raw)
+
+    if defer_to_next_gate:
+        if tracker is None:
+            raise RuntimeError("defer_to_next_gate=True requires an AckTracker instance")
+        tracker.pending_journal_opem = dict(ack_rec)
+        tracker.pending_mc0 = new_mc0
+        tracker.pending_mc1 = new_mc1
+        tracker.last_acked_generation = release.boot_generation
+        tracker.last_acked_slot = rel_slot
+        tracker.last_acked_rollback_counter = release.slot_rollback_counter
+        tracker.last_acked_idb_counter = release.idb_rollback_counter
+        tracker.last_acked_opem = dict(ack_rec)
+        tracker.last_mc0 = new_mc0
+        tracker.last_mc1 = new_mc1
+        return ack_rec, new_mc0, new_mc1
+
+    # Preserve any newer AP-staged OTA already persisted in NOR (commit ONLY if ack_seq > cur_seq).
+    ea_off, ea_size = ab.PARTITION_MAP["env_meta_a"]
+    eb_off, eb_size = ab.PARTITION_MAP["env_meta_b"]
+    cur_src, cur_rec = ab.select_valid_env_meta(
         bytes(nor[ea_off : ea_off + ea_size]),
         bytes(nor[eb_off : eb_off + eb_size]),
     )
-    return out, new_mc0, new_mc1
+    if ack_seq > cur_rec["sequence"]:
+        _write_alt_env_meta(nor, cur_src, ack_raw)
+
+    if tracker is not None:
+        tracker.last_acked_generation = release.boot_generation
+        tracker.last_acked_slot = rel_slot
+        tracker.last_acked_rollback_counter = release.slot_rollback_counter
+        tracker.last_acked_idb_counter = release.idb_rollback_counter
+        tracker.last_acked_opem = dict(ack_rec)
+        tracker.last_mc0 = new_mc0
+        tracker.last_mc1 = new_mc1
+
+    return ack_rec, new_mc0, new_mc1
 
 
 def independent_top_down_verity_verify(
@@ -1021,10 +1172,11 @@ class TestFitManifestsAndRollback(unittest.TestCase):
                 self.assertEqual(abs(rec_a["sequence"] - rec_b["sequence"]), 1)
 
             # 4th boot reverts to Slot A (rb=2), writes ONLY alternate env_meta, and KEEPS boot_ok=0 (watchdog armed)!
-            target, slot, detail = simulate_boot_step(
-                nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1
+            tracker_a = AckTracker()
+            rel_a = simulate_boot_release(
+                nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1, tracker=tracker_a
             )
-            self.assertEqual((target, slot, detail), ("boot_nor_a", 0, "auto_reverted_to_last_good"))
+            self.assertEqual((rel_a.target, rel_a.slot_id, rel_a.reason), ("boot_nor_a", 0, "auto_reverted_to_last_good"))
             src, rec = ab.select_valid_env_meta(
                 bytes(nor[ea_off : ea_off + ea_size]),
                 bytes(nor[eb_off : eb_off + eb_size]),
@@ -1039,18 +1191,21 @@ class TestFitManifestsAndRollback(unittest.TestCase):
             committed_a, mc0, mc1 = simulate_ack_boot_ok(
                 nor,
                 ab.DEFAULT_TEST_KEY,
-                rot_monotonic_floor=mc0,
-                rot_idb_monotonic_floor=mc1,
+                release=rel_a,
                 fit_manifest=fit_a,
                 verity_roots_env_bytes=env_bytes,
+                verified_root_hash=fit_a["dm_verity"]["root_hash"],
+                verified_hash_offset=fit_a["dm_verity"]["verity_hash_offset_bytes"],
+                verified_data_blocks=fit_a["dm_verity"]["data_blocks"],
+                tracker=tracker_a,
             )
             self.assertEqual(committed_a["active_slot"], 0)
             self.assertEqual(committed_a["boot_ok"], 1)
             self.assertEqual(committed_a["tries_remaining"], 3)
             self.assertEqual((mc0, mc1), (2, 2))
 
-        # Scenario B: Confirmed ACK on Slot B (rb=5) with unchanged IDB (rb=2) advances MC0=5 while keeping MC1=2!
-        # Also verify missing/swapped FIT manifest or tampered verity-roots.env BLOCKS ACK!
+        # Scenario B: B02 + B09 — strict BootRelease binding, mandatory FIT/env/root/geometry evidence,
+        # idempotent duplicate ACK, and preserving newer AP-staged OTA!
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "ota_ack_floor"
             ab.build_ab_images(
@@ -1070,35 +1225,201 @@ class TestFitManifestsAndRollback(unittest.TestCase):
             fit_b = json.loads((out / "boot_b.fit-manifest.json").read_text(encoding="utf-8"))
             env_bytes = (out / "verity-roots.env").read_bytes()
             mc0, mc1 = 2, 2
+            tracker_b = AckTracker()
 
-            target, slot, _ = simulate_boot_step(
-                nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1
+            rel_b = simulate_boot_release(
+                nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1, tracker=tracker_b
             )
-            self.assertEqual((target, slot), ("boot_nor_b", 1))
+            self.assertEqual((rel_b.target, rel_b.slot_id), ("boot_nor_b", 1))
+            b_ev = {
+                "fit_manifest": fit_b,
+                "verity_roots_env_bytes": env_bytes,
+                "verified_root_hash": fit_b["dm_verity"]["root_hash"],
+                "verified_hash_offset": fit_b["dm_verity"]["verity_hash_offset_bytes"],
+                "verified_data_blocks": fit_b["dm_verity"]["data_blocks"],
+            }
 
-            # Negative ACK checks: missing manifest, swapped manifest, tampered verity-roots.env, boot_verified=False
+            # B09: omitting ALL evidence, omitting each individual field, wrong root/offset/blocks/manifest/key/env ALL fail!
             with self.assertRaises(RuntimeError):
-                simulate_ack_boot_ok(nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1, verity_roots_env_bytes=env_bytes)
-            with self.assertRaises(RuntimeError):
-                simulate_ack_boot_ok(nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1, fit_manifest=fit_a, verity_roots_env_bytes=env_bytes)
-            with self.assertRaises(RuntimeError):
-                simulate_ack_boot_ok(nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1, fit_manifest=fit_b, verity_roots_env_bytes=env_bytes + b"\n# bad\n")
-            with self.assertRaises(RuntimeError):
-                simulate_ack_boot_ok(nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1, fit_manifest=fit_b, verity_roots_env_bytes=env_bytes, boot_verified=False)
+                simulate_ack_boot_ok(
+                    nor, ab.DEFAULT_TEST_KEY, release=rel_b,
+                    fit_manifest=None, verity_roots_env_bytes=None,
+                    verified_root_hash=None, verified_hash_offset=None, verified_data_blocks=None,
+                    tracker=tracker_b,
+                )
+            for omit_key in list(b_ev.keys()):
+                kw = dict(b_ev)
+                kw[omit_key] = None
+                with self.assertRaises(RuntimeError, msg=f"must reject missing {omit_key}"):
+                    simulate_ack_boot_ok(nor, ab.DEFAULT_TEST_KEY, release=rel_b, tracker=tracker_b, **kw)
+            for bad_kw in (
+                {**b_ev, "fit_manifest": fit_a},
+                {**b_ev, "verity_roots_env_bytes": env_bytes + b"\n# bad\n"},
+                {**b_ev, "verified_root_hash": "0" * 64},
+                {**b_ev, "verified_hash_offset": b_ev["verified_hash_offset"] + 4096},
+                {**b_ev, "verified_data_blocks": b_ev["verified_data_blocks"] + 1},
+                {**b_ev, "boot_verified": False},
+            ):
+                with self.assertRaises(RuntimeError):
+                    simulate_ack_boot_ok(nor, ab.DEFAULT_TEST_KEY, release=rel_b, tracker=tracker_b, **bad_kw)
 
-            # Valid ACK advances MC0 -> 5 while keeping MC1 == 2!
+            # Wrong key fails verify_fit_manifest
+            with self.assertRaises(RuntimeError):
+                simulate_ack_boot_ok(nor, ab.sha256_bytes(b"wrong-key"), release=rel_b, tracker=tracker_b, **b_ev)
+
+            # Verify verify_fit_manifest() itself rejects omitted verity_roots_env_bytes
+            self.assertEqual(
+                ab.verify_fit_manifest(fit_b, expected_slot_id=1, min_rollback_counter=2),
+                (False, "missing_verity_roots_env"),
+            )
+
+            # B02 Case 1: Stage pending Slot A @ seq=13 BEFORE ACK; ACK with A evidence MUST FAIL;
+            # ACK with B evidence marks B@12 (floors 5/2) and preserves newer AP-staged A@13!
+            ea_off, ea_size = ab.PARTITION_MAP["env_meta_a"]
+            eb_off, eb_size = ab.PARTITION_MAP["env_meta_b"]
+            nor_ota = bytearray(nor)
+            staged_ota_a = ab.pack_opem_record(
+                sequence=13, active_slot=0, tries_remaining=3, boot_ok=0, min_rollback_counter=2, last_good_slot=1
+            )
+            nor_ota[ea_off : ea_off + ab.OPEM_RECORD_SIZE] = staged_ota_a
+            a_ev = {
+                "fit_manifest": fit_a,
+                "verity_roots_env_bytes": env_bytes,
+                "verified_root_hash": fit_a["dm_verity"]["root_hash"],
+                "verified_hash_offset": fit_a["dm_verity"]["verity_hash_offset_bytes"],
+                "verified_data_blocks": fit_a["dm_verity"]["data_blocks"],
+            }
+            with self.assertRaises(RuntimeError):
+                simulate_ack_boot_ok(nor_ota, ab.DEFAULT_TEST_KEY, release=rel_b, tracker=tracker_b, **a_ev)
+
+            committed_ota, mc0_ota, mc1_ota = simulate_ack_boot_ok(
+                nor_ota, ab.DEFAULT_TEST_KEY, release=rel_b, tracker=tracker_b, **b_ev
+            )
+            self.assertEqual((committed_ota["active_slot"], committed_ota["sequence"], committed_ota["boot_ok"]), (1, 12, 1))
+            self.assertEqual((mc0_ota, mc1_ota), (5, 2))
+            _, nor_after = ab.select_valid_env_meta(
+                bytes(nor_ota[ea_off : ea_off + ea_size]),
+                bytes(nor_ota[eb_off : eb_off + eb_size]),
+            )
+            self.assertEqual((nor_after["sequence"], nor_after["active_slot"], nor_after["boot_ok"]), (13, 0, 0))
+
+            # B02 Case 2: No intervening OTA — valid ACK B gives seq=12, duplicate ACK B stays seq=12!
+            tracker_dup = AckTracker()
+            rel_dup = simulate_boot_release(
+                nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=2, rot_idb_monotonic_floor=2, tracker=tracker_dup
+            )
+            # Note rel_dup decremented tries once more on `nor`; reset sequence cleanly by checking exact +1 then +0!
             committed, mc0, mc1 = simulate_ack_boot_ok(
-                nor,
-                ab.DEFAULT_TEST_KEY,
-                rot_monotonic_floor=mc0,
-                rot_idb_monotonic_floor=mc1,
-                fit_manifest=fit_b,
-                verity_roots_env_bytes=env_bytes,
+                nor, ab.DEFAULT_TEST_KEY, release=rel_dup, tracker=tracker_dup, **b_ev
             )
+            expected_ack_seq = rel_dup.released_env["sequence"] + 1
             self.assertEqual((mc0, mc1), (5, 2))
             self.assertEqual(committed["min_rollback_counter"], 5)
             self.assertEqual(committed["last_good_slot"], 1)
             self.assertEqual(committed["boot_ok"], 1)
+            self.assertEqual(committed["sequence"], expected_ack_seq)
+
+            committed_dup, mc0_dup, mc1_dup = simulate_ack_boot_ok(
+                nor, ab.DEFAULT_TEST_KEY, release=rel_dup, tracker=tracker_dup, **b_ev
+            )
+            self.assertEqual(committed_dup["sequence"], expected_ack_seq)
+            self.assertEqual((mc0_dup, mc1_dup), (5, 2))
+
+            # B02 deferred OPAJ parity matching C test_ec_core.c 100%:
+            # (a) A=2, B=5, IDB=2, floors 2/2; pending B@10->11; ACK B deferred; stage A@13; Gate 2 -> (slot=1, seq=15, boot_ok=0, tries=2, MC0=5, MC1=2)
+            # (b) A=5 variant -> Gate 2 -> (slot=0, seq=14, boot_ok=0, tries=2, MC0=5, MC1=2)
+            # (c) No OTA; duplicate ACK B deferred; Gate 2 -> (slot=1, seq=12, boot_ok=1, tries=3, MC0=5, MC1=2)
+            for a_rb, expect_tuple in (
+                (2, ("boot_nor_b", 1, 15, 0, 2, 5, 2)),
+                (5, ("boot_nor_a", 0, 14, 0, 2, 5, 2)),
+            ):
+                d_out = Path(tmp) / f"deferred_b02_a{a_rb}"
+                ab.build_ab_images(
+                    d_out,
+                    active_slot=1,
+                    slot_a_rollback_counter=a_rb,
+                    slot_b_rollback_counter=5,
+                    idb_rollback_counter=2,
+                    min_rollback_counter=2,
+                    sequence=10,
+                    tries=3,
+                    boot_ok=0,
+                    last_good_slot=0,
+                )
+                d_nor = bytearray((d_out / "u24-nor.bin").read_bytes())
+                d_fit_b = json.loads((d_out / "boot_b.fit-manifest.json").read_text(encoding="utf-8"))
+                d_env = (d_out / "verity-roots.env").read_bytes()
+                d_trk = AckTracker()
+                d_rel1 = simulate_boot_release(
+                    d_nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=2, rot_idb_monotonic_floor=2, tracker=d_trk
+                )
+                self.assertEqual((d_rel1.slot_id, d_rel1.released_env["sequence"]), (1, 11))
+                simulate_ack_boot_ok(
+                    d_nor, ab.DEFAULT_TEST_KEY, release=d_rel1,
+                    fit_manifest=d_fit_b, verity_roots_env_bytes=d_env,
+                    verified_root_hash=d_fit_b["dm_verity"]["root_hash"],
+                    verified_hash_offset=d_fit_b["dm_verity"]["verity_hash_offset_bytes"],
+                    verified_data_blocks=d_fit_b["dm_verity"]["data_blocks"],
+                    tracker=d_trk, defer_to_next_gate=True,
+                )
+                d_nor[ea_off : ea_off + ab.OPEM_RECORD_SIZE] = ab.pack_opem_record(
+                    sequence=13, active_slot=0, tries_remaining=3, boot_ok=0, min_rollback_counter=2, last_good_slot=1
+                )
+                d_rel2 = simulate_boot_release(
+                    d_nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=2, rot_idb_monotonic_floor=2, tracker=d_trk
+                )
+                self.assertEqual(
+                    (
+                        d_rel2.target,
+                        d_rel2.slot_id,
+                        d_rel2.released_env["sequence"],
+                        d_rel2.released_env["boot_ok"],
+                        d_rel2.released_env["tries_remaining"],
+                        d_rel2.rot_monotonic_floor,
+                        d_rel2.rot_idb_monotonic_floor,
+                    ),
+                    expect_tuple,
+                )
+
+            d_out_c = Path(tmp) / "deferred_b02_dup"
+            ab.build_ab_images(
+                d_out_c,
+                active_slot=1, slot_a_rollback_counter=2, slot_b_rollback_counter=5,
+                idb_rollback_counter=2, min_rollback_counter=2,
+                sequence=10, tries=3, boot_ok=0, last_good_slot=0,
+            )
+            d_nor_c = bytearray((d_out_c / "u24-nor.bin").read_bytes())
+            d_fit_bc = json.loads((d_out_c / "boot_b.fit-manifest.json").read_text(encoding="utf-8"))
+            d_env_c = (d_out_c / "verity-roots.env").read_bytes()
+            d_trk_c = AckTracker()
+            d_rel_c1 = simulate_boot_release(
+                d_nor_c, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=2, rot_idb_monotonic_floor=2, tracker=d_trk_c
+            )
+            for _ in range(2):
+                ack_c, _, _ = simulate_ack_boot_ok(
+                    d_nor_c, ab.DEFAULT_TEST_KEY, release=d_rel_c1,
+                    fit_manifest=d_fit_bc, verity_roots_env_bytes=d_env_c,
+                    verified_root_hash=d_fit_bc["dm_verity"]["root_hash"],
+                    verified_hash_offset=d_fit_bc["dm_verity"]["verity_hash_offset_bytes"],
+                    verified_data_blocks=d_fit_bc["dm_verity"]["data_blocks"],
+                    tracker=d_trk_c, defer_to_next_gate=True,
+                )
+                self.assertEqual(ack_c["sequence"], 12)
+            d_rel_c2 = simulate_boot_release(
+                d_nor_c, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=2, rot_idb_monotonic_floor=2, tracker=d_trk_c
+            )
+            self.assertEqual(
+                (
+                    d_rel_c2.target,
+                    d_rel_c2.slot_id,
+                    d_rel_c2.released_env["sequence"],
+                    d_rel_c2.released_env["boot_ok"],
+                    d_rel_c2.released_env["tries_remaining"],
+                    d_rel_c2.rot_monotonic_floor,
+                    d_rel_c2.rot_idb_monotonic_floor,
+                ),
+                ("boot_nor_b", 1, 12, 1, 3, 5, 2),
+            )
 
             # Subsequent boot with MC0=5, MC1=2 still succeeds cleanly!
             t_post, s_post, d_post = simulate_boot_step(
@@ -1108,18 +1429,16 @@ class TestFitManifestsAndRollback(unittest.TestCase):
 
             # Attacker replays old OPEM with active_slot=0 and min_rollback_counter=2:
             # Slot A (rb=2) rejected by MC0=5 -> falls back to valid Slot B (rb=5), persists alt env_meta with active=1, boot_ok=0!
-            ea_off, ea_size = ab.PARTITION_MAP["env_meta_a"]
-            eb_off, eb_size = ab.PARTITION_MAP["env_meta_b"]
             replayed_opem = ab.pack_opem_record(
                 sequence=99, active_slot=0, tries_remaining=3, boot_ok=1, min_rollback_counter=2, last_good_slot=0
             )
             nor[ea_off : ea_off + ab.OPEM_RECORD_SIZE] = replayed_opem
             nor[eb_off : eb_off + ab.OPEM_RECORD_SIZE] = replayed_opem
 
-            t2, s2, d2 = simulate_boot_step(
-                nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1
+            rel_fb = simulate_boot_release(
+                nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1, tracker=tracker_dup
             )
-            self.assertEqual((t2, s2, d2), ("boot_nor_b", 1, "fallback_from_rollback_rejected"))
+            self.assertEqual((rel_fb.target, rel_fb.slot_id, rel_fb.reason), ("boot_nor_b", 1, "fallback_from_rollback_rejected"))
             fb_src, fb_rec = ab.select_valid_env_meta(
                 bytes(nor[ea_off : ea_off + ea_size]),
                 bytes(nor[eb_off : eb_off + eb_size]),
@@ -1133,12 +1452,7 @@ class TestFitManifestsAndRollback(unittest.TestCase):
 
             # Because fallback persisted active_slot=1, ACK now binds strictly to Slot B and succeeds!
             ack_fb, mc0_fb, mc1_fb = simulate_ack_boot_ok(
-                nor,
-                ab.DEFAULT_TEST_KEY,
-                rot_monotonic_floor=mc0,
-                rot_idb_monotonic_floor=mc1,
-                fit_manifest=fit_b,
-                verity_roots_env_bytes=env_bytes,
+                nor, ab.DEFAULT_TEST_KEY, release=rel_fb, tracker=tracker_dup, **b_ev
             )
             self.assertEqual(ack_fb["active_slot"], 1)
             self.assertEqual(ack_fb["boot_ok"], 1)
@@ -1723,6 +2037,66 @@ class TestPmosPackageAndShellHooks(unittest.TestCase):
             with tempfile.TemporaryDirectory() as td:
                 proc, _ = self._run_boot_ack(Path(td), i2c_ack_output=bad_ack)
                 self.assertNotEqual(proc.returncode, 0)
+
+        # 12. B05 Cycle-3: unresolved backing device numeric pair (179:99), wrong alias, valid alias,
+        # malformed VERIFIED_ROOT_MAJMIN, and exact hash_start (64/65/67)!
+        with tempfile.TemporaryDirectory() as td:
+            # Unresolved stat + numeric pair 179:99 -> REJECTED (never issues 0x05)
+            t_num = f"0 512 verity 1 179:99 179:99 4096 4096 64 65 sha256 {'a' * 64} {'11' * 32}"
+            proc, log_file = self._run_boot_ack(Path(td), dmsetup_table_output=t_num)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse(log_file.exists())
+
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            vr_file = tmp / "verified-root.env"
+            vr_file.write_text(
+                f"VERIFIED_SLOT=0\nVERIFIED_ROOT_HASH={'a' * 64}\nVERIFIED_DATA_SECTORS=512\n"
+                f"VERIFIED_ROOT_DEV=/dev/disk/by-partlabel/root_a\nVERIFIED_HASH_OFFSET={64 * 4096}\n"
+                "VERIFIED_ROOT_MAJMIN=179:2\n",
+                encoding="utf-8",
+            )
+            # Wrong pair 179:99 vs trusted 179:2 -> REJECTED
+            t_wrong = f"0 512 verity 1 179:99 179:99 4096 4096 64 65 sha256 {'a' * 64} {'11' * 32}"
+            proc, log_file = self._run_boot_ack(tmp, verified_root_file_path=vr_file, dmsetup_table_output=t_wrong)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse(log_file.exists())
+
+            # Matching alias 179:2 == trusted 179:2 -> ACCEPTED (issues 0x04 then 0x05)
+            t_ok = f"0 512 verity 1 179:2 179:2 4096 4096 64 65 sha256 {'a' * 64} {'11' * 32}"
+            proc_ok, log_ok = self._run_boot_ack(tmp, verified_root_file_path=vr_file, dmsetup_table_output=t_ok)
+            self.assertEqual(proc_ok.returncode, 0, proc_ok.stderr + proc_ok.stdout)
+            self.assertEqual(
+                log_ok.read_text(encoding="utf-8").strip().splitlines(),
+                ["-y 2 w1@0x38 0x04 r49@0x38", "-y 2 w1@0x38 0x05 r5@0x38"],
+            )
+
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            vr_bad = tmp / "verified-root-bad.env"
+            vr_bad.write_text(
+                f"VERIFIED_SLOT=0\nVERIFIED_ROOT_HASH={'a' * 64}\nVERIFIED_DATA_SECTORS=512\n"
+                f"VERIFIED_ROOT_DEV=/dev/disk/by-partlabel/root_a\nVERIFIED_HASH_OFFSET={64 * 4096}\n"
+                "VERIFIED_ROOT_MAJMIN=abc\n",
+                encoding="utf-8",
+            )
+            proc, log_file = self._run_boot_ack(tmp, verified_root_file_path=vr_bad)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse(log_file.exists())
+
+        for hash_start, expect_ok in ((64, False), (65, True), (67, False)):
+            with tempfile.TemporaryDirectory() as td:
+                tbl = (
+                    f"0 512 verity 1 /dev/disk/by-partlabel/root_a /dev/disk/by-partlabel/root_a "
+                    f"4096 4096 64 {hash_start} sha256 {'a' * 64} {'11' * 32}"
+                )
+                proc, log_file = self._run_boot_ack(Path(td), dmsetup_table_output=tbl)
+                if expect_ok:
+                    self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+                    self.assertTrue(log_file.exists())
+                else:
+                    self.assertNotEqual(proc.returncode, 0, f"hash_start={hash_start} must fail")
+                    self.assertFalse(log_file.exists(), f"hash_start={hash_start} must never issue 0x05")
 
     def test_initfs_hook_shell_unit_cases_and_b05_b06_b09_negatives(self) -> None:
         # 1. Happy path (Slot B via EC GET_BOOT_STATUS + agreeing FIT marker) + appended hash-offset + TROPIC01 unseal

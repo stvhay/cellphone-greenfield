@@ -293,6 +293,11 @@ typedef struct ec_i2c_timing_result {
 
 struct ec_core_state;
 
+uint32_t ec_i2c1_select_clock_hz(bool has_domain_clock,
+                                 int domain_rc,
+                                 uint32_t domain_hz,
+                                 int pclk_rc,
+                                 uint32_t pclk_hz);
 int ec_i2c_calc_timingr(const ec_i2c_timing_params_t *params,
                         ec_i2c_timing_result_t *out);
 int ec_i2c_validate_timingr(uint32_t pclk_hz,
@@ -363,6 +368,7 @@ typedef struct ec_wake_state {
     uint8_t  sw_transition_flags;  /* latched transition bits 0..4 */
     uint32_t wake_reason_mask;     /* EC_WAKE_* latched bitmask */
     bool     int_n_asserted;       /* EC_AP_INT_N driven LOW */
+    bool     int_n_sync_pending;   /* true after failed ap_set_int_n_asserted until retry succeeds */
 } ec_wake_state_t;
 
 typedef struct ec_boot_result {
@@ -408,7 +414,10 @@ typedef struct ec_core_state {
     uint32_t              last_acked_rollback_counter;
     uint32_t              last_acked_idb_counter;
     bool                  defer_rot_commit_to_gate;
+    bool                  input_irq_ok;
+    bool                  input_sample_ok;
     bool                  switch_mask_valid;
+    bool                  i2c_target_ready;
 
     /* 60 s x try=3 rollback watchdog */
     bool                  watchdog_armed;
@@ -448,6 +457,24 @@ int ec_opbn_decode_region(const uint8_t raw[EC_OPBN_HEADER_SIZE],
                           ec_opbn_header_t *out);
 void ec_opbn_encode(const ec_opbn_header_t *hdr, uint8_t out[EC_OPBN_HEADER_SIZE]);
 
+/* Host-testable auxiliary init + non-fatal boot-gate contract (B11/NEW-3/R3-1). */
+typedef struct ec_aux_init_ops {
+    void *ctx;
+    int (*i2c1_init_and_validate)(void *ctx, ec_core_state_t *state);
+    int (*input_irq_init)(void *ctx);
+    int (*input_sample)(void *ctx,
+                        uint8_t *sw_mask,
+                        bool *btn_pwr,
+                        bool *btn_vol,
+                        bool *ri);
+    int (*i2c2_target_register)(void *ctx);
+    int (*run_boot_gate)(void *ctx,
+                         ec_core_state_t *state,
+                         const ec_hal_t *hal,
+                         bool allow_recovery,
+                         ec_boot_result_t *br);
+} ec_aux_init_ops_t;
+
 /* Core boot gate & release orchestrator (SOLE caller of ap_set_npor_released(true)) */
 int ec_boot_gate_release_ex(ec_core_state_t *state,
                             const ec_hal_t *hal,
@@ -456,6 +483,16 @@ int ec_boot_gate_release_ex(ec_core_state_t *state,
 int ec_boot_gate_release(ec_core_state_t *state,
                          const ec_hal_t *hal,
                          ec_boot_result_t *result_out);
+int ec_run_aux_init_and_boot_gate(ec_core_state_t *state,
+                                  const ec_hal_t *hal,
+                                  const ec_aux_init_ops_t *ops,
+                                  bool allow_recovery,
+                                  ec_boot_result_t *br);
+int ec_spl_resolve_boot_target(ec_core_state_t *state,
+                               const uint8_t raw_env_a[EC_OPEM_RECORD_SIZE],
+                               const uint8_t raw_env_b[EC_OPEM_RECORD_SIZE],
+                               uint32_t *nor_offset_out,
+                               uint32_t *slot_out);
 
 /* Compatibility alias calling ec_boot_gate_release() */
 int ec_boot_verify_and_release(ec_core_state_t *state,
@@ -473,6 +510,7 @@ void ec_core_state_init(ec_core_state_t *state, const ec_hal_t *hal);
 /* Wake hub APIs (ec_wake.c) */
 void ec_wake_init(ec_wake_state_t *w, uint8_t initial_switch_mask);
 int  ec_wake_sync_int_n(ec_core_state_t *state);
+int  ec_poll_gnss_and_retry_int(ec_core_state_t *state, int gnss_pin_val);
 int  ec_wake_update_switches(ec_core_state_t *state, uint8_t new_switch_mask);
 int  ec_wake_set_button(ec_core_state_t *state, bool is_power, bool pressed);
 int  ec_wake_signal_fusb302b(ec_core_state_t *state);

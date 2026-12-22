@@ -455,8 +455,58 @@ def check_s1_s2_s3_sec_arch(schema: dict[str, Any], subcodes: set[str]) -> None:
             {"ec_protocol_verified": False},
         )
 
+        # (15) Rename link_ap_ec_i2c to bare ap_ec_i2c (B12 Cycle-3)
+        m15_intent = copy.deepcopy(base_intent)
+        for link in m15_intent["bus_links"]:
+            if link.get("link_id") == "link_ap_ec_i2c":
+                link["link_id"] = "ap_ec_i2c"
+        expect_fail(
+            "rename_link_ap_ec_i2c_bare",
+            m15_intent,
+            base_mux,
+            base_proto,
+            ("COLLISION", "BUS_ADDR_COLLISION", "security.ec_protocol.ap_ec_i2c"),
+            {"ec_protocol_verified": False},
+        )
+
+        # (16) Move 0x38 from U3 (PB13/PB14) to U1 alone (B12 Cycle-3)
+        m16_intent = copy.deepcopy(base_intent)
+        for pmx in m16_intent["pinmux_assignments"]:
+            if pmx.get("bus_id") == "ap_ec_i2c":
+                if pmx.get("peripheral") == "ec.ctrl.U3":
+                    pmx.pop("i2c_addr_7bit", None)
+                elif pmx.get("peripheral") == "ap.core.U1":
+                    pmx["i2c_addr_7bit"] = "0x38"
+        expect_fail(
+            "u1_only_0x38_target",
+            m16_intent,
+            base_mux,
+            base_proto,
+            ("COLLISION", "BUS_ADDR_COLLISION", "security.ec_protocol.ap_ec_i2c"),
+            {"ec_protocol_verified": False},
+        )
+
+        # (17) Rename both link_ap_ec_i2c -> link_other_i2c and ap_ec_i2c -> other_i2c (B12 Cycle-3)
+        m17_intent = copy.deepcopy(base_intent)
+        m17_proto = copy.deepcopy(base_proto)
+        m17_proto["bus_id"] = "other_i2c"
+        for link in m17_intent["bus_links"]:
+            if link.get("link_id") == "link_ap_ec_i2c":
+                link["link_id"] = "link_other_i2c"
+        for pmx in m17_intent["pinmux_assignments"]:
+            if pmx.get("bus_id") == "ap_ec_i2c":
+                pmx["bus_id"] = "other_i2c"
+        expect_fail(
+            "rename_other_i2c",
+            m17_intent,
+            base_mux,
+            m17_proto,
+            ("COLLISION", "BUS_ADDR_COLLISION", "security.ec_protocol.ap_ec_i2c"),
+            {"ec_protocol_verified": False},
+        )
+
     print(
-        "[PASS] S1xS2xS3 sec-arch-mcp Rev B positive (exit 0) + 14/14 single-invariant negative mutations (exit 3)"
+        "[PASS] S1xS2xS3 sec-arch-mcp Rev B positive (exit 0) + 17/17 single-invariant negative mutations (exit 3)"
     )
 
 
@@ -782,6 +832,7 @@ def check_c11_python_nor_interop() -> None:
                 {
                     "ok": True,
                     "idb_verified": True,
+                    "selected_slot": 2,
                     "recovery_used": True,
                     "ap_npor_released": True,
                 },
@@ -904,15 +955,17 @@ def check_c11_python_nor_interop() -> None:
             for key, val in expected_c_fields.items():
                 _assert_exact_field(f"ec_verify_cli ({name})", payload, key, val)
 
-            # Run Python state machine on identical independent NOR copy and assert C11 == Python parity.
+            # Run Python state machine on identical independent NOR copy and assert C11 == Python parity
+            # including env_sequence and env_source!
             py_key = py_kwargs.get("key", ab.DEFAULT_TEST_KEY)
             py_opts = {k: v for k, v in py_kwargs.items() if k != "key"}
-            py_target, py_slot, py_reason = py_ab.simulate_boot_step(
+            py_rel = py_ab.simulate_boot_release(
                 bytearray(nor_bytes), py_key, **py_opts
             )
+            py_target, py_slot, py_reason = py_rel.target, py_rel.slot_id, py_rel.reason
             require(
                 (py_target, py_slot) == expected_py,
-                f"Python simulate_boot_step ({name}): expected {expected_py!r}, "
+                f"Python simulate_boot_release ({name}): expected {expected_py!r}, "
                 f"got {(py_target, py_slot)!r} (reason={py_reason!r})",
             )
             # Cross-check C11 outcome directly against Python outcome
@@ -926,8 +979,35 @@ def check_c11_python_nor_interop() -> None:
                     py_target in ("boot_nor_a", "boot_nor_b") and py_slot == payload["selected_slot"],
                     f"C11/Python slot mismatch on {name}: C11={payload['selected_slot']} vs Python=({py_target}, {py_slot})",
                 )
+            if py_rel.released_env is not None:
+                require(
+                    py_rel.released_env_source == payload["env_source"],
+                    f"C11/Python env_source mismatch on {name}: C11={payload['env_source']!r} vs Python={py_rel.released_env_source!r}",
+                )
+                require(
+                    py_rel.released_env["sequence"] == payload["env_sequence"],
+                    f"C11/Python env_sequence mismatch on {name}: C11={payload['env_sequence']} vs Python={py_rel.released_env['sequence']}",
+                )
 
-    print("[PASS] S3xS4 C11 ec_verify_cli == Python simulate_boot_step parity on 32 MiB D1-R3 u24-nor.bin (11/11 cases)")
+            # R3-1: recovery MUST reject --expect-slot 0 (never masquerade as normal Slot A)
+            if name == "both_slots_tampered_recovery_explicit":
+                m_proc = subprocess.run(
+                    [str(cli_bin), "--verify-nor-image", str(nor_path), "--allow-recovery", "--expect-slot", "0", "--json"],
+                    cwd=REPO_ROOT,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                _check_no_sanitizer_stderr("ec_verify_cli (recovery_expect_slot_0)", m_proc.stderr)
+                require(
+                    m_proc.returncode == 3,
+                    f"ec_verify_cli recovery --expect-slot 0 expected rc=3, got {m_proc.returncode}: {m_proc.stdout}",
+                )
+                m_payload = json.loads(m_proc.stdout)
+                _assert_exact_field("ec_verify_cli (recovery_expect_slot_0)", m_payload, "ok", False)
+                _assert_exact_field("ec_verify_cli (recovery_expect_slot_0)", m_payload, "error", "err_slot_mismatch")
+
+    print("[PASS] S3xS4 C11 ec_verify_cli == Python simulate_boot_release parity on 32 MiB D1-R3 u24-nor.bin (11/11 cases incl. env_source + env_sequence)")
 
 
 def main() -> int:

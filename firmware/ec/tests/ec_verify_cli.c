@@ -426,7 +426,7 @@ int main(int argc, char **argv)
          res.ap_npor_released && hw.idb_extended && hw.slot_extended;
     err_str = ok ? "none" : ec_rc_str(rc);
 
-    if (ok && have_expect_slot && res.selected_slot != expect_slot) {
+    if (ok && have_expect_slot && (res.recovery_used || res.selected_slot != expect_slot)) {
         ok = false;
         err_str = "err_slot_mismatch";
     }

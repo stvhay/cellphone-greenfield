@@ -155,8 +155,30 @@ load_verified_root_env() {
 	VERIFIED_DATA_SECTORS=""
 	VERIFIED_ROOT_DEV=""
 	VERIFIED_HASH_OFFSET=""
+	VERIFIED_ROOT_MAJMIN=""
 	# shellcheck disable=SC1090
 	. "$OPENPHONE_VERIFIED_ROOT_FILE"
+	if [ -n "${VERIFIED_ROOT_MAJMIN:-}" ]; then
+		case "$VERIFIED_ROOT_MAJMIN" in
+			*[!0-9:]*|:|:*|*:)
+				eerror "invalid VERIFIED_ROOT_MAJMIN in $OPENPHONE_VERIFIED_ROOT_FILE: '$VERIFIED_ROOT_MAJMIN'"
+				return 1
+				;;
+			*:*)
+				_mm_rest="${VERIFIED_ROOT_MAJMIN#*:}"
+				case "$_mm_rest" in
+					*:*)
+						eerror "invalid VERIFIED_ROOT_MAJMIN in $OPENPHONE_VERIFIED_ROOT_FILE: '$VERIFIED_ROOT_MAJMIN'"
+						return 1
+						;;
+				esac
+				;;
+			*)
+				eerror "invalid VERIFIED_ROOT_MAJMIN in $OPENPHONE_VERIFIED_ROOT_FILE: '$VERIFIED_ROOT_MAJMIN'"
+				return 1
+				;;
+		esac
+	fi
 
 	case "${VERIFIED_SLOT:-}" in
 		0|1) ;;
@@ -310,18 +332,26 @@ check_dm_verity_root() {
 		return 1
 	fi
 	_expected_data_blocks="$((VERIFIED_DATA_SECTORS / 8))"
+	_local_majmin=""
 	_expected_dev_majmin=""
 	if [ -b "$VERIFIED_ROOT_DEV" ]; then
 		_rdev_hex="$(stat -L -c '%t:%T' "$VERIFIED_ROOT_DEV" 2>/dev/null || true)"
-		if [ -n "$_rdev_hex" ]; then
-			_rh_maj="${_rdev_hex%%:*}"
-			_rh_min="${_rdev_hex#*:}"
-			case "$_rh_maj:$_rh_min" in
-				*[!0-9a-fA-F:]*) ;;
-				*) _expected_dev_majmin="$(printf '%d:%d' "0x$_rh_maj" "0x$_rh_min" 2>/dev/null || true)" ;;
-			esac
-		fi
+		case "$_rdev_hex" in
+			*:*)
+				_rh_maj="${_rdev_hex%%:*}"
+				_rh_min="${_rdev_hex#*:}"
+				case "$_rh_maj:$_rh_min" in
+					''|*[!0-9a-fA-F:]*|:|:*|*:) ;;
+					*) _local_majmin="$(printf '%d:%d' "0x$_rh_maj" "0x$_rh_min" 2>/dev/null || true)" ;;
+				esac
+				;;
+		esac
 	fi
+	if [ -n "$_local_majmin" ] && [ -n "${VERIFIED_ROOT_MAJMIN:-}" ] && [ "$_local_majmin" != "$VERIFIED_ROOT_MAJMIN" ]; then
+		eerror "backing device maj:min mismatch: local stat '$_local_majmin' != VERIFIED_ROOT_MAJMIN '$VERIFIED_ROOT_MAJMIN'; refusing ACK_BOOT_OK"
+		return 1
+	fi
+	_expected_dev_majmin="${_local_majmin:-${VERIFIED_ROOT_MAJMIN:-}}"
 	if ! printf '%s\n' "$_table" | awk \
 		-v expected_sectors="$VERIFIED_DATA_SECTORS" \
 		-v expected_blocks="$_expected_data_blocks" \
@@ -342,7 +372,7 @@ check_dm_verity_root() {
 			    $8 == "4096" &&
 			    $9 == expected_blocks &&
 			    $10 ~ /^[0-9]+$/ &&
-			    ($10 + 0) >= (expected_blocks + 0) &&
+			    ($10 + 0) == (expected_blocks + 1) &&
 			    tolower($11) == "sha256" &&
 			    tolower($12) == tolower(expected_root)) {
 				dev_ok = 0
@@ -350,10 +380,8 @@ check_dm_verity_root() {
 					if ($5 == expected_dev || $5 == expected_majmin) {
 						dev_ok = 1
 					}
-				} else {
-					if ($5 == expected_dev || $5 ~ /^[0-9]+:[0-9]+$/) {
-						dev_ok = 1
-					}
+				} else if ($5 == expected_dev) {
+					dev_ok = 1
 				}
 				if (dev_ok) {
 					ok = 1

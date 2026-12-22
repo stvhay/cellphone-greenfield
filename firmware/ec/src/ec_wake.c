@@ -21,13 +21,39 @@ int ec_wake_sync_int_n(ec_core_state_t *state)
     if (should_assert != state->wake.int_n_asserted) {
         if (state->hal != NULL && state->hal->ap_set_int_n_asserted != NULL) {
             if (state->hal->ap_set_int_n_asserted(state->hal->ctx, should_assert) != 0) {
-                /* Leave int_n_asserted unchanged so callers see truthful pin state and can retry. */
+                /* Leave int_n_asserted unchanged and mark retry pending until sync succeeds. */
+                state->wake.int_n_sync_pending = true;
                 return EC_RC_ERR_IO;
             }
         }
         state->wake.int_n_asserted = should_assert;
     }
+    state->wake.int_n_sync_pending = false;
     return EC_RC_OK;
+}
+
+int ec_poll_gnss_and_retry_int(ec_core_state_t *state, int gnss_pin_val)
+{
+    int rc = EC_RC_OK;
+
+    if (state == NULL) {
+        return EC_RC_ERR_ARG;
+    }
+    if (gnss_pin_val >= 0 && state->switch_mask_valid) {
+        uint8_t next_mask = state->wake.switch_mask;
+        if (gnss_pin_val > 0) {
+            next_mask |= EC_SW5_GNSS_BIT;
+        } else {
+            next_mask &= (uint8_t)(~EC_SW5_GNSS_BIT);
+        }
+        if (next_mask != state->wake.switch_mask) {
+            rc = ec_wake_update_switches(state, next_mask);
+        }
+    }
+    if (state->wake.int_n_sync_pending) {
+        rc = ec_wake_sync_int_n(state);
+    }
+    return rc;
 }
 
 void ec_wake_init(ec_wake_state_t *w, uint8_t initial_switch_mask)
@@ -46,7 +72,6 @@ int ec_wake_update_switches(ec_core_state_t *state, uint8_t new_switch_mask)
     }
     changed = (uint8_t)((state->wake.switch_mask ^ masked) & 0x1FU);
     state->wake.switch_mask = masked;
-    state->switch_mask_valid = true;
     if (changed != 0U) {
         state->wake.sw_transition_flags = (uint8_t)(state->wake.sw_transition_flags | changed);
         if ((changed & EC_SW1_CELL_BIT) != 0U) {
@@ -102,8 +127,9 @@ int ec_wake_signal_modem_ri(ec_core_state_t *state)
     if (state == NULL) {
         return EC_RC_ERR_ARG;
     }
-    /* Respect SW1 cellular kill-switch: ignore spurious RI when SW1 is physically OFF. */
-    if ((state->wake.switch_mask & EC_SW1_CELL_BIT) == 0U) {
+    /* Respect SW1 cellular kill-switch when switch_mask is valid.
+     * When switch_mask_valid == false, pass RI through because hardware U46 physically gates RI with SW1. */
+    if (state->switch_mask_valid && (state->wake.switch_mask & EC_SW1_CELL_BIT) == 0U) {
         return EC_RC_OK;
     }
     state->wake.wake_reason_mask |= EC_WAKE_MODEM_RI;

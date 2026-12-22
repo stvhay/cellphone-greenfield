@@ -36,6 +36,9 @@ uint8_t ec_protocol_handle_cmd(ec_core_state_t *state,
         if (req_len != 0U || resp_cap < EC_RESP_LEN_SWITCH_STATE) {
             return EC_ERR_BAD_LEN;
         }
+        if (!state->switch_mask_valid) {
+            return EC_ERR_BAD_STATE;
+        }
         resp[0] = state->wake.switch_mask;
         resp[1] = state->wake.btn_power_pressed;
         resp[2] = state->wake.btn_volume_pressed;
@@ -78,7 +81,7 @@ uint8_t ec_protocol_handle_cmd(ec_core_state_t *state,
         if (req_len != 0U || resp_cap < EC_RESP_LEN_BOOT_STATUS) {
             return EC_ERR_BAD_LEN;
         }
-        resp[0] = (uint8_t)state->env.active_slot;
+        resp[0] = state->recovery_active ? EC_BOOT_SLOT_RECOVERY : (uint8_t)state->env.active_slot;
         resp[1] = (uint8_t)state->env.tries_remaining;
         resp[2] = (uint8_t)state->env.boot_ok;
         resp[3] = (uint8_t)(state->rot_verified ? 1U : 0U);
@@ -87,7 +90,8 @@ uint8_t ec_protocol_handle_cmd(ec_core_state_t *state,
         resp[12] = (uint8_t)(state->watchdog_armed ? 1U : 0U);
         resp[13] = (uint8_t)(state->rolled_back ? 1U : 0U);
         resp[14] = (uint8_t)state->env.last_good_slot;
-        resp[15] = (uint8_t)(state->ap_npor_released ? 1U : 0U);
+        resp[15] = (uint8_t)((state->ap_npor_released ? EC_BOOT_STATUS_FLAG_NPOR_REL : 0U) |
+                             (state->recovery_active ? EC_BOOT_STATUS_FLAG_RECOVERY : 0U));
         memcpy(&resp[16], state->measurement_sha256, 32U);
         *resp_len_out = EC_RESP_LEN_BOOT_STATUS;
         return EC_STATUS_OK;

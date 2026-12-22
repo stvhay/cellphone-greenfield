@@ -19,6 +19,9 @@
 #include <zephyr/drivers/spi.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#ifdef CONFIG_PM
+#include <zephyr/pm/pm.h>
+#endif
 #include <zephyr/sys/sys_io.h>
 #include <string.h>
 
@@ -288,7 +291,7 @@ static int zephyr_nv_load_journal(void *ctx, uint8_t *raw_out, size_t cap, size_
     }
     if (!g_nv_journal_valid) {
         *len_out = 0U;
-        return -ENOENT;
+        return EC_NV_EMPTY;
     }
     memcpy(raw_out, g_nv_journal_buf, EC_ACK_JOURNAL_SIZE);
     *len_out = EC_ACK_JOURNAL_SIZE;
@@ -312,24 +315,22 @@ static uint32_t zephyr_get_i2c1_pclk_hz(void)
 
     if (device_is_ready(clk_dev)) {
 #if DT_NUM_CLOCKS(DT_NODELABEL(i2c1)) > 1
-        /* Match Zephyr drivers/i2c/i2c_ll_stm32.c: prefer index-1 domain clock when present. */
+        /* Match Zephyr v4.2.0 drivers/i2c/i2c_ll_stm32.c: when domain clock (idx 1) exists,
+         * query ONLY idx 1 and NEVER fall back to bus clock (idx 0) on error or 0 Hz. */
         const struct stm32_pclken pclken_domain = {
             .bus = DT_CLOCKS_CELL_BY_IDX(DT_NODELABEL(i2c1), 1, bus),
             .enr = DT_CLOCKS_CELL_BY_IDX(DT_NODELABEL(i2c1), 1, bits),
         };
-        if (clock_control_get_rate(clk_dev, (clock_control_subsys_t)&pclken_domain, &rate_hz) == 0 &&
-            rate_hz > 0U) {
-            return rate_hz;
-        }
-#endif
+        int d_rc = clock_control_get_rate(clk_dev, (clock_control_subsys_t)&pclken_domain, &rate_hz);
+        return ec_i2c1_select_clock_hz(true, d_rc, rate_hz, -ENODEV, 0U);
+#else
         const struct stm32_pclken pclken_pclk = {
             .bus = DT_CLOCKS_CELL_BY_IDX(DT_NODELABEL(i2c1), 0, bus),
             .enr = DT_CLOCKS_CELL_BY_IDX(DT_NODELABEL(i2c1), 0, bits),
         };
-        if (clock_control_get_rate(clk_dev, (clock_control_subsys_t)&pclken_pclk, &rate_hz) == 0 &&
-            rate_hz > 0U) {
-            return rate_hz;
-        }
+        int p_rc = clock_control_get_rate(clk_dev, (clock_control_subsys_t)&pclken_pclk, &rate_hz);
+        return ec_i2c1_select_clock_hz(false, -ENODEV, 0U, p_rc, rate_hz);
+#endif
     }
 #endif
     /* B03: Return 0U when RCC clock rate cannot be determined (never silently assume 160 MHz). */
@@ -427,6 +428,18 @@ int openphone_ec_on_clock_or_resume(void)
     }
     return rc;
 }
+
+#ifdef CONFIG_PM
+static void openphone_ec_pm_state_exit(enum pm_state state)
+{
+    ARG_UNUSED(state);
+    (void)openphone_ec_on_clock_or_resume();
+}
+
+static struct pm_notifier g_pm_notifier = {
+    .state_exit = openphone_ec_pm_state_exit,
+};
+#endif
 
 static int sample_physical_inputs(uint8_t *switch_mask_out,
                                   bool *btn_power_out,
@@ -683,30 +696,83 @@ static int configure_input_gpios_and_irqs(void)
 
 static void poll_gnss_kill_switch_250ms(void)
 {
-    int v_gnss;
+    int v_gnss = -ENODEV;
+    int rc;
     k_spinlock_key_t key;
 
-    if (!gpio_is_ready_dt(&kill_sw_gnss_gpio)) {
-        return;
-    }
-    v_gnss = gpio_pin_get_dt(&kill_sw_gnss_gpio);
-    if (v_gnss < 0) {
-        return;
+    if (gpio_is_ready_dt(&kill_sw_gnss_gpio)) {
+        v_gnss = gpio_pin_get_dt(&kill_sw_gnss_gpio);
     }
 
     key = k_spin_lock(&g_ec_lock);
-    if (g_ec_state.switch_mask_valid) {
-        uint8_t next_mask = g_ec_state.wake.switch_mask;
-        if (v_gnss > 0) {
-            next_mask |= EC_SW5_GNSS_BIT;
-        } else {
-            next_mask &= (uint8_t)(~EC_SW5_GNSS_BIT);
-        }
-        if (next_mask != g_ec_state.wake.switch_mask) {
-            (void)ec_wake_update_switches(&g_ec_state, next_mask);
-        }
-    }
+    rc = ec_poll_gnss_and_retry_int(&g_ec_state, v_gnss);
     k_spin_unlock(&g_ec_lock, key);
+    if (rc != EC_RC_OK) {
+        LOG_WRN("EC_AP_INT_N assert/sync failed after PA8 poll; retry pending");
+    }
+}
+
+static int zephyr_i2c1_aux_init(void *ctx, ec_core_state_t *state)
+{
+    int rc;
+
+    ARG_UNUSED(ctx);
+    if (!device_is_ready(i2c1_dev)) {
+        LOG_ERR("ec_i2c1 device not ready; hold telemetry withheld");
+        state->ec_i2c1_sda_hold_ns = 0U;
+        return -ENODEV;
+    }
+    rc = i2c_configure(i2c1_dev, I2C_SPEED_SET(I2C_SPEED_FAST) | I2C_MODE_CONTROLLER);
+    if (rc != 0) {
+        LOG_ERR("ec_i2c1 configure failed (%d); hold telemetry withheld", rc);
+        state->ec_i2c1_sda_hold_ns = 0U;
+        return rc;
+    }
+    return (openphone_ec_on_clock_or_resume() == EC_RC_OK) ? 0 : -EIO;
+}
+
+static int zephyr_input_irq_aux_init(void *ctx)
+{
+    int rc;
+
+    ARG_UNUSED(ctx);
+    rc = configure_input_gpios_and_irqs();
+    if (rc != 0) {
+        LOG_ERR("EC input GPIO/IRQ init failed (%d); switch telemetry marked invalid", rc);
+    }
+    return rc;
+}
+
+static int zephyr_input_aux_sample(void *ctx,
+                                   uint8_t *sw_mask,
+                                   bool *btn_pwr,
+                                   bool *btn_vol,
+                                   bool *ri)
+{
+    int rc;
+
+    ARG_UNUSED(ctx);
+    rc = sample_physical_inputs(sw_mask, btn_pwr, btn_vol, ri);
+    if (rc != 0) {
+        LOG_ERR("Initial EC GPIO sample failed (%d); switch telemetry withheld", rc);
+    }
+    return rc;
+}
+
+static int zephyr_i2c2_aux_register(void *ctx)
+{
+    int rc;
+
+    ARG_UNUSED(ctx);
+    if (!device_is_ready(i2c2_dev)) {
+        LOG_ERR("AP_EC_I2C (i2c2) device not ready; continuing to boot gate");
+        return -ENODEV;
+    }
+    rc = i2c_target_register(i2c2_dev, &g_i2c_target_cfg);
+    if (rc != 0) {
+        LOG_ERR("AP_EC_I2C target register failed (%d); continuing to boot gate", rc);
+    }
+    return rc;
 }
 
 static int run_boot_gate_guarded(ec_boot_result_t *br)
@@ -728,16 +794,32 @@ static int run_boot_gate_guarded(ec_boot_result_t *br)
     return rc;
 }
 
+static int zephyr_boot_gate_cb(void *ctx,
+                               ec_core_state_t *state,
+                               const ec_hal_t *hal,
+                               bool allow_recovery,
+                               ec_boot_result_t *br)
+{
+    ARG_UNUSED(ctx);
+    ARG_UNUSED(state);
+    ARG_UNUSED(hal);
+    ARG_UNUSED(allow_recovery);
+    return run_boot_gate_guarded(br);
+}
+
 int main(void)
 {
-    ec_i2c_timing_result_t tr;
     ec_boot_result_t br;
-    uint8_t init_sw_mask = 0U;
-    bool init_btn_pwr = false;
-    bool init_btn_vol = false;
-    bool init_ri = false;
     uint32_t poll_subtick = 0U;
     int rc;
+    const ec_aux_init_ops_t aux_ops = {
+        .ctx = NULL,
+        .i2c1_init_and_validate = zephyr_i2c1_aux_init,
+        .input_irq_init = zephyr_input_irq_aux_init,
+        .input_sample = zephyr_input_aux_sample,
+        .i2c2_target_register = zephyr_i2c2_aux_register,
+        .run_boot_gate = zephyr_boot_gate_cb,
+    };
 
     /* ONLY failed output GPIO setup (cannot guarantee AP_NPOR=0 / U43 Hi-Z) may halt before boot gate. */
     rc = configure_output_gpios();
@@ -751,63 +833,12 @@ int main(void)
     g_ec_state.defer_rot_commit_to_gate = true;
     ec_i2c_target_init(&g_i2c_target_ctx);
 
-    /* Auxiliary init #1: ec_i2c1 + TIMINGR readback verification (non-fatal; withholds telemetry on error). */
-    if (!device_is_ready(i2c1_dev)) {
-        LOG_ERR("ec_i2c1 device not ready; hold telemetry withheld");
-        g_ec_state.ec_i2c1_sda_hold_ns = 0U;
-    } else {
-        rc = i2c_configure(i2c1_dev, I2C_SPEED_SET(I2C_SPEED_FAST) | I2C_MODE_CONTROLLER);
-        if (rc != 0) {
-            LOG_ERR("ec_i2c1 configure failed (%d); hold telemetry withheld", rc);
-            g_ec_state.ec_i2c1_sda_hold_ns = 0U;
-        } else {
-            uint32_t pclk_hz = zephyr_get_i2c1_pclk_hz();
-            rc = ec_i2c1_revalidate_timing(&g_ec_state,
-                                           &g_zephyr_hal,
-                                           pclk_hz,
-                                           EC_I2C1_BUS_FREQ_HZ,
-                                           &tr);
-            if (rc != EC_RC_OK) {
-                LOG_ERR("ec_i2c1 TIMINGR verification FAILED (%s, pclk=%u Hz); hold telemetry withheld",
-                        ec_rc_str(rc), pclk_hz);
-                g_ec_state.ec_i2c1_sda_hold_ns = 0U;
-            } else {
-                LOG_INF("ec_i2c1 TIMINGR=0x%08x verified t_HD;DAT=%uns (min=%uns, pclk=%u Hz)",
-                        tr.timingr, tr.t_hd_dat_ns, EC_I2C1_MIN_SDA_HOLD_NS, pclk_hz);
-            }
-        }
-    }
+#ifdef CONFIG_PM
+    pm_notifier_register(&g_pm_notifier);
+#endif
 
-    /* Auxiliary init #2: input GPIOs + unique EXTI IRQs + initial physical sample BEFORE I2C2 target. */
-    rc = configure_input_gpios_and_irqs();
-    if (rc != 0) {
-        LOG_ERR("EC input GPIO/IRQ init failed (%d); switch telemetry marked invalid", rc);
-        g_ec_state.switch_mask_valid = false;
-    }
-    rc = sample_physical_inputs(&init_sw_mask, &init_btn_pwr, &init_btn_vol, &init_ri);
-    if (rc != 0) {
-        LOG_ERR("Initial EC GPIO sample failed (%d); switch telemetry withheld", rc);
-        ec_wake_init(&g_ec_state.wake, 0U);
-        g_ec_state.switch_mask_valid = false;
-    } else {
-        ec_wake_init(&g_ec_state.wake, init_sw_mask);
-        g_ec_state.wake.btn_power_pressed = (uint8_t)(init_btn_pwr ? 1U : 0U);
-        g_ec_state.wake.btn_volume_pressed = (uint8_t)(init_btn_vol ? 1U : 0U);
-        g_ec_state.switch_mask_valid = true;
-    }
-
-    /* Auxiliary init #3: AP_EC_I2C target registration (non-fatal; always reach boot gate). */
-    if (!device_is_ready(i2c2_dev)) {
-        LOG_ERR("AP_EC_I2C (i2c2) device not ready; continuing to boot gate");
-    } else {
-        rc = i2c_target_register(i2c2_dev, &g_i2c_target_cfg);
-        if (rc != 0) {
-            LOG_ERR("AP_EC_I2C target register failed (%d); continuing to boot gate", rc);
-        }
-    }
-
-    /* Always reach ec_boot_gate_release() after output GPIOs guarantee AP_NPOR=0 & U43 Hi-Z. */
-    if (run_boot_gate_guarded(&br) == EC_RC_OK) {
+    /* Always reach boot gate via shared host-tested orchestrator after outputs guarantee AP_NPOR=0 & U43 Hi-Z. */
+    if (ec_run_aux_init_and_boot_gate(&g_ec_state, &g_zephyr_hal, &aux_ops, false, &br) == EC_RC_OK) {
         LOG_INF("U24 boot verified: idb=%d slot=%u rollback=%u fallback=%d env=%s",
                 br.idb_verified ? 1 : 0, br.selected_slot, br.rollback_counter,
                 br.fallback_used ? 1 : 0, ec_env_source_str(br.env_source));

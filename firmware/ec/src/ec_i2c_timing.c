@@ -58,6 +58,20 @@ static uint64_t div_ceil_u64(uint64_t num, uint64_t den)
     return (num + den - 1ULL) / den;
 }
 
+uint32_t ec_i2c1_select_clock_hz(bool has_domain_clock,
+                                 int domain_rc,
+                                 uint32_t domain_hz,
+                                 int pclk_rc,
+                                 uint32_t pclk_hz)
+{
+    /* Match Zephyr v4.2.0 drivers/i2c/i2c_ll_stm32.c: when a domain clock is configured,
+     * never fall back to the bus clock (PCLK) on failed or zero domain lookup. */
+    if (has_domain_clock) {
+        return (domain_rc == 0 && domain_hz > 0U) ? domain_hz : 0U;
+    }
+    return (pclk_rc == 0 && pclk_hz > 0U) ? pclk_hz : 0U;
+}
+
 int ec_i2c_validate_timingr(uint32_t pclk_hz,
                             uint32_t bus_freq_hz,
                             uint32_t timingr,

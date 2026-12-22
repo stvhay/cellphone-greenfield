@@ -16,6 +16,13 @@
 extern "C" {
 #endif
 
+/* Return code for nv_load_journal() distinguishing explicit empty NV from I/O error (B01).
+ *   0           : journal loaded (*len_out bytes written)
+ *   EC_NV_EMPTY : NV storage read cleanly and holds no journal
+ *   < 0         : I/O, integrity, or argument error (must fail closed)
+ */
+#define EC_NV_EMPTY                     1
+
 /* U43 TMUX1574PWR NOR SPI mux ownership (TI Table 1 physical levels):
  *   PB3 SEL = 0 -> A-side (EC SPI3, ext 10k PD -> EC owns at reset)
  *   PB3 SEL = 1 -> B-side (AP FSPI_M2)

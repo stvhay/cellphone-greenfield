@@ -1853,7 +1853,53 @@ fn ec_protocol_validation_pass_and_all_failure_modes() {
         Some(&json!(false))
     );
 
-    // B12 via MCP JSON-RPC eval: both deleted link_ap_ec_i2c and coordinated 0x39 drift MUST fail
+    // B12: Cycle-3 canonical link/bus/U3-target endpoint cases (unit + MCP)
+    let mut bare_link_bundle = load_revb_fixture_bundle();
+    for link in &mut bare_link_bundle.intent.bus_links {
+        if link.link_id == "link_ap_ec_i2c" {
+            link.link_id = String::from("ap_ec_i2c");
+        }
+    }
+    let mut renamed_other_bundle = load_revb_fixture_bundle();
+    for link in &mut renamed_other_bundle.intent.bus_links {
+        if link.link_id == "link_ap_ec_i2c" {
+            link.link_id = String::from("link_other_i2c");
+        }
+    }
+    for pmx in &mut renamed_other_bundle.intent.pinmux_assignments {
+        if pmx.bus_id.as_deref() == Some("ap_ec_i2c") {
+            pmx.bus_id = Some(String::from("other_i2c"));
+        }
+    }
+    let mut renamed_other_proto = sample_valid_ec_protocol();
+    renamed_other_proto.bus_id = String::from("other_i2c");
+
+    let mut u1_only_addr_bundle = load_revb_fixture_bundle();
+    for pmx in &mut u1_only_addr_bundle.intent.pinmux_assignments {
+        if pmx.bus_id.as_deref() == Some("ap_ec_i2c") {
+            if pmx.peripheral == "ec.ctrl.U3" {
+                pmx.i2c_addr_7bit = None;
+            } else if pmx.peripheral == "ap.core.U1" {
+                pmx.i2c_addr_7bit = Some(String::from("0x38"));
+            }
+        }
+    }
+
+    // Domain reversal on link_ap_ec_i2c MUST still pass cleanly
+    let mut reversed_domain_bundle = load_revb_fixture_bundle();
+    for link in &mut reversed_domain_bundle.intent.bus_links {
+        if link.link_id == "link_ap_ec_i2c" {
+            std::mem::swap(&mut link.from_domain, &mut link.to_domain);
+        }
+    }
+    let (rev_rep, _) =
+        evaluate_security_with_extras(&reversed_domain_bundle, Some(&valid_extras), true);
+    assert!(
+        rev_rep.is_clean(),
+        "reversed domain direction on link_ap_ec_i2c must remain valid: {rev_rep:#?}"
+    );
+
+    // B12 via MCP JSON-RPC eval: deleted link, coordinated 0x39 drift, bare link_id, other_i2c rename, and U1-only 0x38 MUST all fail
     for (label, b_case, p_case) in [
         (
             "mcp_deleted_link_ap_ec_i2c",
@@ -1861,6 +1907,21 @@ fn ec_protocol_validation_pass_and_all_failure_modes() {
             sample_valid_ec_protocol(),
         ),
         ("mcp_coordinated_0x39_drift", drifted_bundle, drifted_proto),
+        (
+            "mcp_bare_link_id_ap_ec_i2c",
+            bare_link_bundle.clone(),
+            sample_valid_ec_protocol(),
+        ),
+        (
+            "mcp_renamed_other_i2c",
+            renamed_other_bundle.clone(),
+            renamed_other_proto.clone(),
+        ),
+        (
+            "mcp_u1_only_0x38_target",
+            u1_only_addr_bundle.clone(),
+            sample_valid_ec_protocol(),
+        ),
     ] {
         let mut session = SecArchSession::new();
         let mut payload = serde_json::to_value(&b_case).expect("bundle val");
@@ -2359,6 +2420,100 @@ fn cli_boot_nor_mux_and_ec_protocol_flags_round_trip() {
                     && e["target"] == "security.ec_protocol.ap_ec_i2c"
             })
     );
+
+    // B12 Cycle-3 CLI negatives: bare link_id, renamed other_i2c/link_other_i2c, and U1-only 0x38 target
+    for (label, mut_fn, p_override) in [
+        (
+            "bare_link_ap_ec_i2c",
+            (|intent: &mut ElectricalIntent| {
+                for l in &mut intent.bus_links {
+                    if l.link_id == "link_ap_ec_i2c" {
+                        l.link_id = String::from("ap_ec_i2c");
+                    }
+                }
+            }) as fn(&mut ElectricalIntent),
+            None,
+        ),
+        (
+            "rename_other_i2c",
+            (|intent: &mut ElectricalIntent| {
+                for l in &mut intent.bus_links {
+                    if l.link_id == "link_ap_ec_i2c" {
+                        l.link_id = String::from("link_other_i2c");
+                    }
+                }
+                for p in &mut intent.pinmux_assignments {
+                    if p.bus_id.as_deref() == Some("ap_ec_i2c") {
+                        p.bus_id = Some(String::from("other_i2c"));
+                    }
+                }
+            }) as fn(&mut ElectricalIntent),
+            Some({
+                let mut p = sample_valid_ec_protocol();
+                p.bus_id = String::from("other_i2c");
+                p
+            }),
+        ),
+        (
+            "u1_only_0x38",
+            (|intent: &mut ElectricalIntent| {
+                for p in &mut intent.pinmux_assignments {
+                    if p.bus_id.as_deref() == Some("ap_ec_i2c") {
+                        if p.peripheral == "ec.ctrl.U3" {
+                            p.i2c_addr_7bit = None;
+                        } else if p.peripheral == "ap.core.U1" {
+                            p.i2c_addr_7bit = Some(String::from("0x38"));
+                        }
+                    }
+                }
+            }) as fn(&mut ElectricalIntent),
+            None,
+        ),
+    ] {
+        let mut c_intent = load_revb_fixture_bundle().intent;
+        mut_fn(&mut c_intent);
+        let c_intent_path = tmp_dir.join(format!("revb-{label}.json"));
+        let c_proto_path = tmp_dir.join(format!("proto-{label}.json"));
+        std::fs::write(
+            &c_intent_path,
+            serde_json::to_string_pretty(&c_intent).expect("intent json"),
+        )
+        .expect("write intent");
+        std::fs::write(
+            &c_proto_path,
+            serde_json::to_string_pretty(&p_override.unwrap_or_else(sample_valid_ec_protocol))
+                .expect("proto json"),
+        )
+        .expect("write proto");
+        let c_out = Command::new(bin)
+            .args([
+                "eval",
+                c_intent_path.to_str().expect("intent path"),
+                "--budget",
+                dir.join("phone-v1.budget.json").to_str().expect("path"),
+                "--truth",
+                dir.join("sample-component-truth.json")
+                    .to_str()
+                    .expect("path"),
+                "--ec-protocol",
+                c_proto_path.to_str().expect("proto path"),
+            ])
+            .output()
+            .expect("run b12 cli");
+        assert_eq!(c_out.status.code(), Some(3), "case {label}");
+        let c_val: Value = serde_json::from_slice(&c_out.stdout).expect("cli json");
+        assert_eq!(
+            c_val["facts"]["ec_protocol_verified"], false,
+            "case {label}"
+        );
+        assert!(
+            c_val["errors"].as_array().expect("errors").iter().any(|e| {
+                e["subcode"] == "BUS_ADDR_COLLISION"
+                    && e["target"] == "security.ec_protocol.ap_ec_i2c"
+            }),
+            "case {label}: {c_val}"
+        );
+    }
 
     let _ = std::fs::remove_dir_all(&tmp_dir);
 }

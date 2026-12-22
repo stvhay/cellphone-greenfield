@@ -366,13 +366,15 @@ def check_overlay_and_renode_contracts() -> None:
         "zephyr_main.c must poll PA8 (kill_sw_gnss) at <= 250 ms cadence in main()",
     )
 
-    # 7b. B03: real Zephyr STM32U5 RCC compatible + return 0U on unknown clock + revalidate hook
+    # 7b. B03: real Zephyr STM32U5 RCC compatible, strict domain clock #if/#else, return 0U & PM resume notifier
     require("st_stm32u5_rcc" in zmain, "zephyr_main.c must use st_stm32u5_rcc (not st_stm32_rcc)")
     require("st_stm32_rcc" not in zmain, "zephyr_main.c must NOT reference stale st_stm32_rcc")
     require(
         "DT_CLOCKS_CELL_BY_IDX(DT_NODELABEL(i2c1), 1, bus)" in zmain
-        and "DT_CLOCKS_CELL_BY_IDX(DT_NODELABEL(i2c1), 0, bus)" in zmain,
-        "zephyr_main.c missing DT_CLOCKS_CELL_BY_IDX bus lookup (domain idx 1 + pclk idx 0)",
+        and "DT_CLOCKS_CELL_BY_IDX(DT_NODELABEL(i2c1), 0, bus)" in zmain
+        and "#else" in zmain
+        and "ec_i2c1_select_clock_hz(" in zmain,
+        "zephyr_main.c must use strict #if/#else + ec_i2c1_select_clock_hz (no PCLK fallback when domain clock exists)",
     )
     require(
         "DT_CLOCKS_CELL_BY_IDX(DT_NODELABEL(i2c1), 1, bits)" in zmain
@@ -380,9 +382,14 @@ def check_overlay_and_renode_contracts() -> None:
         "zephyr_main.c missing DT_CLOCKS_CELL_BY_IDX bits lookup (domain idx 1 + pclk idx 0)",
     )
     require("return 0U;" in zmain and "EC_STM32U5_PCLK_HZ" not in zmain, "zephyr_main.c must return 0U on clock lookup failure (no silent 160 MHz fallback)")
-    require("ec_i2c1_revalidate_timing(" in zmain and "openphone_ec_on_clock_or_resume" in zmain, "zephyr_main.c missing ec_i2c1_revalidate_timing + clock/resume hook")
+    require(
+        "ec_i2c1_revalidate_timing(" in zmain
+        and "openphone_ec_on_clock_or_resume" in zmain
+        and "pm_notifier_register(&g_pm_notifier)" in zmain,
+        "zephyr_main.c missing ec_i2c1_revalidate_timing + PM resume notifier registration",
+    )
 
-    # 7c. B01/N1/N5: deferred OPAJ journal, g_boot_gate_in_progress, and non-fatal main() before boot gate
+    # 7c. B01/B11/R3-1/N1/N5: deferred OPAJ journal, EC_NV_EMPTY, switch validity, i2c_target_ready, and non-fatal main()
     require("g_ec_state.defer_rot_commit_to_gate = true;" in zmain, "zephyr_main.c must set defer_rot_commit_to_gate = true")
     require("g_boot_gate_in_progress" in zmain, "zephyr_main.c missing g_boot_gate_in_progress guard")
     require("should_trigger_wdog" in zmain and "do_cold_start" in zmain, "zephyr_main.c missing watchdog/cold-start flags")
@@ -391,17 +398,26 @@ def check_overlay_and_renode_contracts() -> None:
             "zephyr_main.c must call ec_boot_gate_release()")
     require("g_cold_start_requested" in zmain, "zephyr_main.c missing BTN_POWER cold-start trigger")
     require(
-        "zephyr_nv_save_journal" in zmain and "zephyr_nv_load_journal" in zmain and "zephyr_nv_clear_journal" in zmain,
-        "zephyr_main.c missing 2-phase OPAJ NV journal hooks",
+        "zephyr_nv_save_journal" in zmain and "zephyr_nv_load_journal" in zmain and "zephyr_nv_clear_journal" in zmain
+        and "return EC_NV_EMPTY;" in zmain,
+        "zephyr_main.c missing 2-phase OPAJ NV journal hooks or EC_NV_EMPTY",
+    )
+    require(
+        "ec_run_aux_init_and_boot_gate(" in zmain
+        and "ec_poll_gnss_and_retry_int(" in zmain
+        and "ec_i2c1_select_clock_hz(" in zmain
+        and "pm_notifier_register(&g_pm_notifier)" in zmain
+        and "return EC_NV_EMPTY;" in zmain,
+        "zephyr_main.c missing shared host-testable aux-init/poll/clock/PM/EC_NV_EMPTY wiring",
     )
 
-    # Confirm main() has ZERO `return` statements between ec_core_state_init() and the initial boot gate!
+    # Confirm main() has ZERO `return` statements between ec_core_state_init() and ec_run_aux_init_and_boot_gate()!
     main_m = re.search(r"int\s+main\s*\(\s*void\s*\)\s*\{(.*)", zmain, re.DOTALL)
     require(main_m is not None, "zephyr_main.c missing main()")
     main_body = main_m.group(1)
     init_idx = main_body.find("ec_core_state_init(")
-    gate_idx = main_body.find("run_boot_gate_guarded(&br)")
-    require(init_idx != -1 and gate_idx != -1 and init_idx < gate_idx, "zephyr_main.c main() must call ec_core_state_init before boot gate")
+    gate_idx = main_body.find("ec_run_aux_init_and_boot_gate(")
+    require(init_idx != -1 and gate_idx != -1 and init_idx < gate_idx, "zephyr_main.c main() must call ec_core_state_init before ec_run_aux_init_and_boot_gate")
     aux_region = main_body[init_idx:gate_idx]
     require(
         re.search(r"\breturn\b", aux_region) is None,
@@ -578,8 +594,19 @@ def compile_and_run_host_tests(cc: str) -> None:
         require(
             j_rec_allow["ok"] is True
             and j_rec_allow["recovery_used"] is True
+            and j_rec_allow["selected_slot"] == 2
             and j_rec_allow["ap_npor_released"] is True,
             f"Explicit --allow-recovery failed: {j_rec_allow!r}",
+        )
+        # R3-1: recovery MUST be rejected by --expect-slot 0 (never masquerade as Slot A!)
+        j_rec_mismatch = run_cli(
+            "recovery_reject_expect_slot_0",
+            ["--verify-nor-image", str(rec_path), "--allow-recovery", "--expect-slot", "0", "--json"],
+            3,
+        )
+        require(
+            j_rec_mismatch["ok"] is False and j_rec_mismatch["error"] == "err_slot_mismatch",
+            f"Recovery must reject --expect-slot 0: {j_rec_mismatch!r}",
         )
 
         # Case 10: short boot_idb payload (B10: < 32644 B) rejected with err_format.
