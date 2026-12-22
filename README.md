@@ -47,6 +47,7 @@ make phase4a-kicad-self-test # 20/20 KiCad negative mutations + 2D FD mesh analy
 make phase4a-kicad-remote # opt-in live remote SHA verification of 42 official FPs + 28 fab artifacts + CPL
 make phase4a-release-check # Rev A.2 release parity, layer-aware ESD BFS, finalized locks, & report gate
 make phase4a-release-self-test # 9/9 release negative mutation suites (incl. F4/F8/F9/LOCKFILE_DRIFT/R2-7/R3-4)
+make phase4a-gate1-check # Gate 1 review-pack SHA-256, BOM/U1/DC-IR parity, OPEN #1-#5, & deep hygiene gate
 make phase4a-plates # live sculta-2d XML/meta verification of the 3 Phase 4a technical plates
 make phase4a-smoke-remote # opt-in live ngspice+ElmerSolver+dtc/QEMU/Renode checks on Phase 4a carrier
 make audit       # live read-only readiness probe across host, sibling repos, and binaries
@@ -75,7 +76,8 @@ The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates a
 | [docs/reports/2026-12-20-execution-and-tooling-readiness.md](docs/reports/2026-12-20-execution-and-tooling-readiness.md) | Initial 5-track execution plan, live tool-by-tool readiness matrix, ranked gaps, and follow-up resolution addendum |
 | [docs/reports/2026-12-20-phase0-soc-and-rot-shootout.md](docs/reports/2026-12-20-phase0-soc-and-rot-shootout.md) | Phase 0 live DigiKey v4 + upstream Linux/`libcamera`/`WHENCE` SoC shootout, open RoT supply audit, EC/baseband sanity check, and `sec-arch-mcp` proof |
 | [PRODUCT.md](PRODUCT.md) | Formal v1 product requirements separating Layer 1 `SHALL` vs Layer 2 `SHOULD`, Craft Defaults, and deferred v2 non-goals (`FU-008`) |
-| [`designs/phase4a-carrier/`](designs/phase4a-carrier/) | Phase 4a Slices `4a-1`–`4a-4` bring-up carrier bundle (preserved `4a-1` baseline, Rev A.2 `bom.{yaml,lock.json}`, `plates/`, `kicad/` `8L 1+N+1` HDI project + 28 fab artifacts, and `rev-a-release/` finalized `0.2.0` locks + `SLICE-4A-4-REPORT.md`) |
+| [`designs/phase4a-carrier/`](designs/phase4a-carrier/) | Phase 4a Slices `4a-1`–`4a-5` bring-up carrier bundle (preserved `4a-1` baseline, Rev A.2 `bom.{yaml,lock.json}`, `plates/`, `kicad/` `8L 1+N+1` HDI project + 28 fab artifacts, `rev-a-release/` finalized `0.2.0` locks, and `gate1-review-pack/` EE + Leadership review pack) |
+| [scripts/check_gate1_review_pack.py](scripts/check_gate1_review_pack.py) | Generates `GATE1-INDEX.md` (`--write-index`) and verifies Gate 1 SHA-256 parity, BOM/XLSX/iBOM, `U1` ballmap & `0.3.0` DC-IR checklist (`#1–#5` `OPEN`), AI-tell/declined-claims checks, PDF page counts, and deep binary+text hygiene |
 | [scripts/check_phase4a_carrier.py](scripts/check_phase4a_carrier.py) | Validates Phase 4a bundle schemas, exact MPN/instance/rail/switch/pinmux sets, manifest primary + companion PDF provenance, locked UUIDs, cross-layer overlap/containment, load-switch/shared-rail/PWM/thermal balance, physical pin backing, 119/119 negative self-tests, and `phone-orch` 6/6 gate |
 | [scripts/check_phase4a_bom.py](scripts/check_phase4a_bom.py) | Validates Rev A.2 `epf.bom.lock.v1` (`80` lines / `213` placements, `0` unpriced `@qty=5`, `0` bus collisions, zero private path leaks) and `FU-009` `RK3588S2` non-drop-in guard |
 | [scripts/check_phase4a_stage_a.py](scripts/check_phase4a_stage_a.py) | Validates canonical Rev A.2 placement/keepouts (`67/67`), bidirectional `netlist-spec.json` (`277` nets / `54` NC pins), mandatory IC guards, `28/28` truths, `5/5` kill switches, and `phone-orch` `6/6` |

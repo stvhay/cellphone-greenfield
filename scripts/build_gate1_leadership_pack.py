@@ -1021,18 +1021,35 @@ def summarize_live_supply(optional_supply: dict[str, Any] | None) -> tuple[str, 
         )
         return md, ht
 
-    fetched = optional_supply.get("fetched_at") or optional_supply.get("generated_at") or optional_supply.get("timestamp") or "recorded"
-    status = optional_supply.get("status") or optional_supply.get("overall_status") or "captured"
-    items = optional_supply.get("items") or optional_supply.get("skus") or optional_supply.get("results") or []
-    count_str = f"{len(items)} SKU(s) queried" if isinstance(items, list) and items else "snapshot attached"
+    fetched = (
+        optional_supply.get("refreshed_at_utc")
+        or optional_supply.get("fetched_at")
+        or optional_supply.get("generated_at")
+        or optional_supply.get("timestamp")
+        or "recorded"
+    )
+    lsum = optional_supply.get("summary") if isinstance(optional_supply.get("summary"), dict) else {}
+    items = optional_supply.get("skus") or optional_supply.get("items") or optional_supply.get("results") or []
+    total_skus = lsum.get("total_critical_skus", len(items) if isinstance(items, list) else 0)
+    dk_ok = lsum.get("western_digikey_in_stock_count")
+    lcsc_only = lsum.get("lcsc_only_verify_at_po_checkout_count")
+    mouser_note = str(lsum.get("mouser_api_limitation") or "").strip()
+    if dk_ok is not None and lcsc_only is not None:
+        detail = f"{dk_ok}/{total_skus} live in stock on DigiKey v4; {lcsc_only}/{total_skus} China/LCSC-only (verify at PO checkout)"
+        status = str(lsum.get("qty5_bringup_readiness") or optional_supply.get("status") or "captured")
+    else:
+        detail = f"{len(items)} SKU(s) queried" if isinstance(items, list) and items else "snapshot attached"
+        status = optional_supply.get("status") or optional_supply.get("overall_status") or "captured"
+    mouser_md = f" {mouser_note}" if mouser_note else ""
+    mouser_ht = f" {esc(mouser_note)}" if mouser_note else ""
     md = (
-        f"**Live Supply Refresh Status:** Integrated from `ee-pack/live-supply-refresh.json` "
-        f"(`status={status}`, `{count_str}`, timestamp `{fetched}`)."
+        f"**Live Supply Refresh Status (`ADR 0008 §3 #9`):** Integrated from `ee-pack/live-supply-refresh.json` "
+        f"(`{fetched}`, `{status}`): {detail}.{mouser_md}"
     )
     ht = (
         '<div class="callout callout-green">'
-        f'<strong>Live Supply Refresh Integrated:</strong> <code>ee-pack/live-supply-refresh.json</code> '
-        f'(status: <strong>{esc(str(status))}</strong>, {esc(count_str)}, timestamp: <code>{esc(str(fetched))}</code>).'
+        f'<strong>Live Supply Refresh Integrated (ADR 0008 #9):</strong> <code>ee-pack/live-supply-refresh.json</code> '
+        f'(<code>{esc(str(fetched))}</code>, status: <strong>{esc(str(status))}</strong>) — {esc(detail)}.{mouser_ht}'
         "</div>"
     )
     return md, ht
@@ -1054,9 +1071,34 @@ def summarize_remote_solvers(optional_solvers: dict[str, Any] | None) -> tuple[s
         )
         return md, ht
 
+    verified_at = (
+        optional_solvers.get("verified_at_utc")
+        or optional_solvers.get("verified_at")
+        or optional_solvers.get("timestamp")
+        or "recorded"
+    )
+    smoke_pass = optional_solvers.get("smoke_remote_pass")
+    backends = optional_solvers.get("backends") or optional_solvers.get("solvers") or optional_solvers.get("proofs") or {}
+    if isinstance(backends, dict) and backends:
+        backend_list = ", ".join(sorted(backends.keys()))
+        status = "PASS" if smoke_pass is True else str(optional_solvers.get("status") or "captured")
+        digest = str(optional_solvers.get("image_lock_digest") or "")[:19]
+        digest_note = f", image `{digest}…`" if digest else ""
+        summary = f"{len(backends)} backend(s): {backend_list}"
+        md = (
+            f"**Remote Solver Proofs:** Integrated from `ee-pack/remote-solver-proofs.json` "
+            f"(`{verified_at}`, `smoke_remote_pass={smoke_pass}`, {summary}{digest_note})."
+        )
+        ht = (
+            '<div class="callout callout-green">'
+            f'<strong>Remote x86_64 Solver Proofs Integrated:</strong> <code>ee-pack/remote-solver-proofs.json</code> '
+            f'(<code>{esc(str(verified_at))}</code>, <strong>{esc(status)}</strong>) — {esc(summary)}.'
+            "</div>"
+        )
+        return md, ht
+
     status = optional_solvers.get("status") or optional_solvers.get("overall_status") or "captured"
-    ran = optional_solvers.get("solvers") or optional_solvers.get("proofs") or optional_solvers.get("runs") or []
-    summary = f"{len(ran)} solver run(s)" if isinstance(ran, (list, dict)) and ran else "results attached"
+    summary = f"{len(backends)} solver run(s)" if isinstance(backends, list) and backends else "results attached"
     md = (
         f"**Remote Solver Proofs:** Integrated from `ee-pack/remote-solver-proofs.json` "
         f"(`status={status}`, {summary})."
@@ -1472,7 +1514,7 @@ def build_design_brief_html(
     margin-bottom: 10px;
   }}
   .cad-grid .img-card img {{
-    height: 196px;
+    height: 172px;
     width: 100%;
     object-fit: contain;
     background: #f4f6f9;
@@ -1643,6 +1685,12 @@ def build_design_brief_html(
     gap: 10px;
     margin-top: 8px;
     align-items: start;
+  }}
+  .pcb-visual-grid .img-card img {{
+    height: 215px;
+    width: 100%;
+    object-fit: contain;
+    background: {PALETTE["surface"]};
   }}
   .pcb-facts {{
     border: 1px solid {PALETTE["rule"]};

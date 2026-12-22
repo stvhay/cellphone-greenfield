@@ -42,7 +42,8 @@ Leadership review must keep the **two distinct physical boards** separate in cos
 
 ### Phase 4a 8L HDI Carrier PCB Visual
 
-> **PCB 3D Render Slot:** Phase 4a 8L HDI PCB 3D render linked during pack integration (`../ee-pack/pcb/pcb-3d-iso.png`).
+![Phase 4a 8L HDI Carrier PCB 3D Render](../ee-pack/pcb/pcb-3d-iso.png)
+*Phase 4a Rev A.2 8-layer 1+N+1 HDI bring-up carrier (`150 × 100 × 1.60 mm`, `213` placements).*
 
 - **Rev A.2 Board Proof:** `1,253/1,253` manufacturer `RK3588S` Rev 1.1 §2.4 balls (`0` nonexistent, `AN37`/`AN38` = `GND`), `1,112` laser microvias (`0.10/0.20 mm`, `0.65` aspect ratio), `2,005` buried core vias (`0.20/0.40 mm`), `73` through vias, `6,915` copper segments, `67/67` `.sculta-meta.json` v1.0 `Keepout3D` boxes, and `9/9` layer-aware connected-copper BFS ESD TVS ports (`D1`–`D4`).
 
@@ -61,7 +62,7 @@ Leadership review must keep the **two distinct physical boards** separate in cos
 
 - **KiCad 9.0.9 Release Verification:** ERC `0` errors / `0` warnings; DRC `0` errors / `0` warnings / `0` unconnected / `0` parity; live CPL `213` placements with `0.0 mm` max position error vs. `placement-plan.json`.
 - **`phone-orch` & `dfm-compliance-mcp`:** `6/6` native verifiers PASS (`0` L1 errors, `32` honest L2 warnings: `28` `SINGLE_SOURCE_CRITICAL`, `3` `BLOB_POLICY_VIOLATION` disclosures, `1` `OVERFLOW` notice `$451.35` vs. `$442.38` within `$520.00` cap).
-- **Remote Solver Proofs (`ngspice` / `ElmerSolver` / `dtc+qemu+renode` / `openEMS`):** *Pending Track A integration refresh* (`ee-pack/remote-solver-proofs.json` not yet present in this worktree).
+- **Remote Solver Proofs:** Integrated from `ee-pack/remote-solver-proofs.json` (`2026-12-22T04:20:56Z`, `smoke_remote_pass=True`, 4 backend(s): ElmerSolver, dtc+qemu+renode, ngspice, openEMS, image `sha256:48c2c21ff336…`).
 
 ---
 
@@ -97,7 +98,7 @@ The Rev A.2 `@qty=100` total (`$188.37/bd` amortized / `$19,485.42` cash outlay)
 | `U1` | `RK3588S` | RK3588S Application SoC | `lcsc` `C7422743` | `36` pcs | `$54.71/bd` | Unpriced `@qty=100` |
 | `U2` | `MIKROE-6559` | MIKROE-6559 Open RoT Click | `digikey` `1471-MIKROE-6559-ND` | `49` pcs | `$19.00/bd` | Unpriced `@qty=100` |
 
-- **Live Supply Refresh Status:** *Pending Track A integration refresh* (`ee-pack/live-supply-refresh.json` not yet present in this worktree). Values above reflect the locked Rev A.2 `bom.lock.json` snapshot; `ADR 0008 #9` requires live distributor stock and pricing verification prior to PO release.
+- **Live Supply Refresh Status (`ADR 0008 §3 #9`):** Integrated from `ee-pack/live-supply-refresh.json` (`2026-12-22T04:19:13Z`, `READY_WITH_LCSC_CART_CHECK`): 11/15 live in stock on DigiKey v4; 4/15 China/LCSC-only (verify at PO checkout). Mouser API rejected API key during live refresh; DigiKey v4 live data and bom.lock.json LCSC snapshots cover all 15 SKUs.
 
 ### Phase 5 PO & Bench Equipment Budget Ask (Zero POs Placed)
 
