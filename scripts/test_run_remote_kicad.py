@@ -211,14 +211,10 @@ class TestRunRemoteKicad(unittest.TestCase):
         self.assertEqual(lock["execution_mode"], "ephemeral_ssh_docker_rm")
         self.assertEqual(lock["adr"], "ADR 0005")
         self.assertFalse(lock["web_ui"])
-        self.assertTrue(
-            lock.get("auto_update") is False or lock.get("watchtower_enabled") is False,
-            f"expected auto_update or watchtower_enabled to be False: {lock}",
-        )
-        self.assertTrue(
-            bool(lock.get("host_env") or lock.get("host")),
-            f"expected host_env or host in lockfile: {lock}",
-        )
+        self.assertIs(lock["auto_update"], False)
+        self.assertEqual(lock["host_env"], "CG_KICAD_HOST")
+        self.assertNotIn("host", lock)
+        self.assertNotIn("watchtower_enabled", lock)
 
     def test_unset_host_fails_exit_2_without_ssh(self) -> None:
         proc = self.run_runner(["--version"], extra_env={"MOCK_DOCKER_VERSION": "1"})
