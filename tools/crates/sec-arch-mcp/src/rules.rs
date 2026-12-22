@@ -37,6 +37,109 @@ pub struct SecArchBundle {
     pub component_truths: Vec<ComponentTruth>,
 }
 
+/// Optional Rev B boot SPI-NOR mux contract (`boot-nor-mux.json`, FU-026).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BootNorMuxSpec {
+    pub schema_version: String,
+    pub flash_ref: String,
+    pub mux_ref: String,
+    pub mux_mpn: String,
+    pub io_voltage_v: f64,
+    pub ec_owns_at_reset: bool,
+    pub ap_held_in_reset_until_verified: bool,
+    pub break_before_make: bool,
+    pub rot_verifies_before_handoff: bool,
+    pub mutual_exclusion_enforced: bool,
+    pub reset_pull_defaults_safe: bool,
+    pub ec_spi_bus: String,
+    pub ap_fspi_bus: String,
+}
+
+/// Single opcode entry in [`EcProtocolSpec`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EcOpcodeSpec {
+    pub opcode_hex: String,
+    pub name: String,
+    pub direction: String,
+    pub actuates_kill_switch: bool,
+    pub relaxes_jeita_ovp: bool,
+    pub bypasses_rot_verify: bool,
+    pub mutates_boot_policy: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+}
+
+/// Optional Rev B AP<->EC I2C protocol contract (`ap_ec_i2c_protocol.json`, FU-026).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EcProtocolSpec {
+    pub schema_version: String,
+    pub bus_id: String,
+    pub target_addr_7bit: String,
+    pub io_voltage_v: f64,
+    pub ec_i2c1_sda_hold_ns: u64,
+    pub opcodes: Vec<EcOpcodeSpec>,
+}
+
+/// Optional supplemental Rev B verification specs passed alongside [`SecArchBundle`].
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct SecArchExtras {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub boot_nor_mux: Option<BootNorMuxSpec>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ec_protocol: Option<EcProtocolSpec>,
+}
+
+impl SecArchExtras {
+    /// Returns `true` if no supplemental spec is present.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.boot_nor_mux.is_none() && self.ec_protocol.is_none()
+    }
+}
+
+/// Parses either a full [`SecArchBundle`] JSON payload or a bare [`ElectricalIntent`],
+/// plus optional `"boot_nor_mux"` and `"ec_protocol"` keys.
+pub fn parse_input_json_with_extras(raw: &str) -> Result<(SecArchBundle, SecArchExtras), String> {
+    let mut val: Value = serde_json::from_str(raw).map_err(|e| format!("invalid JSON: {e}"))?;
+    let extras = if let Some(obj) = val.as_object_mut() {
+        let boot_nor_mux = obj
+            .remove("boot_nor_mux")
+            .filter(|v| !v.is_null())
+            .map(|v| {
+                serde_json::from_value::<BootNorMuxSpec>(v)
+                    .map_err(|e| format!("invalid boot_nor_mux: {e}"))
+            })
+            .transpose()?;
+        let ec_protocol = obj
+            .remove("ec_protocol")
+            .filter(|v| !v.is_null())
+            .map(|v| {
+                serde_json::from_value::<EcProtocolSpec>(v)
+                    .map_err(|e| format!("invalid ec_protocol: {e}"))
+            })
+            .transpose()?;
+        SecArchExtras {
+            boot_nor_mux,
+            ec_protocol,
+        }
+    } else {
+        SecArchExtras::default()
+    };
+    let bundle = if val.get("intent").is_some() {
+        serde_json::from_value::<SecArchBundle>(val)
+            .map_err(|e| format!("invalid SecArchBundle: {e}"))?
+    } else {
+        let intent: ElectricalIntent =
+            serde_json::from_value(val).map_err(|e| format!("invalid ElectricalIntent: {e}"))?;
+        SecArchBundle {
+            intent,
+            policy: None,
+            component_truths: Vec::new(),
+        }
+    };
+    Ok((bundle, extras))
+}
+
 /// Parses either a full [`SecArchBundle`] JSON payload or a bare [`ElectricalIntent`].
 pub fn parse_input_json(raw: &str) -> Result<SecArchBundle, String> {
     let val: Value = serde_json::from_str(raw).map_err(|e| format!("invalid JSON: {e}"))?;
@@ -127,6 +230,364 @@ fn is_active_trusted_domain(class: TrustDomainClass) -> bool {
             | TrustDomainClass::EmbeddedController
             | TrustDomainClass::RootOfTrust
     )
+}
+
+fn is_non_killed_system_domain(class: TrustDomainClass) -> bool {
+    matches!(
+        class,
+        TrustDomainClass::ApRichOs
+            | TrustDomainClass::EmbeddedController
+            | TrustDomainClass::RootOfTrust
+            | TrustDomainClass::SensorsAv
+    )
+}
+
+fn is_core_power_rail(rail_id: &str) -> bool {
+    let upper = rail_id.to_ascii_uppercase();
+    upper == "1V8_AON"
+        || upper == "VSYS_NVDC"
+        || upper.starts_with("VDD_LOGIC")
+        || upper.starts_with("VDD_CPU")
+}
+
+fn signal_matches_bus_link(sig: &str, link: &BusLink) -> bool {
+    let lower = sig.to_ascii_lowercase();
+    let link_lower = link.link_id.to_ascii_lowercase();
+    if lower.contains(&link_lower) {
+        return true;
+    }
+    match link.bus_type {
+        BusType::I2s => lower.contains("pcm") || lower.contains("i2s"),
+        BusType::Gpio => {
+            lower.contains("ri")
+                || lower.contains("wake")
+                || lower.contains("reset")
+                || lower.contains("reg_on")
+                || lower.contains("1pps")
+                || lower.contains("lpo")
+                || lower.contains("gpio")
+        }
+        BusType::Uart => lower.contains("uart") || lower.contains("tx") || lower.contains("rx"),
+        BusType::Sdio => lower.contains("sdio"),
+        BusType::Usb2 | BusType::Usb3 => lower.contains("usb"),
+        _ => false,
+    }
+}
+
+const ALLOWED_EC_WRITE_OPCODES: [&str; 3] = [
+    "ACK_BOOT_OK",
+    "SET_RTC_ALARM",
+    "SET_CHARGE_LIMIT_CONSERVATIVE",
+];
+
+fn parse_opcode_hex(raw: &str) -> Option<u8> {
+    let trimmed = raw.trim();
+    let hex = trimmed
+        .strip_prefix("0x")
+        .or_else(|| trimmed.strip_prefix("0X"))?;
+    if hex.is_empty() || hex.len() > 2 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    u8::from_str_radix(hex, 16).ok()
+}
+
+fn audit_boot_nor_mux(mux: &BootNorMuxSpec, diags: &mut Vec<Diagnostic>) -> bool {
+    let mut ok = true;
+    if !(mux.io_voltage_v.is_finite() && (1.7..=1.9).contains(&mux.io_voltage_v)) {
+        ok = false;
+        diags.push(with_details(
+            make_error(
+                DiagnosticCode::Unconnected,
+                "ROT_BOOTCHAIN_BROKEN",
+                mux.mux_ref.clone(),
+                format!(
+                    "Boot NOR mux `{}` io_voltage_v={} V is outside allowed 1.8 V window [1.7, 1.9] V.",
+                    mux.mux_ref, mux.io_voltage_v
+                ),
+                "Power the boot NOR mux and shared SPI-NOR at 1.8 V nominal (`1.7..=1.9 V`).",
+            ),
+            None,
+            Some(mux.io_voltage_v),
+            Some(1.8),
+            None,
+        ));
+    }
+    let flags = [
+        ("ec_owns_at_reset", mux.ec_owns_at_reset),
+        (
+            "ap_held_in_reset_until_verified",
+            mux.ap_held_in_reset_until_verified,
+        ),
+        ("break_before_make", mux.break_before_make),
+        (
+            "rot_verifies_before_handoff",
+            mux.rot_verifies_before_handoff,
+        ),
+        ("mutual_exclusion_enforced", mux.mutual_exclusion_enforced),
+        ("reset_pull_defaults_safe", mux.reset_pull_defaults_safe),
+    ];
+    for (flag_name, enabled) in flags {
+        if !enabled {
+            ok = false;
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::Unconnected,
+                    "ROT_BOOTCHAIN_BROKEN",
+                    mux.mux_ref.clone(),
+                    format!(
+                        "Boot NOR mux `{}` (`{}`) violates verified handoff invariant `{flag_name}=false`.",
+                        mux.mux_ref, mux.flash_ref
+                    ),
+                    format!("Enforce `{flag_name}=true` in hardware and EC reset sequencing."),
+                ),
+                None,
+                Some(0.0),
+                Some(1.0),
+                None,
+            ));
+        }
+    }
+    if !mux.ap_fspi_bus.to_ascii_lowercase().contains("fspi") {
+        ok = false;
+        diags.push(with_details(
+            make_error(
+                DiagnosticCode::Unconnected,
+                "ROT_BOOTCHAIN_BROKEN",
+                mux.mux_ref.clone(),
+                format!(
+                    "Boot NOR mux `{}` routes AP side to non-FSPI bus `{}`; BootROM requires an FSPI controller.",
+                    mux.mux_ref, mux.ap_fspi_bus
+                ),
+                "Wire the AP side of the boot NOR mux to an RK3588S FSPI bus (e.g., `ap_fspi_m2`).",
+            ),
+            None,
+            Some(0.0),
+            Some(1.0),
+            None,
+        ));
+    }
+    ok
+}
+
+fn audit_ec_protocol(proto: &EcProtocolSpec, diags: &mut Vec<Diagnostic>) -> bool {
+    let mut ok = true;
+    let target_base = format!("security.ec_protocol.{}", proto.bus_id);
+
+    if !(proto.io_voltage_v.is_finite() && (1.7..=1.9).contains(&proto.io_voltage_v)) {
+        ok = false;
+        diags.push(with_details(
+            make_error(
+                DiagnosticCode::ErcError,
+                "IO_BANK_VOLTAGE_CONFLICT",
+                target_base.clone(),
+                format!(
+                    "AP<->EC I2C bus `{}` io_voltage_v={} V is outside allowed 1.8 V window [1.7, 1.9] V.",
+                    proto.bus_id, proto.io_voltage_v
+                ),
+                "Run AP<->EC I2C at 1.8 V (`1V8_AON`) to match SoC/EC pad bank rails.",
+            ),
+            None,
+            Some(proto.io_voltage_v),
+            Some(1.8),
+            None,
+        ));
+    }
+
+    if proto.ec_i2c1_sda_hold_ns < 100 {
+        ok = false;
+        diags.push(with_details(
+            make_error(
+                DiagnosticCode::EvidenceCompleteness,
+                "ERRATA_UNMITIGATED",
+                target_base.clone(),
+                format!(
+                    "EC I2C1 SDA hold time `ec_i2c1_sda_hold_ns={}` ns is below required 100 ns erratum mitigation floor.",
+                    proto.ec_i2c1_sda_hold_ns
+                ),
+                "Configure `SDAHOLD` / `ec_i2c1_sda_hold_ns >= 100` ns to mitigate the STM32U575 I2C erratum.",
+            ),
+            None,
+            Some(proto.ec_i2c1_sda_hold_ns as f64),
+            Some(100.0),
+            None,
+        ));
+    }
+
+    let mut seen_opcodes: BTreeMap<u8, String> = BTreeMap::new();
+    let mut seen_names: BTreeSet<String> = BTreeSet::new();
+
+    for op in &proto.opcodes {
+        let op_target = format!("{target_base}.{}", op.name);
+        let upper_name = op.name.trim().to_ascii_uppercase();
+
+        match parse_opcode_hex(&op.opcode_hex) {
+            Some(val) => {
+                if let Some(prev_name) = seen_opcodes.insert(val, op.name.clone()) {
+                    ok = false;
+                    diags.push(with_details(
+                        make_error(
+                            DiagnosticCode::Collision,
+                            "BUS_ADDR_COLLISION",
+                            op_target.clone(),
+                            format!(
+                                "Duplicate EC opcode value `0x{val:02X}` shared by `{prev_name}` and `{}` on bus `{}`.",
+                                op.name, proto.bus_id
+                            ),
+                            "Assign a unique 8-bit opcode hex value to every EC protocol command.",
+                        ),
+                        None,
+                        None,
+                        None,
+                        None,
+                    ));
+                }
+            }
+            None => {
+                ok = false;
+                diags.push(with_details(
+                    make_error(
+                        DiagnosticCode::Collision,
+                        "BUS_ADDR_COLLISION",
+                        op_target.clone(),
+                        format!(
+                            "Invalid EC opcode hex `{}` for `{}` on bus `{}` (expected `0x00`..=`0xFF`).",
+                            op.opcode_hex, op.name, proto.bus_id
+                        ),
+                        "Format every opcode as a valid 8-bit hex literal (`0x00`..=`0xFF`).",
+                    ),
+                    None,
+                    None,
+                    None,
+                    None,
+                ));
+            }
+        }
+
+        if !seen_names.insert(upper_name.clone()) {
+            ok = false;
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::Collision,
+                    "BUS_ADDR_COLLISION",
+                    op_target.clone(),
+                    format!(
+                        "Duplicate EC opcode name `{}` on bus `{}`.",
+                        op.name, proto.bus_id
+                    ),
+                    "Ensure every EC protocol opcode has a unique name.",
+                ),
+                None,
+                None,
+                None,
+                None,
+            ));
+        }
+
+        let dir = op.direction.trim().to_ascii_lowercase();
+        let is_write = dir == "write";
+        let is_read = dir == "read";
+        if !is_read && !is_write {
+            ok = false;
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::ErcError,
+                    "KILLSWITCH_BACKPOWER_PATH",
+                    op_target.clone(),
+                    format!(
+                        "EC opcode `{}` has invalid direction `{}` (must be `read` or `write`).",
+                        op.name, op.direction
+                    ),
+                    "Set opcode `direction` strictly to `\"read\"` or `\"write\"`.",
+                ),
+                None,
+                None,
+                None,
+                None,
+            ));
+        }
+
+        if op.actuates_kill_switch
+            || (is_write && (upper_name.contains("KILL") || upper_name.contains("SWITCH")))
+        {
+            ok = false;
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::ErcError,
+                    "KILLSWITCH_BACKPOWER_PATH",
+                    op_target.clone(),
+                    format!(
+                        "EC opcode `{}` allows AP software to actuate or mutate physical kill switches.",
+                        op.name
+                    ),
+                    "Keep kill-switch state strictly read-only from the AP; remove software actuation opcodes.",
+                ),
+                None,
+                Some(1.0),
+                Some(0.0),
+                None,
+            ));
+        } else if is_write && !ALLOWED_EC_WRITE_OPCODES.contains(&upper_name.as_str()) {
+            ok = false;
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::ErcError,
+                    "KILLSWITCH_BACKPOWER_PATH",
+                    op_target.clone(),
+                    format!(
+                        "EC write opcode `{}` is not in the explicit safe AP->EC allowlist {:?}.",
+                        op.name, ALLOWED_EC_WRITE_OPCODES
+                    ),
+                    "Restrict AP->EC write opcodes to the minimal audited allowlist.",
+                ),
+                None,
+                Some(1.0),
+                Some(0.0),
+                None,
+            ));
+        }
+
+        if op.relaxes_jeita_ovp {
+            ok = false;
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::ErcError,
+                    "BATT_SAFETY_MISSING",
+                    op_target.clone(),
+                    format!(
+                        "EC opcode `{}` allows AP software to relax JEITA/OVP battery safety limits.",
+                        op.name
+                    ),
+                    "Enforce JEITA/OVP ceilings strictly in EC firmware; forbid relaxation from AP.",
+                ),
+                None,
+                Some(1.0),
+                Some(0.0),
+                None,
+            ));
+        }
+
+        if op.bypasses_rot_verify || op.mutates_boot_policy {
+            ok = false;
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::Unconnected,
+                    "ROT_BOOTCHAIN_BROKEN",
+                    op_target,
+                    format!(
+                        "EC opcode `{}` allows bypassing RoT verification or mutating boot policy from AP.",
+                        op.name
+                    ),
+                    "Never expose RoT bypass or boot-policy mutation commands over the AP<->EC bus.",
+                ),
+                None,
+                Some(1.0),
+                Some(0.0),
+                None,
+            ));
+        }
+    }
+
+    ok
 }
 
 fn is_dma_exposed_link(link: &BusLink) -> bool {
@@ -242,10 +703,20 @@ fn with_details(
     diag
 }
 
-/// Evaluates all deterministic security invariants over `bundle`.
+/// Evaluates all deterministic security invariants over `bundle` without optional extras.
 #[must_use]
 pub fn evaluate_security(
     bundle: &SecArchBundle,
+    strict: bool,
+) -> (VerifierReport, SecurityProofGraph) {
+    evaluate_security_with_extras(bundle, None, strict)
+}
+
+/// Evaluates all deterministic security invariants over `bundle` and optional [`SecArchExtras`].
+#[must_use]
+pub fn evaluate_security_with_extras(
+    bundle: &SecArchBundle,
+    extras: Option<&SecArchExtras>,
     strict: bool,
 ) -> (VerifierReport, SecurityProofGraph) {
     let start = Instant::now();
@@ -345,6 +816,8 @@ pub fn evaluate_security(
         .map(|r| r.rail_id.as_str())
         .collect();
 
+    let mut claimed_rails: BTreeMap<String, String> = BTreeMap::new();
+    let mut dirty_switch_domains: BTreeSet<KillSwitchDomain> = BTreeSet::new();
     for sw in &intent.kill_switches {
         let mut clean = true;
         if sw.cut_rails.is_empty() {
@@ -367,7 +840,73 @@ pub fn evaluate_security(
                 None,
             ));
         }
+        let mut seen_in_switch: BTreeSet<String> = BTreeSet::new();
         for rail_id in &sw.cut_rails {
+            let norm_rail = rail_id.to_ascii_uppercase();
+            if !seen_in_switch.insert(norm_rail.clone()) {
+                clean = false;
+                diags.push(with_details(
+                    make_error(
+                        DiagnosticCode::ErcError,
+                        "KILLSWITCH_BACKPOWER_PATH",
+                        format!("security.{}", sw.switch_id),
+                        format!(
+                            "Kill switch `{}` ({}) lists duplicate rail `{rail_id}` in `cut_rails`.",
+                            sw.switch_id,
+                            sw.domain.as_str()
+                        ),
+                        format!("Remove duplicate `{rail_id}` entries from `{}` `cut_rails`.", sw.switch_id),
+                    ),
+                    None,
+                    Some(2.0),
+                    Some(1.0),
+                    None,
+                ));
+            } else if let Some(prev_sw) = claimed_rails.get(&norm_rail) {
+                if prev_sw != &sw.switch_id {
+                    clean = false;
+                    diags.push(with_details(
+                        make_error(
+                            DiagnosticCode::ErcError,
+                            "KILLSWITCH_BACKPOWER_PATH",
+                            format!("security.{}", sw.switch_id),
+                            format!(
+                                "Rail `{rail_id}` is claimed by multiple kill switches (`{prev_sw}` and `{}`).",
+                                sw.switch_id
+                            ),
+                            "Assign each switched power rail to at most one physical kill switch.",
+                        ),
+                        None,
+                        Some(2.0),
+                        Some(1.0),
+                        None,
+                    ));
+                }
+            } else {
+                claimed_rails.insert(norm_rail, sw.switch_id.clone());
+            }
+
+            if is_core_power_rail(rail_id) {
+                clean = false;
+                diags.push(with_details(
+                    make_error(
+                        DiagnosticCode::ErcError,
+                        "KILLSWITCH_BACKPOWER_PATH",
+                        format!("security.{}", sw.switch_id),
+                        format!(
+                            "Kill switch `{}` ({}) places core AP/RoT/EC rail `{rail_id}` in `cut_rails`.",
+                            sw.switch_id,
+                            sw.domain.as_str()
+                        ),
+                        "Never gate core always-on/SoC rails (`1V8_AON`, `VSYS_NVDC`, `VDD_LOGIC*`, `VDD_CPU*`) with peripheral kill switches.",
+                    ),
+                    None,
+                    Some(1.0),
+                    Some(0.0),
+                    None,
+                ));
+            }
+
             if !defined_rails.contains(rail_id.as_str()) {
                 clean = false;
                 diags.push(with_details(
@@ -464,6 +1003,80 @@ pub fn evaluate_security(
             ec_readonly,
             clean,
         });
+    }
+
+    // 2b. KILLSWITCH_BACKPOWER_PATH — I2S/GPIO/UART/SDIO/USB2/USB3 bus_links crossing killed <-> non-killed domains
+    for link in &intent.bus_links {
+        if !matches!(
+            link.bus_type,
+            BusType::I2s
+                | BusType::Gpio
+                | BusType::Uart
+                | BusType::Sdio
+                | BusType::Usb2
+                | BusType::Usb3
+        ) {
+            continue;
+        }
+        let Some(&from_c) = domain_classes.get(link.from_domain.as_str()) else {
+            continue;
+        };
+        let Some(&to_c) = domain_classes.get(link.to_domain.as_str()) else {
+            continue;
+        };
+        let ks_pair = match (kill_domain_for_class(from_c), kill_domain_for_class(to_c)) {
+            (Some(k), None) if is_non_killed_system_domain(to_c) => Some((k, &link.to_domain)),
+            (None, Some(k)) if is_non_killed_system_domain(from_c) => Some((k, &link.from_domain)),
+            _ => None,
+        };
+        if let Some((ks_dom, active_dom)) = ks_pair {
+            let isolated = switches_by_domain.get(&ks_dom).is_some_and(|sw| {
+                sw.isolated_signals
+                    .iter()
+                    .any(|s| signal_matches_bus_link(s, link))
+            });
+            if !isolated {
+                dirty_switch_domains.insert(ks_dom);
+                let bus_tag = link.bus_type.as_str();
+                diags.push(with_details(
+                    make_error(
+                        DiagnosticCode::ErcError,
+                        "KILLSWITCH_BACKPOWER_PATH",
+                        format!("security.bus.{}", link.link_id),
+                        format!(
+                            "`{bus_tag}` link `{}` connects kill-switched domain `{}` to non-killed domain `{active_dom}` without matching isolation in `isolated_signals`, creating a back-power/leak path.",
+                            link.link_id,
+                            ks_dom.as_str()
+                        ),
+                        format!(
+                            "Insert an active-off high-Z isolator gated by the `{}` kill switch on `{}` and list matching signals in `isolated_signals`.",
+                            ks_dom.as_str(),
+                            link.link_id
+                        ),
+                    ),
+                    Some(HardwareLocation {
+                        net: Some(link.link_id.clone()),
+                        ..HardwareLocation::default()
+                    }),
+                    Some(1.0),
+                    Some(0.0),
+                    Some(SuggestedFix {
+                        action: String::from("insert_bus_isolator"),
+                        params: json!({
+                            "link_id": link.link_id,
+                            "bus_type": bus_tag,
+                            "kill_switch_domain": ks_dom.as_str()
+                        }),
+                        target_file: None,
+                    }),
+                ));
+            }
+        }
+    }
+    for entry in &mut kill_audit {
+        if dirty_switch_domains.contains(&entry.domain) {
+            entry.clean = false;
+        }
     }
 
     // Cross-check pinmux signals attached to killed-domain instances with ESD clamp diodes in ComponentTruth
@@ -1219,6 +1832,17 @@ pub fn evaluate_security(
         }
     }
 
+    let boot_nor_mux_verified = extras.and_then(|e| e.boot_nor_mux.as_ref()).map(|mux| {
+        let ok = audit_boot_nor_mux(mux, &mut diags);
+        if !ok {
+            rot_chain_complete = false;
+        }
+        ok
+    });
+    let ec_protocol_verified = extras
+        .and_then(|e| e.ec_protocol.as_ref())
+        .map(|proto| audit_ec_protocol(proto, &mut diags));
+
     let elapsed_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
     let mut report = VerifierReport::from_diagnostics(TOOL_NAME, strict, Some(elapsed_ms), diags);
     report.metrics.insert(
@@ -1239,6 +1863,16 @@ pub fn evaluate_security(
     report
         .facts
         .insert(String::from("debug_fuse_locked"), json!(debug_fuse_locked));
+    if let Some(mux_ok) = boot_nor_mux_verified {
+        report
+            .facts
+            .insert(String::from("boot_nor_mux_verified"), json!(mux_ok));
+    }
+    if let Some(proto_ok) = ec_protocol_verified {
+        report
+            .facts
+            .insert(String::from("ec_protocol_verified"), json!(proto_ok));
+    }
     if !blob_disclosures.is_empty() {
         report.metrics.insert(
             String::from("blobs_disclosed"),
