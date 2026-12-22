@@ -380,12 +380,60 @@ fn is_usb2_dm_signal(tokens: &[String]) -> bool {
         && has_any_token(tokens, &["dm", "dminus"])
 }
 
-fn is_usb3_tx_signal(tokens: &[String]) -> bool {
-    has_any_token(tokens, &["usb", "usb3"]) && has_any_token(tokens, &["tx", "txp", "txn"])
+fn is_usb3_pos_leg_token(tokens: &[String]) -> bool {
+    has_any_token(tokens, &["p", "pos", "plus", "dp"])
 }
 
-fn is_usb3_rx_signal(tokens: &[String]) -> bool {
-    has_any_token(tokens, &["usb", "usb3"]) && has_any_token(tokens, &["rx", "rxp", "rxn"])
+fn is_usb3_neg_leg_token(tokens: &[String]) -> bool {
+    has_any_token(tokens, &["n", "neg", "minus", "dn"])
+}
+
+fn is_usb3_tx_p_signal(tokens: &[String]) -> bool {
+    has_any_token(tokens, &["usb", "usb3"])
+        && (has_any_token(tokens, &["txp", "sstxp"])
+            || (has_any_token(tokens, &["tx", "sstx"])
+                && is_usb3_pos_leg_token(tokens)
+                && !is_usb3_neg_leg_token(tokens)))
+}
+
+fn is_usb3_tx_n_signal(tokens: &[String]) -> bool {
+    has_any_token(tokens, &["usb", "usb3"])
+        && (has_any_token(tokens, &["txn", "sstxn"])
+            || (has_any_token(tokens, &["tx", "sstx"])
+                && is_usb3_neg_leg_token(tokens)
+                && !is_usb3_pos_leg_token(tokens)))
+}
+
+fn is_usb3_rx_p_signal(tokens: &[String]) -> bool {
+    has_any_token(tokens, &["usb", "usb3"])
+        && (has_any_token(tokens, &["rxp", "ssrxp"])
+            || (has_any_token(tokens, &["rx", "ssrx"])
+                && is_usb3_pos_leg_token(tokens)
+                && !is_usb3_neg_leg_token(tokens)))
+}
+
+fn is_usb3_rx_n_signal(tokens: &[String]) -> bool {
+    has_any_token(tokens, &["usb", "usb3"])
+        && (has_any_token(tokens, &["rxn", "ssrxn"])
+            || (has_any_token(tokens, &["rx", "ssrx"])
+                && is_usb3_neg_leg_token(tokens)
+                && !is_usb3_pos_leg_token(tokens)))
+}
+
+fn is_usb3_tx_pair_alias(tokens: &[String]) -> bool {
+    has_token(tokens, "usb3")
+        && has_any_token(tokens, &["tx", "sstx"])
+        && !is_usb3_pos_leg_token(tokens)
+        && !is_usb3_neg_leg_token(tokens)
+        && !has_any_token(tokens, &["txp", "txn", "sstxp", "sstxn"])
+}
+
+fn is_usb3_rx_pair_alias(tokens: &[String]) -> bool {
+    has_token(tokens, "usb3")
+        && has_any_token(tokens, &["rx", "ssrx"])
+        && !is_usb3_pos_leg_token(tokens)
+        && !is_usb3_neg_leg_token(tokens)
+        && !has_any_token(tokens, &["rxp", "rxn", "ssrxp", "ssrxn"])
 }
 
 /// Attempts to pick one distinct signal index per required predicate from `sig_tokens`,
@@ -572,8 +620,22 @@ fn match_bus_link_signals(
             used_indices,
             own_distinct,
             other_distinct,
-            &[is_usb3_tx_signal, is_usb3_rx_signal],
-        ),
+            &[
+                is_usb3_tx_p_signal,
+                is_usb3_tx_n_signal,
+                is_usb3_rx_p_signal,
+                is_usb3_rx_n_signal,
+            ],
+        )
+        .or_else(|| {
+            match_signal_roles(
+                sig_tokens,
+                used_indices,
+                own_distinct,
+                other_distinct,
+                &[is_usb3_tx_pair_alias, is_usb3_rx_pair_alias],
+            )
+        }),
         _ => None,
     }
 }
@@ -617,12 +679,36 @@ fn parse_i2c_addr_7bit(raw: &str) -> Option<u8> {
     parse_opcode_hex(raw).filter(|&addr| addr <= 0x7F)
 }
 
+const CANONICAL_EC_TARGET_ADDR_7BIT: u8 = 0x38;
+
 fn is_nor_spi_link_id(link_id: &str) -> bool {
     let toks = ident_tokens(link_id);
     has_any_token(&toks, &["nor", "flash", "fspi", "boot", "mux"])
 }
 
-fn tmux1574_channel_side(signal: &str) -> Option<char> {
+fn is_spi_nor_flash_instance(inst: &Instance) -> bool {
+    let hid_toks = ident_tokens(&inst.hierarchical_id);
+    let mpn_upper = inst.mpn.trim().to_ascii_uppercase();
+    let is_non_nor_storage = has_any_token(
+        &hid_toks,
+        &[
+            "emmc", "ufs", "lpddr", "lpddr4", "lpddr4x", "lpddr5", "ddr", "dram", "sd", "sdcard",
+        ],
+    ) || mpn_upper.contains("EMMC")
+        || mpn_upper.contains("UFS");
+    if is_non_nor_storage {
+        return false;
+    }
+    let hid_is_nor = has_any_token(&hid_toks, &["nor", "flash", "spiflash", "fspi"]);
+    let mpn_is_nor = [
+        "W25Q", "GD25", "MX25", "MT25Q", "IS25", "S25FL", "AT25", "SST26",
+    ]
+    .iter()
+    .any(|pfx| mpn_upper.starts_with(pfx));
+    hid_is_nor || mpn_is_nor
+}
+
+fn tmux1574_channel(signal: &str) -> Option<(u8, char)> {
     let s = signal.trim().to_ascii_uppercase();
     let bytes = s.as_bytes();
     if bytes.len() < 3 || bytes[0] != b'S' || !(b'1'..=b'4').contains(&bytes[1]) {
@@ -634,7 +720,29 @@ fn tmux1574_channel_side(signal: &str) -> Option<char> {
     if bytes.len() > 3 && bytes[3].is_ascii_alphanumeric() {
         return None;
     }
-    Some(bytes[2] as char)
+    Some((bytes[1] - b'0', bytes[2] as char))
+}
+
+fn tmux1574_ec_role_matches(channel: u8, signal: &str) -> bool {
+    let toks = ident_tokens(signal);
+    match channel {
+        1 => has_any_token(&toks, &["cs", "csn", "cs0n", "nss"]),
+        2 => has_any_token(&toks, &["sck", "clk", "sclk"]),
+        3 => has_any_token(&toks, &["mosi", "di", "io0", "d0"]),
+        4 => has_any_token(&toks, &["miso", "do", "io1", "d1"]),
+        _ => false,
+    }
+}
+
+fn tmux1574_ap_role_matches(channel: u8, signal: &str) -> bool {
+    let toks = ident_tokens(signal);
+    match channel {
+        1 => has_any_token(&toks, &["cs", "csn", "cs0n", "nss"]),
+        2 => has_any_token(&toks, &["clk", "sck", "sclk"]),
+        3 => has_any_token(&toks, &["d0", "io0", "di", "mosi"]),
+        4 => has_any_token(&toks, &["d1", "io1", "do", "miso"]),
+        _ => false,
+    }
 }
 
 fn audit_boot_nor_mux(
@@ -723,24 +831,49 @@ fn audit_boot_nor_mux(
 
     // Cross-check flash_ref and mux_ref against intent.instances
     let flash_inst = instances_by_id.get(mux.flash_ref.as_str()).copied();
-    if flash_inst.is_none() {
-        ok = false;
-        diags.push(with_details(
-            make_error(
-                DiagnosticCode::Unconnected,
-                "ROT_BOOTCHAIN_BROKEN",
-                mux.flash_ref.clone(),
-                format!(
-                    "Boot NOR flash_ref `{}` does not resolve to any instance in `intent.instances`.",
-                    mux.flash_ref
+    match flash_inst {
+        None => {
+            ok = false;
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::Unconnected,
+                    "ROT_BOOTCHAIN_BROKEN",
+                    mux.flash_ref.clone(),
+                    format!(
+                        "Boot NOR flash_ref `{}` does not resolve to any instance in `intent.instances`.",
+                        mux.flash_ref
+                    ),
+                    "Declare the shared boot SPI-NOR instance in `intent.instances` matching `boot_nor_mux.flash_ref`.",
                 ),
-                "Declare the shared boot SPI-NOR instance in `intent.instances` matching `boot_nor_mux.flash_ref`.",
-            ),
-            None,
-            Some(0.0),
-            Some(1.0),
-            None,
-        ));
+                None,
+                Some(0.0),
+                Some(1.0),
+                None,
+            ));
+        }
+        Some(inst) => {
+            let in_rot_domain = domain_classes.get(inst.trust_domain.as_str())
+                == Some(&TrustDomainClass::RootOfTrust);
+            if !in_rot_domain || !is_spi_nor_flash_instance(inst) {
+                ok = false;
+                diags.push(with_details(
+                    make_error(
+                        DiagnosticCode::Unconnected,
+                        "ROT_BOOTCHAIN_BROKEN",
+                        mux.flash_ref.clone(),
+                        format!(
+                            "Boot NOR flash_ref `{}` (`{}`, domain `{}`) must identify a SPI-NOR flash in a `root_of_trust` domain (not eMMC/UFS/non-NOR storage).",
+                            mux.flash_ref, inst.mpn, inst.trust_domain
+                        ),
+                        "Point `boot_nor_mux.flash_ref` to the discrete SPI-NOR boot flash (e.g., `memory.boot_nor.U24` / `W25Q256JWEIQ`) placed in a `root_of_trust` domain.",
+                    ),
+                    None,
+                    Some(0.0),
+                    Some(1.0),
+                    None,
+                ));
+            }
+        }
     }
 
     let mux_inst = instances_by_id.get(mux.mux_ref.as_str()).copied();
@@ -879,22 +1012,30 @@ fn audit_boot_nor_mux(
         ));
     }
 
+    let is_tmux1574 = mux
+        .mux_mpn
+        .trim()
+        .to_ascii_uppercase()
+        .starts_with("TMUX1574");
+
     // Require SEL and EN_N control pinmux assignments for mux_ref
-    let has_sel = intent
+    let sel_pins: Vec<_> = intent
         .pinmux_assignments
         .iter()
-        .any(|p| p.peripheral == mux.mux_ref && p.signal.eq_ignore_ascii_case("SEL"));
-    let has_en_n = intent
+        .filter(|p| p.peripheral == mux.mux_ref && p.signal.eq_ignore_ascii_case("SEL"))
+        .collect();
+    let en_n_pins: Vec<_> = intent
         .pinmux_assignments
         .iter()
-        .any(|p| p.peripheral == mux.mux_ref && p.signal.eq_ignore_ascii_case("EN_N"));
-    if !has_sel || !has_en_n {
+        .filter(|p| p.peripheral == mux.mux_ref && p.signal.eq_ignore_ascii_case("EN_N"))
+        .collect();
+    if sel_pins.is_empty() || en_n_pins.is_empty() {
         ok = false;
         let mut missing_ctrl = Vec::new();
-        if !has_sel {
+        if sel_pins.is_empty() {
             missing_ctrl.push("SEL");
         }
-        if !has_en_n {
+        if en_n_pins.is_empty() {
             missing_ctrl.push("EN_N");
         }
         diags.push(with_details(
@@ -916,14 +1057,70 @@ fn audit_boot_nor_mux(
         ));
     }
 
-    // Enforce TI TMUX1574 Table 1 SEL polarity: SEL=0 selects A-side (S1A-S4A), SEL=1 selects B-side (S1B-S4B).
-    if mux
-        .mux_mpn
-        .trim()
-        .to_ascii_uppercase()
-        .starts_with("TMUX1574")
-        && mux.ec_owns_at_reset
-    {
+    if is_tmux1574 {
+        if !sel_pins.is_empty()
+            && !sel_pins
+                .iter()
+                .all(|p| has_token(&ident_tokens(&p.pad_id), "pb3"))
+        {
+            ok = false;
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::Unconnected,
+                    "ROT_BOOTCHAIN_BROKEN",
+                    mux.mux_ref.clone(),
+                    format!(
+                        "Boot NOR mux `{}` (`{}`) `SEL` control pinmux must bind to EC pad `PB3` (got [{}]).",
+                        mux.mux_ref,
+                        mux.mux_mpn,
+                        sel_pins
+                            .iter()
+                            .map(|p| p.pad_id.as_str())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ),
+                    "Bind `SEL` on `mux_ref` to EC pad `PB3` (e.g., `EC_PB3_NOR_MUX_SEL` with ext 10 kOhm pull-down).",
+                ),
+                None,
+                Some(0.0),
+                Some(1.0),
+                None,
+            ));
+        }
+        if !en_n_pins.is_empty()
+            && !en_n_pins
+                .iter()
+                .all(|p| has_token(&ident_tokens(&p.pad_id), "pb4"))
+        {
+            ok = false;
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::Unconnected,
+                    "ROT_BOOTCHAIN_BROKEN",
+                    mux.mux_ref.clone(),
+                    format!(
+                        "Boot NOR mux `{}` (`{}`) `EN_N` control pinmux must bind to EC pad `PB4` (got [{}]).",
+                        mux.mux_ref,
+                        mux.mux_mpn,
+                        en_n_pins
+                            .iter()
+                            .map(|p| p.pad_id.as_str())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ),
+                    "Bind `EN_N` on `mux_ref` to EC pad `PB4` (e.g., `EC_PB4_NOR_MUX_EN_N` with ext 10 kOhm pull-up).",
+                ),
+                None,
+                Some(0.0),
+                Some(1.0),
+                None,
+            ));
+        }
+    }
+
+    // Enforce TI TMUX1574 Table 1 SEL polarity & complete 4-channel wiring:
+    // SEL=0 selects A-side (all 4 distinct S1A..S4A -> EC SPI), SEL=1 selects B-side (all 4 distinct S1B..S4B -> AP FSPI).
+    if is_tmux1574 && mux.ec_owns_at_reset {
         let ec_mux_pins: Vec<_> = intent
             .pinmux_assignments
             .iter()
@@ -935,11 +1132,21 @@ fn audit_boot_nor_mux(
             .filter(|p| p.peripheral == mux.mux_ref && p.bus_id.as_deref() == Some(ap_bus))
             .collect();
 
-        if ec_mux_pins.is_empty()
-            || !ec_mux_pins
-                .iter()
-                .all(|p| tmux1574_channel_side(&p.signal) == Some('A'))
-        {
+        let mut ec_channels: BTreeSet<u8> = BTreeSet::new();
+        let mut ec_valid = !ec_mux_pins.is_empty();
+        for pin in &ec_mux_pins {
+            match tmux1574_channel(&pin.signal) {
+                Some((ch, 'A')) if tmux1574_ec_role_matches(ch, &pin.signal) => {
+                    if !ec_channels.insert(ch) {
+                        ec_valid = false;
+                    }
+                }
+                _ => {
+                    ec_valid = false;
+                }
+            }
+        }
+        if !ec_valid || ec_channels.len() != 4 {
             ok = false;
             diags.push(with_details(
                 make_error(
@@ -947,22 +1154,33 @@ fn audit_boot_nor_mux(
                     "ROT_BOOTCHAIN_BROKEN",
                     mux.mux_ref.clone(),
                     format!(
-                        "Boot NOR mux `{}` (`{}`) must route EC SPI bus `{}` through A-side channels `S1A`..`S4A` (TI TMUX1574 selects A when `SEL=0` at reset).",
+                        "Boot NOR mux `{}` (`{}`) must route all 4 distinct EC SPI `{}` channels `S1A` (CS/NSS), `S2A` (SCK/CLK), `S3A` (MOSI/DI), and `S4A` (MISO/DO) through A-side (TI TMUX1574 selects A when `SEL=0` at reset).",
                         mux.mux_ref, mux.mux_mpn, mux.ec_spi_bus
                     ),
-                    "Wire `ec_spi_bus` pins on `mux_ref` strictly to `S1A_*`..`S4A_*` so the 10k pull-down on `SEL` gives EC ownership at reset.",
+                    "Wire all 4 `ec_spi_bus` pins on `mux_ref` strictly to `S1A_CS_N`, `S2A_SCK`, `S3A_MOSI`, and `S4A_MISO`.",
                 ),
                 None,
-                Some(0.0),
-                Some(1.0),
+                Some(ec_channels.len() as f64),
+                Some(4.0),
                 None,
             ));
         }
-        if ap_mux_pins.is_empty()
-            || !ap_mux_pins
-                .iter()
-                .all(|p| tmux1574_channel_side(&p.signal) == Some('B'))
-        {
+
+        let mut ap_channels: BTreeSet<u8> = BTreeSet::new();
+        let mut ap_valid = !ap_mux_pins.is_empty();
+        for pin in &ap_mux_pins {
+            match tmux1574_channel(&pin.signal) {
+                Some((ch, 'B')) if tmux1574_ap_role_matches(ch, &pin.signal) => {
+                    if !ap_channels.insert(ch) {
+                        ap_valid = false;
+                    }
+                }
+                _ => {
+                    ap_valid = false;
+                }
+            }
+        }
+        if !ap_valid || ap_channels.len() != 4 {
             ok = false;
             diags.push(with_details(
                 make_error(
@@ -970,24 +1188,25 @@ fn audit_boot_nor_mux(
                     "ROT_BOOTCHAIN_BROKEN",
                     mux.mux_ref.clone(),
                     format!(
-                        "Boot NOR mux `{}` (`{}`) must route AP FSPI bus `{}` through B-side channels `S1B`..`S4B` (TI TMUX1574 selects B when `SEL=1`).",
+                        "Boot NOR mux `{}` (`{}`) must route all 4 distinct AP FSPI `{}` channels `S1B` (CS/CS0N), `S2B` (CLK), `S3B` (D0), and `S4B` (D1) through B-side (TI TMUX1574 selects B when `SEL=1`).",
                         mux.mux_ref, mux.mux_mpn, mux.ap_fspi_bus
                     ),
-                    "Wire `ap_fspi_bus` pins on `mux_ref` strictly to `S1B_*`..`S4B_*` so AP takes ownership only when EC drives `SEL=1`.",
+                    "Wire all 4 `ap_fspi_bus` pins on `mux_ref` strictly to `S1B_CS0N`, `S2B_CLK`, `S3B_D0`, and `S4B_D1`.",
                 ),
                 None,
-                Some(0.0),
-                Some(1.0),
+                Some(ap_channels.len() as f64),
+                Some(4.0),
                 None,
             ));
         }
     }
 
-    // Require BOTH EC->RoT/NOR and AP->RoT/NOR SPI links on non-outer layers (buried_shielded or inner)
-    let flash_dom = flash_inst.map(|i| i.trust_domain.as_str());
-    let is_nor_target_dom = |dom: &str| -> bool {
-        flash_dom == Some(dom) || domain_classes.get(dom) == Some(&TrustDomainClass::RootOfTrust)
-    };
+    // Require BOTH EC->flash_inst.trust_domain and AP->flash_inst.trust_domain SPI links on non-outer layers
+    let flash_rot_dom = flash_inst.and_then(|i| {
+        (domain_classes.get(i.trust_domain.as_str()) == Some(&TrustDomainClass::RootOfTrust))
+            .then_some(i.trust_domain.as_str())
+    });
+    let is_nor_target_dom = |dom: &str| -> bool { flash_rot_dom == Some(dom) };
     let has_ec_nor_spi = intent.bus_links.iter().any(|l| {
         if l.bus_type != BusType::Spi
             || !matches!(
@@ -1112,27 +1331,48 @@ fn audit_ec_protocol(
     }
 
     let parsed_target_addr = parse_i2c_addr_7bit(&proto.target_addr_7bit);
-    if parsed_target_addr.is_none() {
-        ok = false;
-        diags.push(with_details(
-            make_error(
-                DiagnosticCode::Collision,
-                "BUS_ADDR_COLLISION",
-                target_base.clone(),
-                format!(
-                    "AP<->EC I2C protocol `target_addr_7bit` `{}` is not a valid 7-bit I2C hex address (`0x00`..=`0x7F`).",
-                    proto.target_addr_7bit
+    match parsed_target_addr {
+        None => {
+            ok = false;
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::Collision,
+                    "BUS_ADDR_COLLISION",
+                    target_base.clone(),
+                    format!(
+                        "AP<->EC I2C protocol `target_addr_7bit` `{}` is not a valid 7-bit I2C hex address (`0x00`..=`0x7F`).",
+                        proto.target_addr_7bit
+                    ),
+                    "Set `target_addr_7bit` to canonical Rev B D4 7-bit I2C address `\"0x38\"`.",
                 ),
-                "Set `target_addr_7bit` to a valid 7-bit I2C address (e.g., `\"0x38\"`).",
-            ),
-            None,
-            None,
-            None,
-            None,
-        ));
+                None,
+                None,
+                None,
+                None,
+            ));
+        }
+        Some(addr) if addr != CANONICAL_EC_TARGET_ADDR_7BIT => {
+            ok = false;
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::Collision,
+                    "BUS_ADDR_COLLISION",
+                    target_base.clone(),
+                    format!(
+                        "AP<->EC I2C protocol `target_addr_7bit` `0x{addr:02x}` violates canonical Rev B D4 EC target address `0x38`."
+                    ),
+                    "Set `ec_protocol.target_addr_7bit` to canonical Rev B D4 address `\"0x38\"`.",
+                ),
+                None,
+                Some(f64::from(addr)),
+                Some(f64::from(CANONICAL_EC_TARGET_ADDR_7BIT)),
+                None,
+            ));
+        }
+        Some(_) => {}
     }
 
-    // Cross-check bus_id and target_addr_7bit against intent bus_links & pinmux_assignments
+    // Cross-check bus_id and canonical 0x38 target_addr_7bit against intent bus_links & pinmux_assignments
     if !bus_id.is_empty() {
         let ap_ec_i2c_links: Vec<&BusLink> = intent
             .bus_links
@@ -1161,7 +1401,13 @@ fn audit_ec_protocol(
                 || l.link_id.eq_ignore_ascii_case(&format!("link_{bus_id}"))
         };
 
-        if !ap_ec_i2c_links.is_empty() && !ap_ec_i2c_links.iter().any(|l| link_matches_bus(l)) {
+        let matching_ap_ec_links: Vec<&BusLink> = ap_ec_i2c_links
+            .iter()
+            .copied()
+            .filter(|l| link_matches_bus(l))
+            .collect();
+
+        if matching_ap_ec_links.is_empty() {
             ok = false;
             diags.push(with_details(
                 make_error(
@@ -1169,9 +1415,9 @@ fn audit_ec_protocol(
                     "BUS_ADDR_COLLISION",
                     target_base.clone(),
                     format!(
-                        "AP<->EC I2C protocol `bus_id` `{bus_id}` does not match any AP<->EC I2C link in `intent.bus_links`."
+                        "AP<->EC I2C protocol `bus_id` `{bus_id}` has no matching AP<->EC I2C link in `intent.bus_links`."
                     ),
-                    "Align `ec_protocol.bus_id` with the AP<->EC I2C bus link (e.g., `ap_ec_i2c` / `link_ap_ec_i2c`).",
+                    "Declare the AP<->EC I2C bus link (e.g., `link_ap_ec_i2c` at `shared_bus_address: \"0x38\"`) in `intent.bus_links`.",
                 ),
                 None,
                 None,
@@ -1180,56 +1426,26 @@ fn audit_ec_protocol(
             ));
         }
 
-        if let Some(target_addr) = parsed_target_addr {
-            for link in intent
-                .bus_links
-                .iter()
-                .filter(|l| l.bus_type == BusType::I2c && link_matches_bus(l))
+        for link in &matching_ap_ec_links {
+            let link_addr = link
+                .shared_bus_address
+                .as_deref()
+                .and_then(parse_i2c_addr_7bit);
+            if link_addr != Some(CANONICAL_EC_TARGET_ADDR_7BIT)
+                || (parsed_target_addr.is_some() && link_addr != parsed_target_addr)
             {
-                if let Some(ref addr_str) = link.shared_bus_address
-                    && parse_i2c_addr_7bit(addr_str) != Some(target_addr)
-                {
-                    ok = false;
-                    diags.push(with_details(
-                        make_error(
-                            DiagnosticCode::Collision,
-                            "BUS_ADDR_COLLISION",
-                            target_base.clone(),
-                            format!(
-                                "AP<->EC I2C protocol `target_addr_7bit` `0x{target_addr:02x}` disagrees with `intent.bus_links` `{}` address `{addr_str}`.",
-                                link.link_id
-                            ),
-                            "Match `ec_protocol.target_addr_7bit` to the declared AP<->EC I2C link address (`0x38`).",
-                        ),
-                        None,
-                        None,
-                        None,
-                        None,
-                    ));
-                }
-            }
-
-            let pinmux_addrs: BTreeSet<u8> = intent
-                .pinmux_assignments
-                .iter()
-                .filter(|p| {
-                    p.bus_id
-                        .as_deref()
-                        .is_some_and(|b| b.eq_ignore_ascii_case(bus_id))
-                })
-                .filter_map(|p| p.i2c_addr_7bit.as_deref().and_then(parse_i2c_addr_7bit))
-                .collect();
-            if !pinmux_addrs.is_empty() && !pinmux_addrs.contains(&target_addr) {
                 ok = false;
+                let actual_str = link.shared_bus_address.as_deref().unwrap_or("<missing>");
                 diags.push(with_details(
                     make_error(
                         DiagnosticCode::Collision,
                         "BUS_ADDR_COLLISION",
                         target_base.clone(),
                         format!(
-                            "AP<->EC I2C protocol `target_addr_7bit` `0x{target_addr:02x}` is not present on pinmux bus `{bus_id}`."
+                            "AP<->EC I2C link `{}` `shared_bus_address` `{actual_str}` must match canonical Rev B D4 EC target address `0x38` (protocol declares `{}`).",
+                            link.link_id, proto.target_addr_7bit
                         ),
-                        "Match `ec_protocol.target_addr_7bit` to the EC target address in `intent.pinmux_assignments` (`0x38`).",
+                        "Set `shared_bus_address` on the AP<->EC I2C link and `ec_protocol.target_addr_7bit` to `\"0x38\"`.",
                     ),
                     None,
                     None,
@@ -1237,6 +1453,42 @@ fn audit_ec_protocol(
                     None,
                 ));
             }
+        }
+
+        let bus_pinmux_addrs: Vec<&str> = intent
+            .pinmux_assignments
+            .iter()
+            .filter(|p| {
+                p.bus_id
+                    .as_deref()
+                    .is_some_and(|b| b.eq_ignore_ascii_case(bus_id))
+            })
+            .filter_map(|p| p.i2c_addr_7bit.as_deref())
+            .collect();
+        let pinmux_addrs_canonical = !bus_pinmux_addrs.is_empty()
+            && bus_pinmux_addrs.iter().all(|addr_str| {
+                let parsed = parse_i2c_addr_7bit(addr_str);
+                parsed == Some(CANONICAL_EC_TARGET_ADDR_7BIT)
+                    && (parsed_target_addr.is_none() || parsed == parsed_target_addr)
+            });
+        if !pinmux_addrs_canonical {
+            ok = false;
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::Collision,
+                    "BUS_ADDR_COLLISION",
+                    target_base.clone(),
+                    format!(
+                        "Pinmux assignments on AP<->EC I2C bus `{bus_id}` must declare canonical Rev B D4 EC target address `0x38` (got [{}]).",
+                        bus_pinmux_addrs.join(", ")
+                    ),
+                    "Bind the EC target pins (e.g., `PB13`/`PB14`) on `ap_ec_i2c` to `i2c_addr_7bit: \"0x38\"`.",
+                ),
+                None,
+                None,
+                None,
+                None,
+            ));
         }
     }
 
@@ -2229,75 +2481,37 @@ pub fn evaluate_security_with_extras(
     }
 
     if has_bb_pcm_pinmux && !has_bb_i2s_link {
-        let cell_sig_tokens: Vec<Vec<String>> = switches_by_domain
-            .get(&KillSwitchDomain::Cellular)
-            .map(|sw| {
-                sw.isolated_signals
-                    .iter()
-                    .map(|s| ident_tokens(s))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let empty_used: BTreeSet<usize> = BTreeSet::new();
-        let empty_toks: BTreeSet<String> = BTreeSet::new();
-        let pcm_isolated = match_signal_roles(
-            &cell_sig_tokens,
-            &empty_used,
-            &empty_toks,
-            &empty_toks,
-            &[
-                is_pcm_clk_signal,
-                is_pcm_sync_signal,
-                is_pcm_din_signal,
-                is_pcm_dout_signal,
-            ],
-        )
-        .is_some();
-        if !pcm_isolated {
-            dirty_switch_domains.insert(KillSwitchDomain::Cellular);
-            diags.push(with_details(
-                make_error(
-                    DiagnosticCode::ErcError,
-                    "KILLSWITCH_BACKPOWER_PATH",
-                    "security.pinmux.bb_pcm",
-                    "Baseband PCM/I2S pinmux assignments are present without complete 4-wire PCM isolation (`CLK`/`SYNC`/`DIN`/`DOUT`) on `kill_sw_cell`.",
-                    "Isolate all 4 baseband PCM wires (`BB_PCM_CLK`, `BB_PCM_SYNC`, `BB_PCM_DIN`, `BB_PCM_DOUT`) under `kill_sw_cell`.",
-                ),
-                None,
-                Some(1.0),
-                Some(0.0),
-                None,
-            ));
-        }
+        dirty_switch_domains.insert(KillSwitchDomain::Cellular);
+        diags.push(with_details(
+            make_error(
+                DiagnosticCode::ErcError,
+                "KILLSWITCH_BACKPOWER_PATH",
+                "security.pinmux.bb_pcm",
+                "Baseband PCM/I2S pinmux assignments are present without an identifiable crossing `i2s` `bus_link` between `dom_baseband` and a non-killed domain (e.g., `link_bb_audio_pcm`).",
+                "Declare the crossing baseband PCM `i2s` `bus_link` (e.g., `link_bb_audio_pcm`) and isolate all 4 wires (`BB_PCM_CLK`, `BB_PCM_SYNC`, `BB_PCM_DIN`, `BB_PCM_DOUT`) under `kill_sw_cell`.",
+            ),
+            None,
+            Some(1.0),
+            Some(0.0),
+            None,
+        ));
     }
 
     if has_bb_ri_pinmux && !has_bb_ri_link {
-        let cell_sig_tokens: Vec<Vec<String>> = switches_by_domain
-            .get(&KillSwitchDomain::Cellular)
-            .map(|sw| {
-                sw.isolated_signals
-                    .iter()
-                    .map(|s| ident_tokens(s))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let ri_isolated = cell_sig_tokens.iter().any(|toks| is_valid_ri_signal(toks));
-        if !ri_isolated {
-            dirty_switch_domains.insert(KillSwitchDomain::Cellular);
-            diags.push(with_details(
-                make_error(
-                    DiagnosticCode::ErcError,
-                    "KILLSWITCH_BACKPOWER_PATH",
-                    "security.pinmux.bb_ri",
-                    "Baseband Ring-Indicator (`RI`) pinmux assignment is present without `kill_sw_cell` RI signal isolation.",
-                    "Gate the baseband RI wake line with SW1 (`U46`) and list an explicit RI net (e.g., `BB_RI_WAKE`) in `kill_sw_cell.isolated_signals`.",
-                ),
-                None,
-                Some(1.0),
-                Some(0.0),
-                None,
-            ));
-        }
+        dirty_switch_domains.insert(KillSwitchDomain::Cellular);
+        diags.push(with_details(
+            make_error(
+                DiagnosticCode::ErcError,
+                "KILLSWITCH_BACKPOWER_PATH",
+                "security.pinmux.bb_ri",
+                "Baseband Ring-Indicator (`RI`) pinmux assignment is present without an identifiable crossing `gpio` RI `bus_link` between `dom_baseband` and a non-killed domain (e.g., `link_bb_ec_ri`).",
+                "Declare the crossing baseband RI `gpio` `bus_link` (e.g., `link_bb_ec_ri`), gate it with SW1 (`U46`), and list an explicit RI net (e.g., `BB_RI_WAKE`) in `kill_sw_cell.isolated_signals`.",
+            ),
+            None,
+            Some(1.0),
+            Some(0.0),
+            None,
+        ));
     }
 
     for (idx, entry) in kill_audit.iter_mut().enumerate() {

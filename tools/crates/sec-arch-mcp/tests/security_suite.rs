@@ -758,6 +758,30 @@ fn load_revb_fixture_bundle() -> SecArchBundle {
             None,
         ),
         add_pin(
+            "EC_PC12_SPI3_MOSI",
+            "security.nor_mux.U43",
+            "S3A_MOSI",
+            "AF6_SPI3",
+            Some("ec_spi3"),
+            None,
+        ),
+        add_pin(
+            "EC_PC11_SPI3_MISO",
+            "security.nor_mux.U43",
+            "S4A_MISO",
+            "AF6_SPI3",
+            Some("ec_spi3"),
+            None,
+        ),
+        add_pin(
+            "AP_AU34_FSPI_CS0N_M2",
+            "security.nor_mux.U43",
+            "S1B_CS0N",
+            "FSPI_M2",
+            Some("ap_fspi_m2"),
+            None,
+        ),
+        add_pin(
             "AP_AV38_FSPI_CLK_M2",
             "security.nor_mux.U43",
             "S2B_CLK",
@@ -766,9 +790,17 @@ fn load_revb_fixture_bundle() -> SecArchBundle {
             None,
         ),
         add_pin(
-            "AP_AU34_FSPI_CS0N_M2",
+            "AP_AR38_FSPI_D0_M2",
             "security.nor_mux.U43",
-            "S1B_CS0N",
+            "S3B_D0",
+            "FSPI_M2",
+            Some("ap_fspi_m2"),
+            None,
+        ),
+        add_pin(
+            "AP_AR37_FSPI_D1_M2",
+            "security.nor_mux.U43",
+            "S4B_D1",
             "FSPI_M2",
             Some("ap_fspi_m2"),
             None,
@@ -985,8 +1017,13 @@ fn bus_link_isolation_audits_i2s_gpio_uart_sdio_usb_links() {
             link_id: "bb_ap_usb3",
             from_dom: "dom_baseband",
             bus_type: BusType::Usb3,
-            partial_sigs: &["BB_USB3_TX_P"],
-            complete_sigs: &["BB_USB3_TX_P", "BB_USB3_RX_P"],
+            partial_sigs: &["BB_USB3_TX_P", "BB_USB3_RX_P"],
+            complete_sigs: &[
+                "BB_USB3_TX_P",
+                "BB_USB3_TX_N",
+                "BB_USB3_RX_P",
+                "BB_USB3_RX_N",
+            ],
         },
     ];
 
@@ -1101,37 +1138,141 @@ fn f10_p3_1_strict_signal_groups_pinmux_reversed_and_multi_link() {
             && d.target.as_deref() == Some("security.bus.ri")
     }));
 
-    // 3. Omitting link_bb_audio_pcm / link_bb_ec_ri while U44/U46 pads remain -> MUST still fail!
-    let mut omitted_links = load_revb_fixture_bundle();
-    omitted_links
+    // 3. B07: Dropping ONLY link_bb_audio_pcm (with pads & isolated_signals intact) -> FAIL!
+    let mut dropped_pcm_only = load_revb_fixture_bundle();
+    dropped_pcm_only
         .intent
         .bus_links
-        .retain(|l| l.link_id != "link_bb_audio_pcm" && l.link_id != "link_bb_ec_ri");
-    omitted_links
-        .intent
-        .kill_switches
-        .iter_mut()
-        .find(|s| s.domain == KillSwitchDomain::Cellular)
-        .expect("cell")
-        .isolated_signals
-        .retain(|s| s != "BB_PCM_SYNC" && s != "BB_RI_WAKE");
-    let (r_omitted, p_omitted) = evaluate_security(&omitted_links, true);
-    assert!(r_omitted.errors.iter().any(|d| {
-        d.subcode.as_deref() == Some("KILLSWITCH_BACKPOWER_PATH")
-            && d.target.as_deref() == Some("security.pinmux.bb_pcm")
-    }));
-    assert!(r_omitted.errors.iter().any(|d| {
-        d.subcode.as_deref() == Some("KILLSWITCH_BACKPOWER_PATH")
-            && d.target.as_deref() == Some("security.pinmux.bb_ri")
-    }));
+        .retain(|l| l.link_id != "link_bb_audio_pcm");
+    let (r_pcm_only, p_pcm_only) = evaluate_security(&dropped_pcm_only, true);
     assert!(
-        !p_omitted
+        r_pcm_only.errors.iter().any(|d| {
+            d.code == DiagnosticCode::ErcError
+                && d.subcode.as_deref() == Some("KILLSWITCH_BACKPOWER_PATH")
+                && d.target.as_deref() == Some("security.pinmux.bb_pcm")
+        }),
+        "dropping only link_bb_audio_pcm must fail even with isolated_signals intact: {:#?}",
+        r_pcm_only.errors
+    );
+    assert!(
+        !p_pcm_only
             .kill_switch_audit
             .iter()
             .find(|a| a.switch_id == "kill_sw_cell")
             .expect("cell")
             .clean
     );
+
+    // 3b. B07: Dropping ONLY link_bb_ec_ri (with pads & isolated_signals intact) -> FAIL!
+    let mut dropped_ri_only = load_revb_fixture_bundle();
+    dropped_ri_only
+        .intent
+        .bus_links
+        .retain(|l| l.link_id != "link_bb_ec_ri");
+    let (r_ri_only, p_ri_only) = evaluate_security(&dropped_ri_only, true);
+    assert!(
+        r_ri_only.errors.iter().any(|d| {
+            d.code == DiagnosticCode::ErcError
+                && d.subcode.as_deref() == Some("KILLSWITCH_BACKPOWER_PATH")
+                && d.target.as_deref() == Some("security.pinmux.bb_ri")
+        }),
+        "dropping only link_bb_ec_ri must fail even with isolated_signals intact: {:#?}",
+        r_ri_only.errors
+    );
+    assert!(
+        !p_ri_only
+            .kill_switch_audit
+            .iter()
+            .find(|a| a.switch_id == "kill_sw_cell")
+            .expect("cell")
+            .clean
+    );
+
+    // 3c. B07: Usb3 differential legs (full 4-wire PASS, aggregate USB3_TX/RX PASS, missing TX_N or RX_N FAIL)
+    for (label, sigs, should_pass) in [
+        (
+            "usb3_tx_p_rx_p_only",
+            vec!["BB_USB3_TX_P", "BB_USB3_RX_P"],
+            false,
+        ),
+        (
+            "usb3_drop_only_tx_n",
+            vec!["BB_USB3_TX_P", "BB_USB3_RX_P", "BB_USB3_RX_N"],
+            false,
+        ),
+        (
+            "usb3_drop_only_rx_n",
+            vec!["BB_USB3_TX_P", "BB_USB3_TX_N", "BB_USB3_RX_P"],
+            false,
+        ),
+        (
+            "usb3_full_diff_legs",
+            vec![
+                "BB_USB3_TX_P",
+                "BB_USB3_TX_N",
+                "BB_USB3_RX_P",
+                "BB_USB3_RX_N",
+            ],
+            true,
+        ),
+        (
+            "usb3_aggregate_pair_aliases",
+            vec!["USB3_TX", "USB3_RX"],
+            true,
+        ),
+    ] {
+        let mut usb3_b = load_baseline_bundle();
+        usb3_b
+            .intent
+            .bus_links
+            .retain(|l| l.link_id != "link_ap_baseband_usb");
+        usb3_b.intent.bus_links.push(BusLink {
+            link_id: String::from("link_bb_ap_usb3"),
+            from_domain: String::from("dom_baseband"),
+            to_domain: String::from("dom_ap"),
+            bus_type: BusType::Usb3,
+            dma_capable: false,
+            iommu_gated: false,
+            layer_class: Some(LayerClass::Inner),
+            shared_bus_address: None,
+        });
+        usb3_b
+            .intent
+            .kill_switches
+            .iter_mut()
+            .find(|s| s.domain == KillSwitchDomain::Cellular)
+            .expect("cell")
+            .isolated_signals = sigs.into_iter().map(String::from).collect();
+        let (rep, proof) = evaluate_security(&usb3_b, true);
+        let cell_clean = proof
+            .kill_switch_audit
+            .iter()
+            .find(|a| a.switch_id == "kill_sw_cell")
+            .expect("cell")
+            .clean;
+        if should_pass {
+            assert!(
+                rep.is_clean(),
+                "case `{label}` expected clean PASS, got: {:#?}",
+                rep.errors
+            );
+            assert!(cell_clean, "case `{label}` expected kill_sw_cell clean");
+        } else {
+            assert!(
+                rep.errors.iter().any(|d| {
+                    d.code == DiagnosticCode::ErcError
+                        && d.subcode.as_deref() == Some("KILLSWITCH_BACKPOWER_PATH")
+                        && d.target.as_deref() == Some("security.bus.link_bb_ap_usb3")
+                }),
+                "case `{label}` expected KILLSWITCH_BACKPOWER_PATH, got: {:#?}",
+                rep.errors
+            );
+            assert!(
+                !cell_clean,
+                "case `{label}` expected kill_sw_cell dirty (clean=false)"
+            );
+        }
+    }
 
     // 4. Reversed endpoints (dom_av -> dom_baseband, dom_ec -> dom_baseband) -> MUST enforce!
     let mut rev_ep = load_baseline_bundle();
@@ -1505,6 +1646,76 @@ fn boot_nor_mux_validation_pass_and_all_failure_modes() {
         .expect("ap_fspi_m2 cs pin")
         .signal = String::from("S1A_CS0N");
 
+    // B08 single-mutation negatives:
+    // (a) flash_ref pointing to storage.emmc.U23
+    let mut emmc_bundle = load_revb_fixture_bundle();
+    emmc_bundle.intent.instances.push(Instance {
+        hierarchical_id: String::from("storage.emmc.U23"),
+        refdes: String::from("U23"),
+        uuid: String::from("00000000-0000-5000-8000-000000000023"),
+        mpn: String::from("FEMDNN064G-C9A61"),
+        truth_sha256: None,
+        trust_domain: String::from("dom_ap"),
+        power_mw_sustained: Some(70.0),
+        power_mw_burst: Some(280.0),
+    });
+    let mut emmc_mux = sample_valid_boot_nor_mux();
+    emmc_mux.flash_ref = String::from("storage.emmc.U23");
+    let (emmc_rep, emmc_proof) = evaluate_security_with_extras(
+        &emmc_bundle,
+        Some(&SecArchExtras {
+            boot_nor_mux: Some(emmc_mux),
+            ec_protocol: None,
+        }),
+        true,
+    );
+    assert!(
+        emmc_rep.errors.iter().any(|d| {
+            d.code == DiagnosticCode::Unconnected
+                && d.subcode.as_deref() == Some("ROT_BOOTCHAIN_BROKEN")
+        }),
+        "flash_ref=storage.emmc.U23 must fail with ROT_BOOTCHAIN_BROKEN: {:#?}",
+        emmc_rep.errors
+    );
+    assert!(!emmc_proof.rot_chain_complete);
+    assert_eq!(
+        emmc_rep.facts.get("boot_nor_mux_verified"),
+        Some(&json!(false))
+    );
+
+    // (b) removing ONLY S3A_MOSI
+    let mut drop_s3a = load_revb_fixture_bundle();
+    drop_s3a
+        .intent
+        .pinmux_assignments
+        .retain(|p| p.signal != "S3A_MOSI");
+
+    // (c) removing ONLY S4B_D1
+    let mut drop_s4b = load_revb_fixture_bundle();
+    drop_s4b
+        .intent
+        .pinmux_assignments
+        .retain(|p| p.signal != "S4B_D1");
+
+    // (d) changing SEL pad_id to EC_PB5_NOR_MUX_SEL (and EN_N pad_id to EC_PB6_NOR_MUX_EN_N)
+    let mut bad_sel_pad = load_revb_fixture_bundle();
+    bad_sel_pad
+        .intent
+        .pinmux_assignments
+        .iter_mut()
+        .find(|p| p.peripheral == "security.nor_mux.U43" && p.signal == "SEL")
+        .expect("sel pin")
+        .pad_id = String::from("EC_PB5_NOR_MUX_SEL");
+
+    let mut bad_en_pad = load_revb_fixture_bundle();
+    bad_en_pad
+        .intent
+        .pinmux_assignments
+        .iter_mut()
+        .find(|p| p.peripheral == "security.nor_mux.U43" && p.signal == "EN_N")
+        .expect("en_n pin")
+        .pad_id = String::from("EC_PB6_NOR_MUX_EN_N");
+
     for (label, b_bad) in [
         ("missing_ec_nor_link", no_ec_nor),
         ("missing_ap_nor_link", no_ap_nor),
@@ -1513,6 +1724,10 @@ fn boot_nor_mux_validation_pass_and_all_failure_modes() {
         ("missing_en_n_pinmux", no_en_n),
         ("ec_spi3_wrong_sel_side", ec_wrong_side),
         ("ap_fspi_m2_wrong_sel_side", ap_wrong_side),
+        ("drop_only_s3a_mosi", drop_s3a),
+        ("drop_only_s4b_d1", drop_s4b),
+        ("sel_pad_ec_pb5_nor_mux_sel", bad_sel_pad),
+        ("en_n_pad_ec_pb6_nor_mux_en_n", bad_en_pad),
     ] {
         let (rep, proof) = evaluate_security_with_extras(&b_bad, Some(&valid_extras), true);
         assert!(
@@ -1562,9 +1777,11 @@ fn ec_protocol_validation_pass_and_all_failure_modes() {
     assert_eq!(ok_rep.facts.get("ec_protocol_verified"), Some(&json!(true)));
     assert!(ok_rep.facts.get("boot_nor_mux_verified").is_none());
 
-    // Exact boundary: 100 ns MUST pass cleanly
+    // Exact boundary: 100 ns + uppercase hex normalization (0X38) + reordered opcodes MUST pass cleanly
     let mut p_100 = sample_valid_ec_protocol();
     p_100.ec_i2c1_sda_hold_ns = 100;
+    p_100.target_addr_7bit = String::from("0X38");
+    p_100.opcodes.reverse();
     let (rep_100, _) = evaluate_security_with_extras(
         &bundle,
         Some(&SecArchExtras {
@@ -1575,8 +1792,117 @@ fn ec_protocol_validation_pass_and_all_failure_modes() {
     );
     assert!(
         rep_100.is_clean(),
-        "100 ns hold time must pass: {rep_100:#?}"
+        "100 ns hold time + 0X38 + reordered opcodes must pass: {rep_100:#?}"
     );
+
+    // B12: Deleting ONLY link_ap_ec_i2c MUST fail with BUS_ADDR_COLLISION & ec_protocol_verified=false
+    let mut deleted_link_bundle = load_revb_fixture_bundle();
+    deleted_link_bundle
+        .intent
+        .bus_links
+        .retain(|l| l.link_id != "link_ap_ec_i2c");
+    let (del_rep, _) =
+        evaluate_security_with_extras(&deleted_link_bundle, Some(&valid_extras), true);
+    assert!(
+        del_rep.errors.iter().any(|d| {
+            d.code == DiagnosticCode::Collision
+                && d.subcode.as_deref() == Some("BUS_ADDR_COLLISION")
+                && d.target.as_deref() == Some("security.ec_protocol.ap_ec_i2c")
+        }),
+        "deleting link_ap_ec_i2c must fail with targeted BUS_ADDR_COLLISION: {:#?}",
+        del_rep.errors
+    );
+    assert_eq!(
+        del_rep.facts.get("ec_protocol_verified"),
+        Some(&json!(false))
+    );
+
+    // B12: Coordinated drift of protocol + bus_link + pinmux PB13/PB14 all to 0x39 MUST fail
+    let mut drifted_bundle = load_revb_fixture_bundle();
+    for link in &mut drifted_bundle.intent.bus_links {
+        if link.link_id == "link_ap_ec_i2c" {
+            link.shared_bus_address = Some(String::from("0x39"));
+        }
+    }
+    for pmx in &mut drifted_bundle.intent.pinmux_assignments {
+        if pmx.bus_id.as_deref() == Some("ap_ec_i2c") && pmx.i2c_addr_7bit.is_some() {
+            pmx.i2c_addr_7bit = Some(String::from("0x39"));
+        }
+    }
+    let mut drifted_proto = sample_valid_ec_protocol();
+    drifted_proto.target_addr_7bit = String::from("0x39");
+    let (drift_rep, _) = evaluate_security_with_extras(
+        &drifted_bundle,
+        Some(&SecArchExtras {
+            boot_nor_mux: None,
+            ec_protocol: Some(drifted_proto.clone()),
+        }),
+        true,
+    );
+    assert!(
+        drift_rep.errors.iter().any(|d| {
+            d.code == DiagnosticCode::Collision
+                && d.subcode.as_deref() == Some("BUS_ADDR_COLLISION")
+                && d.target.as_deref() == Some("security.ec_protocol.ap_ec_i2c")
+        }),
+        "coordinated 0x39 drift must fail with targeted BUS_ADDR_COLLISION: {:#?}",
+        drift_rep.errors
+    );
+    assert_eq!(
+        drift_rep.facts.get("ec_protocol_verified"),
+        Some(&json!(false))
+    );
+
+    // B12 via MCP JSON-RPC eval: both deleted link_ap_ec_i2c and coordinated 0x39 drift MUST fail
+    for (label, b_case, p_case) in [
+        (
+            "mcp_deleted_link_ap_ec_i2c",
+            deleted_link_bundle,
+            sample_valid_ec_protocol(),
+        ),
+        ("mcp_coordinated_0x39_drift", drifted_bundle, drifted_proto),
+    ] {
+        let mut session = SecArchSession::new();
+        let mut payload = serde_json::to_value(&b_case).expect("bundle val");
+        payload["ec_protocol"] = serde_json::to_value(&p_case).expect("proto val");
+        let resp = handle_jsonrpc_value(
+            &mut session,
+            json!({
+                "jsonrpc": "2.0",
+                "id": 99,
+                "method": "tools/call",
+                "params": {
+                    "name": "eval",
+                    "arguments": {
+                        "code": serde_json::to_string(&payload).expect("json"),
+                        "strict": true
+                    }
+                }
+            }),
+        )
+        .expect("mcp eval resp");
+        assert_eq!(
+            resp["result"]["isError"], true,
+            "case `{label}` must error in MCP"
+        );
+        let rep_text = resp["result"]["content"][0]["text"]
+            .as_str()
+            .expect("mcp report text");
+        let rep_json: Value = serde_json::from_str(rep_text).expect("parse mcp report");
+        assert_eq!(
+            rep_json["facts"]["ec_protocol_verified"], false,
+            "case `{label}` MCP facts: {rep_json}"
+        );
+        let errs = rep_json["errors"].as_array().expect("mcp errors array");
+        assert!(
+            errs.iter().any(|e| {
+                e["code"] == "COLLISION"
+                    && e["subcode"] == "BUS_ADDR_COLLISION"
+                    && e["target"] == "security.ec_protocol.ap_ec_i2c"
+            }),
+            "case `{label}` expected targeted BUS_ADDR_COLLISION in MCP: {errs:#?}"
+        );
+    }
 
     // Helper closure for single-mutation checks
     let check =
@@ -1933,6 +2259,106 @@ fn cli_boot_nor_mux_and_ec_protocol_flags_round_trip() {
     let fail_val: Value = serde_json::from_slice(&fail.stdout).expect("fail json");
     assert_eq!(fail_val["facts"]["boot_nor_mux_verified"], false);
     assert_eq!(fail_val["facts"]["ec_protocol_verified"], false);
+
+    // B12 CLI negatives: deleted link_ap_ec_i2c and coordinated 0x39 drift
+    let mut del_link_intent = load_revb_fixture_bundle().intent;
+    del_link_intent
+        .bus_links
+        .retain(|l| l.link_id != "link_ap_ec_i2c");
+    let del_intent_path = tmp_dir.join("revb-no-ap-ec-link.json");
+    let ok_proto_path = tmp_dir.join("proto-ok.json");
+    std::fs::write(
+        &del_intent_path,
+        serde_json::to_string_pretty(&del_link_intent).expect("del intent json"),
+    )
+    .expect("write del intent");
+    std::fs::write(
+        &ok_proto_path,
+        serde_json::to_string_pretty(&sample_valid_ec_protocol()).expect("ok proto json"),
+    )
+    .expect("write ok proto");
+    let del_cli = Command::new(bin)
+        .args([
+            "eval",
+            del_intent_path.to_str().expect("del intent path"),
+            "--budget",
+            dir.join("phone-v1.budget.json").to_str().expect("path"),
+            "--truth",
+            dir.join("sample-component-truth.json")
+                .to_str()
+                .expect("path"),
+            "--ec-protocol",
+            ok_proto_path.to_str().expect("ok proto path"),
+        ])
+        .output()
+        .expect("run del cli");
+    assert_eq!(del_cli.status.code(), Some(3));
+    let del_cli_val: Value = serde_json::from_slice(&del_cli.stdout).expect("del cli json");
+    assert_eq!(del_cli_val["facts"]["ec_protocol_verified"], false);
+    assert!(
+        del_cli_val["errors"]
+            .as_array()
+            .expect("errors")
+            .iter()
+            .any(|e| {
+                e["subcode"] == "BUS_ADDR_COLLISION"
+                    && e["target"] == "security.ec_protocol.ap_ec_i2c"
+            })
+    );
+
+    let mut drift_intent = load_revb_fixture_bundle().intent;
+    for link in &mut drift_intent.bus_links {
+        if link.link_id == "link_ap_ec_i2c" {
+            link.shared_bus_address = Some(String::from("0x39"));
+        }
+    }
+    for pmx in &mut drift_intent.pinmux_assignments {
+        if pmx.bus_id.as_deref() == Some("ap_ec_i2c") && pmx.i2c_addr_7bit.is_some() {
+            pmx.i2c_addr_7bit = Some(String::from("0x39"));
+        }
+    }
+    let mut drift_proto = sample_valid_ec_protocol();
+    drift_proto.target_addr_7bit = String::from("0x39");
+    let drift_intent_path = tmp_dir.join("revb-drift-0x39.json");
+    let drift_proto_path = tmp_dir.join("proto-drift-0x39.json");
+    std::fs::write(
+        &drift_intent_path,
+        serde_json::to_string_pretty(&drift_intent).expect("drift intent json"),
+    )
+    .expect("write drift intent");
+    std::fs::write(
+        &drift_proto_path,
+        serde_json::to_string_pretty(&drift_proto).expect("drift proto json"),
+    )
+    .expect("write drift proto");
+    let drift_cli = Command::new(bin)
+        .args([
+            "eval",
+            drift_intent_path.to_str().expect("drift intent path"),
+            "--budget",
+            dir.join("phone-v1.budget.json").to_str().expect("path"),
+            "--truth",
+            dir.join("sample-component-truth.json")
+                .to_str()
+                .expect("path"),
+            "--ec-protocol",
+            drift_proto_path.to_str().expect("drift proto path"),
+        ])
+        .output()
+        .expect("run drift cli");
+    assert_eq!(drift_cli.status.code(), Some(3));
+    let drift_cli_val: Value = serde_json::from_slice(&drift_cli.stdout).expect("drift cli json");
+    assert_eq!(drift_cli_val["facts"]["ec_protocol_verified"], false);
+    assert!(
+        drift_cli_val["errors"]
+            .as_array()
+            .expect("errors")
+            .iter()
+            .any(|e| {
+                e["subcode"] == "BUS_ADDR_COLLISION"
+                    && e["target"] == "security.ec_protocol.ap_ec_i2c"
+            })
+    );
 
     let _ = std::fs::remove_dir_all(&tmp_dir);
 }
