@@ -2,7 +2,7 @@
 
 Open-hardware Linux smartphone designed with AI agents and deterministic engineering verifiers — five physical kill switches, a repairable chassis, and a published firmware blob list. Every schematic, PCB drawing, BOM, and brief below can be reviewed right in your browser with **no software installed**.
 
-> **Current Stage: Gate 1 — Pre-Fab Review (`Rev A.2`, `ADR 0008 §3`).** All digital verification passes on the Phase 4a `8L 1+N+1` HDI bring-up carrier. Blind human electrical-engineer sign-off (`#1–#5, #9`) and Leadership Go/No-Go remain **OPEN**. **Zero hardware purchase orders have been placed.**
+> **Current Stage: Gate 1 — Rev B Pre-Order Campaign (`M1`–`M6`, `ADR 0009` + `ADR 0010` 5G M.2 Key-B USB 3.0).** The [campaign plan](docs/plans/2026-12-22-revb-preorder-hw-sw-campaign-plan.md) is **in progress** (`M1` active; `M2`–`M6` queued). The frozen **`Rev A.2`** `8L 1+N+1` HDI Gate 1 review pack stays browsable below; blind human EE sign-off (`#1–#5, #9`) and Leadership Go/No-Go remain **OPEN**. **Zero hardware purchase orders have been placed.**
 
 <table>
   <tr>
@@ -20,7 +20,7 @@ Open-hardware Linux smartphone designed with AI agents and deterministic enginee
 ## What We're Building
 
 - **Five physical kill switches (`SW1`–`SW5`):** Hardware slide switches cut power and isolate data lines for cellular, Wi-Fi/BT, microphone, camera, and GNSS (engineered for `<= 50 µA` off-state leakage; bench-verified in Phase 5).
-- **Open silicon & mainline software targets:** `RK3588S` AP (`8 GB` `2× 4 GB` LPDDR4X on the Phase 4a bench carrier; `16 GB` EVT1 target), `STM32U575` Zephyr EC, isolated zero-DMA USB 2.0 `EG25-G` LTE modem, and staged `MIKROE-6559` → bare `TROPIC01` / OpenTitan RoT — targeting mainline Linux, U-Boot, open TF-A, Mesa `panthor`, and `rocket` (first boot in Phase 5).
+- **Open silicon & mainline software targets:** `RK3588S` AP (`8 GB` `2× 4 GB` LPDDR4X on the Phase 4a bench carrier; `16 GB` EVT1 target), `STM32U575` Zephyr EC, **Rev B `M.2 Key-B 3052` + zero-DMA `USB 3.0` (`5 Gbps`)** supporting `RM520N-GL` Sub-6 5G / `RM255C-GL` 5G RedCap and future 2027–2028 Rel-19 Sub-6 modules ([ADR 0010](docs/adr/0010-5g-m2-key-b-usb3-and-rel19-upgrade-path.md); frozen Rev A.2 archive uses `EG25-G` LTE), and staged `MIKROE-6559` → bare `TROPIC01` / OpenTitan RoT — targeting mainline Linux, U-Boot, open TF-A, Mesa `panthor`, and `rocket` (first boot in Phase 5).
 - **Published 4-blob disclosure:** One boot-only `B1` DDR init blob and three isolated `B2` peripheral/GPU blobs (`rk3588_ddr_*`, `mali_csffw.bin`, `eg25g_mdm9207_modem_fw`, `brcmfmac43455-sdio.bin`), policy-checked by `sec-arch-mcp`.
 - **Repairable chassis:** Four captive Torx screws open the removable rear cover to expose a user-replaceable `>= 4,500 mAh` battery bay; schemas, designs, and verifiers are `Apache-2.0`.
 - **Pre-fab digital proof:** KiCad 9 ERC/DRC `0/0`, 2D finite-difference DC-IR drop solver (`2.34%` max `<= 3.0%`), layer-aware copper BFS ESD check (`9/9`), `6/6` native Rust verifiers, and remote `ngspice` / `ElmerSolver` / `QEMU`+`Renode` smoke proofs.
@@ -45,7 +45,7 @@ Open-hardware Linux smartphone designed with AI agents and deterministic enginee
 
 ![OpenPhone v1 Program Sequence and Approval Gates](designs/phase4a-carrier/gate1-review-pack/leadership-pack/charts/program-phase-gate-timeline.svg)
 
-Full milestones, Gate 1/2 exit criteria, and effort estimates live in [ROADMAP.md](ROADMAP.md).
+**Pre-Order Campaign Status (`M1`–`M6`):** `M1` In Progress (SW builder container, silicon/BSDL + M.2 5G lock, runtime proofs) · `M2`–`M6` Queued — see [Campaign Plan](docs/plans/2026-12-22-revb-preorder-hw-sw-campaign-plan.md). Full milestones, Gate 1/2 exit criteria, and effort estimates live in [ROADMAP.md](ROADMAP.md).
 
 ---
 
@@ -70,7 +70,7 @@ Full milestones, Gate 1/2 exit criteria, and effort estimates live in [ROADMAP.m
 | [ROADMAP.md](ROADMAP.md) | Phases 0–7, Gate 1/2 exit criteria, calibrated effort tiers |
 | [CONTRACT.md](CONTRACT.md) | Cross-tool protocol invariants, Z-up frame, `25+52` diagnostic registry |
 | [docs/verification-matrix.md](docs/verification-matrix.md) | Requirement-to-verifier traceability (`REQ-*`) |
-| [docs/adr/](docs/adr/) | Decision records `0001`–`0009` (baseline, `epf`, remote solvers, `RK3588S`, `8L` HDI gate, software stack) |
+| [docs/adr/](docs/adr/) | Decision records `0001`–`0010` (baseline, `epf`, remote solvers, `RK3588S`, `8L` HDI gate, software stack, 5G M.2 Key-B USB 3.0) |
 
 </details>
 
