@@ -3,8 +3,12 @@ use std::process::Command;
 
 use phone_contract::{
     BlobEntry, BlobExecutionStage, BlobSeverity, BusLink, BusType, ComponentRole, ComponentTruth,
-    ElectricalIntent, KillSwitchDomain, LayerClass, OpennessTier, PhoneBudget, TrustDomain,
-    TrustDomainClass, handle_jsonrpc_value, validate_tool_suite,
+    DiagnosticCode, ElectricalIntent, KillSwitchDomain, LayerClass, OpennessTier, PhoneBudget,
+    TrustDomain, TrustDomainClass, handle_jsonrpc_value, validate_tool_suite,
+};
+use sec_arch_mcp::rules::{
+    BootNorMuxSpec, EcOpcodeSpec, EcProtocolSpec, SecArchExtras, evaluate_security_with_extras,
+    parse_input_json_with_extras,
 };
 use sec_arch_mcp::{SecArchBundle, SecArchSession, evaluate_security, sec_arch_tools};
 use serde_json::{Value, json};
@@ -558,4 +562,593 @@ fn catches_killswitch_undefined_cut_rail() {
         .find(|a| a.switch_id == "kill_sw_wifi")
         .expect("wifi audit entry");
     assert!(!audit.clean);
+}
+
+fn repo_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join("..")
+}
+
+fn sample_valid_boot_nor_mux() -> BootNorMuxSpec {
+    BootNorMuxSpec {
+        schema_version: String::from("0.1.0"),
+        flash_ref: String::from("memory.boot_nor.U24"),
+        mux_ref: String::from("security.nor_mux.U43"),
+        mux_mpn: String::from("TMUX1574PWR"),
+        io_voltage_v: 1.8,
+        ec_owns_at_reset: true,
+        ap_held_in_reset_until_verified: true,
+        break_before_make: true,
+        rot_verifies_before_handoff: true,
+        mutual_exclusion_enforced: true,
+        reset_pull_defaults_safe: true,
+        ec_spi_bus: String::from("ec_spi3"),
+        ap_fspi_bus: String::from("ap_fspi_m2"),
+    }
+}
+
+fn mk_opcode(hex: &str, name: &str, direction: &str) -> EcOpcodeSpec {
+    EcOpcodeSpec {
+        opcode_hex: String::from(hex),
+        name: String::from(name),
+        direction: String::from(direction),
+        actuates_kill_switch: false,
+        relaxes_jeita_ovp: false,
+        bypasses_rot_verify: false,
+        mutates_boot_policy: false,
+        description: Some(format!("{name} command")),
+    }
+}
+
+fn sample_valid_ec_protocol() -> EcProtocolSpec {
+    EcProtocolSpec {
+        schema_version: String::from("0.1.0"),
+        bus_id: String::from("ap_ec_i2c"),
+        target_addr_7bit: String::from("0x38"),
+        io_voltage_v: 1.8,
+        ec_i2c1_sda_hold_ns: 150,
+        opcodes: vec![
+            mk_opcode("0x01", "GET_SWITCH_STATE", "read"),
+            mk_opcode("0x02", "GET_BATTERY_TELEMETRY", "read"),
+            mk_opcode("0x03", "GET_THERMAL_ZONES", "read"),
+            mk_opcode("0x04", "GET_BOOT_MEASUREMENT", "read"),
+            mk_opcode("0x05", "GET_FW_VERSION", "read"),
+            mk_opcode("0x10", "ACK_BOOT_OK", "write"),
+            mk_opcode("0x11", "SET_RTC_ALARM", "write"),
+            mk_opcode("0x12", "SET_CHARGE_LIMIT_CONSERVATIVE", "write"),
+        ],
+    }
+}
+
+#[test]
+fn bus_link_isolation_audits_i2s_gpio_uart_sdio_usb_links() {
+    // Unisolated I2S (PCM) and GPIO (RI) between baseband and SensorsAv/AP MUST fail.
+    let mut uniso = load_baseline_bundle();
+    uniso.intent.bus_links.push(BusLink {
+        link_id: String::from("bb_codec_pcm"),
+        from_domain: String::from("dom_baseband"),
+        to_domain: String::from("dom_av"),
+        bus_type: BusType::I2s,
+        dma_capable: false,
+        iommu_gated: false,
+        layer_class: Some(LayerClass::Inner),
+        shared_bus_address: None,
+    });
+    uniso.intent.bus_links.push(BusLink {
+        link_id: String::from("bb_ec_ri"),
+        from_domain: String::from("dom_baseband"),
+        to_domain: String::from("dom_ec"),
+        bus_type: BusType::Gpio,
+        dma_capable: false,
+        iommu_gated: false,
+        layer_class: Some(LayerClass::Inner),
+        shared_bus_address: None,
+    });
+    let (r_fail, p_fail) = evaluate_security(&uniso, true);
+    assert!(r_fail.errors.iter().any(|d| {
+        d.subcode.as_deref() == Some("KILLSWITCH_BACKPOWER_PATH")
+            && d.target.as_deref() == Some("security.bus.bb_codec_pcm")
+    }));
+    assert!(r_fail.errors.iter().any(|d| {
+        d.subcode.as_deref() == Some("KILLSWITCH_BACKPOWER_PATH")
+            && d.target.as_deref() == Some("security.bus.bb_ec_ri")
+    }));
+    assert!(
+        !p_fail
+            .kill_switch_audit
+            .iter()
+            .find(|a| a.switch_id == "kill_sw_cell")
+            .expect("cell audit")
+            .clean
+    );
+
+    // Adding SW1-isolated PCM and RI signals clears those findings.
+    let cell_sw = uniso
+        .intent
+        .kill_switches
+        .iter_mut()
+        .find(|s| s.domain == KillSwitchDomain::Cellular)
+        .expect("cell sw");
+    cell_sw.isolated_signals.push(String::from("BB_PCM_CLK"));
+    cell_sw.isolated_signals.push(String::from("BB_RI_N"));
+    let (r_ok, p_ok) = evaluate_security(&uniso, true);
+    assert!(r_ok.is_clean(), "unexpected diagnostics: {r_ok:#?}");
+    assert!(
+        p_ok.kill_switch_audit
+            .iter()
+            .find(|a| a.switch_id == "kill_sw_cell")
+            .expect("cell audit")
+            .clean
+    );
+
+    // Also test unisolated UART, SDIO, USB2, USB3 links crossing killed <-> non-killed domains.
+    for (link_id, from_dom, bus_type, iso_sig) in [
+        ("gnss_av_uart", "dom_gnss", BusType::Uart, "GNSS_UART_TX"),
+        ("wifi_ap_sdio", "dom_wifi", BusType::Sdio, "WIFI_SDIO_CLK"),
+        ("bb_rot_usb2", "dom_baseband", BusType::Usb2, "BB_USB_DP"),
+        ("bb_ap_usb3", "dom_baseband", BusType::Usb3, "BB_USB3_TX_P"),
+    ] {
+        let mut b = load_baseline_bundle();
+        // Clear matching signals on the affected domain switch to trigger failure.
+        if let Some(sw) = b.intent.kill_switches.iter_mut().find(|s| {
+            matches!(
+                (from_dom, s.domain),
+                ("dom_gnss", KillSwitchDomain::Gnss)
+                    | ("dom_wifi", KillSwitchDomain::WifiBt)
+                    | ("dom_baseband", KillSwitchDomain::Cellular)
+            )
+        }) {
+            sw.isolated_signals.clear();
+        }
+        b.intent.bus_links.push(BusLink {
+            link_id: String::from(link_id),
+            from_domain: String::from(from_dom),
+            to_domain: String::from("dom_av"),
+            bus_type,
+            dma_capable: false,
+            iommu_gated: false,
+            layer_class: Some(LayerClass::Inner),
+            shared_bus_address: None,
+        });
+        let (rep, _) = evaluate_security(&b, true);
+        assert!(
+            rep.errors.iter().any(|d| {
+                d.subcode.as_deref() == Some("KILLSWITCH_BACKPOWER_PATH")
+                    && d.target.as_deref() == Some(&format!("security.bus.{link_id}"))
+            }),
+            "expected KILLSWITCH_BACKPOWER_PATH for {link_id}"
+        );
+        // Restoring matching signal clears this link's error.
+        if let Some(sw) = b.intent.kill_switches.iter_mut().find(|s| {
+            matches!(
+                (from_dom, s.domain),
+                ("dom_gnss", KillSwitchDomain::Gnss)
+                    | ("dom_wifi", KillSwitchDomain::WifiBt)
+                    | ("dom_baseband", KillSwitchDomain::Cellular)
+            )
+        }) {
+            sw.isolated_signals.push(String::from(iso_sig));
+        }
+        let (rep2, _) = evaluate_security(&b, true);
+        assert!(
+            !rep2
+                .errors
+                .iter()
+                .any(|d| d.target.as_deref() == Some(&format!("security.bus.{link_id}"))),
+            "unexpected false positive for isolated {link_id}: {rep2:#?}"
+        );
+    }
+}
+
+#[test]
+fn cut_rails_hardening_rejects_duplicate_shared_and_core_rails() {
+    // Duplicate rail in single switch
+    let mut dup = load_baseline_bundle();
+    dup.intent.kill_switches[0]
+        .cut_rails
+        .push(String::from("VBAT_BB"));
+    let (r_dup, _) = evaluate_security(&dup, true);
+    assert!(r_dup.errors.iter().any(|d| {
+        d.code == DiagnosticCode::ErcError
+            && d.subcode.as_deref() == Some("KILLSWITCH_BACKPOWER_PATH")
+            && d.message.contains("duplicate rail")
+    }));
+
+    // Shared rail across two kill switches
+    let mut shared = load_baseline_bundle();
+    shared.intent.kill_switches[1]
+        .cut_rails
+        .push(String::from("VBAT_BB"));
+    let (r_shared, _) = evaluate_security(&shared, true);
+    assert!(r_shared.errors.iter().any(|d| {
+        d.code == DiagnosticCode::ErcError
+            && d.subcode.as_deref() == Some("KILLSWITCH_BACKPOWER_PATH")
+            && d.message.contains("multiple kill switches")
+    }));
+
+    // Core rails forbidden in cut_rails[] (case-insensitive)
+    for core_rail in [
+        "1V8_AON",
+        "VSYS_NVDC",
+        "VDD_LOGIC_0V75",
+        "VDD_CPU_BIG_0V85",
+        "vdd_cpu_lit_0v8",
+    ] {
+        let mut core = load_baseline_bundle();
+        core.intent.kill_switches[0]
+            .cut_rails
+            .push(String::from(core_rail));
+        let (r_core, _) = evaluate_security(&core, true);
+        assert!(
+            r_core.errors.iter().any(|d| {
+                d.code == DiagnosticCode::ErcError
+                    && d.subcode.as_deref() == Some("KILLSWITCH_BACKPOWER_PATH")
+                    && d.message.contains(core_rail)
+            }),
+            "expected core rail rejection for {core_rail}"
+        );
+    }
+}
+
+#[test]
+fn zero_false_positives_on_sample_and_phase4a_intents() {
+    let root = repo_root();
+    let paths = [
+        root.join("examples/sample-electrical-intent.json"),
+        root.join("designs/phase4a-carrier/electrical-intent.json"),
+        root.join("designs/phase4a-carrier/rev-a-release/electrical-intent.json"),
+    ];
+    for path in paths {
+        let raw = std::fs::read_to_string(&path).expect("read intent");
+        let intent: ElectricalIntent = serde_json::from_str(&raw).expect("parse intent");
+        let bundle = SecArchBundle {
+            intent,
+            policy: None,
+            component_truths: Vec::new(),
+        };
+        let (report, _) = evaluate_security(&bundle, true);
+        let ks_errors: Vec<_> = report
+            .errors
+            .iter()
+            .filter(|d| {
+                matches!(
+                    d.subcode.as_deref(),
+                    Some("KILLSWITCH_BACKPOWER_PATH" | "KILLSWITCH_BUS_HANG")
+                )
+            })
+            .collect();
+        assert!(
+            ks_errors.is_empty(),
+            "false positive kill-switch errors on {}: {ks_errors:#?}",
+            path.display()
+        );
+        // Parity: optional Rev B fact keys must stay omitted when extras is None.
+        assert!(report.facts.get("boot_nor_mux_verified").is_none());
+        assert!(report.facts.get("ec_protocol_verified").is_none());
+    }
+}
+
+#[test]
+fn boot_nor_mux_validation_pass_and_all_failure_modes() {
+    let bundle = load_baseline_bundle();
+    let valid_extras = SecArchExtras {
+        boot_nor_mux: Some(sample_valid_boot_nor_mux()),
+        ec_protocol: None,
+    };
+    let (ok_rep, ok_proof) = evaluate_security_with_extras(&bundle, Some(&valid_extras), true);
+    assert!(ok_rep.is_clean(), "unexpected errors: {ok_rep:#?}");
+    assert!(ok_proof.rot_chain_complete);
+    assert_eq!(
+        ok_rep.facts.get("boot_nor_mux_verified"),
+        Some(&json!(true))
+    );
+    assert!(ok_rep.facts.get("ec_protocol_verified").is_none());
+
+    // Out-of-range voltage & non-FSPI bus
+    let mut bad_v = sample_valid_boot_nor_mux();
+    bad_v.io_voltage_v = 3.3;
+    let mut bad_bus = sample_valid_boot_nor_mux();
+    bad_bus.ap_fspi_bus = String::from("ap_spi1");
+    let mut bad_nan = sample_valid_boot_nor_mux();
+    bad_nan.io_voltage_v = f64::NAN;
+
+    for (label, mux) in [
+        ("voltage_3v3", bad_v),
+        ("non_fspi_bus", bad_bus),
+        ("voltage_nan", bad_nan),
+    ] {
+        let ex = SecArchExtras {
+            boot_nor_mux: Some(mux),
+            ec_protocol: None,
+        };
+        let (rep, proof) = evaluate_security_with_extras(&bundle, Some(&ex), true);
+        assert!(
+            rep.errors.iter().any(|d| {
+                d.code == DiagnosticCode::Unconnected
+                    && d.subcode.as_deref() == Some("ROT_BOOTCHAIN_BROKEN")
+            }),
+            "expected ROT_BOOTCHAIN_BROKEN for {label}"
+        );
+        assert!(!proof.rot_chain_complete);
+        assert_eq!(rep.facts.get("boot_nor_mux_verified"), Some(&json!(false)));
+    }
+
+    // All 6 boolean invariants
+    for flag_idx in 0..6 {
+        let mut mux = sample_valid_boot_nor_mux();
+        match flag_idx {
+            0 => mux.ec_owns_at_reset = false,
+            1 => mux.ap_held_in_reset_until_verified = false,
+            2 => mux.break_before_make = false,
+            3 => mux.rot_verifies_before_handoff = false,
+            4 => mux.mutual_exclusion_enforced = false,
+            _ => mux.reset_pull_defaults_safe = false,
+        }
+        let ex = SecArchExtras {
+            boot_nor_mux: Some(mux),
+            ec_protocol: None,
+        };
+        let (rep, proof) = evaluate_security_with_extras(&bundle, Some(&ex), true);
+        assert!(has_subcode(&rep, "ROT_BOOTCHAIN_BROKEN"));
+        assert!(!proof.rot_chain_complete);
+        assert_eq!(rep.facts.get("boot_nor_mux_verified"), Some(&json!(false)));
+    }
+}
+
+#[test]
+fn ec_protocol_validation_pass_and_all_failure_modes() {
+    let bundle = load_baseline_bundle();
+    let valid_extras = SecArchExtras {
+        boot_nor_mux: None,
+        ec_protocol: Some(sample_valid_ec_protocol()),
+    };
+    let (ok_rep, _) = evaluate_security_with_extras(&bundle, Some(&valid_extras), true);
+    assert!(ok_rep.is_clean(), "unexpected errors: {ok_rep:#?}");
+    assert_eq!(ok_rep.facts.get("ec_protocol_verified"), Some(&json!(true)));
+    assert!(ok_rep.facts.get("boot_nor_mux_verified").is_none());
+
+    // Helper closure for single-mutation checks
+    let check =
+        |label: &str, proto: EcProtocolSpec, expected_code: DiagnosticCode, expected_sub: &str| {
+            let ex = SecArchExtras {
+                boot_nor_mux: None,
+                ec_protocol: Some(proto),
+            };
+            let (rep, _) = evaluate_security_with_extras(&bundle, Some(&ex), true);
+            assert!(
+                rep.errors
+                    .iter()
+                    .any(|d| d.code == expected_code && d.subcode.as_deref() == Some(expected_sub)),
+                "case `{label}` expected {expected_code:?}/{expected_sub}, got: {:#?}",
+                rep.errors
+            );
+            assert_eq!(rep.facts.get("ec_protocol_verified"), Some(&json!(false)));
+        };
+
+    // Errata SDA hold < 100 ns -> ERRATA_UNMITIGATED / EvidenceCompleteness
+    let mut p_hold = sample_valid_ec_protocol();
+    p_hold.ec_i2c1_sda_hold_ns = 99;
+    check(
+        "sda_hold_99",
+        p_hold,
+        DiagnosticCode::EvidenceCompleteness,
+        "ERRATA_UNMITIGATED",
+    );
+
+    // Voltage out of range -> IO_BANK_VOLTAGE_CONFLICT / ErcError
+    let mut p_v = sample_valid_ec_protocol();
+    p_v.io_voltage_v = 3.3;
+    check(
+        "voltage_3v3",
+        p_v,
+        DiagnosticCode::ErcError,
+        "IO_BANK_VOLTAGE_CONFLICT",
+    );
+
+    // Duplicate opcode hex (normalized 0x1 vs 0x01)
+    let mut p_duph = sample_valid_ec_protocol();
+    p_duph.opcodes.push(mk_opcode("0x1", "EXTRA_READ", "read"));
+    check(
+        "dup_opcode_hex",
+        p_duph,
+        DiagnosticCode::Collision,
+        "BUS_ADDR_COLLISION",
+    );
+
+    // Duplicate name
+    let mut p_dupn = sample_valid_ec_protocol();
+    p_dupn
+        .opcodes
+        .push(mk_opcode("0x20", "get_fw_version", "read"));
+    check(
+        "dup_opcode_name",
+        p_dupn,
+        DiagnosticCode::Collision,
+        "BUS_ADDR_COLLISION",
+    );
+
+    // Invalid opcode hex
+    let mut p_badh = sample_valid_ec_protocol();
+    p_badh
+        .opcodes
+        .push(mk_opcode("0x1FF", "BAD_HEX_OP", "read"));
+    check(
+        "invalid_opcode_hex",
+        p_badh,
+        DiagnosticCode::Collision,
+        "BUS_ADDR_COLLISION",
+    );
+
+    // Invalid direction
+    let mut p_dir = sample_valid_ec_protocol();
+    p_dir.opcodes.push(mk_opcode("0x21", "WEIRD_DIR_OP", "rw"));
+    check(
+        "invalid_direction",
+        p_dir,
+        DiagnosticCode::ErcError,
+        "KILLSWITCH_BACKPOWER_PATH",
+    );
+
+    // actuates_kill_switch
+    let mut p_ks = sample_valid_ec_protocol();
+    p_ks.opcodes[0].actuates_kill_switch = true;
+    check(
+        "actuates_kill_switch",
+        p_ks,
+        DiagnosticCode::ErcError,
+        "KILLSWITCH_BACKPOWER_PATH",
+    );
+
+    // relaxes_jeita_ovp
+    let mut p_jeita = sample_valid_ec_protocol();
+    p_jeita.opcodes[1].relaxes_jeita_ovp = true;
+    check(
+        "relaxes_jeita_ovp",
+        p_jeita,
+        DiagnosticCode::ErcError,
+        "BATT_SAFETY_MISSING",
+    );
+
+    // bypasses_rot_verify
+    let mut p_rot = sample_valid_ec_protocol();
+    p_rot.opcodes[3].bypasses_rot_verify = true;
+    check(
+        "bypasses_rot_verify",
+        p_rot,
+        DiagnosticCode::Unconnected,
+        "ROT_BOOTCHAIN_BROKEN",
+    );
+
+    // mutates_boot_policy
+    let mut p_pol = sample_valid_ec_protocol();
+    p_pol.opcodes[3].mutates_boot_policy = true;
+    check(
+        "mutates_boot_policy",
+        p_pol,
+        DiagnosticCode::Unconnected,
+        "ROT_BOOTCHAIN_BROKEN",
+    );
+
+    // Disallowed write opcodes
+    for bad_write in ["SET_KILL_OVERRIDE", "WRITE_FLASH"] {
+        let mut p_w = sample_valid_ec_protocol();
+        p_w.opcodes.push(mk_opcode("0x99", bad_write, "write"));
+        check(
+            bad_write,
+            p_w,
+            DiagnosticCode::ErcError,
+            "KILLSWITCH_BACKPOWER_PATH",
+        );
+    }
+
+    // Embedded JSON parsing round-trip preserves extras
+    let mut embedded = serde_json::to_value(&bundle).expect("bundle value");
+    embedded["boot_nor_mux"] = serde_json::to_value(sample_valid_boot_nor_mux()).expect("mux");
+    embedded["ec_protocol"] = serde_json::to_value(sample_valid_ec_protocol()).expect("proto");
+    let (parsed_bundle, parsed_extras) =
+        parse_input_json_with_extras(&serde_json::to_string(&embedded).expect("json"))
+            .expect("parse with extras");
+    assert_eq!(parsed_bundle.intent.board_id, bundle.intent.board_id);
+    assert!(parsed_extras.boot_nor_mux.is_some());
+    assert!(parsed_extras.ec_protocol.is_some());
+}
+
+#[test]
+fn cli_boot_nor_mux_and_ec_protocol_flags_round_trip() {
+    let bin = env!("CARGO_BIN_EXE_sec-arch-mcp");
+    let dir = examples_dir();
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("clock")
+        .as_nanos();
+    let tmp_dir = std::env::temp_dir().join(format!("sec-arch-fu026-test-{stamp}"));
+    std::fs::create_dir_all(&tmp_dir).expect("mkdir");
+
+    let mux_path = tmp_dir.join("boot-nor-mux.json");
+    let proto_path = tmp_dir.join("ap_ec_i2c_protocol.json");
+    std::fs::write(
+        &mux_path,
+        serde_json::to_string_pretty(&sample_valid_boot_nor_mux()).expect("mux json"),
+    )
+    .expect("write mux");
+    std::fs::write(
+        &proto_path,
+        serde_json::to_string_pretty(&sample_valid_ec_protocol()).expect("proto json"),
+    )
+    .expect("write proto");
+
+    // Exit 0 on valid extras
+    let ok = Command::new(bin)
+        .args([
+            "eval",
+            dir.join("sample-electrical-intent.json")
+                .to_str()
+                .expect("path"),
+            "--budget",
+            dir.join("phone-v1.budget.json").to_str().expect("path"),
+            "--truth",
+            dir.join("sample-component-truth.json")
+                .to_str()
+                .expect("path"),
+            "--boot-nor-mux",
+            mux_path.to_str().expect("mux path"),
+            "--ec-protocol",
+            proto_path.to_str().expect("proto path"),
+        ])
+        .output()
+        .expect("run ok");
+    assert_eq!(
+        ok.status.code(),
+        Some(0),
+        "stdout: {}\nstderr: {}",
+        String::from_utf8_lossy(&ok.stdout),
+        String::from_utf8_lossy(&ok.stderr)
+    );
+    let ok_val: Value = serde_json::from_slice(&ok.stdout).expect("ok json");
+    assert_eq!(ok_val["facts"]["boot_nor_mux_verified"], true);
+    assert_eq!(ok_val["facts"]["ec_protocol_verified"], true);
+
+    // Exit 3 on failing extras
+    let mut bad_mux = sample_valid_boot_nor_mux();
+    bad_mux.ap_fspi_bus = String::from("ap_spi1");
+    let mut bad_proto = sample_valid_ec_protocol();
+    bad_proto.ec_i2c1_sda_hold_ns = 99;
+    std::fs::write(
+        &mux_path,
+        serde_json::to_string_pretty(&bad_mux).expect("bad mux json"),
+    )
+    .expect("write bad mux");
+    std::fs::write(
+        &proto_path,
+        serde_json::to_string_pretty(&bad_proto).expect("bad proto json"),
+    )
+    .expect("write bad proto");
+
+    let fail = Command::new(bin)
+        .args([
+            "eval",
+            dir.join("sample-electrical-intent.json")
+                .to_str()
+                .expect("path"),
+            "--budget",
+            dir.join("phone-v1.budget.json").to_str().expect("path"),
+            "--truth",
+            dir.join("sample-component-truth.json")
+                .to_str()
+                .expect("path"),
+            "--boot-nor-mux",
+            mux_path.to_str().expect("mux path"),
+            "--ec-protocol",
+            proto_path.to_str().expect("proto path"),
+        ])
+        .output()
+        .expect("run fail");
+    assert_eq!(fail.status.code(), Some(3));
+    let fail_val: Value = serde_json::from_slice(&fail.stdout).expect("fail json");
+    assert_eq!(fail_val["facts"]["boot_nor_mux_verified"], false);
+    assert_eq!(fail_val["facts"]["ec_protocol_verified"], false);
+
+    let _ = std::fs::remove_dir_all(&tmp_dir);
 }

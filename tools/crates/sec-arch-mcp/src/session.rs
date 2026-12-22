@@ -9,7 +9,8 @@ use phone_contract::{
 use serde_json::{Value, json};
 
 use crate::rules::{
-    SecArchBundle, SecurityProofGraph, TOOL_NAME, evaluate_security, parse_input_json,
+    SecArchBundle, SecArchExtras, SecurityProofGraph, TOOL_NAME, evaluate_security_with_extras,
+    parse_input_json_with_extras,
 };
 use crate::topics::{TOPICS, lookup_topic};
 
@@ -17,6 +18,7 @@ use crate::topics::{TOPICS, lookup_topic};
 #[derive(Debug, Clone, Default)]
 pub struct SecArchState {
     pub bundle: Option<SecArchBundle>,
+    pub extras: SecArchExtras,
     pub raw_json: Option<String>,
     pub last_report: Option<VerifierReport>,
     pub last_proof: Option<SecurityProofGraph>,
@@ -51,10 +53,24 @@ impl SecArchSession {
     ///
     /// When `strict == true`, parse failures (`1`) and Layer 1 errors (`3`) roll state back atomically.
     pub fn eval_json(&mut self, raw: &str, strict: bool) -> (u8, Value) {
+        self.eval_json_with_extras(raw, &SecArchExtras::default(), strict)
+    }
+
+    /// Evaluates JSON payload with optional CLI/override [`SecArchExtras`] against CoW state.
+    ///
+    /// Embedded `boot_nor_mux` / `ec_protocol` keys in `raw` are honored and overridden by any
+    /// `Some(...)` fields in `extras_override`. When `strict == true`, parse failures (`1`) and
+    /// Layer 1 errors (`3`) roll state back atomically.
+    pub fn eval_json_with_extras(
+        &mut self,
+        raw: &str,
+        extras_override: &SecArchExtras,
+        strict: bool,
+    ) -> (u8, Value) {
         let result: Result<(VerifierReport, SecurityProofGraph), (u8, Value)> =
             self.stack.apply(strict, |state| {
-                let bundle = match parse_input_json(raw) {
-                    Ok(b) => b,
+                let (bundle, mut extras) = match parse_input_json_with_extras(raw) {
+                    Ok(pair) => pair,
                     Err(msg) => {
                         return Err((
                             1_u8,
@@ -67,8 +83,20 @@ impl SecArchSession {
                         ));
                     }
                 };
-                let (report, proof) = evaluate_security(&bundle, strict);
+                if extras_override.boot_nor_mux.is_some() {
+                    extras.boot_nor_mux = extras_override.boot_nor_mux.clone();
+                }
+                if extras_override.ec_protocol.is_some() {
+                    extras.ec_protocol = extras_override.ec_protocol.clone();
+                }
+                let extras_ref = if extras.is_empty() {
+                    None
+                } else {
+                    Some(&extras)
+                };
+                let (report, proof) = evaluate_security_with_extras(&bundle, extras_ref, strict);
                 state.bundle = Some(bundle);
+                state.extras = extras;
                 state.raw_json = Some(raw.to_string());
                 state.last_report = Some(report.clone());
                 state.last_proof = Some(proof.clone());
