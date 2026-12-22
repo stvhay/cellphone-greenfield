@@ -26,7 +26,7 @@ Every tool exchanging artifacts in this loop adheres to `sculta-core` protocol c
 
 ## v1 Reference Phone Decision (Locked)
 
-The v1 greenfield baseline targets a **mainline-friendly open SoC** paired with a **pre-certified isolated cellular baseband module** (USB or IOMMU-gated PCIe, zero AP DMA), a **discrete open Hardware Root of Trust** (OpenTitan Earl Grey / Tropic01 class), an **open-firmware Zephyr Embedded Controller**, and **5 physical anti-back-powering hardware kill switches** (Cellular, Wi-Fi/BT, Mic, Camera, GNSS). Tape-out is de-risked through a 6-layer non-HDI bring-up devboard (`Phase 4a`) before committing to the 8–10L HDI pocket form-factor EVT1 board (`Phase 4b`). See [ARCHITECTURE.md](ARCHITECTURE.md) and [ADR 0001](docs/adr/0001-v1-reference-baseline.md).
+The v1 greenfield baseline targets a **mainline-friendly open SoC** paired with a **pre-certified isolated cellular baseband module** (USB or IOMMU-gated PCIe, zero AP DMA), a **discrete open Hardware Root of Trust** (OpenTitan Earl Grey / Tropic01 class), an **open-firmware Zephyr Embedded Controller**, and **5 physical anti-back-powering hardware kill switches** (Cellular, Wi-Fi/BT, Mic, Camera, GNSS). Tape-out is de-risked through an `8L 1+N+1` HDI bring-up devboard (`Phase 4`, [ADR 0008](docs/adr/0008-phase4a-8l-hdi-stackup-and-release-gate.md)) gated by **Gate 1** (Phase 4 Exit) before Phase 5 hardware procurement/bench bring-up and **Gate 2** (Phase 6 Exit) before pocket form-factor EVT1 tape-out (`Phase 7`). See [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md), and [ADR 0001](docs/adr/0001-v1-reference-baseline.md).
 
 ## Quickstart & Validation
 
@@ -39,6 +39,12 @@ make cad         # build & verify 3D phone enclosure in sculta (writes gitignore
 make test-tools  # cargo fmt/clippy/test over tools/ (8 crates) + 7 Python schema oracles
 make phase3-dry-run # end-to-end phone-orch dry-run across all 6 native verifiers (exit 0, silent)
 make phase4a-check  # Phase 4a carrier schema/SHA-link/phone-orch/BOM/offline-plates gate (exit 0, honest L2 warnings)
+make phase4a-stage-a-check # Phase 4a Rev A.2 canonical contract, bidirectional netlist, & mandatory-IC gate
+make phase4a-kicad-check # Phase 4a Rev A.2 KiCad 9 8L HDI offline ERC/DRC/ballmap/IR/keepout check
+make phase4a-kicad-self-test # 20/20 KiCad negative mutations + 2D FD mesh analytical/convergence/corridor proofs
+make phase4a-kicad-knuth # opt-in live knuth SHA verification of 42 official FPs + 28 fab artifacts + CPL
+make phase4a-release-check # Rev A.2 release parity, layer-aware ESD BFS, finalized locks, & report gate
+make phase4a-release-self-test # 9/9 release negative mutation suites (incl. F4/F8/F9/LOCKFILE_DRIFT/R2-7/R3-4)
 make phase4a-plates # live sculta-2d XML/meta verification of the 3 Phase 4a technical plates
 make phase4a-smoke-knuth # opt-in live ngspice+ElmerSolver+dtc/QEMU/Renode checks on Phase 4a carrier
 make audit       # live read-only readiness probe across host, sibling repos, and binaries
@@ -62,14 +68,21 @@ The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates a
 | [Makefile](Makefile) | Top-level entrypoints (`check`, `validate`, `cad`, `audit`, `audit-knuth`, `audit-json`) |
 | [CONTRACT.md](CONTRACT.md) | Canonical protocol invariants, Z-up coordinate frame, IDs, sidecar topology, `epf` bridge, 25+52 diagnostic taxonomy, and tool I/O matrix |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | End-to-end pipeline diagram, v1 hardware baseline, SoC selection rubric, threat model, openness policy (`O0–O4`), build-vs-wrap matrix |
-| [ROADMAP.md](ROADMAP.md) | Phased execution plan (Phase 0–5), entry/exit gates, re-plan triggers, and empirically calibrated agent effort table |
+| [ROADMAP.md](ROADMAP.md) | Phased execution plan (Phases 0–7; Gate 1 = Phase 4 Exit, Gate 2 = Phase 6 Exit), re-plan triggers, and empirically calibrated agent effort table |
 | [docs/verification-matrix.md](docs/verification-matrix.md) | Traceability table from quantitative requirements (`REQ-*`) to verifiers, codes, layers, and external oracles |
 | [docs/reports/2026-12-20-execution-and-tooling-readiness.md](docs/reports/2026-12-20-execution-and-tooling-readiness.md) | Initial 5-track execution plan, live tool-by-tool readiness matrix, ranked gaps, and follow-up resolution addendum |
 | [docs/reports/2026-12-20-phase0-soc-and-rot-shootout.md](docs/reports/2026-12-20-phase0-soc-and-rot-shootout.md) | Phase 0 live DigiKey v4 + upstream Linux/`libcamera`/`WHENCE` SoC shootout, open RoT supply audit, EC/baseband sanity check, and `sec-arch-mcp` proof |
 | [PRODUCT.md](PRODUCT.md) | Formal v1 product requirements separating Layer 1 `SHALL` vs Layer 2 `SHOULD`, Craft Defaults, and deferred v2 non-goals (`FU-008`) |
-| [`designs/phase4a-carrier/`](designs/phase4a-carrier/) | Phase 4a Slices `4a-1` + `4a-2` 6L non-HDI bring-up carrier bundle (`budget`, `mech`, `intent`, `datasheet-manifest.json`, 15 `PartRecord`s, 14 `ComponentTruth`s, `bom.yaml`, `constraints.yaml`, `bom.lock.json`, `SLICE-4A-2-REPORT.md`) |
+| [`designs/phase4a-carrier/`](designs/phase4a-carrier/) | Phase 4a Slices `4a-1`–`4a-4` bring-up carrier bundle (preserved `4a-1` baseline, Rev A.2 `bom.{yaml,lock.json}`, `plates/`, `kicad/` `8L 1+N+1` HDI project + 28 fab artifacts, and `rev-a-release/` finalized `0.2.0` locks + `SLICE-4A-4-REPORT.md`) |
 | [scripts/check_phase4a_carrier.py](scripts/check_phase4a_carrier.py) | Validates Phase 4a bundle schemas, exact MPN/instance/rail/switch/pinmux sets, manifest primary + companion PDF provenance, locked UUIDs, cross-layer overlap/containment, load-switch/shared-rail/PWM/thermal balance, physical pin backing, 119/119 negative self-tests, and `phone-orch` 6/6 gate |
-| [scripts/check_phase4a_bom.py](scripts/check_phase4a_bom.py) | Validates Slice `4a-2` `epf.bom.lock.v1` (`44` lines / `77` placements, `0` unpriced `@qty=5`, `0` bus collisions, zero private path leaks) and `FU-009` `RK3588S2` non-drop-in guard |
+| [scripts/check_phase4a_bom.py](scripts/check_phase4a_bom.py) | Validates Rev A.2 `epf.bom.lock.v1` (`80` lines / `213` placements, `0` unpriced `@qty=5`, `0` bus collisions, zero private path leaks) and `FU-009` `RK3588S2` non-drop-in guard |
+| [scripts/check_phase4a_stage_a.py](scripts/check_phase4a_stage_a.py) | Validates canonical Rev A.2 placement/keepouts (`67/67`), bidirectional `netlist-spec.json` (`277` nets / `54` NC pins), mandatory IC guards, `28/28` truths, `5/5` kill switches, and `phone-orch` `6/6` |
+| [scripts/generate_phase4a_kicad.py](scripts/generate_phase4a_kicad.py) | Deterministic KiCad 9 `8L 1+N+1` HDI schematic/PCB generator (`1,253/1,253` Rev 1.1 `RK3588S` ballmap, `33`-IC guards, 2D rectilinear FD mesh DC IR solver, live `pcbnew.ZONE_FILLER`) |
+| [scripts/check_phase4a_kicad.py](scripts/check_phase4a_kicad.py) | Verifies KiCad 9 ERC/DRC (`0/0/0/0`), ballmap, `U42`/`C_VIO`, `U9`/`U6`, `67/67` `Keepout3D`, `In3.Cu`/`In4.Cu` `AP_GNSS_UART_RX`, 2D FD mesh DC IR, live `--knuth` SHAs, and `20/20` `--self-test` proofs |
+| [scripts/extract_phase4a_release_inputs.py](scripts/extract_phase4a_release_inputs.py) | Deterministically extracts PCB metrics, layer-aware BFS `9/9` ESD TVS compliance (`D1`–`D4`), BOM/CPL rows, and fab artifact digests from `.kicad_pcb` + `fab-export-manifest.json` |
+| [scripts/check_phase4a_release.py](scripts/check_phase4a_release.py) | Verifies finalized `dfm-compliance-mcp` & `phone-orch` `0.2.0` lockfile parity, `0` stubs, `odbpp: "unavailable"`, `0.3.0` DC-IR report, `ADR 0008 §3` split, `SLICE-4A-4-REPORT.md`, and `9/9` `--self-test` suites |
+| [scripts/run_knuth_kicad.sh](scripts/run_knuth_kicad.sh) | Hardened digest-pinned remote KiCad 9 (`kicad-cli 9.0.9`) runner matching `solvers/KICAD_IMAGE_LOCK.json` (`test_run_knuth_kicad.py`, `9/9`) |
+| [`solvers/KICAD_IMAGE_LOCK.json`](solvers/KICAD_IMAGE_LOCK.json) | Digest-pinned `kicad/kicad` container lock for headless KiCad 9 ERC, DRC, `ZONE_FILLER`, and Gerber/drill/IPC-2581/CPL export |
 | [`designs/phase4a-carrier/plates/`](designs/phase4a-carrier/plates/) | Phase 4a Slice `4a-3` `sculta-2d` technical plates (`system-architecture`, `power-tree`, `kill-switch-isolation` `.sp`/`.svg`/`.svg.sculta-meta.json` v1.0, grounded in `bom.yaml` + `SLICE-4A-2-REPORT.md`) |
 | [scripts/build_phase4a_plates.py](scripts/build_phase4a_plates.py) | Builds and verifies the 3 Phase 4a `sculta-2d` plates (`--offline`, `--check` strict `ElementTree` XML comparator, `--self-test` negative mutations + 20/20 live re-exports) |
 | [docs/plans/2026-12-20-phase4a-bringup-carrier-plan.md](docs/plans/2026-12-20-phase4a-bringup-carrier-plan.md) | Phase 4a 6L non-HDI bring-up carrier devboard plan grounded in live `epf` JLCPCB stock and `sculta-2d` Phase 2.2 capabilities |
@@ -82,6 +95,7 @@ The validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, validates a
 | [docs/adr/0005-knuth-remote-solver-execution.md](docs/adr/0005-knuth-remote-solver-execution.md) | ADR: Remote `x86_64` solver image on `knuth` via ephemeral SSH `docker run --rm` (no web UI / no Caddy proxy) |
 | [docs/adr/0006-v1-silicon-selection-and-blob-severity-policy.md](docs/adr/0006-v1-silicon-selection-and-blob-severity-policy.md) | ADR: `EG25-G` cellular, staged `MIKROE-6559` → `TROPIC01` RoT, and `B0–B4` blob severity disclosure ladder (AP superseded by ADR 0007) |
 | [docs/adr/0007-rk3588s-v1-target-and-imx95-watchlist.md](docs/adr/0007-rk3588s-v1-target-and-imx95-watchlist.md) | ADR: Rockchip `RK3588S` primary v1 AP (16 GB RAM, 6 TOPS NPU, disclosed `B1`/`B2` exceptions), NXP `i.MX95` open-BSP/LTS watchlist, `i.MX8M Plus` fallback |
+| [docs/adr/0008-phase4a-8l-hdi-stackup-and-release-gate.md](docs/adr/0008-phase4a-8l-hdi-stackup-and-release-gate.md) | ADR: Phase 4a `8L 1+N+1` HDI upgrade (`150 × 100 × 1.60 mm`, `VIPPO`) and 9-item Layer 4 blind-EE gate split (Phase 4 Exit `#1–#5, #9` vs Phase 5 Bench `#6–#8`) |
 | [`schemas/`](schemas/) | Six JSON Schema Draft 2020-12 contracts (`part-record`, `component-truth`, `phone-budget`, `mechanical-contract`, `electrical-intent`, `verifier-report`) |
 | [`examples/`](examples/) | Six validated conformance fixtures (`phone-v1.budget`, `sample-part-record`, `sample-component-truth`, `sample-mechanical-contract`, `sample-electrical-intent`, `sample-verifier-report`) |
 | [scripts/validate_schemas.py](scripts/validate_schemas.py) | Pure-stdlib schema validator, physics/policy/diff-pair checker, `sculta-lint` + `CONTRACT.md` parity checks, and 8/8 negative self-tests |
