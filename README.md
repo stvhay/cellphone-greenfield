@@ -65,11 +65,12 @@ Full milestones, Gate 1/2 exit criteria, and effort estimates live in [ROADMAP.m
 | Document | Scope |
 | :--- | :--- |
 | [PRODUCT.md](PRODUCT.md) | Layer 1 `SHALL` vs Layer 2 `SHOULD`, Craft Defaults, deferred v2 non-goals |
+| [SOFTWARE.md](SOFTWARE.md) | Locked v1 OS (`postmarketOS` A/B), `Phosh` + Companion, EC-verified `TROPIC01` boot, PCM voice & Rev B delta |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Pipeline diagram, v1 hardware baseline, threat model, `O0–O4` policy |
 | [ROADMAP.md](ROADMAP.md) | Phases 0–7, Gate 1/2 exit criteria, calibrated effort tiers |
 | [CONTRACT.md](CONTRACT.md) | Cross-tool protocol invariants, Z-up frame, `25+52` diagnostic registry |
 | [docs/verification-matrix.md](docs/verification-matrix.md) | Requirement-to-verifier traceability (`REQ-*`) |
-| [docs/adr/](docs/adr/) | Decision records `0001`–`0008` (baseline, `epf`, remote solvers, `RK3588S`, `8L` HDI gate) |
+| [docs/adr/](docs/adr/) | Decision records `0001`–`0009` (baseline, `epf`, remote solvers, `RK3588S`, `8L` HDI gate, software stack) |
 
 </details>
 

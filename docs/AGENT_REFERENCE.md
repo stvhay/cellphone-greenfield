@@ -36,12 +36,14 @@ Detailed milestone status snapshot, full canonical document map, and complete ve
 11. [docs/adr/0006-v1-silicon-selection-and-blob-severity-policy.md](adr/0006-v1-silicon-selection-and-blob-severity-policy.md) — `EG25-G`, staged `MIKROE-6559` → `TROPIC01` RoT, and `B0–B4` blob severity disclosure ladder (AP superseded by ADR 0007)
 12. [docs/adr/0007-rk3588s-v1-target-and-imx95-watchlist.md](adr/0007-rk3588s-v1-target-and-imx95-watchlist.md) — Rockchip `RK3588S` primary v1 AP (`C7422743`), NXP `i.MX95` open-BSP/LTS watchlist, `i.MX8M Plus` minimal-blob fallback, and `B1`/`B2` AP blob disclosure exceptions
 13. [docs/adr/0008-phase4a-8l-hdi-stackup-and-release-gate.md](adr/0008-phase4a-8l-hdi-stackup-and-release-gate.md) — Phase 4a `8L 1+N+1` HDI upgrade (`150 × 100 × 1.60 mm`, `VIPPO`) and 9-item Layer 4 blind-EE gate split (Phase 4 Exit `#1–#5, #9` vs Phase 5 Bench `#6–#8`)
-14. [docs/reports/2026-12-20-execution-and-tooling-readiness.md](reports/2026-12-20-execution-and-tooling-readiness.md) — Initial 5-track execution report, readiness matrix, ranked gaps, and follow-up addendum
-15. [docs/reports/2026-12-20-phase0-soc-and-rot-shootout.md](reports/2026-12-20-phase0-soc-and-rot-shootout.md) — Phase 0 live DigiKey v4 + upstream openness SoC shootout and open RoT supply audit
-16. [PRODUCT.md](../PRODUCT.md) — Formal v1 product requirements separating Layer 1 `SHALL` vs Layer 2 `SHOULD`, Craft Defaults, and deferred v2 non-goals (`FU-008`)
-17. [docs/plans/2026-12-20-phase4a-bringup-carrier-plan.md](plans/2026-12-20-phase4a-bringup-carrier-plan.md) — Phase 4a `8L 1+N+1` HDI bring-up carrier plan (`ADR 0008`), `4a-Sanitize`, and Gate 1 (`4a-5`) review-pack deliverables
-18. [docs/epf-handoff-contract.md](epf-handoff-contract.md) — Reciprocal ADR 0004 handoff spec for `epf` (`FU-001`, Migration v4, post-M5 bridge)
-19. [`schemas/`](../schemas/) & [`examples/`](../examples/) — Draft 2020-12 contracts, validated conformance fixtures, and 12 live Phase 0 `PartRecord` snapshots
+14. [docs/adr/0009-v1-software-stack-and-rev-b-interface-delta.md](adr/0009-v1-software-stack-and-rev-b-interface-delta.md) — Locked v1 software stack (`postmarketOS` A/B, `Phosh`, EC-verified `TROPIC01` boot, `SW1`-isolated PCM voice, deferred AI) & 6-item Rev B pre-fab delta
+15. [docs/reports/2026-12-20-execution-and-tooling-readiness.md](reports/2026-12-20-execution-and-tooling-readiness.md) — Initial 5-track execution report, readiness matrix, ranked gaps, and follow-up addendum
+16. [docs/reports/2026-12-20-phase0-soc-and-rot-shootout.md](reports/2026-12-20-phase0-soc-and-rot-shootout.md) — Phase 0 live DigiKey v4 + upstream openness SoC shootout and open RoT supply audit
+17. [PRODUCT.md](../PRODUCT.md) — Formal v1 product requirements separating Layer 1 `SHALL` vs Layer 2 `SHOULD`, Craft Defaults, and deferred v2 non-goals (`FU-008`)
+18. [SOFTWARE.md](../SOFTWARE.md) — Locked v1 OS (`postmarketOS` A/B), `Phosh` + Companion, EC-verified `U24`/`TROPIC01` boot, `AP_EC_I2C`+IRQ, `SW1`-isolated PCM voice & Rev B delta
+19. [docs/plans/2026-12-20-phase4a-bringup-carrier-plan.md](plans/2026-12-20-phase4a-bringup-carrier-plan.md) — Phase 4a `8L 1+N+1` HDI bring-up carrier plan (`ADR 0008`), `4a-Sanitize`, and Gate 1 (`4a-5`) review-pack deliverables
+20. [docs/epf-handoff-contract.md](epf-handoff-contract.md) — Reciprocal ADR 0004 handoff spec for `epf` (`FU-001`, Migration v4, post-M5 bridge)
+21. [`schemas/`](../schemas/) & [`examples/`](../examples/) — Draft 2020-12 contracts, validated conformance fixtures, and 12 live Phase 0 `PartRecord` snapshots
 
 ## Verification & Reassessment Commands
 

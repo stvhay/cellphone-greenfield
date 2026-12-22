@@ -73,6 +73,7 @@ The schema validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, vali
 | [ARCHITECTURE.md](../ARCHITECTURE.md) | End-to-end pipeline diagram, v1 hardware baseline, SoC selection rubric, threat model, openness policy (`O0–O4`), build-vs-wrap matrix |
 | [ROADMAP.md](../ROADMAP.md) | Phased execution plan (Phases 0–7; Gate 1 = Phase 4 Exit, Gate 2 = Phase 6 Exit), re-plan triggers, and empirically calibrated agent effort table |
 | [PRODUCT.md](../PRODUCT.md) | Formal v1 product requirements separating Layer 1 `SHALL` vs Layer 2 `SHOULD`, Craft Defaults, and deferred v2 non-goals (`FU-008`) |
+| [SOFTWARE.md](../SOFTWARE.md) | Locked v1 software stack (`postmarketOS` A/B, `Phosh` + Companion, EC-verified `TROPIC01` boot, `AP_EC_I2C`+IRQ, `SW1`-isolated PCM voice & Rev B delta, [ADR 0009](adr/0009-v1-software-stack-and-rev-b-interface-delta.md)) |
 | [docs/verification-matrix.md](verification-matrix.md) | Traceability table from quantitative requirements (`REQ-*`) to verifiers, codes, layers, and external oracles |
 | [docs/AGENT_REFERENCE.md](AGENT_REFERENCE.md) | Detailed milestone snapshot, 19-doc index, and verification command reference |
 | [docs/reports/2026-12-20-execution-and-tooling-readiness.md](reports/2026-12-20-execution-and-tooling-readiness.md) | Initial 5-track execution plan, live tool-by-tool readiness matrix, ranked gaps, and follow-up resolution addendum |
@@ -122,3 +123,4 @@ The schema validator checks all 6 Draft 2020-12 JSON Schemas in `schemas/`, vali
 | [ADR 0006](adr/0006-v1-silicon-selection-and-blob-severity-policy.md) | `EG25-G` cellular, staged `MIKROE-6559` → `TROPIC01` RoT, and `B0–B4` blob severity disclosure ladder (AP superseded by ADR 0007) |
 | [ADR 0007](adr/0007-rk3588s-v1-target-and-imx95-watchlist.md) | Rockchip `RK3588S` primary v1 AP, NXP `i.MX95` open-BSP/LTS watchlist, `i.MX8M Plus` fallback, and disclosed `B1`/`B2` AP blobs |
 | [ADR 0008](adr/0008-phase4a-8l-hdi-stackup-and-release-gate.md) | Phase 4a `8L 1+N+1` HDI upgrade (`150 × 100 × 1.60 mm`, `VIPPO`) and 9-item Layer 4 blind-EE gate split (Phase 4 Exit `#1–#5, #9` vs Phase 5 Bench `#6–#8`) |
+| [ADR 0009](adr/0009-v1-software-stack-and-rev-b-interface-delta.md) | Locked v1 software stack (`postmarketOS` A/B, `Phosh`, EC-verified `TROPIC01` boot, `SW1`-isolated PCM voice, deferred AI) & 6-item Rev B pre-fab delta |

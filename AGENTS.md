@@ -6,15 +6,16 @@ Canonical cross-tool interface contract, Draft 2020-12 JSON Schemas, v1 referenc
 
 - **Phases 0–3 complete:** Draft 2020-12 contract spine (`25/25` `DiagnosticCode` + `52/52` subcodes), 3D MCAD enclosure (`#2`), live `RK3588S` + `EG25-G` + staged `TROPIC01` RoT selection ([ADR 0007](docs/adr/0007-rk3588s-v1-target-and-imx95-watchlist.md)), remote `x86_64` solver container (`cellphone-solvers:v0.1.0`), and 8-crate Rust workspace.
 - **Phase 4 (`4a-1`..`4a-5` Rev A.2 + `4a-Sanitize`) ready for Gate 1:** `8L 1+N+1` HDI KiCad 9 release (`designs/phase4a-carrier/rev-a-release/`, `ADR 0008`, `v2-verify-4a4-r4` PASS `23/23`), portability/hygiene gate (`4a-Sanitize`, `FU-021`), and complete **Gate 1 Review Pack** (`designs/phase4a-carrier/gate1-review-pack/GATE1-INDEX.md`: `ee-pack/` + `leadership-pack/`, `0` Phase 5 POs placed).
-- **Next:** Blind human EE sign-off (`ADR 0008 §3` `#1–#5, #9`) and Leadership Go/No-Go at Gate 1 before any Phase 5 POs.
+- **Next:** Fold the 6-item Rev B pre-fab delta ([ADR 0009](docs/adr/0009-v1-software-stack-and-rev-b-interface-delta.md), `FU-016`), complete blind human EE sign-off (`ADR 0008 §3` `#1–#5, #9`), and Leadership Go/No-Go at Gate 1 before any Phase 5 POs.
 - **Check-in:** Run `make audit` (or `make audit-remote`) to refresh live binary, sibling-repo SHA, and solver-host readiness.
-- Full milestone metrics, 19-doc index, and all 29 `make` targets live in [docs/AGENT_REFERENCE.md](docs/AGENT_REFERENCE.md).
+- Full milestone metrics, 21-doc index, and all 29 `make` targets live in [docs/AGENT_REFERENCE.md](docs/AGENT_REFERENCE.md).
 
 ## Canonical Documents
 
 - [docs/AGENT_REFERENCE.md](docs/AGENT_REFERENCE.md) — full status snapshot, ADR/report map, and complete verification commands
 - [CONTRACT.md](CONTRACT.md) — protocol invariants, Z-up mm frame, `25+52` diagnostic registry, and tool I/O matrix
 - [ARCHITECTURE.md](ARCHITECTURE.md) — closed-loop pipeline, v1 hardware baseline, threat model, `O0–O4` policy
+- [SOFTWARE.md](SOFTWARE.md) — locked v1 software stack (`postmarketOS` A/B, `Phosh`, EC-verified `TROPIC01` boot, PCM voice, Rev B delta)
 - [ROADMAP.md](ROADMAP.md) — Phases 0–7, Gate 1/2 exit criteria, and `effort-calibration` estimates
 - [PRODUCT.md](PRODUCT.md) — Layer 1 `SHALL` vs Layer 2 `SHOULD`, Craft Defaults, and deferred v2 non-goals
 
