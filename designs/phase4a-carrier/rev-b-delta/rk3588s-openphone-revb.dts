@@ -6,7 +6,7 @@
 	model = "OpenPhone v1 (openphone-v1-phase4a-carrier-revb)";
 	compatible = "openphone,openphone-v1-phase4a-carrier-revb";
 	openphone,board-id = "openphone-v1-phase4a-carrier-revb";
-	openphone,source-sha256 = "17e46c3eff750c06254f90b637478d389425244461788f768d47f76124e6e14b";
+	openphone,source-sha256 = "aa85ece1d25b6218f3b8c71113704951916eb4d2f13061e61e9bdf42cb60d7d6";
 
 	regulators {
 		compatible = "openphone,regulators";
@@ -210,16 +210,12 @@
 	ap_ec_i2c {
 		compatible = "openphone,i2c-bus";
 		openphone,bus-id = "ap_ec_i2c";
+		openphone,controller-peripheral = "ap.core.U1";
+		openphone,controller-signals = "I2C2_SCL_M0", "I2C2_SDA_M0";
+		openphone,controller-mux-modes = "I2C2_M0";
+		openphone,controller-bank-rails = "1V8_AON";
 		#address-cells = <1>;
 		#size-cells = <0>;
-
-		ap-core-u1@0 {
-			reg = <0x0>;
-			openphone,peripheral = "ap.core.U1";
-			openphone,signals = "I2C2_SCL_M0", "I2C2_SDA_M0";
-			openphone,mux-modes = "I2C2_M0";
-			openphone,bank-rails = "1V8_AON";
-		};
 
 		ec-ctrl-u3@38 {
 			reg = <0x38>;
@@ -236,10 +232,10 @@
 		#address-cells = <1>;
 		#size-cells = <0>;
 
-		memory-boot_nor-u24@0 {
+		security-nor_mux-u43@0 {
 			reg = <0x0>;
-			openphone,peripheral = "memory.boot_nor.U24";
-			openphone,signals = "CLK", "CS_N", "DI_IO0", "DO_IO1", "HOLD_N_IO3", "WP_N_IO2";
+			openphone,peripheral = "security.nor_mux.U43";
+			openphone,signals = "S1B_CS0N", "S2B_CLK", "S3B_D0", "S4B_D1";
 			openphone,mux-modes = "FSPI_M2";
 			openphone,bank-rails = "1V8_AON";
 		};
@@ -296,10 +292,10 @@
 		#address-cells = <1>;
 		#size-cells = <0>;
 
-		audio-codec-u8@0 {
+		audio-pcm_mux-u45@0 {
 			reg = <0x0>;
-			openphone,peripheral = "audio.codec.U8";
-			openphone,signals = "ASDOUT", "DSDIN", "LRCK", "SCLK";
+			openphone,peripheral = "audio.pcm_mux.U45";
+			openphone,signals = "S1A_SCLK", "S2A_LRCK", "S3A_DSDIN", "S4A_ASDOUT";
 			openphone,mux-modes = "I2S0";
 			openphone,bank-rails = "1V8_AON";
 		};
@@ -412,8 +408,46 @@
 		audio-bb_pcm_iso-u44@0 {
 			reg = <0x0>;
 			openphone,peripheral = "audio.bb_pcm_iso.U44";
-			openphone,signals = "A1", "A2", "A3Y", "A4Y";
+			openphone,signals = "A1", "A2", "A3", "A4Y";
 			openphone,mux-modes = "PCM_1V8";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		audio-pcm_mux-u45@1 {
+			reg = <0x1>;
+			openphone,peripheral = "audio.pcm_mux.U45";
+			openphone,signals = "S1B_PCM_CLK", "S2B_PCM_SYNC", "S3B_PCM_DIN", "S4B_PCM_DOUT";
+			openphone,mux-modes = "PCM_1V8";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	boot_nor_spi {
+		compatible = "openphone,spi-bus";
+		openphone,bus-id = "boot_nor_spi";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		memory-boot_nor-u24@0 {
+			reg = <0x0>;
+			openphone,peripheral = "memory.boot_nor.U24";
+			openphone,signals = "CLK", "CS_N", "DI_IO0", "DO_IO1";
+			openphone,mux-modes = "SPI_NOR_1V8";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	codec_aif_i2s {
+		compatible = "openphone,i2s-bus";
+		openphone,bus-id = "codec_aif_i2s";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		audio-codec-u8@0 {
+			reg = <0x0>;
+			openphone,peripheral = "audio.codec.U8";
+			openphone,signals = "ASDOUT", "DSDIN", "LRCK", "SCLK";
+			openphone,mux-modes = "I2S0";
 			openphone,bank-rails = "1V8_AON";
 		};
 	};
@@ -504,7 +538,7 @@
 		security-nor_mux-u43@0 {
 			reg = <0x0>;
 			openphone,peripheral = "security.nor_mux.U43";
-			openphone,signals = "S1B_CS_N", "S2B_SCK", "S3B_MISO", "S4B_MOSI";
+			openphone,signals = "S1A_CS_N", "S2A_SCK", "S3A_MOSI", "S4A_MISO";
 			openphone,mux-modes = "AF6_SPI3";
 			openphone,bank-rails = "1V8_AON";
 		};
@@ -554,96 +588,104 @@
 			openphone,bank-rails = "1V8_AON";
 		};
 
-		audio-mclk_osc-y3@1 {
+		audio-bb_pcm_iso-u44@1 {
 			reg = <0x1>;
+			openphone,peripheral = "audio.bb_pcm_iso.U44";
+			openphone,signals = "OE";
+			openphone,mux-modes = "GPIO_PP";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		audio-mclk_osc-y3@2 {
+			reg = <0x2>;
 			openphone,peripheral = "audio.mclk_osc.Y3";
 			openphone,signals = "OE";
 			openphone,mux-modes = "GPIO_PP";
 			openphone,bank-rails = "1V8_AON";
 		};
 
-		audio-pcm_mux-u45@2 {
-			reg = <0x2>;
+		audio-pcm_mux-u45@3 {
+			reg = <0x3>;
 			openphone,peripheral = "audio.pcm_mux.U45";
 			openphone,signals = "SEL";
 			openphone,mux-modes = "GPIO_PP";
 			openphone,bank-rails = "1V8_AON";
 		};
 
-		ec-ctrl-u3@3 {
-			reg = <0x3>;
+		ec-ctrl-u3@4 {
+			reg = <0x4>;
 			openphone,peripheral = "ec.ctrl.U3";
 			openphone,signals = "EC_AP_INT_N", "NRST", "SWCLK", "SWDIO";
 			openphone,mux-modes = "GPIO0_B0_Z", "NRST", "SWD";
 			openphone,bank-rails = "1V8_AON";
 		};
 
-		security-bb_ri_gate-u46@4 {
-			reg = <0x4>;
+		security-bb_ri_gate-u46@5 {
+			reg = <0x5>;
 			openphone,peripheral = "security.bb_ri_gate.U46";
 			openphone,signals = "Y";
 			openphone,mux-modes = "WKUP5";
 			openphone,bank-rails = "1V8_AON";
 		};
 
-		security-kill_schmitt-u39@5 {
-			reg = <0x5>;
+		security-kill_schmitt-u39@6 {
+			reg = <0x6>;
 			openphone,peripheral = "security.kill_schmitt.U39";
 			openphone,signals = "2Y";
 			openphone,mux-modes = "GPIO_IN";
 			openphone,bank-rails = "1V8_AON";
 		};
 
-		security-nor_mux-u43@6 {
-			reg = <0x6>;
+		security-nor_mux-u43@7 {
+			reg = <0x7>;
 			openphone,peripheral = "security.nor_mux.U43";
 			openphone,signals = "EN_N", "SEL";
 			openphone,mux-modes = "GPIO_PP";
 			openphone,bank-rails = "1V8_AON";
 		};
 
-		security-rot_ap_xlat-u20@7 {
-			reg = <0x7>;
+		security-rot_ap_xlat-u20@8 {
+			reg = <0x8>;
 			openphone,peripheral = "security.rot_ap_xlat.U20";
 			openphone,signals = "OE";
 			openphone,mux-modes = "GPIO_PP";
 			openphone,bank-rails = "1V8_AON";
 		};
 
-		security-rot_xlat-u11@8 {
-			reg = <0x8>;
+		security-rot_xlat-u11@9 {
+			reg = <0x9>;
 			openphone,peripheral = "security.rot_xlat.U11";
 			openphone,signals = "OE";
 			openphone,mux-modes = "GPIO_PP";
 			openphone,bank-rails = "1V8_AON";
 		};
 
-		security-rst_gate-u18@9 {
-			reg = <0x9>;
+		security-rst_gate-u18@a {
+			reg = <0xa>;
 			openphone,peripheral = "security.rst_gate.U18";
 			openphone,signals = "B";
 			openphone,mux-modes = "GPIO_PP";
 			openphone,bank-rails = "1V8_AON";
 		};
 
-		security-wifi_lpo_gate-u42@a {
-			reg = <0xa>;
+		security-wifi_lpo_gate-u42@b {
+			reg = <0xb>;
 			openphone,peripheral = "security.wifi_lpo_gate.U42";
 			openphone,signals = "A";
 			openphone,mux-modes = "LSCO_32K_OUT";
 			openphone,bank-rails = "1V8_AON";
 		};
 
-		ui-btn_power-sw6@b {
-			reg = <0xb>;
+		ui-btn_power-sw6@c {
+			reg = <0xc>;
 			openphone,peripheral = "ui.btn_power.SW6";
 			openphone,signals = "BTN_POWER_N";
 			openphone,mux-modes = "GPIO_IN_PU";
 			openphone,bank-rails = "1V8_AON";
 		};
 
-		ui-btn_volume-sw7@c {
-			reg = <0xc>;
+		ui-btn_volume-sw7@d {
+			reg = <0xd>;
 			openphone,peripheral = "ui.btn_volume.SW7";
 			openphone,signals = "BTN_VOLUME_N";
 			openphone,mux-modes = "GPIO_IN_PU";

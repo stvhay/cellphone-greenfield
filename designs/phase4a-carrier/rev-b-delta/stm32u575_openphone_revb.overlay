@@ -1,48 +1,48 @@
 /* Generated deterministically by fw-hil-mcp */
-/* board-id: openphone-v1-phase4a-carrier-revb | source-sha256: 17e46c3eff750c06254f90b637478d389425244461788f768d47f76124e6e14b */
+/* board-id: openphone-v1-phase4a-carrier-revb | source-sha256: aa85ece1d25b6218f3b8c71113704951916eb4d2f13061e61e9bdf42cb60d7d6 */
 
 / {
 	openphone_ec_killswitches {
 		compatible = "gpio-keys";
 
-		kill_sw_cam {
-			label = "kill_sw_cam";
-			openphone,domain = "camera";
-			openphone,sense-index = <0>;
-			openphone,telemetry-readonly = <1>;
-			openphone,cut-rails = "VDD_CAM_1V2", "VDD_CAM_1V8", "VDD_CAM_2V8";
-		};
-
 		kill_sw_cell {
 			label = "kill_sw_cell";
 			openphone,domain = "cellular";
-			openphone,sense-index = <1>;
+			openphone,sense-index = <0>;
 			openphone,telemetry-readonly = <1>;
 			openphone,cut-rails = "VCC_3V3_BB";
-		};
-
-		kill_sw_gnss {
-			label = "kill_sw_gnss";
-			openphone,domain = "gnss";
-			openphone,sense-index = <2>;
-			openphone,telemetry-readonly = <1>;
-			openphone,cut-rails = "VDD_GNSS_3V3";
-		};
-
-		kill_sw_mic {
-			label = "kill_sw_mic";
-			openphone,domain = "microphone";
-			openphone,sense-index = <3>;
-			openphone,telemetry-readonly = <1>;
-			openphone,cut-rails = "VDD_MIC_1V8";
 		};
 
 		kill_sw_wifi {
 			label = "kill_sw_wifi";
 			openphone,domain = "wifi_bt";
-			openphone,sense-index = <4>;
+			openphone,sense-index = <1>;
 			openphone,telemetry-readonly = <1>;
 			openphone,cut-rails = "VDD_WIFI_VBAT_3V7", "VDD_WIFI_VIO_1V8";
+		};
+
+		kill_sw_mic {
+			label = "kill_sw_mic";
+			openphone,domain = "microphone";
+			openphone,sense-index = <2>;
+			openphone,telemetry-readonly = <1>;
+			openphone,cut-rails = "VDD_MIC_1V8";
+		};
+
+		kill_sw_cam {
+			label = "kill_sw_cam";
+			openphone,domain = "camera";
+			openphone,sense-index = <3>;
+			openphone,telemetry-readonly = <1>;
+			openphone,cut-rails = "VDD_CAM_1V2", "VDD_CAM_1V8", "VDD_CAM_2V8";
+		};
+
+		kill_sw_gnss {
+			label = "kill_sw_gnss";
+			openphone,domain = "gnss";
+			openphone,sense-index = <4>;
+			openphone,telemetry-readonly = <1>;
+			openphone,cut-rails = "VDD_GNSS_3V3";
 		};
 	};
 
@@ -52,16 +52,12 @@
 		ap_ec_i2c {
 			compatible = "openphone,i2c-bus";
 			openphone,bus-id = "ap_ec_i2c";
+			openphone,controller-peripheral = "ap.core.U1";
+			openphone,controller-signals = "I2C2_SCL_M0", "I2C2_SDA_M0";
+			openphone,controller-mux-modes = "I2C2_M0";
+			openphone,controller-bank-rails = "1V8_AON";
 			#address-cells = <1>;
 			#size-cells = <0>;
-
-			ap-core-u1@0 {
-				reg = <0x0>;
-				openphone,peripheral = "ap.core.U1";
-				openphone,signals = "I2C2_SCL_M0", "I2C2_SDA_M0";
-				openphone,mux-modes = "I2C2_M0";
-				openphone,bank-rails = "1V8_AON";
-			};
 
 			ec-ctrl-u3@38 {
 				reg = <0x38>;
@@ -159,7 +155,7 @@
 			security-nor_mux-u43@0 {
 				reg = <0x0>;
 				openphone,peripheral = "security.nor_mux.U43";
-				openphone,signals = "S1B_CS_N", "S2B_SCK", "S3B_MISO", "S4B_MOSI";
+				openphone,signals = "S1A_CS_N", "S2A_SCK", "S3A_MOSI", "S4A_MISO";
 				openphone,mux-modes = "AF6_SPI3";
 				openphone,bank-rails = "1V8_AON";
 			};
@@ -323,7 +319,7 @@
 
 	openphone_ec_telemetry {
 		compatible = "openphone,ec-telemetry";
-		openphone,source-sha256 = "17e46c3eff750c06254f90b637478d389425244461788f768d47f76124e6e14b";
+		openphone,source-sha256 = "aa85ece1d25b6218f3b8c71113704951916eb4d2f13061e61e9bdf42cb60d7d6";
 		openphone,rot-measured-boot = <1>;
 	};
 };

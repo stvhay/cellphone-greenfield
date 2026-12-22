@@ -1,7 +1,7 @@
 {
   "schema_version": "0.1.0",
   "board_id": "openphone-v1-phase4a-carrier-revb",
-  "source_sha256": "17e46c3eff750c06254f90b637478d389425244461788f768d47f76124e6e14b",
+  "source_sha256": "aa85ece1d25b6218f3b8c71113704951916eb4d2f13061e61e9bdf42cb60d7d6",
   "instances": [
     {
       "hierarchical_id": "ap.core.U1",
@@ -572,11 +572,11 @@
       "hierarchical_id": "audio.bb_pcm_iso.U44",
       "refdes": "U44",
       "uuid": "4a100000-0000-5000-8000-000000000059",
-      "mpn": "TXU0204PWR",
+      "mpn": "TXU0304PWR",
       "trust_domain": "dom_ec",
       "power_mw_sustained": 1.0,
       "power_mw_burst": 5.0,
-      "truth_sha256": "a442adf9c307115abe002097c5faaeebf0f9b2466b8e9a62691b31717ea0411f"
+      "truth_sha256": "e521044328af129ecf1e9ec4851ba6609def125b9f4c90909198318fef3c3bbd"
     },
     {
       "hierarchical_id": "audio.pcm_mux.U45",
@@ -1996,36 +1996,9 @@
       "mux_mode": "GPIO_IN_PU"
     },
     {
-      "pad_id": "AP_AR38_FSPI_D0_M2",
-      "peripheral": "memory.boot_nor.U24",
-      "signal": "DI_IO0",
-      "bank_rail": "1V8_AON",
-      "peer_io_v": 1.8,
-      "mux_mode": "FSPI_M2",
-      "bus_id": "ap_fspi_m2"
-    },
-    {
-      "pad_id": "AP_AR37_FSPI_D1_M2",
-      "peripheral": "memory.boot_nor.U24",
-      "signal": "DO_IO1",
-      "bank_rail": "1V8_AON",
-      "peer_io_v": 1.8,
-      "mux_mode": "FSPI_M2",
-      "bus_id": "ap_fspi_m2"
-    },
-    {
-      "pad_id": "AP_AT38_FSPI_D2_M2",
-      "peripheral": "memory.boot_nor.U24",
-      "signal": "WP_N_IO2",
-      "bank_rail": "1V8_AON",
-      "peer_io_v": 1.8,
-      "mux_mode": "FSPI_M2",
-      "bus_id": "ap_fspi_m2"
-    },
-    {
-      "pad_id": "AP_AT40_FSPI_D3_M2",
-      "peripheral": "memory.boot_nor.U24",
-      "signal": "HOLD_N_IO3",
+      "pad_id": "AP_AU34_FSPI_CS0N_M2",
+      "peripheral": "security.nor_mux.U43",
+      "signal": "S1B_CS0N",
       "bank_rail": "1V8_AON",
       "peer_io_v": 1.8,
       "mux_mode": "FSPI_M2",
@@ -2033,21 +2006,66 @@
     },
     {
       "pad_id": "AP_AV38_FSPI_CLK_M2",
-      "peripheral": "memory.boot_nor.U24",
-      "signal": "CLK",
+      "peripheral": "security.nor_mux.U43",
+      "signal": "S2B_CLK",
       "bank_rail": "1V8_AON",
       "peer_io_v": 1.8,
       "mux_mode": "FSPI_M2",
       "bus_id": "ap_fspi_m2"
     },
     {
-      "pad_id": "AP_AU34_FSPI_CS0N_M2",
-      "peripheral": "memory.boot_nor.U24",
-      "signal": "CS_N",
+      "pad_id": "AP_AR38_FSPI_D0_M2",
+      "peripheral": "security.nor_mux.U43",
+      "signal": "S3B_D0",
       "bank_rail": "1V8_AON",
       "peer_io_v": 1.8,
       "mux_mode": "FSPI_M2",
       "bus_id": "ap_fspi_m2"
+    },
+    {
+      "pad_id": "AP_AR37_FSPI_D1_M2",
+      "peripheral": "security.nor_mux.U43",
+      "signal": "S4B_D1",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "FSPI_M2",
+      "bus_id": "ap_fspi_m2"
+    },
+    {
+      "pad_id": "U43_D1_NOR_CS_N",
+      "peripheral": "memory.boot_nor.U24",
+      "signal": "CS_N",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "SPI_NOR_1V8",
+      "bus_id": "boot_nor_spi"
+    },
+    {
+      "pad_id": "U43_D2_NOR_CLK",
+      "peripheral": "memory.boot_nor.U24",
+      "signal": "CLK",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "SPI_NOR_1V8",
+      "bus_id": "boot_nor_spi"
+    },
+    {
+      "pad_id": "U43_D3_NOR_DI_IO0",
+      "peripheral": "memory.boot_nor.U24",
+      "signal": "DI_IO0",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "SPI_NOR_1V8",
+      "bus_id": "boot_nor_spi"
+    },
+    {
+      "pad_id": "U43_D4_NOR_DO_IO1",
+      "peripheral": "memory.boot_nor.U24",
+      "signal": "DO_IO1",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "SPI_NOR_1V8",
+      "bus_id": "boot_nor_spi"
     },
     {
       "pad_id": "AP_AR1_SDMMC_CLK",
@@ -2186,8 +2204,8 @@
     },
     {
       "pad_id": "AP_M42_I2S0_SCLK_TX",
-      "peripheral": "audio.codec.U8",
-      "signal": "SCLK",
+      "peripheral": "audio.pcm_mux.U45",
+      "signal": "S1A_SCLK",
       "bank_rail": "1V8_AON",
       "peer_io_v": 1.8,
       "mux_mode": "I2S0",
@@ -2195,8 +2213,8 @@
     },
     {
       "pad_id": "AP_P39_I2S0_LRCK_TX",
-      "peripheral": "audio.codec.U8",
-      "signal": "LRCK",
+      "peripheral": "audio.pcm_mux.U45",
+      "signal": "S2A_LRCK",
       "bank_rail": "1V8_AON",
       "peer_io_v": 1.8,
       "mux_mode": "I2S0",
@@ -2204,8 +2222,8 @@
     },
     {
       "pad_id": "AP_P41_I2S0_SDO0",
-      "peripheral": "audio.codec.U8",
-      "signal": "DSDIN",
+      "peripheral": "audio.pcm_mux.U45",
+      "signal": "S3A_DSDIN",
       "bank_rail": "1V8_AON",
       "peer_io_v": 1.8,
       "mux_mode": "I2S0",
@@ -2213,12 +2231,48 @@
     },
     {
       "pad_id": "AP_N42_I2S0_SDI0",
+      "peripheral": "audio.pcm_mux.U45",
+      "signal": "S4A_ASDOUT",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "I2S0",
+      "bus_id": "ap_i2s0"
+    },
+    {
+      "pad_id": "U45_D1_CODEC_SCLK",
+      "peripheral": "audio.codec.U8",
+      "signal": "SCLK",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "I2S0",
+      "bus_id": "codec_aif_i2s"
+    },
+    {
+      "pad_id": "U45_D2_CODEC_LRCK",
+      "peripheral": "audio.codec.U8",
+      "signal": "LRCK",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "I2S0",
+      "bus_id": "codec_aif_i2s"
+    },
+    {
+      "pad_id": "U45_D3_CODEC_DSDIN",
+      "peripheral": "audio.codec.U8",
+      "signal": "DSDIN",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "I2S0",
+      "bus_id": "codec_aif_i2s"
+    },
+    {
+      "pad_id": "U45_D4_CODEC_ASDOUT",
       "peripheral": "audio.codec.U8",
       "signal": "ASDOUT",
       "bank_rail": "1V8_AON",
       "peer_io_v": 1.8,
       "mux_mode": "I2S0",
-      "bus_id": "ap_i2s0"
+      "bus_id": "codec_aif_i2s"
     },
     {
       "pad_id": "AP_AK39_I2C2_SCL_M0",
@@ -2319,7 +2373,7 @@
     {
       "pad_id": "EC_PA15_SPI3_NSS",
       "peripheral": "security.nor_mux.U43",
-      "signal": "S1B_CS_N",
+      "signal": "S1A_CS_N",
       "bank_rail": "1V8_AON",
       "peer_io_v": 1.8,
       "mux_mode": "AF6_SPI3",
@@ -2328,16 +2382,7 @@
     {
       "pad_id": "EC_PC10_SPI3_SCK",
       "peripheral": "security.nor_mux.U43",
-      "signal": "S2B_SCK",
-      "bank_rail": "1V8_AON",
-      "peer_io_v": 1.8,
-      "mux_mode": "AF6_SPI3",
-      "bus_id": "ec_spi3"
-    },
-    {
-      "pad_id": "EC_PC11_SPI3_MISO",
-      "peripheral": "security.nor_mux.U43",
-      "signal": "S3B_MISO",
+      "signal": "S2A_SCK",
       "bank_rail": "1V8_AON",
       "peer_io_v": 1.8,
       "mux_mode": "AF6_SPI3",
@@ -2346,7 +2391,16 @@
     {
       "pad_id": "EC_PC12_SPI3_MOSI",
       "peripheral": "security.nor_mux.U43",
-      "signal": "S4B_MOSI",
+      "signal": "S3A_MOSI",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "AF6_SPI3",
+      "bus_id": "ec_spi3"
+    },
+    {
+      "pad_id": "EC_PC11_SPI3_MISO",
+      "peripheral": "security.nor_mux.U43",
+      "signal": "S4A_MISO",
       "bank_rail": "1V8_AON",
       "peer_io_v": 1.8,
       "mux_mode": "AF6_SPI3",
@@ -2413,7 +2467,7 @@
     {
       "pad_id": "BB_PCM_ISO_DIN",
       "peripheral": "audio.bb_pcm_iso.U44",
-      "signal": "A3Y",
+      "signal": "A3",
       "bank_rail": "1V8_AON",
       "peer_io_v": 1.8,
       "mux_mode": "PCM_1V8",
@@ -2423,6 +2477,50 @@
       "pad_id": "BB_PCM_ISO_DOUT",
       "peripheral": "audio.bb_pcm_iso.U44",
       "signal": "A4Y",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "PCM_1V8",
+      "bus_id": "bb_pcm_i2s"
+    },
+    {
+      "pad_id": "SW1_BB_PCM_ISO_OE",
+      "peripheral": "audio.bb_pcm_iso.U44",
+      "signal": "OE",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_PP"
+    },
+    {
+      "pad_id": "U45_S1B_BB_PCM_CLK",
+      "peripheral": "audio.pcm_mux.U45",
+      "signal": "S1B_PCM_CLK",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "PCM_1V8",
+      "bus_id": "bb_pcm_i2s"
+    },
+    {
+      "pad_id": "U45_S2B_BB_PCM_SYNC",
+      "peripheral": "audio.pcm_mux.U45",
+      "signal": "S2B_PCM_SYNC",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "PCM_1V8",
+      "bus_id": "bb_pcm_i2s"
+    },
+    {
+      "pad_id": "U45_S3B_BB_PCM_DIN",
+      "peripheral": "audio.pcm_mux.U45",
+      "signal": "S3B_PCM_DIN",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "PCM_1V8",
+      "bus_id": "bb_pcm_i2s"
+    },
+    {
+      "pad_id": "U45_S4B_BB_PCM_DOUT",
+      "peripheral": "audio.pcm_mux.U45",
+      "signal": "S4B_PCM_DOUT",
       "bank_rail": "1V8_AON",
       "peer_io_v": 1.8,
       "mux_mode": "PCM_1V8",
