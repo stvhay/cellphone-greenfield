@@ -1,5 +1,6 @@
 //! Stateful copy-on-write evaluation session wrapping `TxStack`.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use phone_contract::{
@@ -13,6 +14,58 @@ use crate::rules::{
     parse_input_json_with_extras,
 };
 use crate::topics::{TOPICS, lookup_topic};
+
+/// Recursively renders a JSON value in deterministic canonical form (sorted object keys, compact).
+fn write_canonical_json(val: &Value, out: &mut String) -> Result<(), String> {
+    match val {
+        Value::Object(map) => {
+            let sorted: BTreeMap<&str, &Value> = map.iter().map(|(k, v)| (k.as_str(), v)).collect();
+            out.push('{');
+            for (idx, (k, v)) in sorted.into_iter().enumerate() {
+                if idx > 0 {
+                    out.push(',');
+                }
+                let encoded_k = serde_json::to_string(k).map_err(|e| e.to_string())?;
+                out.push_str(&encoded_k);
+                out.push(':');
+                write_canonical_json(v, out)?;
+            }
+            out.push('}');
+        }
+        Value::Array(items) => {
+            out.push('[');
+            for (idx, item) in items.iter().enumerate() {
+                if idx > 0 {
+                    out.push(',');
+                }
+                write_canonical_json(item, out)?;
+            }
+            out.push(']');
+        }
+        primitive => {
+            let encoded = serde_json::to_string(primitive).map_err(|e| e.to_string())?;
+            out.push_str(&encoded);
+        }
+    }
+    Ok(())
+}
+
+fn canonical_effective_source_sha256(state: &SecArchState) -> Result<String, String> {
+    if state.extras.is_empty() {
+        return Ok(state
+            .raw_json
+            .as_deref()
+            .map(|s| sha256_hex(s.as_bytes()))
+            .unwrap_or_else(|| sha256_hex(b"")));
+    }
+    let effective = json!({
+        "bundle": state.bundle,
+        "extras": state.extras
+    });
+    let mut canonical = String::new();
+    write_canonical_json(&effective, &mut canonical)?;
+    Ok(sha256_hex(canonical.as_bytes()))
+}
 
 /// Immutable snapshot held inside `TxStack`.
 #[derive(Debug, Clone, Default)]
@@ -188,11 +241,7 @@ impl SecArchSession {
 
         let mut meta_written: Option<String> = None;
         if emit_meta {
-            let source_sha = state
-                .raw_json
-                .as_deref()
-                .map(|s| sha256_hex(s.as_bytes()))
-                .unwrap_or_else(|| sha256_hex(b""));
+            let source_sha = canonical_effective_source_sha256(state)?;
             let meta = ScultaMeta {
                 schema_version: String::from(SCULTA_META_SCHEMA_VERSION),
                 producer: ProducerMeta {
