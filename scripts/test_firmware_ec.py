@@ -369,8 +369,16 @@ def check_overlay_and_renode_contracts() -> None:
     # 7b. B03: real Zephyr STM32U5 RCC compatible + return 0U on unknown clock + revalidate hook
     require("st_stm32u5_rcc" in zmain, "zephyr_main.c must use st_stm32u5_rcc (not st_stm32_rcc)")
     require("st_stm32_rcc" not in zmain, "zephyr_main.c must NOT reference stale st_stm32_rcc")
-    require("DT_CLOCKS_CELL(DT_NODELABEL(i2c1), bus)" in zmain, "zephyr_main.c missing DT_CLOCKS_CELL bus lookup")
-    require("DT_CLOCKS_CELL(DT_NODELABEL(i2c1), bits)" in zmain, "zephyr_main.c missing DT_CLOCKS_CELL bits lookup")
+    require(
+        "DT_CLOCKS_CELL_BY_IDX(DT_NODELABEL(i2c1), 1, bus)" in zmain
+        and "DT_CLOCKS_CELL_BY_IDX(DT_NODELABEL(i2c1), 0, bus)" in zmain,
+        "zephyr_main.c missing DT_CLOCKS_CELL_BY_IDX bus lookup (domain idx 1 + pclk idx 0)",
+    )
+    require(
+        "DT_CLOCKS_CELL_BY_IDX(DT_NODELABEL(i2c1), 1, bits)" in zmain
+        and "DT_CLOCKS_CELL_BY_IDX(DT_NODELABEL(i2c1), 0, bits)" in zmain,
+        "zephyr_main.c missing DT_CLOCKS_CELL_BY_IDX bits lookup (domain idx 1 + pclk idx 0)",
+    )
     require("return 0U;" in zmain and "EC_STM32U5_PCLK_HZ" not in zmain, "zephyr_main.c must return 0U on clock lookup failure (no silent 160 MHz fallback)")
     require("ec_i2c1_revalidate_timing(" in zmain and "openphone_ec_on_clock_or_resume" in zmain, "zephyr_main.c missing ec_i2c1_revalidate_timing + clock/resume hook")
 

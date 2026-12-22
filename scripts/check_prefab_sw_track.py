@@ -56,6 +56,7 @@ EC_PROTOCOL = EC_DIR / "protocol" / "ap_ec_i2c_protocol.json"
 EC_PROTO_HDR = EC_DIR / "include" / "ec_protocol.h"
 EC_TIMING_C = EC_DIR / "src" / "ec_i2c_timing.c"
 EC_FW_OVERLAY = EC_DIR / "boards" / "openphone_ec_revb.overlay"
+EC_ZEPHYR_MAIN_C = EC_DIR / "src" / "zephyr_main.c"
 EC_RENODE_REPL = EC_DIR / "renode" / "openphone_ec_stm32u575.repl"
 
 AB_DIR = REPO_ROOT / "software" / "ab-image"
@@ -66,7 +67,7 @@ PMOS_BOOT_ACK = PMOS_DIR / "openphone-boot-ack.initd"
 PMOS_INITFS_HOOK = PMOS_DIR / "initfs-hook-verity-tropic.sh"
 
 REQUIRED_VERIFIER_BINS = ("sec-arch-mcp", "fw-hil-mcp", "ee-verify-mcp")
-CHECKED_CRATES = ("phone-common", "sec-arch-mcp", "fw-hil-mcp", "ee-verify-mcp")
+CHECKED_CRATES = ("phone-contract", "sec-arch-mcp", "fw-hil-mcp", "ee-verify-mcp")
 EXPECTED_INA232_ADDRS = {0x48, 0x49, 0x4A, 0x4B}
 EXPECTED_INA232_U30_ADDR = 0x4A
 EXPECTED_TIMINGR_160M_400K = 0x30962939
@@ -106,7 +107,7 @@ def _assert_exact_field(label: str, payload: dict[str, Any], key: str, expected:
 
 def _check_binary_freshness() -> None:
     common_sources: list[Path] = [TOOLS_DIR / "Cargo.toml"]
-    common_dir = TOOLS_DIR / "crates" / "phone-common"
+    common_dir = TOOLS_DIR / "crates" / "phone-contract"
     if (common_dir / "Cargo.toml").is_file():
         common_sources.append(common_dir / "Cargo.toml")
     if (common_dir / "src").is_dir():
@@ -364,8 +365,98 @@ def check_s1_s2_s3_sec_arch(schema: dict[str, Any], subcodes: set[str]) -> None:
             {"ec_protocol_verified": False},
         )
 
+        # (9) ONLY drop link_bb_audio_pcm (keeping pads + isolated_signals intact) (B07)
+        m9 = copy.deepcopy(base_intent)
+        m9["bus_links"] = [l for l in m9["bus_links"] if l.get("link_id") != "link_bb_audio_pcm"]
+        expect_fail(
+            "drop_link_bb_audio_pcm",
+            m9,
+            base_mux,
+            base_proto,
+            ("ERC_ERROR", "KILLSWITCH_BACKPOWER_PATH", "security.pinmux.bb_pcm"),
+        )
+
+        # (10) ONLY change flash_ref to eMMC storage.emmc.U23 (B08)
+        m10 = copy.deepcopy(base_mux)
+        m10["flash_ref"] = "storage.emmc.U23"
+        expect_fail(
+            "flash_ref_emmc_u23",
+            base_intent,
+            m10,
+            base_proto,
+            ("UNCONNECTED", "ROT_BOOTCHAIN_BROKEN", "storage.emmc.U23"),
+            {"boot_nor_mux_verified": False},
+        )
+
+        # (11) ONLY remove EC_PC12_SPI3_MOSI (S3A_MOSI) from U43 (B08)
+        m11 = copy.deepcopy(base_intent)
+        orig_len = len(m11["pinmux_assignments"])
+        m11["pinmux_assignments"] = [
+            p for p in m11["pinmux_assignments"] if p.get("pad_id") != "EC_PC12_SPI3_MOSI"
+        ]
+        require(len(m11["pinmux_assignments"]) == orig_len - 1, "failed to remove EC_PC12_SPI3_MOSI")
+        expect_fail(
+            "drop_u43_s3a_mosi",
+            m11,
+            base_mux,
+            base_proto,
+            ("UNCONNECTED", "ROT_BOOTCHAIN_BROKEN", "security.nor_mux.U43"),
+            {"boot_nor_mux_verified": False},
+        )
+
+        # (12) ONLY change EC_PB3_NOR_MUX_SEL pad_id to EC_PB5_NOR_MUX_SEL (B08)
+        m12 = copy.deepcopy(base_intent)
+        sel_changed = False
+        for pmx in m12["pinmux_assignments"]:
+            if pmx.get("pad_id") == "EC_PB3_NOR_MUX_SEL":
+                pmx["pad_id"] = "EC_PB5_NOR_MUX_SEL"
+                sel_changed = True
+        require(sel_changed, "failed to locate EC_PB3_NOR_MUX_SEL in Rev B intent")
+        expect_fail(
+            "bad_u43_sel_pad_pb5",
+            m12,
+            base_mux,
+            base_proto,
+            ("UNCONNECTED", "ROT_BOOTCHAIN_BROKEN", "security.nor_mux.U43"),
+            {"boot_nor_mux_verified": False},
+        )
+
+        # (13) ONLY delete link_ap_ec_i2c (B12)
+        m13 = copy.deepcopy(base_intent)
+        m13["bus_links"] = [l for l in m13["bus_links"] if l.get("link_id") != "link_ap_ec_i2c"]
+        expect_fail(
+            "delete_link_ap_ec_i2c",
+            m13,
+            base_mux,
+            base_proto,
+            ("COLLISION", "BUS_ADDR_COLLISION", "security.ec_protocol.ap_ec_i2c"),
+            {"ec_protocol_verified": False},
+        )
+
+        # (14) Coordinated drift of protocol + bus_link + PB13/PB14 all to 0x39 (B12)
+        m14_intent = copy.deepcopy(base_intent)
+        m14_proto = copy.deepcopy(base_proto)
+        m14_proto["target_addr_7bit"] = "0x39"
+        for link in m14_intent["bus_links"]:
+            if link.get("link_id") == "link_ap_ec_i2c":
+                link["shared_bus_address"] = "0x39"
+        pmx_hits = 0
+        for pmx in m14_intent["pinmux_assignments"]:
+            if pmx.get("pad_id") in ("EC_PB13_I2C2_SCL", "EC_PB14_I2C2_SDA"):
+                pmx["i2c_addr_7bit"] = "0x39"
+                pmx_hits += 1
+        require(pmx_hits == 2, f"expected 2 AP_EC_I2C pinmux entries, got {pmx_hits}")
+        expect_fail(
+            "coordinated_0x39_drift",
+            m14_intent,
+            base_mux,
+            m14_proto,
+            ("COLLISION", "BUS_ADDR_COLLISION", "security.ec_protocol.ap_ec_i2c"),
+            {"ec_protocol_verified": False},
+        )
+
     print(
-        "[PASS] S1xS2xS3 sec-arch-mcp Rev B positive (exit 0) + 8/8 single-invariant negative mutations (exit 3)"
+        "[PASS] S1xS2xS3 sec-arch-mcp Rev B positive (exit 0) + 14/14 single-invariant negative mutations (exit 3)"
     )
 
 
@@ -389,25 +480,35 @@ def check_cross_slice_hardware_and_wire_parity() -> None:
     )
 
     revb_ov = REVB_EC_OVERLAY.read_text(encoding="utf-8")
+    expected_revb_ina_map = {
+        "ina_vsys-u27": 0x48,
+        "ina_bb-u28": 0x49,
+        "ina_cpu-u30": 0x4A,
+        "ina_logic-u31": 0x4B,
+    }
     revb_ina_map = {
         m.group(1): int(m.group(2), 16)
         for m in re.finditer(r"telemetry-(ina_[a-z]+-u\d+)@([0-9a-fA-F]+)", revb_ov)
     }
     require(
-        set(revb_ina_map.values()) == EXPECTED_INA232_ADDRS
-        and revb_ina_map.get("ina_cpu-u30") == EXPECTED_INA232_U30_ADDR,
-        f"stm32u575_openphone_revb.overlay INA232 mismatch: {revb_ina_map!r}",
+        revb_ina_map == expected_revb_ina_map,
+        f"stm32u575_openphone_revb.overlay per-refdes INA232 mismatch: {revb_ina_map!r} != {expected_revb_ina_map!r}",
     )
 
+    expected_rs_ina_map = {
+        "ina232_rs1": 0x48,
+        "ina232_rs2": 0x49,
+        "ina232_rs3": 0x4A,
+        "ina232_rs4": 0x4B,
+    }
     fw_ov = EC_FW_OVERLAY.read_text(encoding="utf-8")
     fw_ina_map = {
         m.group(1): int(m.group(2), 16)
         for m in re.finditer(r"(ina232_rs\d+):\s*ina232@([0-9a-fA-F]+)", fw_ov)
     }
     require(
-        set(fw_ina_map.values()) == EXPECTED_INA232_ADDRS
-        and fw_ina_map.get("ina232_rs3") == EXPECTED_INA232_U30_ADDR,
-        f"openphone_ec_revb.overlay INA232 mismatch: {fw_ina_map!r}",
+        fw_ina_map == expected_rs_ina_map,
+        f"openphone_ec_revb.overlay per-refdes INA232 mismatch: {fw_ina_map!r} != {expected_rs_ina_map!r}",
     )
 
     repl = EC_RENODE_REPL.read_text(encoding="utf-8")
@@ -418,9 +519,8 @@ def check_cross_slice_hardware_and_wire_parity() -> None:
         )
     }
     require(
-        set(repl_ina_map.values()) == EXPECTED_INA232_ADDRS
-        and repl_ina_map.get("ina232_rs3") == EXPECTED_INA232_U30_ADDR,
-        f"openphone_ec_stm32u575.repl INA232 mismatch: {repl_ina_map!r}",
+        repl_ina_map == expected_rs_ina_map,
+        f"openphone_ec_stm32u575.repl per-refdes INA232 mismatch: {repl_ina_map!r} != {expected_rs_ina_map!r}",
     )
 
     for label, text in (
@@ -494,6 +594,7 @@ def check_cross_slice_hardware_and_wire_parity() -> None:
 
     devinfo = PMOS_DEVICEINFO.read_text(encoding="utf-8")
     require('deviceinfo_generate_extlinux_config="false"' in devinfo, "deviceinfo must disable extlinux")
+    require("i2c_dev" in devinfo, "deviceinfo_modules_initfs must include i2c_dev (N10)")
     require('deviceinfo_ec_i2c_default_bus="/dev/i2c-2"' in devinfo, "deviceinfo default bus must be /dev/i2c-2")
     require('deviceinfo_ec_i2c_addr="0x38"' in devinfo, "deviceinfo EC addr must be 0x38")
     require('deviceinfo_ec_get_boot_status_opcode="0x04"' in devinfo, "deviceinfo GET_BOOT_STATUS must be 0x04")
@@ -501,16 +602,56 @@ def check_cross_slice_hardware_and_wire_parity() -> None:
 
     boot_ack = PMOS_BOOT_ACK.read_text(encoding="utf-8")
     require("/dev/i2c-2" in boot_ack, "openphone-boot-ack.initd default bus must be /dev/i2c-2")
-    require("0x38" in boot_ack and "0x05" in boot_ack, "openphone-boot-ack.initd missing 0x38 / 0x05")
-    require("r5@" in boot_ack, "openphone-boot-ack.initd must read r5@0x38")
+    require("0x38" in boot_ack and "0x05" in boot_ack and "0x04" in boot_ack, "openphone-boot-ack.initd missing 0x38 / 0x04 / 0x05")
+    require("r49@" in boot_ack and "r5@" in boot_ack, "openphone-boot-ack.initd must read r49@0x38 (0x04) before r5@0x38 (0x05)")
+    idx_status_cmd = boot_ack.find('"r49@${OPENPHONE_EC_I2C_ADDR}"')
+    idx_ack_cmd = boot_ack.find('"r5@${OPENPHONE_EC_I2C_ADDR}"')
+    require(0 <= idx_status_cmd < idx_ack_cmd, "openphone-boot-ack.initd must query GET_BOOT_STATUS before ACK_BOOT_OK")
 
     initfs_hook = PMOS_INITFS_HOOK.read_text(encoding="utf-8")
     require("/dev/i2c-2" in initfs_hook, "initfs-hook-verity-tropic.sh default bus must be /dev/i2c-2")
     require("0x38" in initfs_hook and "0x04" in initfs_hook, "initfs-hook-verity-tropic.sh missing 0x38 / 0x04")
     require("r49@" in initfs_hook, "initfs-hook-verity-tropic.sh must read r49@0x38")
+    require(
+        '--hash-offset="$_auth_hash_offset"' in initfs_hook
+        and '"$_root_dev" "$VERITY_MAPPER" "$_root_dev" "$_auth_root_hash"' in initfs_hook,
+        "initfs-hook-verity-tropic.sh must open same GPT device with --hash-offset=\"$_auth_hash_offset\"",
+    )
+
+    # (e) STM32 EXTI-line uniqueness cross-check over openphone_ec_revb.overlay + zephyr_main.c (NEW-1)
+    overlay_pins: dict[str, tuple[str, int]] = {}
+    for m in re.finditer(
+        r"(\w+):\s*\w+\s*\{\s*gpios\s*=\s*<&gpio([a-z])\s+(\d+)\b", fw_ov
+    ):
+        overlay_pins[m.group(1)] = (f"P{m.group(2).upper()}{m.group(3)}", int(m.group(3)))
+    zmain = EC_ZEPHYR_MAIN_C.read_text(encoding="utf-8")
+    spec_to_nodelabel = {
+        m.group(1): m.group(2)
+        for m in re.finditer(
+            r"static\s+const\s+struct\s+gpio_dt_spec\s+(\w+_gpio)\s*=\s*GPIO_DT_SPEC_GET\(DT_NODELABEL\((\w+)\)",
+            zmain,
+        )
+    }
+    irq_block = re.search(
+        r"inputs\[\]\s*=\s*\{(.*?)\};", zmain, re.DOTALL
+    )
+    require(irq_block is not None, "could not locate IRQ inputs[] table in zephyr_main.c")
+    irq_spec_names = re.findall(r"&(\w+_gpio)", irq_block.group(1))
+    require(len(irq_spec_names) == 7, f"expected 7 unique EXTI IRQ inputs, got {irq_spec_names!r}")
+    seen_exti: dict[int, tuple[str, str]] = {}
+    for spec_name in irq_spec_names:
+        ov_key = spec_to_nodelabel.get(spec_name, "")
+        require(ov_key in overlay_pins, f"IRQ spec {spec_name} (nodelabel={ov_key!r}) missing from overlay: {sorted(overlay_pins)}")
+        pad_name, line = overlay_pins[ov_key]
+        if line in seen_exti:
+            raise AssertionError(
+                f"STM32 EXTI{line} collision between {seen_exti[line]} and ({ov_key}, {pad_name})"
+            )
+        seen_exti[line] = (ov_key, pad_name)
+    require("kill_sw_gnss_gpio" not in irq_spec_names and "kill_sw_gnss_gpio" in zmain, "PA8 kill_sw_gnss must be polled, not IRQ")
 
     print(
-        "[PASS] Cross-slice hardware & wire parity (INA232 0x48-0x4b x4, sense-index 0..4, TIMINGR 0x30962939, AP_EC_I2C 0x38/0x04/0x05/i2c-2, extlinux=false)"
+        "[PASS] Cross-slice hardware & wire parity (per-refdes INA232 x4, sense-index 0..4, EXTI 7 unique + PA8 polled, TIMINGR 0x30962939, AP_EC_I2C 0x38/0x04/0x05/i2c-2, i2c_dev, appended verity, extlinux=false)"
     )
 
 
@@ -525,6 +666,11 @@ def run_subgate(label: str, cmd: list[str]) -> None:
 
 
 def check_c11_python_nor_interop() -> None:
+    if str(AB_DIR) not in sys.path:
+        sys.path.insert(0, str(AB_DIR))
+    import build_ab_images as ab  # noqa: E402
+    import test_ab_rollback as py_ab  # noqa: E402
+
     with tempfile.TemporaryDirectory(prefix="prefab-sw-interop-") as td:
         tmp = Path(td)
         cli_bin = tmp / "ec_verify_cli"
@@ -549,11 +695,15 @@ def check_c11_python_nor_interop() -> None:
         comp = subprocess.run(compile_cmd, cwd=REPO_ROOT, capture_output=True, text=True, check=False)
         require(comp.returncode == 0, f"ec_verify_cli compile failed ({comp.returncode}): {comp.stderr}")
 
-        cases: list[tuple[str, list[str], list[str], int, dict[str, Any]]] = [
+        # (name, build_args, cli_args, py_kwargs, expected_rc, expected_c_fields, expected_py_target)
+        cases: list[
+            tuple[str, list[str], list[str], dict[str, Any], int, dict[str, Any], tuple[str, int]]
+        ] = [
             (
                 "slot_a_healthy",
                 [],
                 [],
+                {},
                 0,
                 {
                     "ok": True,
@@ -562,12 +712,15 @@ def check_c11_python_nor_interop() -> None:
                     "ap_npor_released": True,
                     "bbm_ok": True,
                     "fallback_used": False,
+                    "recovery_used": False,
                 },
+                ("boot_nor_a", 0),
             ),
             (
                 "ota_slot_b",
                 ["--active-slot", "1", "--sequence", "2", "--tries", "3", "--boot-ok", "0"],
                 [],
+                {},
                 0,
                 {
                     "ok": True,
@@ -575,23 +728,29 @@ def check_c11_python_nor_interop() -> None:
                     "selected_slot": 1,
                     "ap_npor_released": True,
                     "bbm_ok": True,
+                    "recovery_used": False,
                 },
+                ("boot_nor_b", 1),
             ),
             (
                 "env_meta_a_corrupt_failover",
                 ["--corrupt-env-a"],
                 [],
+                {},
                 0,
                 {
                     "ok": True,
                     "env_source": "env_meta_b",
+                    "selected_slot": 0,
                     "ap_npor_released": True,
                 },
+                ("boot_nor_a", 0),
             ),
             (
                 "slot_a_tamper_fallback_b",
                 ["--tamper-slot-a"],
                 [],
+                {},
                 0,
                 {
                     "ok": True,
@@ -599,51 +758,119 @@ def check_c11_python_nor_interop() -> None:
                     "fallback_used": True,
                     "ap_npor_released": True,
                 },
+                ("boot_nor_b", 1),
             ),
             (
                 "both_slots_tampered_halt",
                 ["--tamper-slot-a", "--tamper-slot-b"],
                 [],
+                {"allow_recovery": False},
                 3,
                 {
                     "ok": False,
                     "ap_npor_released": False,
+                    "recovery_used": False,
                 },
+                ("halt", -1),
+            ),
+            (
+                "both_slots_tampered_recovery_explicit",
+                ["--tamper-slot-a", "--tamper-slot-b"],
+                ["--allow-recovery"],
+                {"allow_recovery": True},
+                0,
+                {
+                    "ok": True,
+                    "idb_verified": True,
+                    "recovery_used": True,
+                    "ap_npor_released": True,
+                },
+                ("recovery", -1),
             ),
             (
                 "wrong_tropic01_key_halt",
                 [],
                 ["--key-hex", "00" * 32],
+                {"key": bytes.fromhex("00" * 32)},
                 3,
                 {
                     "ok": False,
                     "ap_npor_released": False,
                 },
+                ("halt", -1),
             ),
             (
                 "boot_idb_rkns_tampered_halt",
                 ["--tamper-idb"],
                 [],
+                {},
                 3,
                 {
                     "ok": False,
                     "idb_verified": False,
                     "ap_npor_released": False,
                 },
+                ("halt", -1),
             ),
             (
                 "forged_opem_floor_rejected",
                 ["--rollback-counter", "1", "--min-rollback-counter", "1"],
                 ["--floor", "5"],
+                {"rot_monotonic_floor": 5},
                 3,
                 {
                     "ok": False,
                     "ap_npor_released": False,
                 },
+                ("halt", -1),
+            ),
+            (
+                "boot_nor_only_ota_post_ack",
+                [
+                    "--active-slot", "1",
+                    "--idb-rollback-counter", "2",
+                    "--slot-a-rollback-counter", "2",
+                    "--slot-b-rollback-counter", "5",
+                    "--min-rollback-counter", "5",
+                    "--sequence", "20",
+                    "--boot-ok", "1",
+                    "--last-good-slot", "1",
+                ],
+                ["--floor", "5", "--idb-floor", "2"],
+                {"rot_monotonic_floor": 5, "rot_idb_monotonic_floor": 2},
+                0,
+                {
+                    "ok": True,
+                    "idb_verified": True,
+                    "selected_slot": 1,
+                    "rollback_counter": 5,
+                    "trusted_floor": 5,
+                    "trusted_idb_floor": 2,
+                    "ap_npor_released": True,
+                },
+                ("boot_nor_b", 1),
+            ),
+            (
+                "boot_idb_mc1_downgrade_halt",
+                [
+                    "--idb-rollback-counter", "1",
+                    "--slot-a-rollback-counter", "5",
+                    "--slot-b-rollback-counter", "5",
+                    "--min-rollback-counter", "5",
+                ],
+                ["--floor", "5", "--idb-floor", "2"],
+                {"rot_monotonic_floor": 5, "rot_idb_monotonic_floor": 2},
+                3,
+                {
+                    "ok": False,
+                    "idb_verified": False,
+                    "ap_npor_released": False,
+                },
+                ("halt", -1),
             ),
         ]
 
-        for name, build_args, cli_args, expected_rc, expected_fields in cases:
+        for name, build_args, cli_args, py_kwargs, expected_rc, expected_c_fields, expected_py in cases:
             out_dir = tmp / name
             b_proc = subprocess.run(
                 [sys.executable, "-O", str(AB_BUILDER), "--out-dir", str(out_dir), *build_args],
@@ -658,6 +885,8 @@ def check_c11_python_nor_interop() -> None:
                 f"build_ab_images.py ({name}) exited {b_proc.returncode}: {b_proc.stderr}",
             )
             nor_path = out_dir / "u24-nor.bin"
+            nor_bytes = nor_path.read_bytes()
+
             c_proc = subprocess.run(
                 [str(cli_bin), "--verify-nor-image", str(nor_path), *cli_args, "--json"],
                 cwd=REPO_ROOT,
@@ -672,10 +901,33 @@ def check_c11_python_nor_interop() -> None:
                 f"stdout={c_proc.stdout!r} stderr={c_proc.stderr!r}",
             )
             payload = json.loads(c_proc.stdout)
-            for key, val in expected_fields.items():
+            for key, val in expected_c_fields.items():
                 _assert_exact_field(f"ec_verify_cli ({name})", payload, key, val)
 
-    print("[PASS] S3xS4 C11 ec_verify_cli <-> Python 32 MiB D1-R2 u24-nor.bin interop (8/8 cases)")
+            # Run Python state machine on identical independent NOR copy and assert C11 == Python parity.
+            py_key = py_kwargs.get("key", ab.DEFAULT_TEST_KEY)
+            py_opts = {k: v for k, v in py_kwargs.items() if k != "key"}
+            py_target, py_slot, py_reason = py_ab.simulate_boot_step(
+                bytearray(nor_bytes), py_key, **py_opts
+            )
+            require(
+                (py_target, py_slot) == expected_py,
+                f"Python simulate_boot_step ({name}): expected {expected_py!r}, "
+                f"got {(py_target, py_slot)!r} (reason={py_reason!r})",
+            )
+            # Cross-check C11 outcome directly against Python outcome
+            c_ok = payload["ok"]
+            if c_ok is False:
+                require(py_target == "halt", f"C11 halted on {name} but Python returned {py_target}")
+            elif payload["recovery_used"] is True:
+                require(py_target == "recovery", f"C11 entered recovery on {name} but Python returned {py_target}")
+            else:
+                require(
+                    py_target in ("boot_nor_a", "boot_nor_b") and py_slot == payload["selected_slot"],
+                    f"C11/Python slot mismatch on {name}: C11={payload['selected_slot']} vs Python=({py_target}, {py_slot})",
+                )
+
+    print("[PASS] S3xS4 C11 ec_verify_cli == Python simulate_boot_step parity on 32 MiB D1-R3 u24-nor.bin (11/11 cases)")
 
 
 def main() -> int:

@@ -308,16 +308,28 @@ static uint32_t zephyr_get_i2c1_pclk_hz(void)
 #if DT_NODE_HAS_PROP(DT_NODELABEL(i2c1), clocks) && \
     DT_NODE_HAS_COMPAT(DT_CLOCKS_CTLR(DT_NODELABEL(i2c1)), st_stm32u5_rcc)
     const struct device *clk_dev = DEVICE_DT_GET(DT_CLOCKS_CTLR(DT_NODELABEL(i2c1)));
-    const struct stm32_pclken pclken = {
-        .bus = DT_CLOCKS_CELL(DT_NODELABEL(i2c1), bus),
-        .enr = DT_CLOCKS_CELL(DT_NODELABEL(i2c1), bits),
-    };
     uint32_t rate_hz = 0U;
 
-    if (device_is_ready(clk_dev) &&
-        clock_control_get_rate(clk_dev, (clock_control_subsys_t)&pclken, &rate_hz) == 0 &&
-        rate_hz > 0U) {
-        return rate_hz;
+    if (device_is_ready(clk_dev)) {
+#if DT_NUM_CLOCKS(DT_NODELABEL(i2c1)) > 1
+        /* Match Zephyr drivers/i2c/i2c_ll_stm32.c: prefer index-1 domain clock when present. */
+        const struct stm32_pclken pclken_domain = {
+            .bus = DT_CLOCKS_CELL_BY_IDX(DT_NODELABEL(i2c1), 1, bus),
+            .enr = DT_CLOCKS_CELL_BY_IDX(DT_NODELABEL(i2c1), 1, bits),
+        };
+        if (clock_control_get_rate(clk_dev, (clock_control_subsys_t)&pclken_domain, &rate_hz) == 0 &&
+            rate_hz > 0U) {
+            return rate_hz;
+        }
+#endif
+        const struct stm32_pclken pclken_pclk = {
+            .bus = DT_CLOCKS_CELL_BY_IDX(DT_NODELABEL(i2c1), 0, bus),
+            .enr = DT_CLOCKS_CELL_BY_IDX(DT_NODELABEL(i2c1), 0, bits),
+        };
+        if (clock_control_get_rate(clk_dev, (clock_control_subsys_t)&pclken_pclk, &rate_hz) == 0 &&
+            rate_hz > 0U) {
+            return rate_hz;
+        }
     }
 #endif
     /* B03: Return 0U when RCC clock rate cannot be determined (never silently assume 160 MHz). */
