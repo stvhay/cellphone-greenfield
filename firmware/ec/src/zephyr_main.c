@@ -11,7 +11,7 @@
 #include <zephyr/device.h>
 #include <zephyr/drivers/clock_control.h>
 #if DT_NODE_HAS_PROP(DT_NODELABEL(i2c1), clocks) && \
-    DT_NODE_HAS_COMPAT(DT_CLOCKS_CTLR(DT_NODELABEL(i2c1)), st_stm32_rcc)
+    DT_NODE_HAS_COMPAT(DT_CLOCKS_CTLR(DT_NODELABEL(i2c1)), st_stm32u5_rcc)
 #include <zephyr/drivers/clock_control/stm32_clock_control.h>
 #endif
 #include <zephyr/drivers/gpio.h>
@@ -59,18 +59,21 @@ static const struct spi_dt_spec u24_nor_spi =
 #define STM32U5_I2C_CR1_OFF  0x00U
 #define STM32U5_I2C_TIMINGR_OFF 0x10U
 #define STM32U5_I2C_CR1_PE   BIT(0)
-#define EC_STM32U5_PCLK_HZ   160000000U
 #define EC_I2C1_BUS_FREQ_HZ  400000U
+#define EC_MAIN_POLL_MS      250U
+#define EC_TICKS_PER_SEC     4U /* 4 x 250 ms = 1,000 ms watchdog tick */
 
 static ec_core_state_t g_ec_state;
 static ec_i2c_target_ctx_t g_i2c_target_ctx;
 static struct k_spinlock g_ec_lock;
+/* Phase 5 bring-up stubs (.bss RAM; see firmware/ec/README.md): replaced by SPI1 TROPIC01
+ * monotonic counters + STM32U575 BKPSRAM/internal-flash NV journal on hardware bring-up. */
 static uint32_t g_rot_monotonic_floor = 1U;
 static uint32_t g_rot_idb_monotonic_floor = 1U;
-/* Target STM32U575 BKPSRAM / internal-flash NV journal slot for Phase 5 board bring-up. */
-static bool g_nv_opem_valid;
-static uint8_t g_nv_opem_buf[EC_OPEM_RECORD_SIZE];
+static bool g_nv_journal_valid;
+static uint8_t g_nv_journal_buf[EC_ACK_JOURNAL_SIZE];
 static volatile bool g_cold_start_requested;
+static volatile bool g_boot_gate_in_progress;
 
 /* GPIO interrupt callbacks + deferred work item for sampling input pins safely. */
 static struct gpio_callback g_gpio_cb_a;
@@ -265,33 +268,50 @@ static int zephyr_ap_set_int_n_asserted(void *ctx, bool asserted)
     return gpio_pin_set_dt(&ap_int_n_gpio, asserted ? 1 : 0);
 }
 
-static int zephyr_nv_save_opem(void *ctx, const uint8_t raw_opem[EC_OPEM_RECORD_SIZE])
+static int zephyr_nv_save_journal(void *ctx, const uint8_t *raw, size_t len)
 {
     ARG_UNUSED(ctx);
-    if (raw_opem == NULL) {
+    if (raw == NULL || len != EC_ACK_JOURNAL_SIZE) {
         return -EINVAL;
     }
-    memcpy(g_nv_opem_buf, raw_opem, EC_OPEM_RECORD_SIZE);
-    g_nv_opem_valid = true;
+    /* Phase 5 bring-up RAM stub; production writes STM32U575 BKPSRAM / internal flash. */
+    memcpy(g_nv_journal_buf, raw, EC_ACK_JOURNAL_SIZE);
+    g_nv_journal_valid = true;
     return 0;
 }
 
-static int zephyr_nv_load_opem(void *ctx, uint8_t raw_opem_out[EC_OPEM_RECORD_SIZE])
+static int zephyr_nv_load_journal(void *ctx, uint8_t *raw_out, size_t cap, size_t *len_out)
 {
     ARG_UNUSED(ctx);
-    if (raw_opem_out == NULL || !g_nv_opem_valid) {
+    if (raw_out == NULL || len_out == NULL || cap < EC_ACK_JOURNAL_SIZE) {
+        return -EINVAL;
+    }
+    if (!g_nv_journal_valid) {
+        *len_out = 0U;
         return -ENOENT;
     }
-    memcpy(raw_opem_out, g_nv_opem_buf, EC_OPEM_RECORD_SIZE);
+    memcpy(raw_out, g_nv_journal_buf, EC_ACK_JOURNAL_SIZE);
+    *len_out = EC_ACK_JOURNAL_SIZE;
+    return 0;
+}
+
+static int zephyr_nv_clear_journal(void *ctx)
+{
+    ARG_UNUSED(ctx);
+    memset(g_nv_journal_buf, 0, sizeof(g_nv_journal_buf));
+    g_nv_journal_valid = false;
     return 0;
 }
 
 static uint32_t zephyr_get_i2c1_pclk_hz(void)
 {
 #if DT_NODE_HAS_PROP(DT_NODELABEL(i2c1), clocks) && \
-    DT_NODE_HAS_COMPAT(DT_CLOCKS_CTLR(DT_NODELABEL(i2c1)), st_stm32_rcc)
+    DT_NODE_HAS_COMPAT(DT_CLOCKS_CTLR(DT_NODELABEL(i2c1)), st_stm32u5_rcc)
     const struct device *clk_dev = DEVICE_DT_GET(DT_CLOCKS_CTLR(DT_NODELABEL(i2c1)));
-    const struct stm32_pclken pclken = STM32_DT_CLOCK_INFO(DT_NODELABEL(i2c1));
+    const struct stm32_pclken pclken = {
+        .bus = DT_CLOCKS_CELL(DT_NODELABEL(i2c1), bus),
+        .enr = DT_CLOCKS_CELL(DT_NODELABEL(i2c1), bits),
+    };
     uint32_t rate_hz = 0U;
 
     if (device_is_ready(clk_dev) &&
@@ -300,7 +320,18 @@ static uint32_t zephyr_get_i2c1_pclk_hz(void)
         return rate_hz;
     }
 #endif
-    return EC_STM32U5_PCLK_HZ;
+    /* B03: Return 0U when RCC clock rate cannot be determined (never silently assume 160 MHz). */
+    return 0U;
+}
+
+static int zephyr_i2c1_read_timingr(void *ctx, uint32_t *out_timingr)
+{
+    ARG_UNUSED(ctx);
+    if (out_timingr == NULL || !device_is_ready(i2c1_dev)) {
+        return -ENODEV;
+    }
+    *out_timingr = sys_read32(STM32U5_I2C1_BASE + STM32U5_I2C_TIMINGR_OFF);
+    return 0;
 }
 
 static int zephyr_i2c1_apply_and_verify_timingr(void *ctx, uint32_t timingr, uint32_t pclk_hz)
@@ -310,7 +341,7 @@ static int zephyr_i2c1_apply_and_verify_timingr(void *ctx, uint32_t timingr, uin
     ec_i2c_timing_result_t verified;
 
     ARG_UNUSED(ctx);
-    if (!device_is_ready(i2c1_dev)) {
+    if (!device_is_ready(i2c1_dev) || pclk_hz == 0U) {
         return -ENODEV;
     }
 
@@ -349,13 +380,41 @@ static const ec_hal_t g_zephyr_hal = {
     .ap_set_npor_released = zephyr_ap_set_npor_released,
     .ap_set_int_n_asserted = zephyr_ap_set_int_n_asserted,
     .i2c1_apply_and_verify_timingr = zephyr_i2c1_apply_and_verify_timingr,
+    .i2c1_read_timingr = zephyr_i2c1_read_timingr,
     .charger_set_conservative_limit = NULL,
     .rtc_set_alarm_s = NULL,
-    .nv_save_opem = zephyr_nv_save_opem,
-    .nv_load_opem = zephyr_nv_load_opem,
+    .nv_save_journal = zephyr_nv_save_journal,
+    .nv_load_journal = zephyr_nv_load_journal,
+    .nv_clear_journal = zephyr_nv_clear_journal,
     .rot_get_idb_monotonic_floor = zephyr_rot_get_idb_monotonic_floor,
     .rot_commit_idb_monotonic_floor = zephyr_rot_commit_idb_monotonic_floor,
 };
+
+/* Clock-change / PM resume hook: revalidates I2C1->TIMINGR and withholds hold telemetry on error. */
+int openphone_ec_on_clock_or_resume(void)
+{
+    ec_i2c_timing_result_t tr;
+    uint32_t pclk_hz = zephyr_get_i2c1_pclk_hz();
+    k_spinlock_key_t key;
+    int rc;
+
+    key = k_spin_lock(&g_ec_lock);
+    rc = ec_i2c1_revalidate_timing(&g_ec_state,
+                                   &g_zephyr_hal,
+                                   pclk_hz,
+                                   EC_I2C1_BUS_FREQ_HZ,
+                                   &tr);
+    k_spin_unlock(&g_ec_lock, key);
+
+    if (rc != EC_RC_OK) {
+        LOG_ERR("ec_i2c1 TIMINGR revalidation FAILED (%s, pclk=%u Hz); hold telemetry withheld",
+                ec_rc_str(rc), pclk_hz);
+    } else {
+        LOG_INF("ec_i2c1 TIMINGR=0x%08x revalidated t_HD;DAT=%uns (pclk=%u Hz)",
+                tr.timingr, tr.t_hd_dat_ns, pclk_hz);
+    }
+    return rc;
+}
 
 static int sample_physical_inputs(uint8_t *switch_mask_out,
                                   bool *btn_power_out,
@@ -417,15 +476,22 @@ static void input_sample_work_handler(struct k_work *work)
     key = k_spin_lock(&g_ec_lock);
     if (btn_pwr &&
         g_ec_state.wake.btn_power_pressed == 0U &&
+        !g_boot_gate_in_progress &&
         (g_ec_state.halted_safe || !g_ec_state.ap_npor_released)) {
         g_cold_start_requested = true;
     }
-    ec_wake_update_switches(&g_ec_state, sw_mask);
-    ec_wake_set_button(&g_ec_state, true, btn_pwr);
-    ec_wake_set_button(&g_ec_state, false, btn_vol);
+    if (ec_wake_update_switches(&g_ec_state, sw_mask) != EC_RC_OK) {
+        LOG_WRN("EC_AP_INT_N assert/sync failed after switch update");
+    }
+    if (ec_wake_set_button(&g_ec_state, true, btn_pwr) != EC_RC_OK ||
+        ec_wake_set_button(&g_ec_state, false, btn_vol) != EC_RC_OK) {
+        LOG_WRN("EC_AP_INT_N assert/sync failed after button update");
+    }
     if (g_ri_irq_pending || ri_high) {
         g_ri_irq_pending = false;
-        ec_wake_signal_modem_ri(&g_ec_state);
+        if (ec_wake_signal_modem_ri(&g_ec_state) != EC_RC_OK) {
+            LOG_WRN("EC_AP_INT_N assert/sync failed after modem RI");
+        }
     }
     k_spin_unlock(&g_ec_lock, key);
 }
@@ -535,40 +601,52 @@ static int configure_output_gpios(void)
 
 static int configure_input_gpios_and_irqs(void)
 {
+    /* D2-R3 / B11: STM32 EXTI lines are shared across GPIO ports by pin number.
+     * Register hardware EXTI interrupts ONLY on 7 pairwise-unique EXTI lines:
+     *   PA0 (0), PA3 (3), PC5 (5), PC6 (6), PC7 (7), PC8 (8), PC9 (9).
+     * PA8 (kill_sw_gnss, line 8) is configured as plain GPIO_INPUT and polled every 250 ms! */
     static const struct {
         const struct gpio_dt_spec *spec;
         gpio_flags_t irq_flags;
-    } inputs[] = {
-        { &kill_sw_cell_gpio,  GPIO_INT_EDGE_BOTH     },
-        { &kill_sw_wifi_gpio,  GPIO_INT_EDGE_BOTH     },
-        { &kill_sw_mic_n_gpio, GPIO_INT_EDGE_BOTH     },
-        { &kill_sw_cam_gpio,   GPIO_INT_EDGE_BOTH     },
-        { &kill_sw_gnss_gpio,  GPIO_INT_EDGE_BOTH     },
-        { &btn_power_gpio,     GPIO_INT_EDGE_BOTH     },
-        { &btn_volume_gpio,    GPIO_INT_EDGE_BOTH     },
-        { &modem_ri_gpio,      GPIO_INT_EDGE_TO_ACTIVE },
+    } irq_inputs[] = {
+        { &kill_sw_cell_gpio,  GPIO_INT_EDGE_BOTH     }, /* PC6 -> EXTI6 */
+        { &kill_sw_wifi_gpio,  GPIO_INT_EDGE_BOTH     }, /* PC7 -> EXTI7 */
+        { &kill_sw_mic_n_gpio, GPIO_INT_EDGE_BOTH     }, /* PC8 -> EXTI8 */
+        { &kill_sw_cam_gpio,   GPIO_INT_EDGE_BOTH     }, /* PC9 -> EXTI9 */
+        { &btn_power_gpio,     GPIO_INT_EDGE_BOTH     }, /* PA3 -> EXTI3 */
+        { &btn_volume_gpio,    GPIO_INT_EDGE_BOTH     }, /* PA0 -> EXTI0 */
+        { &modem_ri_gpio,      GPIO_INT_EDGE_TO_ACTIVE }, /* PC5 -> EXTI5 */
     };
     uint32_t mask_a = 0U;
     uint32_t mask_c = 0U;
     size_t i;
     int rc;
 
-    for (i = 0U; i < ARRAY_SIZE(inputs); ++i) {
-        if (!gpio_is_ready_dt(inputs[i].spec)) {
+    /* Configure polled-only PA8 (kill_sw_gnss) as plain GPIO_INPUT (NO EXTI8 IRQ). */
+    if (!gpio_is_ready_dt(&kill_sw_gnss_gpio)) {
+        return -ENODEV;
+    }
+    rc = gpio_pin_configure_dt(&kill_sw_gnss_gpio, GPIO_INPUT);
+    if (rc != 0) {
+        return rc;
+    }
+
+    for (i = 0U; i < ARRAY_SIZE(irq_inputs); ++i) {
+        if (!gpio_is_ready_dt(irq_inputs[i].spec)) {
             return -ENODEV;
         }
-        rc = gpio_pin_configure_dt(inputs[i].spec, GPIO_INPUT);
+        rc = gpio_pin_configure_dt(irq_inputs[i].spec, GPIO_INPUT);
         if (rc != 0) {
             return rc;
         }
-        rc = gpio_pin_interrupt_configure_dt(inputs[i].spec, inputs[i].irq_flags);
+        rc = gpio_pin_interrupt_configure_dt(irq_inputs[i].spec, irq_inputs[i].irq_flags);
         if (rc != 0) {
             return rc;
         }
-        if (inputs[i].spec->port == btn_power_gpio.port) {
-            mask_a |= BIT(inputs[i].spec->pin);
-        } else if (inputs[i].spec->port == kill_sw_cell_gpio.port) {
-            mask_c |= BIT(inputs[i].spec->pin);
+        if (irq_inputs[i].spec->port == btn_power_gpio.port) {
+            mask_a |= BIT(irq_inputs[i].spec->pin);
+        } else if (irq_inputs[i].spec->port == kill_sw_cell_gpio.port) {
+            mask_c |= BIT(irq_inputs[i].spec->pin);
         } else {
             return -EINVAL;
         }
@@ -591,6 +669,53 @@ static int configure_input_gpios_and_irqs(void)
     return 0;
 }
 
+static void poll_gnss_kill_switch_250ms(void)
+{
+    int v_gnss;
+    k_spinlock_key_t key;
+
+    if (!gpio_is_ready_dt(&kill_sw_gnss_gpio)) {
+        return;
+    }
+    v_gnss = gpio_pin_get_dt(&kill_sw_gnss_gpio);
+    if (v_gnss < 0) {
+        return;
+    }
+
+    key = k_spin_lock(&g_ec_lock);
+    if (g_ec_state.switch_mask_valid) {
+        uint8_t next_mask = g_ec_state.wake.switch_mask;
+        if (v_gnss > 0) {
+            next_mask |= EC_SW5_GNSS_BIT;
+        } else {
+            next_mask &= (uint8_t)(~EC_SW5_GNSS_BIT);
+        }
+        if (next_mask != g_ec_state.wake.switch_mask) {
+            (void)ec_wake_update_switches(&g_ec_state, next_mask);
+        }
+    }
+    k_spin_unlock(&g_ec_lock, key);
+}
+
+static int run_boot_gate_guarded(ec_boot_result_t *br)
+{
+    k_spinlock_key_t key;
+    int rc;
+
+    key = k_spin_lock(&g_ec_lock);
+    g_boot_gate_in_progress = true;
+    g_cold_start_requested = false;
+    k_spin_unlock(&g_ec_lock, key);
+
+    rc = ec_boot_gate_release(&g_ec_state, &g_zephyr_hal, br);
+
+    key = k_spin_lock(&g_ec_lock);
+    g_boot_gate_in_progress = false;
+    k_spin_unlock(&g_ec_lock, key);
+
+    return rc;
+}
+
 int main(void)
 {
     ec_i2c_timing_result_t tr;
@@ -599,8 +724,10 @@ int main(void)
     bool init_btn_pwr = false;
     bool init_btn_vol = false;
     bool init_ri = false;
+    uint32_t poll_subtick = 0U;
     int rc;
 
+    /* ONLY failed output GPIO setup (cannot guarantee AP_NPOR=0 / U43 Hi-Z) may halt before boot gate. */
     rc = configure_output_gpios();
     if (rc != 0) {
         LOG_ERR("EC output GPIO init failed (%d)", rc);
@@ -608,57 +735,67 @@ int main(void)
     }
 
     ec_core_state_init(&g_ec_state, &g_zephyr_hal);
+    /* D1-R3 / N1: Defer TROPIC01 MC0/MC1 commits from I2C2 ISR to next boot gate (via OPAJ journal). */
+    g_ec_state.defer_rot_commit_to_gate = true;
     ec_i2c_target_init(&g_i2c_target_ctx);
 
+    /* Auxiliary init #1: ec_i2c1 + TIMINGR readback verification (non-fatal; withholds telemetry on error). */
     if (!device_is_ready(i2c1_dev)) {
-        LOG_ERR("ec_i2c1 device not ready");
-        return -ENODEV;
-    }
-    rc = i2c_configure(i2c1_dev, I2C_SPEED_SET(I2C_SPEED_FAST) | I2C_MODE_CONTROLLER);
-    if (rc != 0) {
-        LOG_ERR("ec_i2c1 configure failed (%d)", rc);
-        return rc;
+        LOG_ERR("ec_i2c1 device not ready; hold telemetry withheld");
+        g_ec_state.ec_i2c1_sda_hold_ns = 0U;
+    } else {
+        rc = i2c_configure(i2c1_dev, I2C_SPEED_SET(I2C_SPEED_FAST) | I2C_MODE_CONTROLLER);
+        if (rc != 0) {
+            LOG_ERR("ec_i2c1 configure failed (%d); hold telemetry withheld", rc);
+            g_ec_state.ec_i2c1_sda_hold_ns = 0U;
+        } else {
+            uint32_t pclk_hz = zephyr_get_i2c1_pclk_hz();
+            rc = ec_i2c1_revalidate_timing(&g_ec_state,
+                                           &g_zephyr_hal,
+                                           pclk_hz,
+                                           EC_I2C1_BUS_FREQ_HZ,
+                                           &tr);
+            if (rc != EC_RC_OK) {
+                LOG_ERR("ec_i2c1 TIMINGR verification FAILED (%s, pclk=%u Hz); hold telemetry withheld",
+                        ec_rc_str(rc), pclk_hz);
+                g_ec_state.ec_i2c1_sda_hold_ns = 0U;
+            } else {
+                LOG_INF("ec_i2c1 TIMINGR=0x%08x verified t_HD;DAT=%uns (min=%uns, pclk=%u Hz)",
+                        tr.timingr, tr.t_hd_dat_ns, EC_I2C1_MIN_SDA_HOLD_NS, pclk_hz);
+            }
+        }
     }
 
-    /* Program and readback-verify I2C1->TIMINGR for U30 INA232 >= 100 ns t_HD;DAT. */
-    rc = ec_i2c1_configure_and_verify(&g_ec_state,
-                                      &g_zephyr_hal,
-                                      zephyr_get_i2c1_pclk_hz(),
-                                      EC_I2C1_BUS_FREQ_HZ,
-                                      &tr);
-    if (rc != EC_RC_OK) {
-        LOG_ERR("ec_i2c1 TIMINGR readback invariant FAILED (%s)", ec_rc_str(rc));
-        return -EINVAL;
-    }
-    LOG_INF("ec_i2c1 TIMINGR=0x%08x verified t_HD;DAT=%uns (min=%uns)",
-            tr.timingr, tr.t_hd_dat_ns, EC_I2C1_MIN_SDA_HOLD_NS);
-
-    /* Configure input GPIOs and sample real switch/button state BEFORE enabling AP_EC_I2C. */
+    /* Auxiliary init #2: input GPIOs + unique EXTI IRQs + initial physical sample BEFORE I2C2 target. */
     rc = configure_input_gpios_and_irqs();
     if (rc != 0) {
-        LOG_ERR("EC input GPIO/IRQ init failed (%d)", rc);
-        return rc;
+        LOG_ERR("EC input GPIO/IRQ init failed (%d); switch telemetry marked invalid", rc);
+        g_ec_state.switch_mask_valid = false;
     }
     rc = sample_physical_inputs(&init_sw_mask, &init_btn_pwr, &init_btn_vol, &init_ri);
     if (rc != 0) {
-        LOG_ERR("Initial EC GPIO sample failed (%d)", rc);
-        return rc;
+        LOG_ERR("Initial EC GPIO sample failed (%d); switch telemetry withheld", rc);
+        ec_wake_init(&g_ec_state.wake, 0U);
+        g_ec_state.switch_mask_valid = false;
+    } else {
+        ec_wake_init(&g_ec_state.wake, init_sw_mask);
+        g_ec_state.wake.btn_power_pressed = (uint8_t)(init_btn_pwr ? 1U : 0U);
+        g_ec_state.wake.btn_volume_pressed = (uint8_t)(init_btn_vol ? 1U : 0U);
+        g_ec_state.switch_mask_valid = true;
     }
-    ec_wake_init(&g_ec_state.wake, init_sw_mask);
-    g_ec_state.wake.btn_power_pressed = (uint8_t)(init_btn_pwr ? 1U : 0U);
-    g_ec_state.wake.btn_volume_pressed = (uint8_t)(init_btn_vol ? 1U : 0U);
 
+    /* Auxiliary init #3: AP_EC_I2C target registration (non-fatal; always reach boot gate). */
     if (!device_is_ready(i2c2_dev)) {
-        LOG_ERR("AP_EC_I2C (i2c2) device not ready");
-        return -ENODEV;
-    }
-    rc = i2c_target_register(i2c2_dev, &g_i2c_target_cfg);
-    if (rc != 0) {
-        LOG_ERR("AP_EC_I2C target register failed (%d)", rc);
-        return rc;
+        LOG_ERR("AP_EC_I2C (i2c2) device not ready; continuing to boot gate");
+    } else {
+        rc = i2c_target_register(i2c2_dev, &g_i2c_target_cfg);
+        if (rc != 0) {
+            LOG_ERR("AP_EC_I2C target register failed (%d); continuing to boot gate", rc);
+        }
     }
 
-    if (ec_boot_gate_release(&g_ec_state, &g_zephyr_hal, &br) == EC_RC_OK) {
+    /* Always reach ec_boot_gate_release() after output GPIOs guarantee AP_NPOR=0 & U43 Hi-Z. */
+    if (run_boot_gate_guarded(&br) == EC_RC_OK) {
         LOG_INF("U24 boot verified: idb=%d slot=%u rollback=%u fallback=%d env=%s",
                 br.idb_verified ? 1 : 0, br.selected_slot, br.rollback_counter,
                 br.fallback_used ? 1 : 0, ec_env_source_str(br.env_source));
@@ -672,27 +809,37 @@ int main(void)
         bool do_cold_start = false;
         k_spinlock_key_t key;
 
-        k_sleep(K_MSEC(1000));
+        /* 250 ms cadence: poll PA8 (SW5 kill_sw_gnss) and tick 1 s watchdog every 4 subticks. */
+        k_sleep(K_MSEC(EC_MAIN_POLL_MS));
+        poll_gnss_kill_switch_250ms();
+        poll_subtick++;
+
         key = k_spin_lock(&g_ec_lock);
         if (g_cold_start_requested) {
             g_cold_start_requested = false;
-            do_cold_start = true;
+            if (!g_boot_gate_in_progress &&
+                (g_ec_state.halted_safe || !g_ec_state.ap_npor_released)) {
+                do_cold_start = true;
+            }
         }
-        if (g_ec_state.watchdog_armed && g_ec_state.env.boot_ok == 0U && !g_ec_state.halted_safe) {
-            uint32_t timeout = (g_ec_state.watchdog_timeout_ms > 0U)
-                                   ? g_ec_state.watchdog_timeout_ms
-                                   : EC_BOOT_WATCHDOG_TIMEOUT_MS;
-            if (timeout > 1000U && g_ec_state.watchdog_elapsed_ms < (timeout - 1000U)) {
-                g_ec_state.watchdog_elapsed_ms += 1000U;
-            } else {
-                /* Atomically claim watchdog expiry under lock so racing ACK_BOOT_OK fails closed. */
-                g_ec_state.watchdog_armed = false;
-                g_ec_state.ap_npor_released = false;
-                g_ec_state.mux.ap_npor_released = false;
-                g_ec_state.rot_verified = false;
-                g_ec_state.reset_count += 1U;
-                g_ec_state.watchdog_elapsed_ms = 0U;
-                should_trigger_wdog = true;
+        if (poll_subtick >= EC_TICKS_PER_SEC) {
+            poll_subtick = 0U;
+            if (g_ec_state.watchdog_armed && g_ec_state.env.boot_ok == 0U && !g_ec_state.halted_safe) {
+                uint32_t timeout = (g_ec_state.watchdog_timeout_ms > 0U)
+                                       ? g_ec_state.watchdog_timeout_ms
+                                       : EC_BOOT_WATCHDOG_TIMEOUT_MS;
+                if (timeout > 1000U && g_ec_state.watchdog_elapsed_ms < (timeout - 1000U)) {
+                    g_ec_state.watchdog_elapsed_ms += 1000U;
+                } else {
+                    /* Atomically claim watchdog expiry under lock so racing ACK_BOOT_OK fails closed. */
+                    g_ec_state.watchdog_armed = false;
+                    g_ec_state.ap_npor_released = false;
+                    g_ec_state.mux.ap_npor_released = false;
+                    g_ec_state.rot_verified = false;
+                    g_ec_state.reset_count += 1U;
+                    g_ec_state.watchdog_elapsed_ms = 0U;
+                    should_trigger_wdog = true;
+                }
             }
         }
         k_spin_unlock(&g_ec_lock, key);
@@ -700,7 +847,7 @@ int main(void)
         if (should_trigger_wdog || do_cold_start) {
             /* Drive AP_NPOR=0 and run SPI3 NOR re-verification in thread context with IRQs enabled. */
             (void)zephyr_ap_set_npor_released(NULL, false);
-            if (ec_boot_gate_release(&g_ec_state, &g_zephyr_hal, &br) == EC_RC_OK) {
+            if (run_boot_gate_guarded(&br) == EC_RC_OK) {
                 LOG_INF("U24 boot re-verified (%s): idb=%d slot=%u rollback=%u fallback=%d",
                         should_trigger_wdog ? "watchdog" : "cold-start",
                         br.idb_verified ? 1 : 0, br.selected_slot, br.rollback_counter,

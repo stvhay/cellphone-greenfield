@@ -114,8 +114,9 @@ uint8_t ec_protocol_handle_cmd(ec_core_state_t *state,
         if (req_len != 0U || resp_cap < EC_RESP_LEN_WAKE_REASON) {
             return EC_ERR_BAD_LEN;
         }
-        /* Atomic read-to-clear of ONLY the returned wake bits; preserves concurrent new bits. */
-        ec_wake_pop_all(state, &popped_mask, &popped_sw, &pending_after);
+        /* Atomic read-to-clear of ONLY the returned wake bits; preserves concurrent new bits.
+         * If deasserting EC_AP_INT_N fails, pending_after truthfully stays true for retry. */
+        (void)ec_wake_pop_all(state, &popped_mask, &popped_sw, &pending_after);
         ec_write_le32(&resp[0], popped_mask);
         resp[4] = (uint8_t)(pending_after ? 1U : 0U);
         resp[5] = popped_sw;

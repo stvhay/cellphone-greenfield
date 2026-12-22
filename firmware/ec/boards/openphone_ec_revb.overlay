@@ -74,7 +74,7 @@
         };
 
         kill_sw_gnss: kill_sw_gnss {
-            gpios = <&gpioa 8 GPIO_ACTIVE_HIGH>; /* pin 41 */
+            gpios = <&gpioa 8 GPIO_ACTIVE_HIGH>; /* pin 41; polled <= 250 ms (avoids EXTI8 collision with PC8) */
         };
     };
 };

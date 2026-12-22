@@ -26,6 +26,7 @@ extern "C" {
 
 #define EC_NOR_BOOT_IDB_OFFSET          0x00000000U
 #define EC_NOR_BOOT_IDB_SIZE            0x00080000U /* 524,288 B (512 KiB); 0x8000 holds RKNS idblock */
+#define EC_NOR_BOOT_IDB_RKNS_FILE_OFFSET 0x00008000U
 
 #define EC_NOR_BOOT_A_OFFSET            0x00080000U
 #define EC_NOR_BOOT_A_SIZE              0x00380000U /* 3,670,016 B (3.5 MiB) */
@@ -57,13 +58,15 @@ extern "C" {
 #define EC_OPBN_FLAG_RECOVERY           (1U << 0)   /* 1 */
 #define EC_OPBN_FLAG_IDB                (1U << 1)   /* 2 */
 
+#define EC_OPBN_IDB_MIN_PAYLOAD_SIZE      ((EC_NOR_BOOT_IDB_RKNS_FILE_OFFSET - EC_OPBN_HEADER_SIZE) + 4U) /* 32644U */
 #define EC_OPBN_IDB_MAX_PAYLOAD_SIZE      (EC_NOR_BOOT_IDB_SIZE - EC_OPBN_HEADER_SIZE)
 #define EC_OPBN_SLOT_MAX_PAYLOAD_SIZE     (EC_NOR_BOOT_A_SIZE - EC_OPBN_HEADER_SIZE)
 #define EC_OPBN_RECOVERY_MAX_PAYLOAD_SIZE (EC_NOR_RECOVERY_SIZE - EC_OPBN_HEADER_SIZE)
 #define EC_OPBN_MAX_PAYLOAD_SIZE          EC_OPBN_SLOT_MAX_PAYLOAD_SIZE
 
-/* TROPIC01 measurement slot index for boot_idb (normal slots use 0 and 1). */
+/* TROPIC01 measurement slot indices (normal slots use 0 and 1). */
 #define EC_ROT_MEAS_SLOT_IDB            2U
+#define EC_ROT_MEAS_SLOT_RECOVERY       3U
 
 typedef struct ec_opbn_header {
     uint32_t magic;
@@ -105,6 +108,38 @@ typedef struct ec_opem_record {
     uint32_t header_crc32;
     uint8_t  record_sha256[32];
 } ec_opem_record_t;
+
+/* ============================================================================
+ * D1-R3: OPAJ 128-byte LE 2-phase deferred ACK journal
+ *   [0..4]   magic "OPAJ" (0x4A41504F LE)
+ *   [4..8]   version = 1
+ *   [8..72]  opem_raw[64] (encoded OPEM record)
+ *   [72..76] target_mc0_floor (>= 1)
+ *   [76..80] target_mc1_floor (>= 1)
+ *   [80..84] acked_slot (0 or 1)
+ *   [84..88] acked_boot_seq
+ *   [88..92] acked_idb_counter (>= 1)
+ *   [92..96] header_crc32 (IEEE CRC-32 of [0..92])
+ *   [96..128] record_sha256[32] (SHA-256 of [0..96])
+ * ============================================================================ */
+#define EC_ACK_JOURNAL_MAGIC            0x4A41504FU /* "OPAJ" LE */
+#define EC_ACK_JOURNAL_VERSION          1U
+#define EC_ACK_JOURNAL_SIZE             128U
+#define EC_ACK_JOURNAL_CRC_LEN          92U
+#define EC_ACK_JOURNAL_HASH_LEN         96U
+
+typedef struct ec_ack_journal {
+    uint32_t magic;
+    uint32_t version;
+    uint8_t  opem_raw[EC_OPEM_RECORD_SIZE];
+    uint32_t target_mc0_floor;
+    uint32_t target_mc1_floor;
+    uint32_t acked_slot;
+    uint32_t acked_boot_seq;
+    uint32_t acked_idb_counter;
+    uint32_t header_crc32;
+    uint8_t  record_sha256[32];
+} ec_ack_journal_t;
 
 /* ============================================================================
  * W25Q256JW 4-byte SPI wire commands (leaves chip in 3-byte default mode for BootROM)
@@ -270,6 +305,11 @@ int ec_i2c1_configure_and_verify(struct ec_core_state *state,
                                  uint32_t pclk_hz,
                                  uint32_t bus_freq_hz,
                                  ec_i2c_timing_result_t *out);
+int ec_i2c1_revalidate_timing(struct ec_core_state *state,
+                              const ec_hal_t *hal,
+                              uint32_t pclk_hz,
+                              uint32_t bus_freq_hz,
+                              ec_i2c_timing_result_t *out);
 
 /* ============================================================================
  * Break-before-make TMUX1574 (U43) + TROPIC01 TXU0304 OE (PB1/PB2) tracker
@@ -331,8 +371,10 @@ typedef struct ec_boot_result {
     uint32_t        selected_slot;
     uint32_t        rollback_counter;
     uint32_t        trusted_floor;
+    uint32_t        trusted_idb_floor;
     bool            fallback_used;
     bool            rolled_back;
+    bool            recovery_used;
     bool            ap_npor_released;
     bool            bbm_ok;
     ec_env_source_t env_source;
@@ -349,6 +391,7 @@ typedef struct ec_core_state {
     bool                  env_dirty;
     bool                  idb_verified;
     bool                  rot_verified;
+    bool                  recovery_active;
     uint32_t              trusted_monotonic_floor;
     uint32_t              active_rollback_counter;
     uint32_t              trusted_idb_floor;
@@ -357,6 +400,15 @@ typedef struct ec_core_state {
     uint8_t               measurement_sha256[32];
     bool                  ap_npor_released;
     bool                  halted_safe;
+
+    /* Confirmed boot identity & deferred-ACK configuration (D1-R3) */
+    uint32_t              boot_generation;
+    uint32_t              last_acked_generation;
+    uint32_t              last_acked_slot;
+    uint32_t              last_acked_rollback_counter;
+    uint32_t              last_acked_idb_counter;
+    bool                  defer_rot_commit_to_gate;
+    bool                  switch_mask_valid;
 
     /* 60 s x try=3 rollback watchdog */
     bool                  watchdog_armed;
@@ -377,13 +429,16 @@ typedef struct ec_core_state {
     ec_mux_tracker_t      mux;
 } ec_core_state_t;
 
-/* OPEM / OPBN helpers */
+/* OPEM / OPBN / OPAJ helpers */
 int ec_opem_decode(const uint8_t raw[EC_OPEM_RECORD_SIZE], ec_opem_record_t *out);
 void ec_opem_encode(const ec_opem_record_t *rec, uint8_t out[EC_OPEM_RECORD_SIZE]);
 int ec_opem_select_best(const uint8_t raw_a[EC_OPEM_RECORD_SIZE],
                         const uint8_t raw_b[EC_OPEM_RECORD_SIZE],
                         ec_opem_record_t *out,
                         ec_env_source_t *source_out);
+
+int ec_ack_journal_decode(const uint8_t raw[EC_ACK_JOURNAL_SIZE], ec_ack_journal_t *out);
+void ec_ack_journal_encode(const ec_ack_journal_t *j, uint8_t out[EC_ACK_JOURNAL_SIZE]);
 
 int ec_opbn_decode(const uint8_t raw[EC_OPBN_HEADER_SIZE], ec_opbn_header_t *out);
 int ec_opbn_decode_region(const uint8_t raw[EC_OPBN_HEADER_SIZE],
@@ -394,6 +449,10 @@ int ec_opbn_decode_region(const uint8_t raw[EC_OPBN_HEADER_SIZE],
 void ec_opbn_encode(const ec_opbn_header_t *hdr, uint8_t out[EC_OPBN_HEADER_SIZE]);
 
 /* Core boot gate & release orchestrator (SOLE caller of ap_set_npor_released(true)) */
+int ec_boot_gate_release_ex(ec_core_state_t *state,
+                            const ec_hal_t *hal,
+                            bool allow_recovery,
+                            ec_boot_result_t *result_out);
 int ec_boot_gate_release(ec_core_state_t *state,
                          const ec_hal_t *hal,
                          ec_boot_result_t *result_out);
@@ -413,14 +472,15 @@ void ec_core_state_init(ec_core_state_t *state, const ec_hal_t *hal);
 
 /* Wake hub APIs (ec_wake.c) */
 void ec_wake_init(ec_wake_state_t *w, uint8_t initial_switch_mask);
-void ec_wake_update_switches(ec_core_state_t *state, uint8_t new_switch_mask);
-void ec_wake_set_button(ec_core_state_t *state, bool is_power, bool pressed);
-void ec_wake_signal_fusb302b(ec_core_state_t *state);
-void ec_wake_signal_modem_ri(ec_core_state_t *state);
-void ec_wake_signal_rtc_alarm(ec_core_state_t *state);
-void ec_wake_clear(ec_core_state_t *state, uint32_t clear_mask);
-void ec_wake_pop_mask(ec_core_state_t *state, uint32_t clear_mask, uint8_t clear_sw_flags);
-void ec_wake_pop_all(ec_core_state_t *state,
+int  ec_wake_sync_int_n(ec_core_state_t *state);
+int  ec_wake_update_switches(ec_core_state_t *state, uint8_t new_switch_mask);
+int  ec_wake_set_button(ec_core_state_t *state, bool is_power, bool pressed);
+int  ec_wake_signal_fusb302b(ec_core_state_t *state);
+int  ec_wake_signal_modem_ri(ec_core_state_t *state);
+int  ec_wake_signal_rtc_alarm(ec_core_state_t *state);
+int  ec_wake_clear(ec_core_state_t *state, uint32_t clear_mask);
+int  ec_wake_pop_mask(ec_core_state_t *state, uint32_t clear_mask, uint8_t clear_sw_flags);
+int  ec_wake_pop_all(ec_core_state_t *state,
                      uint32_t *reason_mask_out,
                      uint8_t *sw_transitions_out,
                      bool *pending_after_out);
