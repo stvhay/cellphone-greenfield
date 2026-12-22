@@ -1,0 +1,33 @@
+// OpenPhone Rev B EC — STM32U575RIT6 (LQFP-64) Renode 1.17.1 platform description
+// SPDX-License-Identifier: Apache-2.0
+//
+// Models the core peripherals used in pre-silicon bring-up of U3 (ADR 0009):
+//   - Cortex-M33 CPU, internal flash (2 MiB) & SRAM (786 KiB)
+//   - I2C1 (PB6/PB7): BQ25890 (0x6a) & INA232 (0x40, 0x41, 0x44, 0x4a)
+//   - I2C2 (PB13/PB14): AP_EC_I2C target (0x38)
+//   - I2C3 (PC0/PC1): FUSB302B (0x22)
+//   - SPI1 (PA4..PA7): TROPIC01 RoT placeholder
+//   - SPI3 (PA15, PC10..PC12): U24 W25Q256JWEIQ 32 MiB NOR
+//   - USART1 (PA9/PA10): EC debug console (115200 8N1)
+//   - GPIO control pins: PB0 (AP_NPOR), PB12 (EC_AP_INT_N), PB3/PB4 (U43),
+//     PB5 (U45), PB8 (Y3 12.288 MHz osc), PC5 (RI WKUP5), PA0/PA3 (buttons),
+//     PC6..PC9/PA8 (KILL_SW_CELL..GNSS)
+
+using "platforms/cpus/stm32u575.repl"
+
+// EC debug console (USART1 on PA9/PA10, 1.8 V)
+// Inherited from stm32u575.repl as `usart1`.
+
+// I2C1 stub devices (BQ25890 charger + 4x INA232 power monitors)
+bq25890: I2C.DummyI2CSlave @ i2c1 0x6A
+ina232_rs1: I2C.DummyI2CSlave @ i2c1 0x40
+ina232_rs2: I2C.DummyI2CSlave @ i2c1 0x41
+ina232_rs3: I2C.DummyI2CSlave @ i2c1 0x44
+ina232_rs4: I2C.DummyI2CSlave @ i2c1 0x4A
+
+// I2C3 stub device (FUSB302B USB-PD controller)
+fusb302b: I2C.DummyI2CSlave @ i2c3 0x22
+
+// U24 W25Q256JWEIQ 32 MiB SPI NOR flash (behind U43 TMUX1574 BBM mux)
+u24_nor_mem: Memory.MappedMemory @ sysbus 0x90000000
+    size: 0x02000000
