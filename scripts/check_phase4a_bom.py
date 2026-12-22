@@ -25,8 +25,8 @@ REV_A_TRUTHS_DIR = REV_A_RELEASE_DIR / "truths"
 
 FORBIDDEN_PATH_TOKENS = ("/Users/", "/home/", "file://", "\\\\")
 FORBIDDEN_BUS_FLAGS = frozenset({"I2C_ADDRESS_COLLISION", "IO_VOLTAGE_DOMAIN_MISMATCH"})
-EXPECTED_MIN_LINES = 74
-EXPECTED_MIN_PLACEMENTS = 201
+EXPECTED_MIN_LINES = 80
+EXPECTED_MIN_PLACEMENTS = 213
 FORBIDDEN_LINE_IDS = frozenset({"J5,J6,J7"})
 EXPECTED_CORE_LINE_IDS = frozenset(
     {
@@ -51,8 +51,8 @@ EXPECTED_CORE_LINE_IDS = frozenset(
         "U16",
         "U32,U35",
         "U33,U34",
-        "U18",
-        "D1,D2",
+        "U18,U42",
+        "D1,D2,D3,D4",
         "U21,U22",
         "U23",
         "U24",
@@ -66,6 +66,7 @@ EXPECTED_CORE_LINE_IDS = frozenset(
         "L1",
         "L2",
         "L3",
+        "L4",
         "Y1",
         "Y2",
         "J1",
@@ -74,6 +75,7 @@ EXPECTED_CORE_LINE_IDS = frozenset(
         "J4",
         "J10,J11,J9",
         "SW1,SW2,SW3,SW4,SW5",
+        "SW6,SW7",
         "J8",
         "J12",
     }
@@ -94,11 +96,16 @@ EXPECTED_KEY_PASSIVE_LINES: dict[str, tuple[str, str]] = {
     "R38,R39,R40,R41": ("RC0402FR-07240RL", "C114755"),
     "R42,R43,R44,R45,R46,R47": ("0402WGF2201TCE", "C25879"),
     "R48,R49": ("0402WGF4701TCE", "C25900"),
+    "R50": ("RC0402FR-0745K3L", "C137977"),
     "C1": ("CL10B474KA8NNNC", "C1623"),
     "C2,C3": ("CL21A226MAQNNNE", "C45783"),
     "C5,C6": ("GRM1555C1H102JA01D", "C76947"),
-    "C7,C70": ("CL10A475KO8NNNC", "C19666"),
+    "C7": ("CL10A225KO8NNNC", "C23630"),
+    "C70": ("CL10A475KO8NNNC", "C19666"),
+    "C71": ("CC0402KRX7R9BB473", "C272875"),
+    "C72": ("CL10A106MA8NRNC", "C96446"),
     "L3": ("DFE201612E-2R2M=P2", "C337893"),
+    "L4": ("FXL0420-1R0-M", "C167203"),
     "C10,C8,C9": ("CL21A476MQYNNNE", "C16780"),
     "C11": ("RVT1A471M0607", "C335982"),
     "C12,C13": ("0402CG180J500NT", "C1549"),
@@ -197,8 +204,8 @@ def main() -> int:
         lock: dict[str, Any] = json.loads(lock_raw)
         if lock.get("schema_version") != "epf.bom.lock.v1":
             errors.append(f"bom.lock.json unexpected schema_version: {lock.get('schema_version')!r}")
-        if lock.get("revision") != "rev-a.1":
-            errors.append(f"bom.lock.json expected revision 'rev-a.1', got {lock.get('revision')!r}")
+        if lock.get("revision") != "rev-a.2":
+            errors.append(f"bom.lock.json expected revision 'rev-a.2', got {lock.get('revision')!r}")
         qtys = lock.get("build_quantities")
         if qtys != [5, 100]:
             errors.append(f"bom.lock.json expected build_quantities [5, 100], got {qtys!r}")
@@ -245,11 +252,11 @@ def main() -> int:
                 dups = sorted({r for r in all_refdes if all_refdes.count(r) > 1})
                 errors.append(f"bom.lock.json duplicate RefDes found: {dups}")
             ref_set = set(all_refdes)
-            for req_ref in ("U39", "U40", "U41", "J12", "L3", "C70"):
+            for req_ref in ("U39", "U40", "U41", "U42", "D3", "D4", "SW6", "SW7", "J12", "L3", "L4", "C70", "C71", "C72"):
                 if req_ref not in ref_set:
-                    errors.append(f"bom.lock.json missing Rev A.1 RefDes {req_ref!r}")
-            missing_r = [f"R{i}" for i in range(1, 50) if f"R{i}" not in ref_set]
-            missing_c = [f"C{i}" for i in range(1, 71) if f"C{i}" not in ref_set]
+                    errors.append(f"bom.lock.json missing Rev A.2 RefDes {req_ref!r}")
+            missing_r = [f"R{i}" for i in range(1, 54) if f"R{i}" not in ref_set]
+            missing_c = [f"C{i}" for i in range(1, 73) if f"C{i}" not in ref_set]
             if missing_r:
                 errors.append(f"bom.lock.json missing resistor RefDes: {missing_r}")
             if missing_c:
@@ -297,7 +304,7 @@ def main() -> int:
     amort_5 = lock.get("tier_totals_amortized", {}).get("5")
     amort_100 = lock.get("tier_totals_amortized", {}).get("100")
     print(
-        f"[PASS] Phase 4a Rev A.1 BOM, lockfile & 14 rev-a-release truths valid "
+        f"[PASS] Phase 4a Rev A.2 BOM, lockfile & 14 rev-a-release truths valid "
         f"(epf.bom.lock.v1, {n_lines} lines / {n_parts} placements, 0 unpriced @qty=5, "
         f"0 bus collisions, FU-009 RK3588S2 guard clean, amort @5=${amort_5}, @100(partial)=${amort_100})"
     )

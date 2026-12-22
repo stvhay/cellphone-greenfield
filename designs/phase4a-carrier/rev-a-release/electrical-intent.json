@@ -511,6 +511,52 @@
       "trust_domain": "dom_ec",
       "power_mw_sustained": 0.0,
       "power_mw_burst": 0.0
+    },
+    {
+      "hierarchical_id": "security.wifi_lpo_gate.U42",
+      "refdes": "U42",
+      "uuid": "4a100000-0000-5000-8000-000000000053",
+      "mpn": "SN74LVC1G08DBVR",
+      "trust_domain": "dom_ec",
+      "power_mw_sustained": 0.1,
+      "power_mw_burst": 1.0,
+      "truth_sha256": "e068d2c735bb52bf6940495e44affc3278f89ac149e11fab2ff233dd8e96cfe6"
+    },
+    {
+      "hierarchical_id": "security.kill_esd.D3",
+      "refdes": "D3",
+      "uuid": "4a100000-0000-5000-8000-000000000054",
+      "mpn": "TPD4E05U06DQAR",
+      "trust_domain": "dom_io",
+      "power_mw_sustained": 0.0,
+      "power_mw_burst": 0.0
+    },
+    {
+      "hierarchical_id": "security.btn_esd.D4",
+      "refdes": "D4",
+      "uuid": "4a100000-0000-5000-8000-000000000055",
+      "mpn": "TPD4E05U06DQAR",
+      "trust_domain": "dom_io",
+      "power_mw_sustained": 0.0,
+      "power_mw_burst": 0.0
+    },
+    {
+      "hierarchical_id": "ui.btn_power.SW6",
+      "refdes": "SW6",
+      "uuid": "4a100000-0000-5000-8000-000000000056",
+      "mpn": "B3U-3000P",
+      "trust_domain": "dom_io",
+      "power_mw_sustained": 0.0,
+      "power_mw_burst": 0.0
+    },
+    {
+      "hierarchical_id": "ui.btn_volume.SW7",
+      "refdes": "SW7",
+      "uuid": "4a100000-0000-5000-8000-000000000057",
+      "mpn": "B3U-3000P",
+      "trust_domain": "dom_io",
+      "power_mw_sustained": 0.0,
+      "power_mw_burst": 0.0
     }
   ],
   "power_rails": [
@@ -577,7 +623,8 @@
         "power.wifi_sup_vio.U37",
         "power.wifi_schmitt.U38",
         "security.kill_schmitt.U39",
-        "power.sw_cam1v8.U41"
+        "power.sw_cam1v8.U41",
+        "security.wifi_lpo_gate.U42"
       ]
     },
     {
@@ -1311,7 +1358,8 @@
         "BT_UART_TX",
         "BT_UART_RX",
         "BT_UART_RTS_N",
-        "BT_UART_CTS_N"
+        "BT_UART_CTS_N",
+        "WIFI_LPO_32K"
       ],
       "unisolated_signals": [],
       "ec_telemetry_readonly": true
@@ -1784,6 +1832,30 @@
       "peer_io_v": 1.8,
       "mux_mode": "UART_RX",
       "bus_id": "ap_bt_uart"
+    },
+    {
+      "pad_id": "EC_PA2_LSCO_32K",
+      "peripheral": "security.wifi_lpo_gate.U42",
+      "signal": "A",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "LSCO_32K_OUT"
+    },
+    {
+      "pad_id": "EC_PA3_BTN_POWER_N",
+      "peripheral": "ui.btn_power.SW6",
+      "signal": "BTN_POWER_N",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_IN_PU"
+    },
+    {
+      "pad_id": "EC_PA0_BTN_VOLUME_N",
+      "peripheral": "ui.btn_volume.SW7",
+      "signal": "BTN_VOLUME_N",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_IN_PU"
     }
   ]
 }

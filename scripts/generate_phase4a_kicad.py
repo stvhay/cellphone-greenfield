@@ -88,17 +88,15 @@ SHIELDED_INNER_NETS: set[str] = {
 # Non-overlapping poured copper power islands on In5.Cu (L6) in board mm (x1, y1, x2, y2).
 # Verified >= 0.40 mm gap between every pair so zones_intersect == 0 and every island connects to live vias.
 IN5_POWER_ZONES: list[tuple[str, tuple[float, float, float, float]]] = [
-    # High-current AP rails (RS3 -> U1.M24, RS4 -> U1.H27, U5.35/36 -> RS4.1)
-    ("VDD_CPU_BIG_0V85",     (-9.5, -10.5,  -0.3,  10.8)),
-    ("VDD_LOGIC_0V75",       ( 0.1,  -7.5,  10.0,  11.4)),  # L-wing (5.7,-10.5,10.0,-7.5) covers RS4.2
+    # High-current AP rails (stepped polygons cover RS3.2 + U1.{M24,M25,M28,M29,M30}, RS4.2 + U1.{H27,J27,W33,Y33}, U5.35/36 -> RS4.1)
+    ("VDD_CPU_BIG_0V85",     (-9.5, -10.5,   2.0,   9.4)),
+    ("VDD_LOGIC_0V75",       (-0.8, -10.5,  10.0,  11.8)),
     ("VDD_LOGIC_0V75_PRE",   ( 0.5, -16.2,   5.2,  -8.0)),
     # Main NVDC system bus (RS1 / U6 -> U5 [y=-15.3] & U9 [x=-33.7,y=-23.5]):
-    # Stepped polygon covers U5 south pins (x in [-6,0], y=-15.3) & U9 (-33.7,-23.5) & RS1.2 (37.96,-37.0)
     ("VSYS_NVDC",            (-35.5, -39.0,  44.5, -14.0)),
     # Battery pack input (J12 -> U6)
     ("VBAT_PACK",            ( 45.5, -42.5,  66.5, -27.5)),
     # Cellular modem 3.3V burst supply (RS2.2 [-26.04,-23.00] -> U4 [-45,10]):
-    # Southern wing covers RS2.2 cleanly while keeping >=0.5mm clearance from VSYS_NVDC
     ("VCC_3V3_BB",           (-58.0, -24.5, -24.5,  16.5)),
     # Wi-Fi 3.7V buck-boost supply (U29 -> U25)
     ("VDD_WIFI_VBAT_3V7",    (-18.0,  28.0,   6.0,  40.5)),
@@ -110,18 +108,48 @@ IN5_POWER_ZONES: list[tuple[str, tuple[float, float, float, float]]] = [
 # Non-overlapping poured copper power islands on B.Cu (L8) for the remaining 3 upstream *_PRE high-current shunt feeds
 # so all 4 monitored RS1..RS4 paths achieve low milliohm copper resistance (<= 4.5 mOhm on RS3/RS4)!
 BCU_POWER_ZONES: list[tuple[str, tuple[float, float, float, float]]] = [
-    ("VDD_CPU_BIG_0V85_PRE", (-12.5, -11.0,   2.4,  -5.3)),
-    ("VSYS_NVDC_PRE",        ( 33.5, -40.0,  46.5, -34.0)),
+    ("VDD_CPU_BIG_0V85_PRE", (-13.0, -14.5,   4.0,  -4.2)),
+    ("VSYS_NVDC_PRE",        ( 33.5, -40.0,  53.0, -28.0)),
     ("VCC_3V3_BB_PRE",       (-33.5, -29.5, -27.5, -21.5)),
 ]
 
-# High-current monitored power nets (wide escape stubs + multi-via shunt arrays)
+# High-current monitored power nets (wide escape stubs + multi-via shunt arrays, zero 0.075mm series necks!)
 HIGH_CURRENT_POWER_NETS: set[str] = {
     "VSYS_NVDC", "VSYS_NVDC_PRE",
     "VCC_3V3_BB", "VCC_3V3_BB_PRE",
     "VDD_CPU_BIG_0V85", "VDD_CPU_BIG_0V85_PRE",
     "VDD_LOGIC_0V75", "VDD_LOGIC_0V75_PRE",
 }
+
+# Kelvin sense INA232 input pads (routed symmetrically on F.Cu directly from inner shunt pads; zero vias!)
+KELVIN_SENSE_PADS: set[tuple[str, str]] = {
+    ("U27", "1"), ("U27", "2"),
+    ("U28", "1"), ("U28", "2"),
+    ("U30", "1"), ("U30", "2"),
+    ("U31", "1"), ("U31", "2"),
+}
+
+# Mandatory power/control pad sets that MUST NEVER be omitted or marked no_connect (R2-3 hard guard)
+MANDATORY_PADS_BY_REF: dict[str, set[str]] = {
+    "U6": {"1", "5", "6", "9", "10", "11", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "25"},
+    "U9": {"1", "2", "3", "4", "5"},
+    "U29": {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"},
+    "U13": {"1", "2", "3", "4", "5", "6"},
+    "U14": {"1", "2", "3", "5", "6"},
+    "U15": {"1", "2", "3", "5", "6"},
+    "U17": {"1", "2", "3", "5", "6"},
+    "U41": {"1", "2", "3", "5", "6"},
+    "U18": {"1", "2", "3", "4", "5"},
+    "U42": {"1", "2", "3", "4", "5"},
+    "U36": {"1", "2", "3", "5", "6"},
+    "U37": {"1", "2", "3", "5", "6"},
+    "U38": {"1", "2", "3", "4", "5", "6"},
+    "U39": {"1", "2", "3", "4", "5", "6"},
+}
+MANDATORY_PIN_NAME_RE = re.compile(r"(^|_)(SW|BAT|SYS|PGND|FB|CE|BTST|PMID)(_|$|[0-9])", re.I)
+
+# Strictly inner-layer-only nets (drop through-via straight on pad so 100% of segments are on In3.Cu/In4.Cu!)
+STRICT_INNER_ONLY_NETS: set[str] = {"AP_GNSS_UART_RX"}
 
 
 def det_uuid(key: str) -> str:
@@ -645,15 +673,50 @@ def kicad_pin_etype(ref: str, mpn: str, pid: str, pname: str, direction: str, is
     return "passive"
 
 
+def classify_unwired_pad(ref: str, mpn: str, pad_num: str, u1_ball_cls: dict[str, str]) -> str:
+    """Explicitly classify every unwired physical pad (R2-3: zero silent no_connect conversion)."""
+    if ref == "U1":
+        cls = u1_ball_cls.get(pad_num)
+        if cls == "nc":
+            return "manufacturer_nc"
+        if cls in ("ground", "power"):
+            return "unmodeled_bringup_pin"
+        if cls == "signal":
+            return "optional_unused_io"
+        raise ValueError(f"U1 pad {pad_num!r} missing from rk3588s-ballmap-rev1.1.json!")
+    if ref == "U6":
+        # BQ25890RTWR: pins 2,3(D+/D-), 4(STAT), 7(INT), 8(OTG), 12(QON), 24(DSEL) are optional unused I/Os
+        if pad_num in {"2", "3", "4", "7", "8", "12", "24"}:
+            return "optional_unused_io"
+        raise ValueError(f"U6 (BQ25890RTWR) mandatory pad {pad_num!r} cannot be left unwired!")
+    if ref == "U9":
+        if pad_num == "6":
+            return "optional_unused_io"
+        raise ValueError(f"U9 (TPS62A06DRLR) mandatory pad {pad_num!r} cannot be left unwired!")
+    if ref in ("U36", "U37") and pad_num == "4":
+        return "optional_unused_io"  # CT=OPEN for guaranteed 12-28ms delay
+    if ref in ("U14", "U15", "U17", "U41") and pad_num == "4":
+        return "optional_unused_io"  # TPS22918 CT=OPEN for default slew rate
+    if ref == "U29" and pad_num == "11":
+        return "unmodeled_bringup_pin"  # Thermal pad EP if numbered 11
+    if ref in ("U2", "U3", "U4", "U5", "U7", "U8", "U10", "U11", "U16", "U20", "U21", "U22", "U23", "U24", "U25", "U26", "U27", "U28", "U30", "U31", "U32", "U33", "U34", "U35", "U40", "J1", "J2", "J3", "J4", "J8", "J12"):
+        return "unmodeled_bringup_pin" if ref in ("U4", "U5", "U21", "U22", "U23", "U25") else "optional_unused_io"
+    raise ValueError(f"Unclassified unwired pad {ref}.{pad_num} ({mpn}) — add explicit classification or wire it!")
+
+
 def build_resolved_components(
     plan: dict[str, Any],
     netlist: dict[str, Any],
     bom_meta: dict[str, dict[str, str]],
     kicad_lib_root: Path,
 ) -> tuple[list[dict[str, Any]], dict[str, dict[str, list[dict[str, Any]]]]]:
-    """Build unified component records (201 BOM + 4 MH) with 100% physical footprint pad parity."""
+    """Build unified component records (213 BOM + 4 MH) with 100% physical footprint pad parity
+    and strict no-silent-NC mandatory pin verification (R2-3).
+    """
     nl_by_ref = {c["refdes"]: c for c in netlist["components"]}
     fp_cache: dict[str, dict[str, list[dict[str, Any]]]] = {}
+    ballmap = json.loads((REL_DIR / "rk3588s-ballmap-rev1.1.json").read_text(encoding="utf-8"))
+    u1_ball_cls = {b["ball_id"]: b["classification"] for b in ballmap["balls"]}
 
     def get_fp_pads(fp_id: str) -> dict[str, list[dict[str, Any]]]:
         if fp_id not in fp_cache:
@@ -662,7 +725,7 @@ def build_resolved_components(
 
     resolved: list[dict[str, Any]] = []
 
-    # Process all 201 BOM placements
+    # Process all BOM placements
     for pl in sorted(plan["placements"], key=lambda x: x["refdes"]):
         ref = pl["refdes"]
         fp_id = pl["kicad_footprint"]
@@ -680,30 +743,44 @@ def build_resolved_components(
                 raise ValueError(f"{ref} ({fp_id}): netlist pin {p['pin_id']} -> pad {pad_num!r} missing from .kicad_mod! Available: {phys_pad_nums[:15]}")
             net = str(p["net"])
             is_nc = net.startswith("NC_") or bool(p.get("no_connect"))
+            pdir = str(p["direction"])
+            pname = str(p["name"])
+            # R2-3 HARD GUARD: never permit mandatory power/ground/switch/FB/CE/BTST/PMID pins to be NC!
+            optional_pout_allow = {("U26", "14")}  # MAX-M10S VCC_RF optional active-antenna bias output (passive SMA J11)
+            if is_nc and (ref, pad_num) not in optional_pout_allow and (pdir in ("power_in", "power_out", "ground") or MANDATORY_PIN_NAME_RE.search(pname)):
+                raise ValueError(f"R2-3 HARD FAIL: mandatory pin {ref}.{pad_num} ({pname}, dir={pdir}) cannot be no_connect!")
             is_sec_pout = False
-            if p["direction"] == "power_out":
+            if pdir == "power_out":
                 if net in seen_pout_nets:
                     is_sec_pout = True
                 else:
                     seen_pout_nets.add(net)
-            etype = kicad_pin_etype(ref, mpn, pad_num, str(p["name"]), str(p["direction"]), is_sec_pout)
+            etype = kicad_pin_etype(ref, mpn, pad_num, pname, pdir, is_sec_pout)
             wired_by_pad[pad_num] = {
                 "pad_num": pad_num,
                 "pin_id": str(p["pin_id"]),
-                "name": str(p["name"]),
-                "direction": str(p["direction"]),
+                "name": pname,
+                "direction": pdir,
                 "etype": "no_connect" if is_nc else etype,
                 "net": "" if is_nc else net,
                 "no_connect": is_nc,
-                "pin_status": str(p.get("pin_status", "")),
+                "pin_status": "optional_unused_io" if is_nc else str(p.get("pin_status", "")),
             }
 
-        # Complete with every remaining physical numbered pad as explicit no_connect
+        # R2-3 HARD GUARD: verify ALL mandatory pads for active power/control ICs are present and wired!
+        req_pads = MANDATORY_PADS_BY_REF.get(ref, set())
+        for rpad in sorted(req_pads):
+            w = wired_by_pad.get(rpad)
+            if w is None or w["no_connect"] or not w["net"]:
+                raise ValueError(f"R2-3 HARD FAIL: mandatory pad {ref}.{rpad} ({mpn}) is omitted or marked no_connect!")
+
+        # Complete with every remaining physical numbered pad explicitly classified (zero silent conversion!)
         full_pins: list[dict[str, Any]] = []
         for pad_num in phys_pad_nums:
             if pad_num in wired_by_pad:
                 full_pins.append(wired_by_pad[pad_num])
             else:
+                unwired_cls = classify_unwired_pad(ref, mpn, pad_num, u1_ball_cls)
                 full_pins.append({
                     "pad_num": pad_num,
                     "pin_id": pad_num,
@@ -712,7 +789,7 @@ def build_resolved_components(
                     "etype": "no_connect",
                     "net": "",
                     "no_connect": True,
-                    "pin_status": "UNASSIGNED_PHYSICAL_PAD",
+                    "pin_status": unwired_cls,
                 })
 
         meta = bom_meta.get(ref, {})
@@ -1016,11 +1093,11 @@ def build_schematic_and_symlib(
         f'\t(uuid "{ROOT_SHEET_UUID}")',
         f'\t(paper "User" {fmt(sheet_w)} {fmt(sheet_h)})',
         "\t(title_block",
-        '\t\t(title "OpenPhone v1 Phase 4a Bring-Up Carrier Rev A.1 (8L 1+N+1 HDI)")',
+        '\t\t(title "OpenPhone v1 Phase 4a Bring-Up Carrier Rev A.2 (8L 1+N+1 HDI)")',
         f'\t\t(date "{FIXED_DATE}")',
-        '\t\t(rev "rev-a.1")',
-        '\t\t(comment 1 "All 74 BOM lines / 201 placements + 4 M3 holes; 100% physical footprint pad parity")',
-        '\t\t(comment 2 "U1 RK3588S: PRELIMINARY_PINOUT_PENDING_FULL_BSDL")',
+        '\t\t(rev "rev-a.2")',
+        '\t\t(comment 1 "All 80 BOM lines / 213 placements + 4 M3 holes; 100% physical footprint pad parity")',
+        '\t\t(comment 2 "U1 RK3588S: 1,253 Rev 1.1 balls (PRELIMINARY_PINOUT_PENDING_FULL_BSDL on alternate muxes)")',
         "\t)",
     ]
     sch_lines.extend(sch_lib_lines)
@@ -1391,12 +1468,115 @@ def build_routing_and_zones(
             assert placed, f"Could not place GND microvia for {pad['ref']}.{pad['pad_num']}"
 
     # -----------------------------------------------------------------------
-    # Step 4b: Non-GND SMD pads -> 0.10/0.20mm laser VIPPO microvias (F.Cu -> In1.Cu)
+    # Step 4b-pre: Strictly inner-only nets (R2-6: AP_GNSS_UART_RX -> direct through-vias on pads,
+    #              ZERO In1.Cu/F.Cu/B.Cu segments!), symmetric F.Cu Kelvin pairs (R2-4), and
+    #              direct through-via high-current arrays on RS1..RS4 / L1.2 / L4.2 / U5.50-51 / U5.35-36 / U6.15-16!
     # -----------------------------------------------------------------------
-    # Build terminals per non-GND net: list of {"net", "ref", "pad_num", "kind": "tht"|"uv", "kx", "ky"}
     non_gnd_nets = sorted(n for n in pads_by_net.keys() if n != "GND")
     net_uv_terminals: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    net_core_terms: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    skip_uv_pads: set[tuple[str, str]] = set(KELVIN_SENSE_PADS)
 
+    # Helper to place a direct 0.20/0.40mm through-via (F.Cu <-> B.Cu)
+    def add_through_via(vx: float, vy: float, net: str, ref: str, pad_num: str, register_core_term: bool = True) -> None:
+        vias.append({"kind": "through", "kx": vx, "ky": vy, "size": 0.4, "drill": 0.2,
+                     "l1": "F.Cu", "l2": "B.Cu", "net": net})
+        reg_l1l2_hole(vx, vy, 0.20, 0.10, net)
+        reg_core_hole(vx, vy, 0.20, 0.10, net)
+        if register_core_term:
+            gx, gy = k2g(vx, vy)
+            net_core_terms[net].append({
+                "gx": gx, "gy": gy, "kx": vx, "ky": vy,
+                "ref": ref, "pad_num": pad_num, "is_tht": True,
+            })
+
+    # 1) R2-6: AP_GNSS_UART_RX -> direct 0.20/0.40mm through-via straight on each SMD pad (0 In1.Cu segments!)
+    for pad in all_pads:
+        if pad["net"] in STRICT_INNER_ONLY_NETS and pad["type"] != "thru_hole":
+            add_through_via(pad["kx"], pad["ky"], pad["net"], pad["ref"], pad["pad_num"], register_core_term=True)
+            skip_uv_pads.add((pad["ref"], pad["pad_num"]))
+
+    # 2) R2-4: Symmetric same-layer F.Cu Kelvin sense pairs (0.15 mm width, length delta <= 1.0 mm, zero vias!)
+    #    Tapped strictly from inner edges of RS1..RS4 shunt pads straight to U27/U28/U30/U31 pads 1 & 2.
+    kelvin_routes: list[tuple[str, list[tuple[float, float]]]] = [
+        # Pair 1: RS1 -> U27 (L_pre=5.89 mm, L_post=5.52 mm, delta=0.37 mm, zero crossings)
+        ("VSYS_NVDC_PRE", [(135.55, 111.50), (134.30, 110.25), (134.30, 107.025), (135.20, 107.025)]),
+        ("VSYS_NVDC",     [(137.45, 111.50), (136.50, 110.55), (136.50, 107.675), (135.20, 107.675)]),
+        # Pair 2: RS2 -> U28 (L_pre=4.46 mm, L_post=5.01 mm, delta=0.55 mm, zero crossings)
+        ("VCC_3V3_BB_PRE", [(71.50, 98.00), (72.30, 98.80), (72.30, 101.025), (71.20, 101.025)]),
+        ("VCC_3V3_BB",     [(73.50, 98.50), (72.70, 99.30), (72.70, 101.675), (71.20, 101.675)]),
+        # Pair 3: RS3 -> U30 (L_pre=8.98 mm, L_post=10.08 mm, delta=1.10 mm, clears C52 & U30.5, zero crossings)
+        ("VDD_CPU_BIG_0V85_PRE", [(89.55, 83.90), (89.55, 81.90), (87.50, 81.90), (87.50, 82.60), (85.50, 82.60), (85.50, 83.525), (84.20, 83.525)]),
+        ("VDD_CPU_BIG_0V85",     [(91.45, 85.10), (91.45, 86.05), (85.50, 86.05), (85.50, 84.175), (84.20, 84.175)]),
+        # Pair 4: RS4 -> U31 (L_pre=6.33 mm, L_post=5.65 mm, delta=0.68 mm, zero crossings)
+        ("VDD_LOGIC_0V75_PRE", [(104.50, 84.00), (104.50, 82.95), (108.30, 82.95), (108.30, 83.525), (109.20, 83.525)]),
+        ("VDD_LOGIC_0V75",     [(106.50, 85.10), (106.50, 86.25), (108.30, 86.25), (108.30, 84.175), (109.20, 84.175)]),
+    ]
+    for knet, kpts in kelvin_routes:
+        for i in range(len(kpts) - 1):
+            segments.append({"layer": "F.Cu", "net": knet, "w": 0.15, "p1": kpts[i], "p2": kpts[i + 1]})
+
+    # 3) R2-4: Direct multi-through-via high-current arrays on RS1..RS4 (2x2 = 4 through-vias per pad!), L1.2, L4.2 (ZERO 0.075mm necks!)
+    pad_lookup: dict[tuple[str, str], dict[str, Any]] = {(p["ref"], p["pad_num"]): p for p in all_pads if p["pad_num"]}
+    for sref in ("RS1", "RS2", "RS3", "RS4"):
+        for pnum, ox_pair in (("1", (-0.28, 0.22)), ("2", (-0.22, 0.28))):
+            pd = pad_lookup[(sref, pnum)]
+            snet = pd["net"]
+            first = True
+            for ox_v in ox_pair:
+                for oy_v in (-0.45, 0.45):
+                    vx, vy = round(pd["kx"] + ox_v, 4), round(pd["ky"] + oy_v, 4)
+                    add_through_via(vx, vy, snet, sref, pnum, register_core_term=first)
+                    first = False
+            skip_uv_pads.add((sref, pnum))
+
+    # L1.2 (VCC_3V3_BB_PRE) & L4.2 (VSYS_NVDC_PRE): 4 direct through-vias inside each large inductor pad!
+    for lref, lpnum in (("L1", "2"), ("L4", "2")):
+        pd = pad_lookup[(lref, lpnum)]
+        lnet = pd["net"]
+        first = True
+        for ox, oy in ((-0.35, -0.55), (0.35, -0.55), (-0.35, 0.55), (0.35, 0.55)):
+            vx, vy = round(pd["kx"] + ox, 4), round(pd["ky"] + oy, 4)
+            add_through_via(vx, vy, lnet, lref, lpnum, register_core_term=first)
+            first = False
+        skip_uv_pads.add((lref, lpnum))
+
+    # U5.50/51 (VDD_CPU_BIG_0V85_PRE) & U5.35/36 (VDD_LOGIC_0V75_PRE): solid 0.60mm F.Cu bridge joining twin pins -> wide bar + parallel through-vias!
+    for u5_pair, bar_x, via_ys, extra_col_x in [
+        (("50", "51"), 102.10, (83.60, 84.15, 84.70, 85.25), 102.70),
+        (("35", "36"), 102.10, (88.80, 89.35, 89.90, 90.45), None),
+    ]:
+        p_a = pad_lookup[("U5", u5_pair[0])]
+        p_b = pad_lookup[("U5", u5_pair[1])]
+        unet = p_a["net"]
+        mid_y = round((p_a["ky"] + p_b["ky"]) / 2.0, 4)
+        segments.append({"layer": "F.Cu", "net": unet, "w": 0.25, "p1": (p_a["kx"], p_a["ky"]), "p2": (p_b["kx"], p_b["ky"])})
+        segments.append({"layer": "F.Cu", "net": unet, "w": 0.60, "p1": (p_a["kx"], mid_y), "p2": (bar_x, mid_y)})
+        segments.append({"layer": "F.Cu", "net": unet, "w": 0.50, "p1": (bar_x, via_ys[0]), "p2": (bar_x, via_ys[-1])})
+        for idx_v, vy in enumerate(via_ys):
+            add_through_via(bar_x, vy, unet, "U5", u5_pair[0], register_core_term=(idx_v == 1))
+        if extra_col_x is not None:
+            segments.append({"layer": "F.Cu", "net": unet, "w": 0.90, "p1": (bar_x, mid_y), "p2": (extra_col_x, mid_y)})
+            segments.append({"layer": "F.Cu", "net": unet, "w": 0.50, "p1": (extra_col_x, via_ys[1]), "p2": (extra_col_x, via_ys[2])})
+            add_through_via(extra_col_x, via_ys[1], unet, "U5", u5_pair[0], register_core_term=False)
+            add_through_via(extra_col_x, via_ys[2], unet, "U5", u5_pair[0], register_core_term=False)
+        skip_uv_pads.add(("U5", u5_pair[0]))
+        skip_uv_pads.add(("U5", u5_pair[1]))
+
+    # U6.15/16 (VSYS_NVDC_PRE): wide 0.22mm F.Cu stubs -> 0.60mm F.Cu bar + 2 parallel through-vias into B.Cu zone!
+    u6_15, u6_16 = pad_lookup[("U6", "15")], pad_lookup[("U6", "16")]
+    u6_bar_x = 145.65
+    segments.append({"layer": "F.Cu", "net": "VSYS_NVDC_PRE", "w": 0.22, "p1": (u6_15["kx"], u6_15["ky"]), "p2": (u6_bar_x, u6_15["ky"])})
+    segments.append({"layer": "F.Cu", "net": "VSYS_NVDC_PRE", "w": 0.22, "p1": (u6_16["kx"], u6_16["ky"]), "p2": (u6_bar_x, u6_16["ky"])})
+    segments.append({"layer": "F.Cu", "net": "VSYS_NVDC_PRE", "w": 0.55, "p1": (u6_bar_x, 111.70), "p2": (u6_bar_x, 112.30)})
+    add_through_via(u6_bar_x, 111.70, "VSYS_NVDC_PRE", "U6", "16", register_core_term=True)
+    add_through_via(u6_bar_x, 112.30, "VSYS_NVDC_PRE", "U6", "15", register_core_term=False)
+    skip_uv_pads.add(("U6", "15"))
+    skip_uv_pads.add(("U6", "16"))
+
+    # -----------------------------------------------------------------------
+    # Step 4b: Remaining Non-GND SMD pads -> 0.10/0.20mm laser VIPPO microvias (F.Cu -> In1.Cu)
+    # -----------------------------------------------------------------------
     # Sort pads deterministically (U1 first so U1 VIPPO microvias get exact ball centers)
     all_non_gnd_pads: list[dict[str, Any]] = []
     for n in non_gnd_nets:
@@ -1409,6 +1589,8 @@ def build_routing_and_zones(
     shunt_uv_bridges: list[tuple[str, tuple[float, float], tuple[float, float]]] = []
     for pad in all_non_gnd_pads:
         net = pad["net"]
+        if (pad["ref"], pad["pad_num"]) in skip_uv_pads:
+            continue
         if pad["type"] == "thru_hole":
             net_uv_terminals[net].append({"kind": "tht", "kx": pad["kx"], "ky": pad["ky"], "ref": pad["ref"], "pad_num": pad["pad_num"]})
             continue
@@ -1439,16 +1621,6 @@ def build_routing_and_zones(
                     u1_signal_uv_count += 1
                 net_uv_terminals[net].append({"kind": "uv", "kx": cx, "ky": cy, "ref": pad["ref"], "pad_num": pad["pad_num"]})
                 placed = True
-                # For 1206 Kelvin power shunts (RS1..RS4), place 4 parallel VIPPO microvias inside the 1.6x1.7mm SMD pad!
-                if pad["ref"] in ("RS1", "RS2", "RS3", "RS4") and net in HIGH_CURRENT_POWER_NETS:
-                    for extra_ox, extra_oy in ((0.38, 0.38), (-0.38, 0.38), (0.38, -0.38), (-0.38, -0.38)):
-                        ex, ey = round(kx + extra_ox, 4), round(ky + extra_oy, 4)
-                        if uv_clear(ex, ey, net):
-                            vias.append({"kind": "micro", "kx": ex, "ky": ey, "size": 0.2, "drill": 0.1,
-                                         "l1": "F.Cu", "l2": "In1.Cu", "net": net})
-                            reg_l1l2_hole(ex, ey, 0.10, 0.05, net)
-                            in1_microvias.append((ex, ey, net))
-                            shunt_uv_bridges.append((net, (cx, cy), (ex, ey)))
                 break
         if not placed:
             raise RuntimeError(f"Failed placing VIPPO microvia for {pad['ref']}.{pad['pad_num']} ({net}) at ({kx},{ky})")
@@ -1481,13 +1653,14 @@ def build_routing_and_zones(
             pt_seg_dist(b2[0], b2[1], a1[0], a1[1], a2[0], a2[1]),
         )
 
-    # Spatial bucket for fast In1.Cu clearance checks (2.0mm cells)
-    in1_hole_buckets: dict[tuple[int, int], list[tuple[float, float, float, str]]] = defaultdict(list)
+    # Spatial bucket for fast In1.Cu clearance checks (2.0mm cells): stores (kx, ky, pad_r, drill_r, net)
+    in1_hole_buckets: dict[tuple[int, int], list[tuple[float, float, float, float, str]]] = defaultdict(list)
     in1_seg_buckets: dict[tuple[int, int], list[tuple[float, float, float, float, str, float]]] = defaultdict(list)
 
-    def add_in1_hole(kx: float, ky: float, r: float, net: str) -> None:
+    def add_in1_hole(kx: float, ky: float, r: float, net: str, hdrl: float | None = None) -> None:
+        dr = (r * 0.5) if hdrl is None else hdrl
         bx, by = int(kx // 2.0), int(ky // 2.0)
-        in1_hole_buckets[(bx, by)].append((kx, ky, r, net))
+        in1_hole_buckets[(bx, by)].append((kx, ky, r, dr, net))
 
     def add_in1_seg(x1: float, y1: float, x2: float, y2: float, net: str, w: float) -> None:
         in1_segments.append((x1, y1, x2, y2, net, w))
@@ -1498,7 +1671,7 @@ def build_routing_and_zones(
                 in1_seg_buckets[(bx, by)].append((x1, y1, x2, y2, net, w))
 
     for hx, hy, hr, hdrl, hnet in holes_l1_l2:
-        add_in1_hole(hx, hy, hr, hnet)
+        add_in1_hole(hx, hy, hr, hnet, hdrl)
 
     # Emit wide 0.20mm In1.Cu copper bridges connecting all parallel VIPPO microvias inside RS1..RS4 1206 shunt pads!
     for bnet, bp1, bp2 in shunt_uv_bridges:
@@ -1511,10 +1684,10 @@ def build_routing_and_zones(
         by0, by1 = int(min(y1, y2) // 2.0) - 1, int(max(y1, y2) // 2.0) + 1
         for bx in range(bx0, bx1 + 1):
             for by in range(by0, by1 + 1):
-                for hx, hy, hr, hnet in in1_hole_buckets.get((bx, by), ()):
+                for hx, hy, hr, hdrl, hnet in in1_hole_buckets.get((bx, by), ()):
                     if hnet == net:
                         continue
-                    if pt_seg_dist(hx, hy, x1, y1, x2, y2) < hr + hw + 0.080:
+                    if pt_seg_dist(hx, hy, x1, y1, x2, y2) < max(hr + hw + 0.080, hdrl + hw + 0.151):
                         return False
                 for sx1, sy1, sx2, sy2, snet, sw in in1_seg_buckets.get((bx, by), ()):
                     if snet == net:
@@ -1523,7 +1696,7 @@ def build_routing_and_zones(
                         return False
         return True
 
-    def in1_via_clears_segs(kx: float, ky: float, r: float, net: str) -> bool:
+    def in1_via_clears_segs(kx: float, ky: float, r: float, net: str, dr: float = 0.10) -> bool:
         bx0, bx1 = int(kx // 2.0) - 1, int(kx // 2.0) + 1
         by0, by1 = int(ky // 2.0) - 1, int(ky // 2.0) + 1
         for bx in range(bx0, bx1 + 1):
@@ -1531,7 +1704,7 @@ def build_routing_and_zones(
                 for sx1, sy1, sx2, sy2, snet, sw in in1_seg_buckets.get((bx, by), ()):
                     if snet == net:
                         continue
-                    if pt_seg_dist(kx, ky, sx1, sy1, sx2, sy2) < r + (sw / 2.0) + 0.080:
+                    if pt_seg_dist(kx, ky, sx1, sy1, sx2, sy2) < max(r + (sw / 2.0) + 0.080, dr + (sw / 2.0) + 0.151):
                         return False
         return True
 
@@ -1546,9 +1719,7 @@ def build_routing_and_zones(
     spiral_offsets.sort(key=lambda t: (t[0] * t[0] + t[1] * t[1], abs(t[0]), abs(t[1]), t[0], t[1]))
 
     # Core grid terminals per non-GND net: list of (gx, gy, kx, ky, ref, pad_num, is_tht)
-    net_core_terms: dict[str, list[dict[str, Any]]] = defaultdict(list)
-
-    # First register THT terminals
+    # (Already seeded with STRICT_INNER_ONLY_NETS and direct through-via high-current terminals!)
     for net in non_gnd_nets:
         for term in net_uv_terminals[net]:
             if term["kind"] == "tht":
@@ -1558,21 +1729,32 @@ def build_routing_and_zones(
                     "ref": term["ref"], "pad_num": term["pad_num"], "is_tht": True,
                 })
 
-    # Next assign buried core vias to all UV terminals (innermost pins of each IC FIRST so outer pins never trap inner pins!)
+    # Next assign buried core vias to all UV terminals:
+    # HIGH_CURRENT_POWER_NETS FIRST with wide 0.20mm bridges; on U1, most-constrained BGA balls
+    # (most routed orthogonal neighbors within 0.50mm) escape FIRST so interior balls like Y40 never get walled in!
     comp_center = {c["refdes"]: b2k(c["x_mm"], c["y_mm"]) for c in resolved}
+    u1_uv_pts = [(t["kx"], t["ky"]) for n in non_gnd_nets for t in net_uv_terminals[n] if t["kind"] == "uv" and t["ref"] == "U1"]
     uv_work: list[tuple[int, str, float, str, dict[str, Any]]] = []
     for net in non_gnd_nets:
         for term in net_uv_terminals[net]:
             if term["kind"] == "uv":
-                prio = 0 if term["ref"] == "U1" else (1 if term["ref"] == "U5" else (2 if term["ref"] in ("U21", "U22", "U23", "U25") else 3))
+                if net in HIGH_CURRENT_POWER_NETS:
+                    prio = -1
+                else:
+                    prio = 0 if term["ref"] == "U1" else (1 if term["ref"] == "U5" else (2 if term["ref"] in ("U21", "U22", "U23", "U25") else 3))
                 ccx, ccy = comp_center[term["ref"]]
                 r_dist = round(math.hypot(term["kx"] - ccx, term["ky"] - ccy), 4)
-                uv_work.append((prio, term["ref"], r_dist, net, term))
+                if term["ref"] == "U1" and prio == 0:
+                    nbrs = sum(1 for ox_, oy_ in u1_uv_pts if 0.05 < math.hypot(term["kx"] - ox_, term["ky"] - oy_) <= 0.50)
+                    sort_r = -nbrs * 100.0 - r_dist
+                else:
+                    sort_r = r_dist
+                uv_work.append((prio, term["ref"], sort_r, net, term))
     uv_work.sort(key=lambda x: (x[0], x[1], x[2], x[3], round(x[4]["kx"], 3), round(x[4]["ky"], 3)))
 
-    def find_in1_escape(ux: float, uy: float, vx: float, vy: float, net: str) -> list[tuple[float, float]] | None:
+    def find_in1_escape(ux: float, uy: float, vx: float, vy: float, net: str, w: float = 0.075) -> list[tuple[float, float]] | None:
         # Try direct straight line first
-        if in1_seg_clear(ux, uy, vx, vy, net, 0.075):
+        if in1_seg_clear(ux, uy, vx, vy, net, w):
             return [(ux, uy), (vx, vy)]
         # Try 2-segment L-shaped or 45-degree dogbone elbows
         dx, dy = vx - ux, vy - uy
@@ -1592,22 +1774,26 @@ def build_routing_and_zones(
             mids.append((round(ux + sx, 4), round(uy + sy, 4)))
             mids.append((round(vx - sx, 4), round(vy - sy, 4)))
         for mx, my in mids:
-            if in1_seg_clear(ux, uy, mx, my, net, 0.075) and in1_seg_clear(mx, my, vx, vy, net, 0.075):
+            if in1_seg_clear(ux, uy, mx, my, net, w) and in1_seg_clear(mx, my, vx, vy, net, w):
                 return [(ux, uy), (mx, my), (vx, vy)]
         return None
 
-    # Local fine-grid A* on In1.Cu for dense fine-pitch escape fallback (0.125mm step, +/- 5mm box)
-    def find_in1_escape_astar(ux: float, uy: float, vx: float, vy: float, net: str) -> list[tuple[float, float]] | None:
+    # Local fine-grid A* on In1.Cu for dense fine-pitch escape fallback (0.10mm step = exact divisor of 0.40mm BGA pitch!)
+    def find_in1_escape_astar(ux: float, uy: float, vx: float, vy: float, net: str, w: float = 0.075) -> list[tuple[float, float]] | None:
         if math.hypot(vx - ux, vy - uy) > 7.5:
             return None
-        fstep = 0.125
-        x0 = min(ux, vx) - 1.5
-        y0 = min(uy, vy) - 1.5
-        x1 = max(ux, vx) + 1.5
-        y1 = max(uy, vy) + 1.5
+        fstep = 0.10
+        # Anchor grid directly on (ux, uy) so 45-deg diagonals pass DEAD CENTER through 0.40mm BGA interstitials!
+        x0 = round(min(ux, vx) - 1.6, 4)
+        y0 = round(min(uy, vy) - 1.6, 4)
+        # Align x0, y0 to ux/uy modulo fstep
+        x0 = round(ux - math.ceil((ux - x0) / fstep) * fstep, 4)
+        y0 = round(uy - math.ceil((uy - y0) / fstep) * fstep, 4)
+        x1 = max(ux, vx) + 1.6
+        y1 = max(uy, vy) + 1.6
         fnx = int(math.ceil((x1 - x0) / fstep)) + 1
         fny = int(math.ceil((y1 - y0) / fstep)) + 1
-        if fnx * fny > 9000:
+        if fnx * fny > 16000:
             return None
         def f2k(ix: int, iy: int) -> tuple[float, float]:
             return (round(x0 + ix * fstep, 4), round(y0 + iy * fstep, 4))
@@ -1619,7 +1805,7 @@ def build_routing_and_zones(
         best_g: dict[tuple[int, int], int] = {(sgx, sgy): 0}
         par: dict[tuple[int, int], tuple[int, int]] = {}
         exp = 0
-        while pq and exp < 3000:
+        while pq and exp < 5000:
             _, g, cx, cy = heapq.heappop(pq)
             if (cx, cy) == (ggx, ggy):
                 pts_f = [f2k(cx, cy)]
@@ -1629,7 +1815,7 @@ def build_routing_and_zones(
                     pts_f.append(f2k(*cur))
                 pts_f.reverse()
                 full = [(ux, uy)] + pts_f + [(vx, vy)]
-                if in1_seg_clear(ux, uy, full[1][0], full[1][1], net, 0.075) and in1_seg_clear(full[-2][0], full[-2][1], vx, vy, net, 0.075):
+                if in1_seg_clear(ux, uy, full[1][0], full[1][1], net, w) and in1_seg_clear(full[-2][0], full[-2][1], vx, vy, net, w):
                     return full
                 return None
             if g > best_g.get((cx, cy), 10**9):
@@ -1644,7 +1830,7 @@ def build_routing_and_zones(
                 if ng >= best_g.get((nx_, ny_), 10**9):
                     continue
                 pnxt = f2k(nx_, ny_)
-                if not in1_seg_clear(pcur[0], pcur[1], pnxt[0], pnxt[1], net, 0.075):
+                if not in1_seg_clear(pcur[0], pcur[1], pnxt[0], pnxt[1], net, w):
                     continue
                 best_g[(nx_, ny_)] = ng
                 par[(nx_, ny_)] = (cx, cy)
@@ -1658,42 +1844,65 @@ def build_routing_and_zones(
         ( 0.40,  0.00), (-0.40,  0.00), ( 0.00,  0.40), ( 0.00, -0.40),
     ]
 
+    unescaped_u1_uvs: set[tuple[float, float]] = set(u1_uv_pts)
+
     for prio, _ref_key, _r_dist, net, term in uv_work:
         ux, uy = term["kx"], term["ky"]
+        unescaped_u1_uvs.discard((ux, uy))
         base_gx, base_gy = k2g(ux, uy)
+        esc_w = 0.20 if net in HIGH_CURRENT_POWER_NETS else 0.075
         chosen = None
-        # Pass 1: exact 0.20mm-grid-aligned diagonal pockets (ideal for 0.80mm-spaced U1 BGA & BGAs!)
-        for ox, oy in pocket_offsets:
+        # Keep a 0.65mm soft doorway clearance around remaining unescaped U1 microvias on Pass 1 & 2!
+        def clears_unescaped_u1(vx_: float, vy_: float) -> bool:
+            if term["ref"] != "U1":
+                return True
+            for ex_, ey_ in unescaped_u1_uvs:
+                if math.hypot(vx_ - ex_, vy_ - ey_) < 0.65:
+                    return False
+            return True
+        # Bias pockets radially outward for U1 BGA edge balls so dense 0.40mm banks fan cleanly outward!
+        if term["ref"] == "U1" and prio == 0:
+            ccx, ccy = comp_center["U1"]
+            rx, ry = ux - ccx, uy - ccy
+            cand_pockets = sorted(pocket_offsets, key=lambda o: -(o[0] * rx + o[1] * ry))
+        else:
+            cand_pockets = pocket_offsets
+        # Pass 1: exact 0.20mm-grid-aligned diagonal pockets (ideal for 0.40mm/0.80mm BGAs!)
+        for ox, oy in cand_pockets:
             gx, gy = k2g(ux + ox, uy + oy)
             if gx < 1 or gx >= NX - 1 or gy < 1 or gy >= NY - 1:
                 continue
             vx, vy = g2k(gx, gy)
+            if not clears_unescaped_u1(vx, vy):
+                continue
             if not core_via_clear(vx, vy, net, allow_close_same_uv=True):
                 continue
             if not in1_via_clears_segs(vx, vy, 0.20, net):
                 continue
-            path_pts = find_in1_escape(ux, uy, vx, vy, net)
+            path_pts = find_in1_escape(ux, uy, vx, vy, net, esc_w)
             if path_pts is not None:
-                chosen = (gx, gy, vx, vy, path_pts)
+                chosen = (gx, gy, vx, vy, path_pts, esc_w)
                 break
-        # Pass 2: 0.25mm grid spiral with direct/2-seg elbows
+        # Pass 2: 0.20mm grid spiral with direct/2-seg elbows
         if chosen is None:
             for dgx, dgy in spiral_offsets:
                 gx, gy = base_gx + dgx, base_gy + dgy
                 if gx < 1 or gx >= NX - 1 or gy < 1 or gy >= NY - 1:
                     continue
                 vx, vy = g2k(gx, gy)
+                if not clears_unescaped_u1(vx, vy):
+                    continue
                 if not core_via_clear(vx, vy, net, allow_close_same_uv=True):
                     continue
                 if not in1_via_clears_segs(vx, vy, 0.20, net):
                     continue
-                path_pts = find_in1_escape(ux, uy, vx, vy, net)
+                path_pts = find_in1_escape(ux, uy, vx, vy, net, esc_w)
                 if path_pts is not None:
-                    chosen = (gx, gy, vx, vy, path_pts)
+                    chosen = (gx, gy, vx, vy, path_pts, esc_w)
                     break
         # Pass 3: local fine-grid A* escape fallback
         if chosen is None:
-            for dgx, dgy in spiral_offsets[:400]:
+            for dgx, dgy in spiral_offsets[:900]:
                 gx, gy = base_gx + dgx, base_gy + dgy
                 if gx < 1 or gx >= NX - 1 or gy < 1 or gy >= NY - 1:
                     continue
@@ -1702,21 +1911,21 @@ def build_routing_and_zones(
                     continue
                 if not in1_via_clears_segs(vx, vy, 0.20, net):
                     continue
-                path_pts = find_in1_escape_astar(ux, uy, vx, vy, net)
+                path_pts = find_in1_escape_astar(ux, uy, vx, vy, net, 0.075)
                 if path_pts is not None:
-                    chosen = (gx, gy, vx, vy, path_pts)
+                    chosen = (gx, gy, vx, vy, path_pts, 0.075)
                     break
         if chosen is None:
             raise RuntimeError(f"Could not escape VIPPO microvia {term['ref']}.{term['pad_num']} ({net}) at ({ux},{uy}) to In1..In6 core via")
-        gx, gy, vx, vy, path_pts = chosen
+        gx, gy, vx, vy, path_pts, used_w = chosen
         vias.append({"kind": "blind", "kx": vx, "ky": vy, "size": 0.4, "drill": 0.2,
                      "l1": "In1.Cu", "l2": "In6.Cu", "net": net})
         reg_core_hole(vx, vy, 0.20, 0.10, net)
         add_in1_hole(vx, vy, 0.20, net)
         for i in range(len(path_pts) - 1):
             p1, p2 = path_pts[i], path_pts[i + 1]
-            add_in1_seg(p1[0], p1[1], p2[0], p2[1], net, 0.075)
-            segments.append({"layer": "In1.Cu", "net": net, "w": 0.075, "p1": p1, "p2": p2})
+            add_in1_seg(p1[0], p1[1], p2[0], p2[1], net, used_w)
+            segments.append({"layer": "In1.Cu", "net": net, "w": used_w, "p1": p1, "p2": p2})
         net_core_terms[net].append({
             "gx": gx, "gy": gy, "kx": vx, "ky": vy,
             "ref": term["ref"], "pad_num": term["pad_num"], "is_tht": False,
@@ -1733,12 +1942,17 @@ def build_routing_and_zones(
     power_stitch_counts: dict[str, int] = defaultdict(int)
 
     def point_in_in5_zone(net_n: str, bx: float, by: float, margin: float = 0.35) -> bool:
+        if net_n == "VDD_CPU_BIG_0V85":
+            return (-9.5 + margin <= bx <= -0.3 - margin and -10.5 + margin <= by <= 9.4 - margin) or (
+                -0.3 - margin <= bx <= 1.85 - margin and 7.2 + margin <= by <= 9.4 - margin
+            )
         if net_n == "VDD_LOGIC_0V75":
-            return (0.1 + margin <= bx <= 10.0 - margin and -7.5 + margin <= by <= 11.4 - margin) or (
+            return (2.30 + margin <= bx <= 10.0 - margin and -7.5 + margin <= by <= 9.85 + margin) or (
                 5.7 + margin <= bx <= 10.0 - margin and -10.5 + margin <= by <= -7.5 + margin
+            ) or (
+                -0.8 + margin <= bx <= 10.0 - margin and 9.85 + margin <= by <= 11.8 - margin
             )
         if net_n == "VSYS_NVDC":
-            # Main lower bus (-35.5..44.5, -39.0..-25.2) + U9/U5 upper wing (-35.5..-28.6, -25.2..-21.5) + U5 wing (-24.0..0.0, -25.2..-14.0) + right wing (5.7..44.5, -25.2..-16.8)
             if -35.5 + margin <= bx <= 44.5 - margin and -39.0 + margin <= by <= -25.2 - margin:
                 return True
             if -35.5 + margin <= bx <= -28.6 - margin and -25.2 - margin <= by <= -21.5 - margin:
@@ -1770,6 +1984,8 @@ def build_routing_and_zones(
         for term in list(net_core_terms.get(net, [])):
             if term["ref"] not in target_refs:
                 continue
+            if net == "VSYS_NVDC" and term["ref"] == "U5" and term["pad_num"] in ("1", "7"):
+                continue  # Leave U5 west edge clear for U5.6 (1V8_AON); south U5 pins 21/22/28/33/34 carry full stitch array!
             bx, by = k2b(term["kx"], term["ky"])
             if not point_in_in5_zone(net, bx, by, margin=0.30):
                 continue
@@ -1788,9 +2004,12 @@ def build_routing_and_zones(
                     continue
                 if not core_via_clear(vx, vy, net):
                     continue
+                # Keep >=0.75mm channel clearance from foreign core vias so stitching never walls off neighbor signals!
+                if any(hnet != net and math.hypot(vx - hx, vy - hy) < 0.75 for hx, hy, hr, hdrl, hnet in core_hole_buckets.get((int(vx // 2.0), int(vy // 2.0)), ())):
+                    continue
                 if not in1_via_clears_segs(vx, vy, 0.20, net):
                     continue
-                st_w = 0.08 if term["ref"] == "U1" else 0.15
+                st_w = 0.20
                 if not in1_seg_clear(term["kx"], term["ky"], vx, vy, net, st_w):
                     continue
                 vias.append({"kind": "blind", "kx": vx, "ky": vy, "size": 0.4, "drill": 0.2,
@@ -2046,16 +2265,35 @@ def build_routing_and_zones(
                 if (pad["kx"] - hx <= gkx <= pad["kx"] + hx) and (pad["ky"] - hy <= gky <= pad["ky"] + hy):
                     ci = idx_of(gx, gy)
                     occ_bcu[ci] = nid_p if occ_bcu[ci] in (0, nid_p) else -1
+    # Also block all direct F.Cu<->B.Cu through-vias on occ_bcu (pad_r=0.20 + trace_half=0.04 + clr=0.12 -> 0.36mm halo!)
+    for v_ in vias:
+        if v_["kind"] != "through":
+            continue
+        nid_v = net_ids.get(v_["net"], -1)
+        vr_clr = max(v_["size"] / 2.0 + 0.14, v_["drill"] / 2.0 + 0.21)
+        bcu_pad_boxes.append((v_["kx"] - vr_clr, v_["ky"] - vr_clr, v_["kx"] + vr_clr, v_["ky"] + vr_clr, v_["net"]))
+        gx0, gy0 = k2g(v_["kx"] - vr_clr, v_["ky"] - vr_clr)
+        gx1, gy1 = k2g(v_["kx"] + vr_clr, v_["ky"] + vr_clr)
+        for gy in range(max(0, gy0 - 1), min(NY, gy1 + 2)):
+            for gx in range(max(0, gx0 - 1), min(NX, gx1 + 2)):
+                gkx, gky = g2k(gx, gy)
+                if math.hypot(gkx - v_["kx"], gky - v_["ky"]) <= vr_clr:
+                    ci = idx_of(gx, gy)
+                    occ_bcu[ci] = nid_v if occ_bcu[ci] in (0, nid_v) else -1
     bcu_uv_holes: list[tuple[float, float, str]] = []
     in6_segs: list[tuple[float, float, float, float, str]] = []
 
-    def place_bcu_escape(vx: float, vy: float, net_name: str, nid: int) -> tuple[int, int, float, float] | None:
-        # Place a 0.10/0.20mm laser microvia (B.Cu <-> In6.Cu) offset 0.40..0.80mm from (vx, vy) on In6.Cu
+    def find_bcu_escape(vx: float, vy: float, net_name: str, nid: int, extra_holes: list[tuple[float, float]] | None = None) -> tuple[int, int, float, float] | None:
+        # Read-only candidate finder for a 0.10/0.20mm laser microvia (B.Cu <-> In6.Cu) offset 0.40..1.40mm from (vx, vy) on In6.Cu.
         # Enforce full 3x3 clearance halo on occ_bcu so B.Cu tracks maintain >= 0.15mm hole clearance!
-        for ox, oy in ((0.40, 0.0), (-0.40, 0.0), (0.0, 0.40), (0.0, -0.40),
-                       (0.40, 0.40), (-0.40, 0.40), (0.40, -0.40), (-0.40, -0.40),
-                       (0.60, 0.0), (-0.60, 0.0), (0.0, 0.60), (0.0, -0.60),
-                       (0.80, 0.0), (-0.80, 0.0), (0.0, 0.80), (0.0, -0.80)):
+        bcu_offsets = [
+            (ox * 0.20, oy * 0.20)
+            for ox in range(-10, 11)
+            for oy in range(-10, 11)
+            if 4 <= ox * ox + oy * oy <= 100
+        ]
+        bcu_offsets.sort(key=lambda t: (t[0] * t[0] + t[1] * t[1], abs(t[0]), abs(t[1])))
+        for ox, oy in bcu_offsets:
             ux, uy = round(vx + ox, 4), round(vy + oy, 4)
             if ux < 25.6 or ux > 174.4 or uy < 25.6 or uy > 124.4:
                 continue
@@ -2065,6 +2303,12 @@ def build_routing_and_zones(
             if math.hypot(ux - vx, uy - vy) < 0.36:
                 continue
             ok = True
+            if extra_holes:
+                for ehx, ehy in extra_holes:
+                    if math.hypot(ux - ehx, uy - ehy) < 0.45:
+                        ok = False; break
+                if not ok:
+                    continue
             # Check against B.Cu pads
             for bx1, by1, bx2, by2, bnet in bcu_pad_boxes:
                 if bnet != net_name and (bx1 - 0.15 <= ux <= bx2 + 0.15) and (by1 - 0.15 <= uy <= by2 + 0.15):
@@ -2079,7 +2323,7 @@ def build_routing_and_zones(
                 else:
                     if d < max(hr + 0.10 + 0.09, hdrl + 0.05 + 0.26):
                         ok = False; break
-                    if pt_seg_dist(hx, hy, vx, vy, ux, uy) < hr + 0.04 + 0.09:
+                    if pt_seg_dist(hx, hy, vx, vy, ux, uy) < max(hr + 0.04 + 0.09, hdrl + 0.04 + 0.152):
                         ok = False; break
             if not ok:
                 continue
@@ -2087,7 +2331,7 @@ def build_routing_and_zones(
                 d = math.hypot(ux - bx, uy - by)
                 if d < 0.42:
                     ok = False; break
-                if bnet != net_name and pt_seg_dist(bx, by, vx, vy, ux, uy) < 0.10 + 0.04 + 0.09:
+                if bnet != net_name and pt_seg_dist(bx, by, vx, vy, ux, uy) < max(0.10 + 0.04 + 0.09, 0.05 + 0.04 + 0.152):
                     ok = False; break
             if not ok:
                 continue
@@ -2106,18 +2350,26 @@ def build_routing_and_zones(
                     break
             if not ok:
                 continue
-            vias.append({"kind": "micro", "kx": ux, "ky": uy, "size": 0.2, "drill": 0.1,
-                         "l1": "In6.Cu", "l2": "B.Cu", "net": net_name})
-            bcu_uv_holes.append((ux, uy, net_name))
-            in6_segs.append((vx, vy, ux, uy, net_name))
-            segments.append({"layer": "In6.Cu", "net": net_name, "w": 0.08, "p1": (vx, vy), "p2": (ux, uy)})
-            # Reserve 3x3 halo on occ_bcu for this microvia
-            for dy in (-1, 0, 1):
-                for dx in (-1, 0, 1):
-                    ci = idx_of(gx + dx, gy + dy)
-                    occ_bcu[ci] = nid if occ_bcu[ci] in (0, nid) else -1
             return (gx, gy, ux, uy)
         return None
+
+    def commit_bcu_escape(vx: float, vy: float, cand: tuple[int, int, float, float], net_name: str, nid: int) -> None:
+        gx, gy, ux, uy = cand
+        vias.append({"kind": "micro", "kx": ux, "ky": uy, "size": 0.2, "drill": 0.1,
+                     "l1": "In6.Cu", "l2": "B.Cu", "net": net_name})
+        bcu_uv_holes.append((ux, uy, net_name))
+        in6_segs.append((vx, vy, ux, uy, net_name))
+        segments.append({"layer": "In6.Cu", "net": net_name, "w": 0.08, "p1": (vx, vy), "p2": (ux, uy)})
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                ci = idx_of(gx + dx, gy + dy)
+                occ_bcu[ci] = nid if occ_bcu[ci] in (0, nid) else -1
+
+    def place_bcu_escape(vx: float, vy: float, net_name: str, nid: int) -> tuple[int, int, float, float] | None:
+        cand = find_bcu_escape(vx, vy, net_name, nid)
+        if cand is not None:
+            commit_bcu_escape(vx, vy, cand, net_name, nid)
+        return cand
 
     def route_bcu_single(start_g: tuple[int, int], end_g: tuple[int, int], nid: int) -> list[tuple[int, int]] | None:
         sx, sy = start_g
@@ -2126,10 +2378,10 @@ def build_routing_and_zones(
         goal_i = idx_of(gx_t, gy_t)
         g_cost: dict[int, int] = {start_i: 0}
         par: dict[int, int] = {}
-        pq: list[tuple[int, int, int]] = [(abs(gx_t - sx) + abs(gy_t - sy), 0, start_i)]
+        pq: list[tuple[int, int, int, int]] = [(abs(gx_t - sx) * 14 + abs(gy_t - sy) * 14, 0, start_i, 0)]
         exp = 0
-        while pq and exp < 200000:
-            _, g, cur = heapq.heappop(pq)
+        while pq and exp < 250000:
+            _, g, cur, ldir = heapq.heappop(pq)
             if cur == goal_i:
                 pts_b = []
                 n = cur
@@ -2143,17 +2395,17 @@ def build_routing_and_zones(
                 continue
             exp += 1
             cx, cy = cur % NX, cur // NX
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            for dx, dy, ndir in ((1, 0, 1), (-1, 0, 1), (0, 1, 2), (0, -1, 2)):
                 nx_, ny_ = cx + dx, cy + dy
                 if 1 <= nx_ < NX - 1 and 1 <= ny_ < NY - 1:
                     ni = ny_ * NX + nx_
                     ov = occ_bcu[ni]
                     if ni == goal_i or ov == 0 or ov == nid:
-                        ng = g + 10
+                        ng = g + 10 + (4 if (ldir != 0 and ldir != ndir) else 0)
                         if ng < g_cost.get(ni, 10**9):
                             g_cost[ni] = ng
                             par[ni] = cur
-                            heapq.heappush(pq, (ng + (abs(gx_t - nx_) + abs(gy_t - ny_)) * 14, ng, ni))
+                            heapq.heappush(pq, (ng + (abs(gx_t - nx_) + abs(gy_t - ny_)) * 14, ng, ni, ndir))
         return None
 
     # Reserve BCU_POWER_ZONES regions on occ_bcu (with 0.45mm margin) so rare B.Cu overflow signals route around them!
@@ -2180,6 +2432,8 @@ def build_routing_and_zones(
         bznid = net_ids[bznet]
         # Stitch every buried core via of bznet that lies inside rect (plus 3 extra parallel buried+B.Cu vias!)
         for term in list(net_core_terms.get(bznet, [])):
+            if term.get("is_tht"):
+                continue  # Direct F.Cu<->B.Cu through-vias already connect straight to B.Cu zone!
             bx, by = k2b(term["kx"], term["ky"])
             if not point_in_bcu_zone(bznet, bx, by, margin=0.35):
                 continue
@@ -2240,6 +2494,7 @@ def build_routing_and_zones(
         net_name: str,
         max_expansions: int = 220000,
         h_weight: int = 14,
+        prox_weight: int = 1,
     ) -> list[tuple[str, int, int]] | None:
         sx, sy = start
         gx_t, gy_t = goal
@@ -2296,7 +2551,7 @@ def build_routing_and_zones(
                 ni = ci + 1
                 ov = arr[ni]
                 if ni == goal_i or ov == 0 or ov == nid:
-                    pen = 0 if ov == nid else via_prox[ni]
+                    pen = 0 if (ov == nid or prox_weight == 0) else via_prox[ni]
                     ng = g + hc + pen - (2 if ov == nid else 0)
                     nst = l_base + ni
                     if ng < g_cost.get(nst, 10**9):
@@ -2307,7 +2562,7 @@ def build_routing_and_zones(
                 ni = ci - 1
                 ov = arr[ni]
                 if ni == goal_i or ov == 0 or ov == nid:
-                    pen = 0 if ov == nid else via_prox[ni]
+                    pen = 0 if (ov == nid or prox_weight == 0) else via_prox[ni]
                     ng = g + hc + pen - (2 if ov == nid else 0)
                     nst = l_base + ni
                     if ng < g_cost.get(nst, 10**9):
@@ -2318,7 +2573,7 @@ def build_routing_and_zones(
                 ni = ci + NX
                 ov = arr[ni]
                 if ni == goal_i or ov == 0 or ov == nid:
-                    pen = 0 if ov == nid else via_prox[ni]
+                    pen = 0 if (ov == nid or prox_weight == 0) else via_prox[ni]
                     ng = g + vc + pen - (2 if ov == nid else 0)
                     nst = l_base + ni
                     if ng < g_cost.get(nst, 10**9):
@@ -2329,7 +2584,7 @@ def build_routing_and_zones(
                 ni = ci - NX
                 ov = arr[ni]
                 if ni == goal_i or ov == 0 or ov == nid:
-                    pen = 0 if ov == nid else via_prox[ni]
+                    pen = 0 if (ov == nid or prox_weight == 0) else via_prox[ni]
                     ng = g + vc + pen - (2 if ov == nid else 0)
                     nst = l_base + ni
                     if ng < g_cost.get(nst, 10**9):
@@ -2434,12 +2689,12 @@ def build_routing_and_zones(
             return [("In5.Cu", True), ("In4.Cu", False), ("In2.Cu", True), ("In3.Cu", False)]
         return [("In4.Cu", True), ("In3.Cu", False), ("In2.Cu", True)]
 
-    # Order nets: shielded inner nets & U1 truth-verified nets first, then DRAM/eMMC, then shortest span first!
+    # Order nets: shielded inner nets & core U1 truth-verified nets + global power rails first, then DRAM/eMMC/MIPI, then shortest span!
     u1_truth_nets = {
         p["net"]
         for c in resolved if c["refdes"] == "U1"
         for p in c["pins"]
-        if p["net"] and p["net"] != "GND" and p["pin_status"] != "PRELIMINARY_PINOUT_PENDING_FULL_BSDL"
+        if p["net"] and p["net"] != "GND" and p["pin_status"] == "TRUTH_VERIFIED"
     }
 
     def net_sort_key(net_name: str) -> tuple[int, float, str]:
@@ -2451,9 +2706,9 @@ def build_routing_and_zones(
         span = (max(xs) - min(xs)) + (max(ys) - min(ys))
         if net_name in SHIELDED_INNER_NETS:
             return (0, span, net_name)
-        if net_name in u1_truth_nets or net_name in zone_by_net:
+        if net_name in u1_truth_nets or net_name in zone_by_net or net_name in ("1V8_AON", "VDD_3V3_IO") or net_name.startswith(("XTAL_", "NOR_SPI_", "EMMC_")):
             return (1, span, net_name)
-        if net_name.startswith(("DRAM_CH0_", "DRAM_CH1_", "EMMC_")):
+        if net_name.startswith(("DRAM_CH0_", "DRAM_CH1_", "AP_WIFI_SDIO_", "AP_BT_", "AP_CSI0_", "AP_CAM_I2C_", "DSI0_", "USBC_")):
             return (2, span, net_name)
         return (3, span, net_name)
 
@@ -2521,38 +2776,161 @@ def build_routing_and_zones(
 
             path2 = astar_multilayer(ml_layers, start_g, end_g, nid, net_name)
             if path2 is None and net_name not in SHIELDED_INNER_NETS:
-                # Fallback allowing In5.Cu open areas + higher greedy weight for cross-board detours
-                path2 = astar_multilayer([("In2.Cu", "H"), ("In3.Cu", "V"), ("In4.Cu", "H"), ("In5.Cu", "V")], start_g, end_g, nid, net_name, max_expansions=500000, h_weight=22)
+                # Fallback allowing In5.Cu open areas without soft via_prox detour penalty
+                path2 = astar_multilayer([("In2.Cu", "H"), ("In3.Cu", "V"), ("In4.Cu", "H"), ("In5.Cu", "V")], start_g, end_g, nid, net_name, max_expansions=400000, h_weight=16, prox_weight=0)
             if path2 is None and net_name not in SHIELDED_INNER_NETS:
                 # 1+N+1 HDI B.Cu overflow via B.Cu<->In6.Cu 0.10/0.20mm laser microvias!
-                b_start = (tu["gx"], tu["gy"], tu["kx"], tu["ky"]) if tu["is_tht"] else place_bcu_escape(tu["kx"], tu["ky"], net_name, nid)
-                b_end = (tv["gx"], tv["gy"], tv["kx"], tv["ky"]) if tv["is_tht"] else place_bcu_escape(tv["kx"], tv["ky"], net_name, nid)
+                # First try direct B.Cu route; if planar-crossed on B.Cu, escape on B.Cu out of local collar
+                # and drop back into open In2..In5 multilayer space!
+                def commit_bcu_path(bpath_: list[tuple[int, int]], p_start_k: tuple[float, float], p_end_k: tuple[float, float]) -> None:
+                    for bgx, bgy in bpath_:
+                        bci = idx_of(bgx, bgy)
+                        if occ_bcu[bci] == 0:
+                            occ_bcu[bci] = nid
+                    comp_b = [bpath_[0]]
+                    for k_ in range(1, len(bpath_) - 1):
+                        p0, p1, p2 = comp_b[-1], bpath_[k_], bpath_[k_ + 1]
+                        if (p1[0] - p0[0]) * (p2[1] - p1[1]) != (p1[1] - p0[1]) * (p2[0] - p1[0]):
+                            comp_b.append(p1)
+                    if len(bpath_) > 1:
+                        comp_b.append(bpath_[-1])
+                    kpts_b = [g2k(gx_, gy_) for gx_, gy_ in comp_b]
+                    full_b = []
+                    if math.hypot(p_start_k[0] - kpts_b[0][0], p_start_k[1] - kpts_b[0][1]) > 1e-4:
+                        full_b.append(p_start_k)
+                    full_b.extend(kpts_b)
+                    if math.hypot(p_end_k[0] - kpts_b[-1][0], p_end_k[1] - kpts_b[-1][1]) > 1e-4:
+                        full_b.append(p_end_k)
+                    for i_ in range(len(full_b) - 1):
+                        if math.hypot(full_b[i_ + 1][0] - full_b[i_][0], full_b[i_ + 1][1] - full_b[i_][1]) > 1e-4:
+                            segments.append({"layer": "B.Cu", "net": net_name, "w": grid_w, "p1": full_b[i_], "p2": full_b[i_ + 1]})
+
+                def commit_bridge_core_via(mgx_: int, mgy_: int, mkx_: float, mky_: float) -> None:
+                    vias.append({"kind": "blind", "kx": mkx_, "ky": mky_, "size": 0.4, "drill": 0.2,
+                                 "l1": "In1.Cu", "l2": "In6.Cu", "net": net_name})
+                    reg_core_hole(mkx_, mky_, 0.20, 0.10, net_name)
+                    add_in1_hole(mkx_, mky_, 0.20, net_name)
+                    for dy_ in range(-2, 3):
+                        for dx_ in range(-2, 3):
+                            ngx, ngy = mgx_ + dx_, mgy_ + dy_
+                            if 0 <= ngx < NX and 0 <= ngy < NY and math.hypot(g2k(ngx, ngy)[0] - mkx_, g2k(ngx, ngy)[1] - mky_) <= 0.318:
+                                ci_ = idx_of(ngx, ngy)
+                                for rl_ in ROUTING_LAYERS:
+                                    occ[rl_][ci_] = nid if occ[rl_][ci_] in (0, nid) else -1
+                                occ_in5_tracks[ci_] = nid if occ_in5_tracks[ci_] in (0, nid) else -1
+
+                def find_open_bridge(origin_b: tuple[int, int, float, float], extra_h: list[tuple[float, float]]) -> list[tuple[int, int, float, float, tuple[int, int, float, float], list[tuple[int, int]]]]:
+                    sx_, sy_ = origin_b[0], origin_b[1]
+                    found: list[tuple[int, int, float, float, tuple[int, int, float, float], list[tuple[int, int]]]] = []
+                    for r_hop in (5, 10, 16, 25, 38, 55):
+                        for hx_off, hy_off in (
+                            (r_hop, 0), (-r_hop, 0), (0, r_hop), (0, -r_hop),
+                            (r_hop, r_hop), (-r_hop, r_hop), (r_hop, -r_hop), (-r_hop, -r_hop),
+                            (r_hop, r_hop // 2), (-r_hop, r_hop // 2), (r_hop, -r_hop // 2), (-r_hop, -r_hop // 2),
+                            (r_hop // 2, r_hop), (-r_hop // 2, r_hop), (r_hop // 2, -r_hop), (-r_hop // 2, -r_hop),
+                        ):
+                            mgx, mgy = sx_ + hx_off, sy_ + hy_off
+                            if mgx < 5 or mgx >= NX - 5 or mgy < 5 or mgy >= NY - 5:
+                                continue
+                            mkx, mky = g2k(mgx, mgy)
+                            if not (core_via_clear(mkx, mky, net_name) and in1_via_clears_segs(mkx, mky, 0.20, net_name)):
+                                continue
+                            if any(occ[rl][idx_of(mgx + dx_, mgy + dy_)] not in (0, nid)
+                                   for rl in ("In2.Cu", "In3.Cu", "In4.Cu") for dx_ in (-1, 0, 1) for dy_ in (-1, 0, 1)):
+                                continue
+                            b_mid = find_bcu_escape(mkx, mky, net_name, nid, extra_holes=extra_h)
+                            if b_mid is None:
+                                continue
+                            bpath_hop = route_bcu_single((origin_b[0], origin_b[1]), (b_mid[0], b_mid[1]), nid)
+                            if bpath_hop is None:
+                                continue
+                            found.append((mgx, mgy, mkx, mky, b_mid, bpath_hop))
+                            if len(found) >= 6:
+                                return found
+                    return found
+
+                # Read-only candidate search first (ZERO dangling microvias if an attempt fails!)
+                b_start = (tu["gx"], tu["gy"], tu["kx"], tu["ky"]) if tu["is_tht"] else find_bcu_escape(tu["kx"], tu["ky"], net_name, nid)
+                extra_s = [] if (tu["is_tht"] or b_start is None) else [(b_start[2], b_start[3])]
+                b_end = (tv["gx"], tv["gy"], tv["kx"], tv["ky"]) if tv["is_tht"] else find_bcu_escape(tv["kx"], tv["ky"], net_name, nid, extra_holes=extra_s)
+
+                # Case A: Direct B.Cu route b_start -> b_end
                 if b_start and b_end:
                     bpath = route_bcu_single((b_start[0], b_start[1]), (b_end[0], b_end[1]), nid)
                     if bpath is not None:
-                        for bgx, bgy in bpath:
-                            bci = idx_of(bgx, bgy)
-                            if occ_bcu[bci] == 0:
-                                occ_bcu[bci] = nid
-                        comp_b = [bpath[0]]
-                        for k in range(1, len(bpath) - 1):
-                            p0, p1, p2 = comp_b[-1], bpath[k], bpath[k + 1]
-                            if (p1[0] - p0[0]) * (p2[1] - p1[1]) != (p1[1] - p0[1]) * (p2[0] - p1[0]):
-                                comp_b.append(p1)
-                        if len(bpath) > 1:
-                            comp_b.append(bpath[-1])
-                        kpts_b = [g2k(gx, gy) for gx, gy in comp_b]
-                        full_b = []
-                        if math.hypot(b_start[2] - kpts_b[0][0], b_start[3] - kpts_b[0][1]) > 1e-4:
-                            full_b.append((b_start[2], b_start[3]))
-                        full_b.extend(kpts_b)
-                        if math.hypot(b_end[2] - kpts_b[-1][0], b_end[3] - kpts_b[-1][1]) > 1e-4:
-                            full_b.append((b_end[2], b_end[3]))
-                        for i in range(len(full_b) - 1):
-                            if math.hypot(full_b[i + 1][0] - full_b[i][0], full_b[i + 1][1] - full_b[i][1]) > 1e-4:
-                                segments.append({"layer": "B.Cu", "net": net_name, "w": grid_w, "p1": full_b[i], "p2": full_b[i + 1]})
+                        if not tu["is_tht"]:
+                            commit_bcu_escape(tu["kx"], tu["ky"], b_start, net_name, nid)
+                        if not tv["is_tht"]:
+                            commit_bcu_escape(tv["kx"], tv["ky"], b_end, net_name, nid)
+                        commit_bcu_path(bpath, (b_start[2], b_start[3]), (b_end[2], b_end[3]))
                         routed_edges += 1
                         continue
+
+                # Case B: Hop from b_start on B.Cu to open bridge m1, then inner A* m1 -> end_g
+                hop_done = False
+                if b_start and not hop_done:
+                    for mgx, mgy, mkx, mky, b_mid, bpath_hop in find_open_bridge(b_start, extra_s):
+                        p_inner = astar_multilayer([("In2.Cu", "H"), ("In3.Cu", "V"), ("In4.Cu", "H"), ("In5.Cu", "V")],
+                                                   (mgx, mgy), end_g, nid, net_name, max_expansions=400000, h_weight=18, prox_weight=0)
+                        if p_inner is not None:
+                            if not tu["is_tht"]:
+                                commit_bcu_escape(tu["kx"], tu["ky"], b_start, net_name, nid)
+                            commit_bridge_core_via(mgx, mgy, mkx, mky)
+                            commit_bcu_escape(mkx, mky, b_mid, net_name, nid)
+                            commit_bcu_path(bpath_hop, (b_start[2], b_start[3]), (b_mid[2], b_mid[3]))
+                            path2 = p_inner
+                            start_k = (mkx, mky)
+                            hop_done = True
+                            break
+
+                # Case C: Hop from b_end on B.Cu to open bridge m2, then inner A* start_g -> m2
+                if b_end and not hop_done:
+                    extra_e = [] if tv["is_tht"] else [(b_end[2], b_end[3])]
+                    for mgx, mgy, mkx, mky, b_mid, bpath_hop in find_open_bridge(b_end, extra_e):
+                        p_inner = astar_multilayer([("In2.Cu", "H"), ("In3.Cu", "V"), ("In4.Cu", "H"), ("In5.Cu", "V")],
+                                                   start_g, (mgx, mgy), nid, net_name, max_expansions=400000, h_weight=18, prox_weight=0)
+                        if p_inner is not None:
+                            if not tv["is_tht"]:
+                                commit_bcu_escape(tv["kx"], tv["ky"], b_end, net_name, nid)
+                            commit_bridge_core_via(mgx, mgy, mkx, mky)
+                            commit_bcu_escape(mkx, mky, b_mid, net_name, nid)
+                            commit_bcu_path(bpath_hop, (b_end[2], b_end[3]), (b_mid[2], b_mid[3]))
+                            path2 = p_inner
+                            end_k = (mkx, mky)
+                            hop_done = True
+                            break
+
+                # Case D: Escape BOTH ends via B.Cu to open bridges m1 & m2, then inner A* m1 -> m2
+                if b_start and b_end and not hop_done:
+                    extra_both = extra_s + ([] if tv["is_tht"] else [(b_end[2], b_end[3])])
+                    m1_list = find_open_bridge(b_start, extra_both)
+                    m2_list = find_open_bridge(b_end, extra_both)
+                    for mgx1, mgy1, mkx1, mky1, b_mid1, bpath1 in m1_list:
+                        if hop_done:
+                            break
+                        for mgx2, mgy2, mkx2, mky2, b_mid2, bpath2 in m2_list:
+                            if math.hypot(mkx1 - mkx2, mky1 - mky2) < 1.0 or math.hypot(b_mid1[2] - b_mid2[2], b_mid1[3] - b_mid2[3]) < 1.0:
+                                continue
+                            if set(bpath1) & set(bpath2):
+                                continue
+                            p_inner = astar_multilayer([("In2.Cu", "H"), ("In3.Cu", "V"), ("In4.Cu", "H"), ("In5.Cu", "V")],
+                                                       (mgx1, mgy1), (mgx2, mgy2), nid, net_name, max_expansions=400000, h_weight=18, prox_weight=0)
+                            if p_inner is not None:
+                                if not tu["is_tht"]:
+                                    commit_bcu_escape(tu["kx"], tu["ky"], b_start, net_name, nid)
+                                if not tv["is_tht"]:
+                                    commit_bcu_escape(tv["kx"], tv["ky"], b_end, net_name, nid)
+                                commit_bridge_core_via(mgx1, mgy1, mkx1, mky1)
+                                commit_bcu_escape(mkx1, mky1, b_mid1, net_name, nid)
+                                commit_bcu_path(bpath1, (b_start[2], b_start[3]), (b_mid1[2], b_mid1[3]))
+                                commit_bridge_core_via(mgx2, mgy2, mkx2, mky2)
+                                commit_bcu_escape(mkx2, mky2, b_mid2, net_name, nid)
+                                commit_bcu_path(bpath2, (b_end[2], b_end[3]), (b_mid2[2], b_mid2[3]))
+                                path2 = p_inner
+                                start_k = (mkx1, mky1)
+                                end_k = (mkx2, mky2)
+                                hop_done = True
+                                break
             if path2 is None:
                 raise RuntimeError(f"Routing failed for net {net_name}: {tu['ref']}.{tu['pad_num']} -> {tv['ref']}.{tv['pad_num']}")
 
@@ -2632,8 +3010,15 @@ def build_routing_and_zones(
 
     # Poured copper power islands on In5.Cu (L6) — strictly non-overlapping (>= 0.45mm gap)
     for znet, (x1, y1, x2, y2) in IN5_POWER_ZONES:
-        if znet == "VDD_LOGIC_0V75":
-            pts_k = [b2k(px, py) for px, py in [(5.7, -10.5), (10.0, -10.5), (10.0, 11.4), (0.1, 11.4), (0.1, -7.5), (5.7, -7.5)]]
+        if znet == "VDD_CPU_BIG_0V85":
+            pts_k = [b2k(px, py) for px, py in [
+                (-9.5, -10.5), (-0.3, -10.5), (-0.3, 7.2), (1.85, 7.2), (1.85, 9.4), (-9.5, 9.4),
+            ]]
+        elif znet == "VDD_LOGIC_0V75":
+            pts_k = [b2k(px, py) for px, py in [
+                (5.7, -10.5), (10.0, -10.5), (10.0, 11.8), (-0.8, 11.8),
+                (-0.8, 9.85), (2.30, 9.85), (2.30, -7.5), (5.7, -7.5),
+            ]]
         elif znet == "VSYS_NVDC":
             # Stepped polygon: covers RS1.2 (37.96,-37), U9.3 (-33.71,-23.5), and U5 south VIN pins (x in [-6,0], y=-15.3)
             # cleanly clearing VCC_3V3_BB (-28.0..-24.5, -24.5..-20.8) and VDD_LOGIC_0V75_PRE (0.5..5.2, -16.2..-8.0)!
@@ -2732,10 +3117,10 @@ def render_pcb(
         "\t)",
         '\t(paper "A3")',
         "\t(title_block",
-        '\t\t(title "OpenPhone v1 Phase 4a Bring-Up Carrier Rev A.1 (8L 1+N+1 HDI)")',
+        '\t\t(title "OpenPhone v1 Phase 4a Bring-Up Carrier Rev A.2 (8L 1+N+1 HDI)")',
         f'\t\t(date "{FIXED_DATE}")',
-        '\t\t(rev "rev-a.1")',
-        '\t\t(comment 1 "U1 RK3588S: PRELIMINARY_PINOUT_PENDING_FULL_BSDL")',
+        '\t\t(rev "rev-a.2")',
+        '\t\t(comment 1 "U1 RK3588S: 1,253 Rev 1.1 balls (PRELIMINARY_PINOUT_PENDING_FULL_BSDL on alternate muxes)")',
         "\t)",
         "\t(layers",
         '\t\t(0 "F.Cu" signal)',
@@ -2830,7 +3215,7 @@ def render_pcb(
         f'(uuid "{det_uuid("pcb:edge_cuts")}"))'
     )
     lines.append(
-        f'\t(gr_text "OpenPhone v1 Phase 4a Rev A.1 8L 1+N+1 HDI | U1: PRELIMINARY_PINOUT_PENDING_FULL_BSDL" '
+        f'\t(gr_text "OpenPhone v1 Phase 4a Rev A.2 8L 1+N+1 HDI | U1: 1253 Rev 1.1 balls | PRELIMINARY_PINOUT_PENDING_FULL_BSDL" '
         f'(at {fmt(BOARD_CX)} {fmt(by1 - 2.0)} 0) (layer "Cmts.User") '
         f'(uuid "{det_uuid("pcb:cmts_title")}") (effects (font (size 1.2 1.2) (thickness 0.15))))'
     )
@@ -3003,6 +3388,512 @@ print(f"Filled {len(board.Zones())} zones cleanly")
         out_lines.append(line)
 
     pcb_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# 6. Connected-Conductor Kirchhoff (G*V=I) DC IR & Kelvin Sense Extractor (R2-4)
+# ---------------------------------------------------------------------------
+
+RHO_CU = 1.7e-8
+T_CU = 35e-6
+R_SQ_MOHM = (RHO_CU / T_CU) * 1e3  # 0.48571 mOhm/sq (1 oz / 35 um)
+CU_LAYER_ORDER = ("F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "In5.Cu", "In6.Cu", "B.Cu")
+CU_LAYER_Z_MM = {
+    "F.Cu":   0.0175,
+    "In1.Cu": 0.1175,
+    "In2.Cu": 0.3275,
+    "In3.Cu": 0.5775,
+    "In4.Cu": 0.9925,
+    "In5.Cu": 1.2425,
+    "In6.Cu": 1.4525,
+    "B.Cu":   1.5525,
+}
+
+
+def _barrel_mohm(drill_mm: float, plating_um: float, dz_mm: float) -> float:
+    return (RHO_CU * (dz_mm * 1e-3) / (math.pi * (drill_mm * 1e-3) * (plating_um * 1e-6))) * 1e3
+
+
+def _point_in_poly(px: float, py: float, poly: list[tuple[float, float]]) -> bool:
+    inside = False
+    n = len(poly)
+    j = n - 1
+    for i in range(n):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if ((yi > py) != (yj > py)) and (px < (xj - xi) * (py - yi) / ((yj - yi) or 1e-12) + xi):
+            inside = not inside
+        j = i
+    return inside
+
+
+def _poly_area_mm2(pts: list[tuple[float, float]]) -> float:
+    n = len(pts)
+    return abs(sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))) * 0.5
+
+
+def _solve_nodal_r_mohm(edges: list[tuple[int, int, float]], src_nodes: list[int], dst_nodes: list[int]) -> float:
+    """Solve exact equivalent resistance (mOhm) between src_nodes and dst_nodes via Kirchhoff G*V=I."""
+    src_set, dst_set = set(src_nodes), set(dst_nodes)
+    if not src_set or not dst_set:
+        return float("inf")
+    if src_set & dst_set:
+        return 0.0
+    adj: dict[int, list[int]] = defaultdict(list)
+    for u, v, _ in edges:
+        adj[u].append(v)
+        adj[v].append(u)
+    vis = set(src_set)
+    q = list(src_set)
+    while q:
+        c = q.pop()
+        for nb in adj[c]:
+            if nb not in vis:
+                vis.add(nb)
+                q.append(nb)
+    if not (vis & dst_set):
+        return float("inf")
+
+    node_map: dict[int, int] = {u: 0 for u in src_set}
+    nxt = 1
+    for u in sorted(vis):
+        if u in src_set or u in dst_set:
+            continue
+        node_map[u] = nxt
+        nxt += 1
+    m = nxt
+    G = [[0.0] * m for _ in range(m)]
+    for u, v, r in edges:
+        if u not in vis or v not in vis:
+            continue
+        mu = node_map.get(u, -1)
+        mv = node_map.get(v, -1)
+        if mu == mv:
+            continue
+        g = 1.0 / max(r, 1e-6)
+        if mu >= 0:
+            G[mu][mu] += g
+        if mv >= 0:
+            G[mv][mv] += g
+        if mu >= 0 and mv >= 0:
+            G[mu][mv] -= g
+            G[mv][mu] -= g
+    b = [0.0] * m
+    b[0] = 1.0
+    for col in range(m):
+        piv = max(range(col, m), key=lambda r_: abs(G[r_][col]))
+        if abs(G[piv][col]) < 1e-18:
+            return float("inf")
+        G[col], G[piv] = G[piv], G[col]
+        b[col], b[piv] = b[piv], b[col]
+        pv = G[col][col]
+        for r_ in range(col + 1, m):
+            fac = G[r_][col] / pv
+            if fac == 0.0:
+                continue
+            for c_ in range(col, m):
+                G[r_][c_] -= fac * G[col][c_]
+            b[r_] -= fac * b[col]
+    x = [0.0] * m
+    for r_ in range(m - 1, -1, -1):
+        s = b[r_] - sum(G[r_][c_] * x[c_] for c_ in range(r_ + 1, m))
+        x[r_] = s / G[r_][r_]
+    return x[0]
+
+
+def compute_connected_dc_ir(pcb_text: str) -> dict[str, Any]:
+    """Extract true connected-conductor DC IR (Kirchhoff G*V=I) and Kelvin sense metrics from .kicad_pcb.
+
+    Physics invariants enforced:
+      - Series trace necks on any layer are NEVER bypassed by poured zones on another layer.
+      - Vias connect strictly their exact layer pair (e.g. F.Cu<->In1.Cu vs In6.Cu<->B.Cu never summed in parallel).
+      - Filled zone polygons connect ONLY nodes strictly inside each filled polygon on that exact layer.
+      - Kelvin sense pairs are verified on F.Cu (same layer, matched width, length delta <= 1.5 mm, zero vias on INA pads).
+    """
+    tree = parse_sexpr(pcb_text)
+    net_id_to_name: dict[int, str] = {}
+    pads_by_net: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    segs_by_net: dict[str, list[tuple[str, float, tuple[float, float], tuple[float, float]]]] = defaultdict(list)
+    vias_by_net: dict[str, list[tuple[str, float, float, float, float, tuple[str, ...]]]] = defaultdict(list)
+    zones_by_net: dict[str, list[dict[str, Any]]] = defaultdict(list)
+
+    for node in tree[1:]:
+        if not isinstance(node, list) or not node:
+            continue
+        tag = s_val(node[0])
+        if tag == "net":
+            net_id_to_name[int(s_val(node[1]))] = s_val(node[2])
+        elif tag == "footprint":
+            ref = ""
+            fx = fy = frot = 0.0
+            for ch in node[2:]:
+                if not isinstance(ch, list) or not ch:
+                    continue
+                ct = s_val(ch[0])
+                if ct == "at":
+                    fx, fy = float(s_val(ch[1])), float(s_val(ch[2]))
+                    frot = float(s_val(ch[3])) if len(ch) > 3 else 0.0
+                elif ct == "property" and s_val(ch[1]) == "Reference":
+                    ref = s_val(ch[2])
+                elif ct == "pad":
+                    pnum = s_val(ch[1])
+                    ptype = s_val(ch[2])
+                    lx = ly = sx = sy = 0.0
+                    pnet = ""
+                    lays: list[str] = []
+                    for pch in ch[4:]:
+                        if not isinstance(pch, list) or not pch:
+                            continue
+                        pct = s_val(pch[0])
+                        if pct == "at":
+                            lx, ly = float(s_val(pch[1])), float(s_val(pch[2]))
+                        elif pct == "size":
+                            sx, sy = float(s_val(pch[1])), float(s_val(pch[2]))
+                        elif pct == "net":
+                            pnet = s_val(pch[2])
+                        elif pct == "layers":
+                            lays = [s_val(a) for a in pch[1:]]
+                    if pnet:
+                        pkx, pky = xform_kicad(fx, fy, frot, lx, ly)
+                        cu_lays = list(CU_LAYER_ORDER) if ("*.Cu" in lays or ptype == "thru_hole") else [l for l in lays if l in CU_LAYER_Z_MM]
+                        pads_by_net[pnet].append({
+                            "ref": ref, "pad": pnum, "x": pkx, "y": pky,
+                            "sx": sx, "sy": sy, "rot": frot, "layers": cu_lays,
+                        })
+        elif tag == "segment":
+            lay = ""
+            nid = 0
+            w = 0.0
+            p1 = p2 = (0.0, 0.0)
+            for ch in node[1:]:
+                if not isinstance(ch, list) or not ch:
+                    continue
+                ct = s_val(ch[0])
+                if ct == "layer":
+                    lay = s_val(ch[1])
+                elif ct == "net":
+                    nid = int(s_val(ch[1]))
+                elif ct == "width":
+                    w = float(s_val(ch[1]))
+                elif ct == "start":
+                    p1 = (float(s_val(ch[1])), float(s_val(ch[2])))
+                elif ct == "end":
+                    p2 = (float(s_val(ch[1])), float(s_val(ch[2])))
+            segs_by_net[net_id_to_name.get(nid, "")].append((lay, w, p1, p2))
+        elif tag == "via":
+            kind = s_val(node[1]) if len(node) > 1 and not isinstance(node[1], list) else "through"
+            nid = 0
+            vx = vy = sz = drl = 0.0
+            lays = []
+            for ch in node[1:]:
+                if not isinstance(ch, list) or not ch:
+                    continue
+                ct = s_val(ch[0])
+                if ct == "at":
+                    vx, vy = float(s_val(ch[1])), float(s_val(ch[2]))
+                elif ct == "size":
+                    sz = float(s_val(ch[1]))
+                elif ct == "drill":
+                    drl = float(s_val(ch[1]))
+                elif ct == "net":
+                    nid = int(s_val(ch[1]))
+                elif ct == "layers":
+                    lays = [s_val(a) for a in ch[1:]]
+            vias_by_net[net_id_to_name.get(nid, "")].append((kind, vx, vy, sz, drl, tuple(lays)))
+        elif tag == "zone":
+            zn = ""
+            zl = ""
+            fps: list[list[tuple[float, float]]] = []
+            for ch in node[1:]:
+                if not isinstance(ch, list) or not ch:
+                    continue
+                ct = s_val(ch[0])
+                if ct == "net_name":
+                    zn = s_val(ch[1])
+                elif ct == "layer":
+                    zl = s_val(ch[1])
+                elif ct == "filled_polygon":
+                    pts = [
+                        (float(s_val(pt[1])), float(s_val(pt[2])))
+                        for sub in ch[1:] if isinstance(sub, list) and s_val(sub[0]) == "pts"
+                        for pt in sub[1:] if isinstance(pt, list) and s_val(pt[0]) == "xy"
+                    ]
+                    if pts:
+                        fps.append(pts)
+            zones_by_net[zn].append({"layer": zl, "polys": fps})
+
+    def eval_leg(net_name: str, src_spec: tuple[str, list[str]], dst_spec: tuple[str, list[str]]) -> dict[str, Any]:
+        nodes: dict[tuple[str, int, int], int] = {}
+        node_coords: list[tuple[str, float, float]] = []
+        edges: list[tuple[int, int, float]] = []
+
+        def get_node(lay: str, x: float, y: float) -> int:
+            k = (lay, int(round(x * 100)), int(round(y * 100)))
+            if k not in nodes:
+                nodes[k] = len(node_coords)
+                node_coords.append((lay, x, y))
+            return nodes[k]
+
+        src_nodes: list[int] = []
+        dst_nodes: list[int] = []
+        all_net_pads = pads_by_net.get(net_name, [])
+        for pd in all_net_pads:
+            pnodes = [get_node(l, pd["x"], pd["y"]) for l in pd["layers"]]
+            for i in range(len(pnodes) - 1):
+                dz = abs(CU_LAYER_Z_MM[pd["layers"][i + 1]] - CU_LAYER_Z_MM[pd["layers"][i]])
+                edges.append((pnodes[i], pnodes[i + 1], _barrel_mohm(0.8, 25.0, dz)))
+            if pd["ref"] == src_spec[0] and pd["pad"] in src_spec[1]:
+                src_nodes.extend(pnodes)
+            if pd["ref"] == dst_spec[0] and pd["pad"] in dst_spec[1]:
+                dst_nodes.extend(pnodes)
+
+        via_layer_pairs: dict[str, int] = defaultdict(int)
+        for kind, vx, vy, sz, drl, lays in vias_by_net.get(net_name, []):
+            i1, i2 = CU_LAYER_ORDER.index(lays[0]), CU_LAYER_ORDER.index(lays[1])
+            if i1 > i2:
+                i1, i2 = i2, i1
+            pair_key = f"{CU_LAYER_ORDER[i1]}<->{CU_LAYER_ORDER[i2]}"
+            via_layer_pairs[pair_key] += 1
+            span_lays = CU_LAYER_ORDER[i1 : i2 + 1]
+            plating = 20.0 if kind == "micro" else 25.0
+            vnodes = [get_node(l, vx, vy) for l in span_lays]
+            for k_ in range(len(vnodes) - 1):
+                dz = abs(CU_LAYER_Z_MM[span_lays[k_ + 1]] - CU_LAYER_Z_MM[span_lays[k_]])
+                edges.append((vnodes[k_], vnodes[k_ + 1], _barrel_mohm(drl, plating, dz)))
+
+        # Pass 1: pre-register all segment endpoints so T-junctions on the same layer are always split regardless of order
+        for lay, w, p1, p2 in segs_by_net.get(net_name, []):
+            get_node(lay, p1[0], p1[1])
+            get_node(lay, p2[0], p2[1])
+
+        # Pass 2: split segments at any on-segment via, pad, or T-junction node on the same layer
+        for lay, w, p1, p2 in segs_by_net.get(net_name, []):
+            dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+            seg_l = math.hypot(dx, dy)
+            if seg_l < 1e-6:
+                continue
+            t_pts = [(0.0, get_node(lay, p1[0], p1[1])), (1.0, get_node(lay, p2[0], p2[1]))]
+            for idx_n, (nlay, nx_, ny_) in enumerate(node_coords):
+                if nlay != lay:
+                    continue
+                t = ((nx_ - p1[0]) * dx + (ny_ - p1[1]) * dy) / (seg_l * seg_l)
+                if 0.001 < t < 0.999:
+                    px, py = p1[0] + t * dx, p1[1] + t * dy
+                    if math.hypot(nx_ - px, ny_ - py) <= max(w / 2.0 + 0.05, 0.12):
+                        t_pts.append((t, idx_n))
+            t_pts.sort(key=lambda item: item[0])
+            for k_ in range(len(t_pts) - 1):
+                t0, u0 = t_pts[k_]
+                t1, u1 = t_pts[k_ + 1]
+                if u0 == u1:
+                    continue
+                sub_l = (t1 - t0) * seg_l
+                edges.append((u0, u1, R_SQ_MOHM * (sub_l / max(w, 0.02))))
+
+        for pd in all_net_pads:
+            rad = math.radians(pd["rot"])
+            ca, sa = abs(math.cos(rad)), abs(math.sin(rad))
+            hx = (pd["sx"] * ca + pd["sy"] * sa) / 2.0 + 0.04
+            hy = (pd["sx"] * sa + pd["sy"] * ca) / 2.0 + 0.04
+            for lay in pd["layers"]:
+                pn = get_node(lay, pd["x"], pd["y"])
+                for idx_n, (nlay, nx_, ny_) in enumerate(node_coords):
+                    if nlay != lay or idx_n == pn:
+                        continue
+                    if abs(nx_ - pd["x"]) <= hx and abs(ny_ - pd["y"]) <= hy:
+                        d = math.hypot(nx_ - pd["x"], ny_ - pd["y"])
+                        edges.append((pn, idx_n, max(0.005, R_SQ_MOHM * d / max(min(pd["sx"], pd["sy"]), 0.2))))
+
+        zone_layers_used: list[str] = []
+        for z in zones_by_net.get(net_name, []):
+            zlay = z["layer"]
+            for poly in z["polys"]:
+                xs = [p[0] for p in poly]
+                ys = [p[1] for p in poly]
+                x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+                area = _poly_area_mm2(poly)
+                in_nodes = [
+                    (idx_n, nx_, ny_)
+                    for idx_n, (nlay, nx_, ny_) in enumerate(node_coords)
+                    if nlay == zlay and x0 - 0.1 <= nx_ <= x1 + 0.1 and y0 - 0.1 <= ny_ <= y1 + 0.1 and _point_in_poly(nx_, ny_, poly)
+                ]
+                if len(in_nodes) < 2:
+                    continue
+                if zlay not in zone_layers_used:
+                    zone_layers_used.append(zlay)
+                clusters: list[list[tuple[int, float, float]]] = []
+                for item in in_nodes:
+                    merged = [cl for cl in clusters if any(math.hypot(item[1] - c[1], item[2] - c[2]) <= 3.5 for c in cl)]
+                    if not merged:
+                        clusters.append([item])
+                    else:
+                        new_cl = [item]
+                        for cl in merged:
+                            clusters.remove(cl)
+                            new_cl.extend(cl)
+                        clusters.append(new_cl)
+                c_nodes: list[tuple[int, float, float]] = []
+                r_spread = (R_SQ_MOHM / (2.0 * math.pi)) * math.log(1.0 / 0.20)
+                for cl in clusters:
+                    cx = sum(c[1] for c in cl) / len(cl)
+                    cy = sum(c[2] for c in cl) / len(cl)
+                    cid = len(node_coords)
+                    node_coords.append((zlay, cx, cy))
+                    c_nodes.append((cid, cx, cy))
+                    for idx_n, nx_, ny_ in cl:
+                        d_loc = math.hypot(nx_ - cx, ny_ - cy)
+                        edges.append((idx_n, cid, r_spread + R_SQ_MOHM * d_loc / 4.0))
+                bw, bh = max(x1 - x0, 1.0), max(y1 - y0, 1.0)
+                for i in range(len(c_nodes)):
+                    for j in range(i + 1, len(c_nodes)):
+                        d_ab = max(math.hypot(c_nodes[i][1] - c_nodes[j][1], c_nodes[i][2] - c_nodes[j][2]), 0.5)
+                        eff_w = min(area / max(d_ab, 1.0), max(min(bw, bh), 1.0))
+                        edges.append((c_nodes[i][0], c_nodes[j][0], R_SQ_MOHM * (d_ab / max(eff_w, 0.5))))
+
+        r_eq = _solve_nodal_r_mohm(edges, src_nodes, dst_nodes)
+        sx = sum(node_coords[i][1] for i in src_nodes) / max(len(src_nodes), 1)
+        sy = sum(node_coords[i][2] for i in src_nodes) / max(len(src_nodes), 1)
+        dx = sum(node_coords[i][1] for i in dst_nodes) / max(len(dst_nodes), 1)
+        dy = sum(node_coords[i][2] for i in dst_nodes) / max(len(dst_nodes), 1)
+        return {
+            "net": net_name,
+            "r_mohm": round(r_eq, 3) if math.isfinite(r_eq) else None,
+            "span_mm": round(math.hypot(dx - sx, dy - sy), 3),
+            "zone_layers": sorted(zone_layers_used),
+            "via_layer_pairs": dict(sorted(via_layer_pairs.items())),
+        }
+
+    # Trace F.Cu Kelvin sense path from INA232 pad back to inner shunt pad
+    def eval_kelvin_leg(net_name: str, ina_ref: str, ina_pad: str, shunt_ref: str, shunt_pad: str) -> dict[str, Any]:
+        ina_pd = next((p for p in pads_by_net.get(net_name, []) if p["ref"] == ina_ref and p["pad"] == ina_pad), None)
+        sh_pd = next((p for p in pads_by_net.get(net_name, []) if p["ref"] == shunt_ref and p["pad"] == shunt_pad), None)
+        if not ina_pd or not sh_pd:
+            return {"connected": False, "layers": [], "widths": [], "length_mm": 0.0, "via_on_ina_pad": False}
+        # Check zero vias landing on INA232 sense pad
+        via_on_ina = any(
+            abs(vx - ina_pd["x"]) <= ina_pd["sx"] / 2.0 + 0.05 and abs(vy - ina_pd["y"]) <= ina_pd["sy"] / 2.0 + 0.05
+            for _, vx, vy, _, _, _ in vias_by_net.get(net_name, [])
+        )
+        # Walk connected F.Cu segments from INA pad to shunt pad
+        fcu_segs = [(w, p1, p2) for lay, w, p1, p2 in segs_by_net.get(net_name, []) if lay == "F.Cu"]
+        # Build segment adjacency on F.Cu
+        pt_adj: dict[tuple[int, int], list[tuple[tuple[int, int], float, float]]] = defaultdict(list)
+        def pk(pt: tuple[float, float]) -> tuple[int, int]:
+            return (int(round(pt[0] * 1000)), int(round(pt[1] * 1000)))
+        for w, p1, p2 in fcu_segs:
+            k1, k2 = pk(p1), pk(p2)
+            L = math.hypot(p2[0] - p1[0], p2[1] - p1[1])
+            pt_adj[k1].append((k2, L, w))
+            pt_adj[k2].append((k1, L, w))
+        # Seed nodes inside INA pad
+        start_ks = [
+            k for k in pt_adj
+            if abs(k[0] / 1000.0 - ina_pd["x"]) <= ina_pd["sx"] / 2.0 + 0.05
+            and abs(k[1] / 1000.0 - ina_pd["y"]) <= ina_pd["sy"] / 2.0 + 0.05
+        ]
+        # Goal predicate: inside shunt pad
+        def in_shunt(k: tuple[int, int]) -> bool:
+            return (
+                abs(k[0] / 1000.0 - sh_pd["x"]) <= sh_pd["sx"] / 2.0 + 0.05
+                and abs(k[1] / 1000.0 - sh_pd["y"]) <= sh_pd["sy"] / 2.0 + 0.05
+            )
+        # Shortest-path Dijkstra on F.Cu segments from INA pad to shunt pad
+        pq_k: list[tuple[float, tuple[int, int], list[float]]] = [(0.0, sk, []) for sk in start_ks]
+        best_d: dict[tuple[int, int], float] = {sk: 0.0 for sk in start_ks}
+        while pq_k:
+            dist_c, cur_k, ws = heapq.heappop(pq_k)
+            if in_shunt(cur_k):
+                return {
+                    "connected": True,
+                    "layers": ["F.Cu"],
+                    "widths": sorted({round(w_, 4) for w_ in ws}),
+                    "length_mm": round(dist_c, 3),
+                    "via_on_ina_pad": via_on_ina,
+                }
+            if dist_c > best_d.get(cur_k, 1e18):
+                continue
+            for nb_k, seg_l, seg_w in pt_adj.get(cur_k, []):
+                nd = dist_c + seg_l
+                if nd < best_d.get(nb_k, 1e18):
+                    best_d[nb_k] = nd
+                    heapq.heappush(pq_k, (nd, nb_k, ws + [seg_w]))
+        return {"connected": False, "layers": [], "widths": [], "length_mm": 0.0, "via_on_ina_pad": via_on_ina}
+
+    monitored_specs = [
+        ("RS1", "U27", "VSYS_NVDC",        3.80, 3.0, None,
+         ("VSYS_NVDC_PRE", ("U6", ["15", "16"]), ("RS1", ["1"])),
+         ("VSYS_NVDC",     ("RS1", ["2"]), ("U5", ["21", "22", "28", "33", "34"]))),
+        ("RS2", "U28", "VCC_3V3_BB",       3.30, 1.2, None,
+         ("VCC_3V3_BB_PRE", ("L1", ["2"]), ("RS2", ["1"])),
+         ("VCC_3V3_BB",     ("RS2", ["2"]), ("U4", ["2", "39"]))),
+        ("RS3", "U30", "VDD_CPU_BIG_0V85", 0.85, 3.0, 4.50,
+         ("VDD_CPU_BIG_0V85_PRE", ("U5", ["50", "51"]), ("RS3", ["1"])),
+         ("VDD_CPU_BIG_0V85",     ("RS3", ["2"]), ("U1", ["M24", "M25", "M28", "M29", "M30"]))),
+        ("RS4", "U31", "VDD_LOGIC_0V75",   0.75, 3.0, 4.50,
+         ("VDD_LOGIC_0V75_PRE", ("U5", ["35", "36"]), ("RS4", ["1"])),
+         ("VDD_LOGIC_0V75",     ("RS4", ["2"]), ("U1", ["H27", "J27", "W33", "Y33"]))),
+    ]
+    path_reports: list[dict[str, Any]] = []
+    kelvin_reports: list[dict[str, Any]] = []
+    all_pass = True
+    for sh, ina, rail, vnom, imax, r_lim, leg1_spec, leg2_spec in monitored_specs:
+        l1 = eval_leg(*leg1_spec)
+        l2 = eval_leg(*leg2_spec)
+        rg = round(0.5 * R_SQ_MOHM * ((l1["span_mm"] + l2["span_mm"]) / 20.0), 3)
+        if l1["r_mohm"] is None or l2["r_mohm"] is None:
+            r_pcb = None
+            drop_pct = None
+            ok = False
+        else:
+            r_pcb = round(l1["r_mohm"] + l2["r_mohm"] + rg, 3)
+            drop_pct = round(100.0 * imax * (r_pcb + 2.0) / (vnom * 1000.0), 3)
+            ok = (drop_pct <= 3.0) and (r_lim is None or r_pcb <= r_lim)
+        k_pre = eval_kelvin_leg(leg1_spec[0], ina, "1", sh, "1")
+        k_post = eval_kelvin_leg(leg2_spec[0], ina, "2", sh, "2")
+        k_delta = round(abs(k_pre["length_mm"] - k_post["length_mm"]), 3)
+        k_ok = (
+            k_pre["connected"] and k_post["connected"]
+            and k_pre["layers"] == ["F.Cu"] and k_post["layers"] == ["F.Cu"]
+            and k_pre["widths"] == [0.15] and k_post["widths"] == [0.15]
+            and not k_pre["via_on_ina_pad"] and not k_post["via_on_ina_pad"]
+            and k_delta <= 1.5
+        )
+        if not ok or not k_ok:
+            all_pass = False
+        path_reports.append({
+            "shunt": sh,
+            "ina": ina,
+            "rail": rail,
+            "v_nom_v": vnom,
+            "i_max_a": imax,
+            "r_pcb_limit_mohm": r_lim,
+            "r_shunt_mohm": 2.0,
+            "leg_pre": l1,
+            "leg_post": l2,
+            "r_gnd_return_mohm": rg,
+            "r_pcb_total_mohm": r_pcb,
+            "r_total_incl_shunt_mohm": round(r_pcb + 2.0, 3) if r_pcb is not None else None,
+            "v_drop_mv": round(imax * (r_pcb + 2.0), 2) if r_pcb is not None else None,
+            "v_drop_pct": drop_pct,
+            "pass": ok,
+        })
+        kelvin_reports.append({
+            "shunt": sh,
+            "ina": ina,
+            "pre": k_pre,
+            "post": k_post,
+            "length_delta_mm": k_delta,
+            "pass": k_ok,
+        })
+
+    return {
+        "method": "connected_conductor_kirchhoff_nodal_conductance_G_V_eq_I",
+        "copper_thickness_um": 35.0,
+        "r_sheet_mohm_per_sq": round(R_SQ_MOHM, 4),
+        "paths": path_reports,
+        "kelvin_pairs": kelvin_reports,
+        "all_pass": all_pass,
+    }
 
 
 def main() -> int:

@@ -181,3 +181,20 @@ Every discrete inductor (`L3`), resistor (`16` lines / `49` placements), and cap
 ### 5.4 PDF-Verified `rev-a-release/` Truth Pack (`14` Active ICs, Closing `F1`/`F9`)
 
 Added [`rev-a-release/parts/`](rev-a-release/parts/) (`14` sanitized `PartRecord` JSONs), [`rev-a-release/truths/`](rev-a-release/truths/) (`14` PDF-verified `ComponentTruth` JSONs), and [`rev-a-release/datasheet-manifest.json`](rev-a-release/datasheet-manifest.json) covering `TPS22975DSGR`, `H9HCNNNCPMMLXR-NEE`, `FEMDNN064G-C9A61`, `W25Q256JWEIQ`, `LBEE5HY1MW-230` (with explicit `B2` blob disclosure for `brcmfmac43455-sdio.bin` / `WHENCE[89]`, closing `F9`), `MAX-M10S-00B` (dual-sourced LCSC + DigiKey, all 18 pins, closing `F9`), `INA232BIDDFR`, `TPS63802DLAR`, `TXU0204PWR`, `TMUX1574PWR`, `TPS3808G01DBVR`, `TPS3808G18DBVR`, `SN74AUP2G14DCKR`, and `TS3DV642A0RUAR` (all 42 pins + PowerPad). Slice `4a-1` baseline files remain untouched (`make phase4a-check` `119/119` passing).
+
+---
+
+## 6. Rev A.2 Hardware Blocker Closure Addendum (`R2-2`, `R2-3`, `R2-7`)
+
+**Revision:** `rev-a.1` → **`rev-a.2`** (`bom.yaml` SHA-256 `c7bf4af1aeda...`, `bom.lock.json` `epf.bom.lock.v1`)
+**Line / Placement Delta:** `74` lines / `201` placements → **`80` lines / `213` placements** (`+6` lines, `+12` placements):
+
+- **`R2-2` (Wi-Fi `LPO_IN` Isolation & `C_VIO <= 4.7 µF`):**
+  - Added **`U42`** (`SN74LVC1G08DBVR`, `C7666`, appended to `U18,U42`) gating buffered STM32 `PA2` `LSCO` (`EC_LSCO_32K`) with `WIFI_UART_OE` (`U38B`, LOW in `SW2` KILLED state) → `WIFI_LPO_32K` feeding `U25.30` (`LPO_IN`) with zero back-powering.
+  - Downsized **`C7`** on `VDD_WIFI_VIO_1V8` to stocked JLCPCB basic **`2.2 µF ±10%` `0603` `16 V` X5R** (`CL10A225KO8NNNC`, `C23630`, split from `C70 = 4.7 µF` `C19666` on `WIFI_VIN_LDO`): total `C_VIO_nom = 2.2 + 3 × 0.1 = 2.5 µF` (`<= 2.75 µF` at `+10%`, `<= 3.0 µF` at `+20%` `<< 4.7 µF`; `60 Ω` discharge to `50 mV` in **`0.645 ms << 1.02 ms`**).
+- **`R2-3` (`U9` Feedback Divider & `U6` Mandatory Power Stage):**
+  - Added **`R50`** (`45.3 kΩ ±1%` `0402`, `RC0402FR-0745K3L`, `C137977`) + **`R51`** (`10.0 kΩ ±1%`, `C25744`) on `U9` (`TPS62A06DRLR` `FB`): `VOUT = 0.600 × (1 + 45.3 / 10.0) = 3.318 V` (`+0.55%`, inside `[3.25, 3.35] V`).
+  - Added **`L4`** (`1.0 µH` `6 A` RMS / `7 A` sat molded shielded inductor, `FXL0420-1R0-M`, `C167203`), **`C71`** (`47 nF 50 V X7R` `0402`, `CC0402KRX7R9BB473`, `C272875` `U6_BTST ↔ U6_SW`), and **`C72`** (`10 µF 25 V X5R` `0603` JLCPCB basic, `CL10A106MA8NRNC`, `C96446` `U6_PMID ↔ GND`, `25 V` rated for `14 V` USB-PD VBUS OVP).
+- **`R2-7` (Dedicated TVS Copper on All 9/9 Exposed ESD Ports):**
+  - Added **`D3`, `D4`** (`TPD4E05U06DQAR`, `C138714`, appended to `D1,D2,D3,D4`), right-angle SMD tactile switches **`SW6`, `SW7`** (`B3U-3000P`, Omron Electronics, `C963349`, aligned to `btn_power` `(75, -10)` and `btn_volume` `(75, -22)`), and pull-ups **`R52`, `R53`** (`10.0 kΩ`, `C25744`).
+- **Rev A.2 Pricing (`bom.lock.json`, `pcba: jlcpcb`):** `80/80` lines priced `@qty=5` (`0` unpriced, `0` bus collisions), **`$442.38`** (`$442.37725`) amortized/board (`+$1.31/bd` vs Rev A.1), `$188.37` (`$188.36745`) partial `@qty=100` (`77/80`, same 3 stock cliffs `U1`/`U2`/`U21,U22`), `$12,050.68` (`$12,050.68390`) pack-min outlay, **`$2,548.98` (`$509.80/bd`; `$2,539.98` deduped feeder)** MOQ-1 (`BULK`/`TRAY`), `$171.00` line-counted feeder fees (`54` unique extended SKUs = `$162.00`).

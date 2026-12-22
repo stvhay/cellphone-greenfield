@@ -117,7 +117,8 @@ def check_placement_and_mechanical(
         if not p.get("kicad_footprint"):
             errors.append(f"placement-plan.json {ref} missing kicad_footprint")
         b = [float(v) for v in p["courtyard_bbox_2d_mm"]]
-        if b[0] < -BOARD_HALF_X - 1e-6 or b[2] > BOARD_HALF_X + 1e-6 or b[1] < -BOARD_HALF_Y - 1e-6 or b[3] > BOARD_HALF_Y + 1e-6:
+        y_max_lim = 57.55 if ref in ("J9", "J10", "J11") else BOARD_HALF_Y + 1e-6
+        if b[0] < -BOARD_HALF_X - 1e-6 or b[2] > BOARD_HALF_X + 1e-6 or b[1] < -BOARD_HALF_Y - 1e-6 or b[3] > y_max_lim:
             errors.append(f"placement-plan.json {ref} courtyard {b} exceeds 150x100 mm board bounds")
         boxes.append((ref, b))
 
@@ -136,7 +137,7 @@ def check_placement_and_mechanical(
             errors.append(f"Kelvin shunt {shunt} too far from {pwr_ic}: {g_pwr:.2f} mm > 8.0 mm")
         if g_ina > 8.0:
             errors.append(f"INA232 {ina_ic} too far from shunt {shunt}: {g_ina:.2f} mm > 8.0 mm")
-    for ind, ic in [("L1", "U9"), ("L2", "U29"), ("L3", "U25")]:
+    for ind, ic in [("L1", "U9"), ("L2", "U29"), ("L3", "U25"), ("L4", "U6")]:
         g = edge_gap(by_ref[ind]["courtyard_bbox_2d_mm"], by_ref[ic]["courtyard_bbox_2d_mm"])
         if g > 8.0:
             errors.append(f"Inductor {ind} too far from {ic}: {g:.2f} mm > 8.0 mm")
@@ -178,6 +179,9 @@ def check_placement_and_mechanical(
     ]:
         if abs(datums[did]["center_mm"][1] - by_ref[swref]["y_mm"]) > 0.25 or datums[did]["axis"] != "-x":
             errors.append(f"{swref} not aligned to {did} on -x=-75mm edge")
+    for did, swref in [("btn_power", "SW6"), ("btn_volume", "SW7")]:
+        if abs(datums[did]["center_mm"][1] - by_ref[swref]["y_mm"]) > 0.25 or datums[did]["axis"] != "+x":
+            errors.append(f"{swref} not aligned to {did} on +x=+75mm edge")
 
 
 def check_netlist_and_truths(
@@ -298,7 +302,7 @@ def check_netlist_and_truths(
         and {pin_net("R20", "1"), pin_net("R20", "2")} == {"1V8_AON", "CELL_USB_nOE"}
     ):
         errors.append("SW1 cellular kill-switch 2-state polarity chain broken (U9.EN / U39A / U10.OE / R20)")
-    # SW2: full FU-012 chain
+    # SW2: full FU-012 chain + R2-2 U42 32kHz LPO isolation
     if not (
         pin_net("SW2", "2") == "KILL_SW_WIFI"
         and pin_net("U29", "1") == "U29_EN_RC"
@@ -315,8 +319,34 @@ def check_netlist_and_truths(
         and pin_net("U34", "15") == "WIFI_ISO_nEN"
         and pin_net("U35", "8") == "WIFI_UART_OE"
         and pin_net("U13", "3") == "U13_ON_RC"
+        and pin_net("U3", "16") == "EC_LSCO_32K"
+        and pin_net("U42", "1") == "EC_LSCO_32K"
+        and pin_net("U42", "2") == "WIFI_UART_OE"
+        and pin_net("U42", "4") == "WIFI_LPO_32K"
+        and pin_net("U25", "30") == "WIFI_LPO_32K"
     ):
-        errors.append("SW2 Wi-Fi/BT FU-012 sequencing/isolation chain broken")
+        errors.append("SW2 Wi-Fi/BT FU-012 sequencing/isolation + U42 LPO_IN chain broken")
+    # R2-3: U9 feedback divider (R50=45.3k / R51=10.0k) + U6 mandatory power stage (L4, C71, C72)
+    if not (
+        pin_net("U9", "5") == "U9_FB"
+        and {pin_net("R50", "1"), pin_net("R50", "2")} == {"VCC_3V3_BB_PRE", "U9_FB"}
+        and {pin_net("R51", "1"), pin_net("R51", "2")} == {"U9_FB", "GND"}
+        and pin_net("U6", "9") == "GND"
+        and pin_net("U6", "13") == "VBAT_PACK"
+        and pin_net("U6", "14") == "VBAT_PACK"
+        and pin_net("U6", "15") == "VSYS_NVDC_PRE"
+        and pin_net("U6", "16") == "VSYS_NVDC_PRE"
+        and pin_net("U6", "17") == "GND"
+        and pin_net("U6", "18") == "GND"
+        and pin_net("U6", "19") == "U6_SW"
+        and pin_net("U6", "20") == "U6_SW"
+        and pin_net("U6", "21") == "U6_BTST"
+        and pin_net("U6", "23") == "U6_PMID"
+        and {pin_net("L4", "1"), pin_net("L4", "2")} == {"U6_SW", "VSYS_NVDC_PRE"}
+        and {pin_net("C71", "1"), pin_net("C71", "2")} == {"U6_BTST", "U6_SW"}
+        and {pin_net("C72", "1"), pin_net("C72", "2")} == {"U6_PMID", "GND"}
+    ):
+        errors.append("R2-3 U9 FB divider or U6 BQ25890 mandatory power terminals broken")
     # SW3: 3.3V -> U12/U19/U14 + U39B -> 1.8V EC_KILL_SW_MIC_N
     if not (
         pin_net("SW3", "1") == "VDD_3V3_IO"

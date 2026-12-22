@@ -2,7 +2,7 @@
   "schema_version": "0.1.0",
   "kicad_image_digest": "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729",
   "kicad_cli_version": "9.0.9",
-  "official_count": 40,
+  "official_count": 42,
   "custom_count": 5,
   "official_footprints": [
     {
@@ -13,6 +13,15 @@
       "container_path": "/usr/share/kicad/footprints/Button_Switch_SMD.pretty/SW_SPDT_Shouhan_MSK12C02.kicad_mod",
       "sha256": "d70a416326add0c8622cc7bc40dddbc5e51d51dd799e045654912f2c7ffce544",
       "size_bytes": 6325
+    },
+    {
+      "footprint_id": "Button_Switch_SMD:SW_SPST_B3U-3000P",
+      "official_library": "Button_Switch_SMD",
+      "footprint_name": "SW_SPST_B3U-3000P",
+      "local_path": "official_kicad9.pretty/SW_SPST_B3U-3000P.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Button_Switch_SMD.pretty/SW_SPST_B3U-3000P.kicad_mod",
+      "sha256": "5fae6ff9bf630b89d4de4b1cd963e1903c6e4ea80b326bab1584fc713992e27f",
+      "size_bytes": 6330
     },
     {
       "footprint_id": "Capacitor_SMD:CP_Elec_6.3x7.7",
@@ -121,6 +130,15 @@
       "container_path": "/usr/share/kicad/footprints/Crystal.pretty/Crystal_SMD_3225-4Pin_3.2x2.5mm.kicad_mod",
       "sha256": "4d7cc6e99752c0973cd8d87fa2e5a52df5611eccce0fb95165d67c22dbf6716b",
       "size_bytes": 1993
+    },
+    {
+      "footprint_id": "Inductor_SMD:L_Changjiang_FXL0420",
+      "official_library": "Inductor_SMD",
+      "footprint_name": "L_Changjiang_FXL0420",
+      "local_path": "official_kicad9.pretty/L_Changjiang_FXL0420.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Inductor_SMD.pretty/L_Changjiang_FXL0420.kicad_mod",
+      "sha256": "7fa68d636fd44838fa44d7a2e406d41391b1d7b458fc68d6788c2e09ae5ac7f6",
+      "size_bytes": 3520
     },
     {
       "footprint_id": "Inductor_SMD:L_Murata_DFE201610P",
@@ -370,9 +388,9 @@
     {
       "footprint_id": "Custom_Phase4a:Rockchip_RK3588S_FCCSP-1253L_17x17mm_P0.4mm_VIPPO",
       "local_path": "Custom_Phase4a.pretty/Rockchip_RK3588S_FCCSP-1253L_17x17mm_P0.4mm_VIPPO.kicad_mod",
-      "datasheet_basis": "RK3588S Datasheet Rev 1.1 FCCSP-1253L 17x17mm 0.40mm pitch BGA",
-      "sha256": "eea89f6266c77eca71bc4fad6aaec5ce45eaf4e062a3b14a5c850a515fb8ea9f",
-      "size_bytes": 171425
+      "datasheet_basis": "RK3588S Datasheet Rev 1.1 Sec 2.4 exact 1,253 balls (sha256=349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44)",
+      "sha256": "72e06f869702627cfa80651f454a4d9697bfe0e8f4fdf5b569fe10d7b2b42fe1",
+      "size_bytes": 171477
     },
     {
       "footprint_id": "Custom_Phase4a:Murata_LBEE5HY1MW_LGA-72_7.9x7.3mm",

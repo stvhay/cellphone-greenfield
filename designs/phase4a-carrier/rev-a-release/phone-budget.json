@@ -1,7 +1,7 @@
 {
   "schema_version": "0.1.0",
   "device_id": "openphone-v1-phase4a-carrier",
-  "revision": "rev-a.1",
+  "revision": "rev-a.2",
   "units": "mm",
   "envelope": {
     "x_max_mm": 160.0,
@@ -65,7 +65,7 @@
     ]
   },
   "bom_budget": {
-    "target_unit_usd": 441.07,
+    "target_unit_usd": 442.38,
     "max_unit_usd": 520.0,
     "volume_tier": 5,
     "includes_pcba": true

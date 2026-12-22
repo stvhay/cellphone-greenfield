@@ -1,7 +1,7 @@
 {
   "schema_version": "0.1.0",
   "project": "openphone-v1-phase4a",
-  "revision": "rev-a.1",
+  "revision": "rev-a.2",
   "stackup": "8L 1+N+1 HDI (150 x 100 x 1.60 mm)",
   "u1_pinout_disclosure": "PRELIMINARY_PINOUT_PENDING_FULL_BSDL",
   "kicad_image_digest": "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729",
@@ -12,16 +12,16 @@
       "sha256": "76bcf4d316bc9d340709cd197b6c2d975bf98e1d372c0ada3889917ac66b09c4"
     },
     "openphone-v1-phase4a.kicad_sch": {
-      "bytes": 1560491,
-      "sha256": "a024f66e3460d783767ecb4374e39cd01b41f94d5579fc936decd259bee9b42a"
+      "bytes": 1615922,
+      "sha256": "0a04ddbd414d3988717dac543cdddced7bdd81f6e5b4e116afe5fbd2755e57c7"
     },
     "openphone-v1-phase4a.kicad_pcb": {
-      "bytes": 6994407,
-      "sha256": "d4669a01d57c6d03004dcde9b09a53f06a45f184d8294d33c628072211056bd0"
+      "bytes": 7556518,
+      "sha256": "a9b2b7c601d57dbec46d9ecdde4f9d2f27e094ecc86afea90d19e22baac84a6e"
     },
     "openphone_phase4a.kicad_sym": {
-      "bytes": 611204,
-      "sha256": "14903f2aa912131512a84fb106078178a46e10ab97e16cf212fd22b14ad2bb24"
+      "bytes": 628881,
+      "sha256": "2533ceeb761c5f103ea2a1ad0a884336cdc29370a22fee46b6bbcb9d59fdffe4"
     },
     "fp-lib-table": {
       "bytes": 3192,
@@ -32,8 +32,8 @@
       "sha256": "efe92e1a48023cf2a5ddfbf4fc5991c7b96e1aafb13eaad0b59a227d38359f09"
     },
     "footprint-provenance.json": {
-      "bytes": 22220,
-      "sha256": "018ae31212b700ecc73b8821aad06c6b109e0c22288e7ab9fd5b80f87cccb6ac"
+      "bytes": 23194,
+      "sha256": "67e5a6f6c5e04a2d5e1e41615cb36e1be5fc951899378e90541373c6d460d3c6"
     }
   },
   "erc_summary": {
@@ -48,7 +48,7 @@
     "schematic_parity_issues": 0,
     "warning_types": {}
   },
-  "cpl_placements": 201,
+  "cpl_placements": 213,
   "cpl_max_position_error_mm": 0.0,
   "artifact_counts": {
     "cpl": 1,
@@ -62,198 +62,198 @@
     {
       "path": "cpl/openphone-v1-phase4a-cpl.csv",
       "kind": "cpl",
-      "bytes": 15124,
-      "sha256": "c76ed94368dfd2ea18cfcd4c85b4661d95e1d9ce0a619d92460a9bfa4a8a25e0",
-      "canonical_sha256": "c76ed94368dfd2ea18cfcd4c85b4661d95e1d9ce0a619d92460a9bfa4a8a25e0"
+      "bytes": 15991,
+      "sha256": "106a7e5467dfeef6558368bfb3d863244e73580c41d737d105727e5571f68b8f",
+      "canonical_sha256": "106a7e5467dfeef6558368bfb3d863244e73580c41d737d105727e5571f68b8f"
     },
     {
       "path": "drill/openphone-v1-phase4a-NPTH-drl_map.gbr",
       "kind": "drill_map",
       "bytes": 61246,
-      "sha256": "b135d648448a59cfd91ffabe4ccf587592d19fe9eb67ad561d8e4763784b6c12",
-      "canonical_sha256": "05cc03054f43752a25c2cac33358b51196eafaf3f6620e57b466f71a9ac71fad"
+      "sha256": "052bfe1d37e80f5b1ae9520e60d4eaa76be64f201e8070b1ca6b07d34418baa1",
+      "canonical_sha256": "cbd6cbec27d5a6950445d848c3da78bc6fa2fbe32f2ab4c3a45fa632aeba1c7a"
     },
     {
       "path": "drill/openphone-v1-phase4a-NPTH.drl",
       "kind": "excellon_drill",
       "bytes": 632,
-      "sha256": "3c88ba3e8cbe47f5a289b3f51c9c8e0c0eeee2da21d88df3266e5f068ad49adc",
+      "sha256": "c4675903bfced75d177f825807832962e18b6f4457b8378b22fcfe47c0e53852",
       "canonical_sha256": "b72a4db3a2085635586bd4c0dc1decd55b23e65a3467541e3941af6572d97eca"
     },
     {
       "path": "drill/openphone-v1-phase4a-PTH-drl_map.gbr",
       "kind": "drill_map",
-      "bytes": 115790,
-      "sha256": "16560695abfafe31f45feea6dde680827495bf94c7172fd9e3757516539893f5",
-      "canonical_sha256": "616629e6d56b0b7881f8813dbbe318e22bae75b72c27c9222c193425bf3526e7"
+      "bytes": 137295,
+      "sha256": "15a97dc451215060e73e4b35ac2fa61e5c5aa31473482c4c54be4324c00e52fa",
+      "canonical_sha256": "44ac809b9732fa6063a7298b7fcb8e0fb9e1af9c97d641181ae944f0b374d01f"
     },
     {
       "path": "drill/openphone-v1-phase4a-PTH.drl",
       "kind": "excellon_drill",
-      "bytes": 3075,
-      "sha256": "1d57273ad2fd68e90c387d01bd79d66724ac56be238f5c0f57503c9c2281e16c",
-      "canonical_sha256": "24c92ce58cb6fbd3d62a5968c7d76326255f79770825a53ca089acb8e7c9eb01"
+      "bytes": 3950,
+      "sha256": "c21a3dcb84a63f74aeb2b0ccff91d1e6823689ec9276b16991dc126fe9757401",
+      "canonical_sha256": "155c39e9e915526f5142276455acec54f823908265c7a8499983977cd6ef5b41"
     },
     {
       "path": "drill/openphone-v1-phase4a-front-in1-drl_map.gbr",
       "kind": "drill_map",
-      "bytes": 116005,
-      "sha256": "0db766b069d0593c27c6159f8f6f817cf13c51a47ea5ed769be727ea092013cc",
-      "canonical_sha256": "8e2a7efe30f1a41ac6b8cee9699311998627fff3e8b2f599b63a0bd1f2b9a31b"
+      "bytes": 117193,
+      "sha256": "1174cbe99a6e2512ae82d1ed358d7a6342ffde9fe909bdbdd17942cdd081ab52",
+      "canonical_sha256": "e51c32505dfae556700fee9efd77005754b3880a1a5cf04538f6ac9b98d39880"
     },
     {
       "path": "drill/openphone-v1-phase4a-front-in1.drl",
       "kind": "excellon_drill",
       "bytes": 15498,
-      "sha256": "a3a8a7c290db9ff9fbcabc72b7dddd016a7b5c811c50396fbc04ddddafb1204b",
-      "canonical_sha256": "0c49db42ca6895c31e58965f757628bb659f4bbcfc281231ad5bdc0051876615"
+      "sha256": "ee8a026c8119a0877237873829237800ef44a9a91d8e51e2c3a581cf6286b251",
+      "canonical_sha256": "8476115cbed7683b7b43838a02df138e62050e86f61bfda056c15e953eeb1367"
     },
     {
       "path": "drill/openphone-v1-phase4a-in1-in6-drl_map.gbr",
       "kind": "drill_map",
-      "bytes": 197477,
-      "sha256": "31a80b7fd76292735b29fd758b9a159c217709aaff0678b11e411209dcd85b03",
-      "canonical_sha256": "dbd81d019647cb580bfd60fcd3648f08907f461973a0c52f95ae8fae6377e945"
+      "bytes": 206321,
+      "sha256": "505170170f9a1441c10726b212997f47972a5817a75157ea0bbc4381b1871c4d",
+      "canonical_sha256": "dae12cc074b7e463b23df5c55b5ee268bdfcdc4c822c13b9837a922380006da5"
     },
     {
       "path": "drill/openphone-v1-phase4a-in1-in6.drl",
       "kind": "excellon_drill",
-      "bytes": 25281,
-      "sha256": "e7858d23773babee25f0bb50872aac24142a7c1bbe5a1e974539053c3954b92f",
-      "canonical_sha256": "9fe5055475e8d8e6de9233829001890e35edfb4739b892368075c439ca598cca"
+      "bytes": 26516,
+      "sha256": "1165f9cc0cd7046a7ef2ab940b0158dc489a3435e718a390f25f4a02907752bb",
+      "canonical_sha256": "724ace2435c02a29c3007b3c442e7898ee6890204ffadacaa102207b3d734ab5"
     },
     {
       "path": "drill/openphone-v1-phase4a-in6-back-drl_map.gbr",
       "kind": "drill_map",
-      "bytes": 23619,
-      "sha256": "4e84d2b1bd37bac679754ee91c8c7d085077425e9e820b58b0fb11fbf404f671",
-      "canonical_sha256": "71fe2f1b22bcc7931024f911deda66c2e1f52acd34528e2d326d255783874a8b"
+      "bytes": 19131,
+      "sha256": "e069609ca373c56458a486fcbc7d2a6fbcb59b1b16c3566004c6b7682bac566a",
+      "canonical_sha256": "7d5eac970165ca7ee14dbd656788c4e9e08d5f356b861a79d337599624234539"
     },
     {
       "path": "drill/openphone-v1-phase4a-in6-back.drl",
       "kind": "excellon_drill",
-      "bytes": 1253,
-      "sha256": "03c293837031b099c7b9f5ece7af830635c7f5c5108992cabd2bee877d0eea1b",
-      "canonical_sha256": "ce783d400a1114fe00fb6499d1950605ced3d1256cfc8f49880e675966860c8f"
+      "bytes": 530,
+      "sha256": "270226f7efd1b7b288ebd4ebbeb5af3c70e6911be6465b5aa2c531c65cd8e48b",
+      "canonical_sha256": "257754c3c0a3c98dc7910171fa0c3670c539489b5f1cee03701a8c907974947f"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-B_Cu.gbl",
       "kind": "gerber",
-      "bytes": 20586,
-      "sha256": "f54483589afffca717487f3dc6602d4890083430d7047eabf1014bead7a9d279",
-      "canonical_sha256": "4c7657b9a9c38c10d536e458d9c495db950cdb2eb4dd160d170f022a464a030a"
+      "bytes": 21804,
+      "sha256": "148a977b16bc1790a6f321efa1487d4c6cde8964898f3ba5873ccf826a93ebf0",
+      "canonical_sha256": "7968d74f77ea07d1ec7dfaa9914559cf4f77e11b84969a8ff1bdcfe06e41cb22"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-B_Mask.gbs",
       "kind": "gerber",
       "bytes": 4789,
-      "sha256": "68e327a478861633f1f2926295fb79700d92cf836ea23606d7723bb8efb52065",
-      "canonical_sha256": "087d46ebda0f4b03d031b86f5274e8f5d510af2093cf0c64702649df4f7deb47"
+      "sha256": "0a41260131547437591c8f3107753b6dc87741ff64ded04f07aa76acd4483c09",
+      "canonical_sha256": "8e815494acdb609ad30a8eee5fbeeb20b38581ee43e9a27e5b9ea6a76b961bde"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-B_Paste.gbp",
       "kind": "gerber",
       "bytes": 466,
-      "sha256": "1555e607d41464a45adaa6f06276dacf4ac69ab29d1893b88a3ed09a09be697e",
-      "canonical_sha256": "b590fb559eeb9247c97ca2a171e2150958a768932ef0345aae737554173e84d8"
+      "sha256": "b428ac365beac9e975c5e7975fd483077859286aa1aaeb929c2ef86e6e18af6d",
+      "canonical_sha256": "01a30b42885922f15da048a21549e87ffba914cf86782e1359c889abb93c6717"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-B_Silkscreen.gbo",
       "kind": "gerber",
       "bytes": 467,
-      "sha256": "02e578510ceb2b361bee9762b518f9f76c4cf7e87d37a065ad3f62c35b3f4bc9",
-      "canonical_sha256": "ec8738db7e67e51543418141776393b7745c58f853c6e7ab553ac8dd918db16c"
+      "sha256": "763e4151f7802ac644f4f28c87c7b999f115cd0549e036f917878a8519c1b472",
+      "canonical_sha256": "3ed92be1a4ecafc118c1fdea40bf498777e92f2e51d6bc12badf266e1f9cccb6"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-Edge_Cuts.gm1",
       "kind": "gerber",
       "bytes": 620,
-      "sha256": "8383eb43cf060103485608723400c7f7802948939f747e02cc53ee4cd16ff7e2",
-      "canonical_sha256": "e04897d4c58c6992d161e4353f119930761b12baddd4e79310b1b2fdcbae576d"
+      "sha256": "63cc5e38c37ab9cda0185dcd1ab55ce5681efe4da19bc434b4f7c52fb1d214eb",
+      "canonical_sha256": "e16313adce0fc3987fdb3af102e975f1199b245b97e56f8c91f093579f5570dd"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-F_Cu.gtl",
       "kind": "gerber",
-      "bytes": 252356,
-      "sha256": "829bc7afc54929f9bcaf9d6085ded6f3604c7110ddbbf5778e55954a6c0e3a38",
-      "canonical_sha256": "a40b6491590ddba36fa64b6f76cdb537e4392e219a19f21619363acdc02aee13"
+      "bytes": 259225,
+      "sha256": "909057101a9e12efb51696d9f1c5238c4251dc4194a5bb7ee1d01812276e0552",
+      "canonical_sha256": "7c4aa4d2edac6adec235c8b94a0d0fb6603b6e406e056908fec4ccc61957c31d"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-F_Mask.gts",
       "kind": "gerber",
-      "bytes": 85712,
-      "sha256": "b94ff1ef2d3f274741d73053442476fa5fa21ec940725f05a7651347d474fa5f",
-      "canonical_sha256": "a63ec81ffaa1978ca3329b6f24f817bbf52b7989281163e3bfed6a18d16b89fd"
+      "bytes": 87155,
+      "sha256": "10cfd6c2f7941277329ddc33d3d6b9eb4d8ec55cf096b03066fec8e1a74f12f3",
+      "canonical_sha256": "432f539f9513861f849b10975bb92c484c5b64971712ab39f352dad702907a05"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-F_Paste.gtp",
       "kind": "gerber",
-      "bytes": 83557,
-      "sha256": "6acc768576ad190c083e33dd09b73b5e634f0cec9165fd16124f77be1f94b098",
-      "canonical_sha256": "135b296225b999008f41b940504774e165f91ab48dcb54a411022748f55720e7"
+      "bytes": 85000,
+      "sha256": "27332c350a044c7e08993600e0bc6bdb6fcb2638f750d367f8ac672c3446ebbe",
+      "canonical_sha256": "0bb31fa5deecc873f0c482baebcc058829a895a109ac8ab74a8cb5c4a1f81075"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-F_Silkscreen.gto",
       "kind": "gerber",
-      "bytes": 41867,
-      "sha256": "810bbed20b4c1f8b5d7e77c5bf9702ba7bae7e931fc3c8c88a3f02f848737bd7",
-      "canonical_sha256": "ca16c44a27243641bd0941f6db0dc60b40a5ad41b81abe2ba95c6187aa587167"
+      "bytes": 45185,
+      "sha256": "33dc4c3821047ad17179eb8f94aa2e490d1416d6c7d648e8f7aa51b57f41c9ed",
+      "canonical_sha256": "bb788e2b29a20c5301ee8be6e66772068d0fce5b119af6bff09729524414c756"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-In1_Cu.g1",
       "kind": "gerber",
-      "bytes": 1724317,
-      "sha256": "d2e072ece2203f0f36b7559a257fc49def7439538f8aeb8d7b64f9a648119656",
-      "canonical_sha256": "f303bad18b39675c71502ad177c88db0f22e04da52d53610b9dcd25cdeebcf4e"
+      "bytes": 1924703,
+      "sha256": "a3b278aee8fbeca53ee5e5349605ffbda9f73078d8a45837026f4a87851eeaae",
+      "canonical_sha256": "c5e18df67b2637493ef0c216d627898fc91de6a0e32b7a03af21070e84719fad"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-In2_Cu.g2",
       "kind": "gerber",
-      "bytes": 146488,
-      "sha256": "cef92812341d520511cfe5c94f1df3455b171805f07ef9e1126e0d32679fc5dd",
-      "canonical_sha256": "863415600348d6b408030e49171585ea24f8ae76fad43cfb2023c7dac4a1af2e"
+      "bytes": 167716,
+      "sha256": "3830bafbe633c187993a43d60fdd3e91187d214212c15b93fd1e7def10e98daf",
+      "canonical_sha256": "ca8ad0d26044951f8ccfa2587c5a57c84d258488aad412fef110aa8080b5c38d"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-In3_Cu.g3",
       "kind": "gerber",
-      "bytes": 159221,
-      "sha256": "cd4a38c71b3b7346949a9c9555436acb5d84bb9b4a64ec26762f5b4b1438abd4",
-      "canonical_sha256": "359f8056f3227701c4abf6f0d428f817f543eb93c245c43a2fd556758460e179"
+      "bytes": 178467,
+      "sha256": "3cef18a158ee9a923053098a5fa402e5cf748d749f6382858ffba9019fbb3a8e",
+      "canonical_sha256": "460b49fd76b5460eb5bdbd29e31257df9f7c9e5a81d5e4d414677e14ba92983f"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-In4_Cu.g4",
       "kind": "gerber",
-      "bytes": 124904,
-      "sha256": "b9ebf45a4e75e3b1e741e57422a9e0f6c72cc7e51e82ff80632699bd2be7b0a4",
-      "canonical_sha256": "3661efc2feafc1beee0c7a27336bf1cb9cc54644ffb10fecaec761c5f90b4f5f"
+      "bytes": 138771,
+      "sha256": "902f643839d02566781400951a10d2e1fcf88d65c9e1ee5e785e2de21e0f57f9",
+      "canonical_sha256": "7269c07e163275a355fc614bcfbba1f8fef94c1f981a5638475e62cbc81c44d6"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-In5_Cu.g5",
       "kind": "gerber",
-      "bytes": 797345,
-      "sha256": "0212b4aff0c0da3be797b39e1dc6ccfc241d853a61f566a8ef2adc82b23eecda",
-      "canonical_sha256": "7915e30b1a0359e38fb077e9cc05b7f79b2b83a5651437eb5c399650e4cc53e0"
+      "bytes": 814994,
+      "sha256": "a09c096371b2c720359111834bfb6400cee1f1420e05de76e52c99841bbaffe7",
+      "canonical_sha256": "477c9718cce42dadc3be5eaaca4b10041b89f46b60dd49a5259777e9198ec898"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-In6_Cu.g6",
       "kind": "gerber",
-      "bytes": 1403215,
-      "sha256": "11c5c6ba1de1a9cf58f4413576848818cfe194375d48cc8f53d4f869006aea54",
-      "canonical_sha256": "0df6c21d431f0596cc7ea8c982ed2b49bf87c5c2c7239a563ed32bc662b8717f"
+      "bytes": 1489784,
+      "sha256": "14c771e7e1e20ca316d724219cb17614ba7f878754504d278f1c5ecf937a5c1d",
+      "canonical_sha256": "ef732ac1090586bd0fc380eb7cdd51b0d4adfe30ae1c5f6924f2c32bf14e72c7"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-job.gbrjob",
       "kind": "gerber_job",
       "bytes": 6000,
-      "sha256": "d516ad5af64a03e01ee00a866f678a9399d2db4639ac6c7c827480722b007d27",
-      "canonical_sha256": "4bcf163a96bda0a49156314faa460784951f6da8af326cf5fa94e7906e605ccf"
+      "sha256": "2d876e6f7a61184c15403d3d6825ce2bbe24f9be4c7cfa9150c504a499c6ce02",
+      "canonical_sha256": "eeed2fd003a70477ebff9f9a171a00e2413a0bc94b241eaa44c449dcc00f597a"
     },
     {
       "path": "ipc2581/openphone-v1-phase4a.xml",
       "kind": "ipc2581",
-      "bytes": 20189649,
-      "sha256": "52ff511997a27a27fd37a670a5c20d00d0dfff6954ac7c82fa51ac46b5350c33",
-      "canonical_sha256": "03e5cc3927950d333cd6cddda6cbb72cd4f7fc67790f04a648eeb47e8cf24aef"
+      "bytes": 21563017,
+      "sha256": "b9bafe3fe243cbef9f9a0efafef05dd2a6de05673fac2e53075602e74454d141",
+      "canonical_sha256": "b6f3c9b5a317d0bdb16243cc594ab014a0fd9bf9f5fbd10c814376c8fe3584dd"
     }
   ],
   "cpl_rows": [
@@ -853,7 +853,7 @@
     },
     {
       "refdes": "C7",
-      "val": "4.7uF",
+      "val": "2.2uF",
       "package": "C_0603_1608Metric",
       "pos_x_mm": -5.2,
       "pos_y_mm": 29.0,
@@ -866,6 +866,24 @@
       "package": "C_0603_1608Metric",
       "pos_x_mm": 7.2,
       "pos_y_mm": 32.5,
+      "rot_deg": 0.0,
+      "side": "top"
+    },
+    {
+      "refdes": "C71",
+      "val": "47nF",
+      "package": "C_0402_1005Metric",
+      "pos_x_mm": 47.0,
+      "pos_y_mm": -34.8,
+      "rot_deg": 0.0,
+      "side": "top"
+    },
+    {
+      "refdes": "C72",
+      "val": "10uF",
+      "package": "C_0603_1608Metric",
+      "pos_x_mm": 47.5,
+      "pos_y_mm": -41.5,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -902,6 +920,24 @@
       "package": "USON-10_2.5x1.0mm_P0.5mm",
       "pos_x_mm": 4.0,
       "pos_y_mm": -39.0,
+      "rot_deg": 0.0,
+      "side": "top"
+    },
+    {
+      "refdes": "D3",
+      "val": "TPD4E05U06DQAR",
+      "package": "USON-10_2.5x1.0mm_P0.5mm",
+      "pos_x_mm": -66.5,
+      "pos_y_mm": -6.0,
+      "rot_deg": 0.0,
+      "side": "top"
+    },
+    {
+      "refdes": "D4",
+      "val": "TPD4E05U06DQAR",
+      "package": "USON-10_2.5x1.0mm_P0.5mm",
+      "pos_x_mm": 69.5,
+      "pos_y_mm": -16.0,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -1010,6 +1046,15 @@
       "package": "L_Murata_DFE201610P",
       "pos_x_mm": 7.2,
       "pos_y_mm": 35.5,
+      "rot_deg": 0.0,
+      "side": "top"
+    },
+    {
+      "refdes": "L4",
+      "val": "1.0uH",
+      "package": "L_Changjiang_FXL0420",
+      "pos_x_mm": 49.5,
+      "pos_y_mm": -30.5,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -1419,6 +1464,42 @@
       "side": "top"
     },
     {
+      "refdes": "R50",
+      "val": "45.3kOhm",
+      "package": "R_0402_1005Metric",
+      "pos_x_mm": -33.0,
+      "pos_y_mm": -24.7,
+      "rot_deg": 0.0,
+      "side": "top"
+    },
+    {
+      "refdes": "R51",
+      "val": "10kOhm",
+      "package": "R_0402_1005Metric",
+      "pos_x_mm": -30.9,
+      "pos_y_mm": -24.7,
+      "rot_deg": 0.0,
+      "side": "top"
+    },
+    {
+      "refdes": "R52",
+      "val": "10kOhm",
+      "package": "R_0402_1005Metric",
+      "pos_x_mm": 69.5,
+      "pos_y_mm": -10.0,
+      "rot_deg": 0.0,
+      "side": "top"
+    },
+    {
+      "refdes": "R53",
+      "val": "10kOhm",
+      "package": "R_0402_1005Metric",
+      "pos_x_mm": 69.5,
+      "pos_y_mm": -22.0,
+      "rot_deg": 0.0,
+      "side": "top"
+    },
+    {
       "refdes": "R6",
       "val": "20kOhm",
       "package": "R_0402_1005Metric",
@@ -1532,6 +1613,24 @@
       "package": "SW_SPDT_Shouhan_MSK12C02",
       "pos_x_mm": -71.8,
       "pos_y_mm": -24.0,
+      "rot_deg": -90.0,
+      "side": "top"
+    },
+    {
+      "refdes": "SW6",
+      "val": "B3U-3000P",
+      "package": "SW_SPST_B3U-3000P",
+      "pos_x_mm": 72.5,
+      "pos_y_mm": -10.0,
+      "rot_deg": -90.0,
+      "side": "top"
+    },
+    {
+      "refdes": "SW7",
+      "val": "B3U-3000P",
+      "package": "SW_SPST_B3U-3000P",
+      "pos_x_mm": 72.5,
+      "pos_y_mm": -22.0,
       "rot_deg": -90.0,
       "side": "top"
     },
@@ -1800,8 +1899,8 @@
       "refdes": "U21",
       "val": "H9HCNNNCPMMLXR-NEE",
       "package": "BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm",
-      "pos_x_mm": 15.0,
-      "pos_y_mm": 9.5,
+      "pos_x_mm": -19.0,
+      "pos_y_mm": 5.0,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -1809,8 +1908,8 @@
       "refdes": "U22",
       "val": "H9HCNNNCPMMLXR-NEE",
       "package": "BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm",
-      "pos_x_mm": -19.0,
-      "pos_y_mm": 5.0,
+      "pos_x_mm": 15.0,
+      "pos_y_mm": 9.5,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -2000,6 +2099,15 @@
       "package": "SOT-23-6",
       "pos_x_mm": 36.0,
       "pos_y_mm": -44.0,
+      "rot_deg": 0.0,
+      "side": "top"
+    },
+    {
+      "refdes": "U42",
+      "val": "SN74LVC1G08DBVR",
+      "package": "SOT-23-5",
+      "pos_x_mm": -14.0,
+      "pos_y_mm": 24.2,
       "rot_deg": 0.0,
       "side": "top"
     },
