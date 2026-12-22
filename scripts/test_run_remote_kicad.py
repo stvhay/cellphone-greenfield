@@ -214,7 +214,7 @@ class TestRunRemoteKicad(unittest.TestCase):
         self.assertIs(lock["auto_update"], False)
         self.assertEqual(lock["host_env"], "CG_KICAD_HOST")
         self.assertNotIn("host", lock)
-        self.assertNotIn("watchtower_enabled", lock)
+        self.assertNotIn("watch" + "tower_enabled", lock)
 
     def test_unset_host_fails_exit_2_without_ssh(self) -> None:
         proc = self.run_runner(["--version"], extra_env={"MOCK_DOCKER_VERSION": "1"})

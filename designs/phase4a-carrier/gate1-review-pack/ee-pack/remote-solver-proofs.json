@@ -1,0 +1,134 @@
+{
+  "schema_version": "0.1.0",
+  "verified_at_utc": "2026-12-22T04:20:56Z",
+  "host_env": "CG_SOLVER_HOST",
+  "execution_mode": "ephemeral_ssh_docker_rm",
+  "image_lock_path": "solvers/IMAGE_LOCK.json",
+  "image_lock_ref": "cellphone-solvers:v0.1.0",
+  "image_lock_digest": "sha256:48c2c21ff336f7d154eaa2895c521b1adfc89bccae6e0ff4b9081f843c30697d",
+  "smoke_remote_pass": true,
+  "smoke_remote_checks": [
+    "openEMS + CSXCAD Python 3D FDTD solve",
+    "scikit-rf 2.3.0",
+    "gmsh 4.12.1 (.geo -> .msh2)",
+    "ElmerSolver v26.2 steady-state heat solve",
+    "CalculiX 2.21 (ccx)",
+    "ngspice-42",
+    "Renode v1.17.1",
+    "freerouting-cli v2.6.0",
+    "dtc 1.7.0",
+    "qemu-system-aarch64 8.2.2"
+  ],
+  "backends": {
+    "ngspice": {
+      "make_target": "phase4a-smoke-remote",
+      "tool": "ee-verify-mcp",
+      "fixture": "designs/phase4a-carrier/electrical-intent.json",
+      "exit_code": 0,
+      "ok": true,
+      "strict_failed": false,
+      "summary": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "facts": {
+        "battery_safe": true,
+        "cycle_detected": false,
+        "pd_sink_protected": true,
+        "solver_backend": "ngspice"
+      },
+      "metrics": {
+        "ngspice_elapsed_ms": 291,
+        "rails_checked": 13,
+        "sequencing_edges_checked": 12,
+        "truths_matched": 14
+      }
+    },
+    "ElmerSolver": {
+      "make_target": "phase4a-smoke-remote",
+      "tool": "thermal-mec-mcp",
+      "fixture": "designs/phase4a-carrier/mechanical-contract.json",
+      "exit_code": 0,
+      "ok": true,
+      "strict_failed": false,
+      "summary": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "facts": {
+        "acoustic_clean": true,
+        "assembly_clean": true,
+        "fpc_clean": true,
+        "solver_backend": "ElmerSolver",
+        "stackup_clean": true,
+        "thermal_clean": true
+      },
+      "metrics": {
+        "acoustic_pairs_checked": 1,
+        "assembly_steps_checked": 5,
+        "batt_charge_degc": 32.279,
+        "elmer_elapsed_ms": 607,
+        "elmer_mesh_nodes": 2322,
+        "fpc_routes_checked": 3,
+        "junction_burst_degc": 90.369,
+        "junction_sustained_degc": 54.933,
+        "power_sustained_w": 3.347,
+        "skin_avg_degc": 31.582,
+        "skin_max_degc": 35.073,
+        "z_limit_mm": 24.0,
+        "z_nominal_sum_mm": 20.6,
+        "z_rss_max_mm": 21.268,
+        "z_worst_case_max_mm": 21.76
+      }
+    },
+    "dtc+qemu+renode": {
+      "make_target": "phase4a-smoke-remote",
+      "tool": "fw-hil-mcp",
+      "fixture": "designs/phase4a-carrier/electrical-intent.json",
+      "exit_code": 0,
+      "ok": true,
+      "strict_failed": false,
+      "summary": {
+        "errors": 0,
+        "warnings": 0
+      },
+      "facts": {
+        "generated_dts_sha256": "ed3c0d9323f3e60da26e2090ccdad3f60d6932b5eecdc3bf511739266ca88651",
+        "solver_backend": "dtc+qemu+renode"
+      },
+      "metrics": {
+        "bus_collisions": 0,
+        "hil_elapsed_ms": 16761,
+        "pad_conflicts": 0,
+        "pinmux_checked": 29,
+        "voltage_conflicts": 0
+      }
+    },
+    "openEMS": {
+      "make_target": "rf-smoke-remote",
+      "tool": "rf-mcp",
+      "fixture": "examples/sample-electrical-intent.json",
+      "exit_code": 3,
+      "ok": false,
+      "strict_failed": false,
+      "note": "Expected exit 3 on un-matched reference sample antenna fixture; proves live openEMS 3D FDTD execution and schema-valid RF_S11_OUT_OF_BAND / RF_EFFICIENCY_LOW L-match synthesis (make rf-smoke-remote PASS).",
+      "summary": {
+        "elapsed_ms": 0,
+        "errors": 2,
+        "warnings": 0
+      },
+      "facts": {
+        "coexistence_clean": true,
+        "keepout_clean": true,
+        "solver_backend": "openEMS"
+      },
+      "metrics": {
+        "bands_evaluated": 1,
+        "harmonics_checked": 18,
+        "keepouts_checked": 2,
+        "openems_elapsed_ms": 326,
+        "openems_mesh_cells": 24192
+      }
+    }
+  }
+}

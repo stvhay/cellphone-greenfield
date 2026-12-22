@@ -73,6 +73,37 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# POSIX single-quote escaping: wraps in '...' and replaces each ' with '\''.
+sq() {
+  local s="$1"
+  local rep="'\\''"
+  printf "'%s'" "${s//\'/$rep}"
+}
+
+validate_cpus() {
+  local val="$1"
+  if [[ ! "$val" =~ ^[0-9]+(\.[0-9]+)?$ || ! "$val" =~ [1-9] ]]; then
+    echo "ERROR: invalid --cpus (must be positive numeric): ${val}" >&2
+    exit 2
+  fi
+}
+
+validate_memory() {
+  local val="$1"
+  if [[ ! "$val" =~ ^[0-9]+[kmgKMG]?$ || ! "$val" =~ [1-9] ]]; then
+    echo "ERROR: invalid --memory (must match ^[0-9]+[kmgKMG]?$ and be > 0): ${val}" >&2
+    exit 2
+  fi
+}
+
+validate_image() {
+  local val="$1"
+  if [[ -z "$val" || "$val" == -* || ! "$val" =~ ^[A-Za-z0-9._/:@-]+$ ]]; then
+    echo "ERROR: invalid --image (must match ^[A-Za-z0-9._/:@-]+$ and not start with '-'): ${val}" >&2
+    exit 2
+  fi
+}
+
 if [[ -z "$HOST" ]]; then
   echo "ERROR: remote host not set; pass --host or export CG_SOLVER_HOST" >&2
   exit 2
@@ -83,15 +114,20 @@ if [[ "$HOST" == -* || ! "$HOST" =~ ^[A-Za-z0-9._@-]+$ ]]; then
   exit 2
 fi
 
+validate_image "$IMAGE"
+validate_cpus "$CPUS"
+validate_memory "$MEM"
+
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=5)
+DOCKER_LIMITS="--cpus=$(sq "$CPUS") --memory=$(sq "$MEM")"
 
 if [[ "$SMOKE_MODE" -eq 1 ]]; then
   if [[ $# -ne 0 ]]; then
     echo "ERROR: unexpected arguments after --smoke" >&2
     exit 2
   fi
-  exec ssh "${SSH_OPTS[@]}" -- "$HOST" \
-    docker run --rm --cpus="$CPUS" --memory="$MEM" "$IMAGE" /usr/local/bin/smoke_test.sh
+  REMOTE_CMD="docker run --rm ${DOCKER_LIMITS} $(sq "$IMAGE") '/usr/local/bin/smoke_test.sh'"
+  exec ssh "${SSH_OPTS[@]}" -- "$HOST" "$REMOTE_CMD"
 fi
 
 if [[ $# -eq 0 ]]; then
@@ -99,11 +135,17 @@ if [[ $# -eq 0 ]]; then
   exit 2
 fi
 
+QUOTED_CMD=""
+for arg in "$@"; do
+  if [[ -n "$QUOTED_CMD" ]]; then
+    QUOTED_CMD+=" "
+  fi
+  QUOTED_CMD+="$(sq "$arg")"
+done
+
 if [[ -z "$WORKDIR" ]]; then
-  # Quote remote command arguments safely.
-  QUOTED_CMD="$(printf '%q ' "$@")"
-  exec ssh "${SSH_OPTS[@]}" -- "$HOST" \
-    "docker run --rm --cpus=${CPUS} --memory=${MEM} ${IMAGE} ${QUOTED_CMD}"
+  REMOTE_CMD="docker run --rm ${DOCKER_LIMITS} $(sq "$IMAGE") ${QUOTED_CMD}"
+  exec ssh "${SSH_OPTS[@]}" -- "$HOST" "$REMOTE_CMD"
 fi
 
 if [[ ! -d "$WORKDIR" ]]; then
@@ -112,11 +154,11 @@ if [[ ! -d "$WORKDIR" ]]; then
 fi
 
 REMOTE_STAGE="/tmp/cg-run-$(date +%s)-$$"
-QUOTED_CMD="$(printf '%q ' "$@")"
+REMOTE_MOUNT="${REMOTE_STAGE}:/work"
 cleanup() {
-  ssh "${SSH_OPTS[@]}" -- "$HOST" "rm -rf '$REMOTE_STAGE'" >/dev/null 2>&1 || true
+  ssh "${SSH_OPTS[@]}" -- "$HOST" "rm -rf -- $(sq "$REMOTE_STAGE")" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
 tar -C "$WORKDIR" -cf - . | ssh "${SSH_OPTS[@]}" -- "$HOST" \
-  "mkdir -p '$REMOTE_STAGE' && tar -C '$REMOTE_STAGE' -xf - && docker run --rm --cpus=${CPUS} --memory=${MEM} -v '${REMOTE_STAGE}:/work' '${IMAGE}' ${QUOTED_CMD}"
+  "mkdir -p -- $(sq "$REMOTE_STAGE") && tar -C $(sq "$REMOTE_STAGE") -xf - && docker run --rm ${DOCKER_LIMITS} -v $(sq "$REMOTE_MOUNT") $(sq "$IMAGE") ${QUOTED_CMD}"
