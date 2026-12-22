@@ -1,0 +1,114 @@
+{
+  "schema_version": "0.1.0",
+  "bundle_id": "openphone-v1-phase4a-carrier-rev-a.1",
+  "documents": [
+    {
+      "mpn": "TPS22975DSGR",
+      "document_id": "TI SLVSDD0B",
+      "revision": "Rev B (Sep. 2017)",
+      "url": "https://www.ti.com/lit/ds/symlink/tps22975.pdf",
+      "sha256": "5405dc9d901f39b4597c8c0d5e8e52d4caf43cd4e207dbc5be3be8aa9ca4af63"
+    },
+    {
+      "mpn": "H9HCNNNCPMMLXR-NEE",
+      "document_id": "Alliance Memory AS4C512M32MD4V-053BIN (JEDEC JESD209-4B 200-Ball FBGA LPDDR4X Reference)",
+      "revision": "Rev 1.0 (Apr. 2023)",
+      "url": "https://www.farnell.com/datasheets/4068282.pdf",
+      "sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+      "notes": "SK hynix full datasheet for H9HCNNNCPMMLXR-NEE is customer-portal/NDA-gated (unavailable publicly). JEDEC JESD209-4B 200-ball FBGA ballout and DC operating ratings (VDD1=1.8V, VDD2=1.1V, VDDQ=0.6V) are cross-verified against this publicly distributed Alliance Memory 200-ball LPDDR4X datasheet; SK hynix product-line parameters (32Gb/4GB, 200-ball FBGA, 4266Mbps) are confirmed in companion_documents[0].",
+      "companion_documents": [
+        {
+          "document_id": "SK hynix LPDDR Products List (JLCPCB C19192462)",
+          "revision": "Feb. 2021",
+          "url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8590927204388065280",
+          "sha256": "c6f7f8ac5cc97cb59b789844535d542c9614da54786d9296ed381e0bc9082635"
+        }
+      ]
+    },
+    {
+      "mpn": "FEMDNN064G-C9A61",
+      "document_id": "FORESEE / Longsys FEMDNN064G-58K72 (FEMDNN064G Family JEDEC JESD84-B51 153-FBGA eMMC 5.1)",
+      "revision": "Rev 1.0 (2020-03-25)",
+      "url": "https://pese.oss-cn-shenzhen.aliyuncs.com/pdfs/2008121142_FORESEE-FEMDNN064G-58K72_C719492.pdf",
+      "sha256": "97b398d1f6e9d3e274066565c73f745dbca7adaf36a37c1a397a5f72d3e8445a",
+      "notes": "JLCPCB C49284704 has datasheet_url=null and the -C9A61 exact sub-variant PDF is not publicly hosted on Longsys/JLCPCB. Pinout (JEDEC JESD84-B51 153-FBGA), operating voltage ranges (VCC=2.7-3.6V, VCCQ=1.7-1.95V/2.7-3.6V), and active/standby current specs are verified from this public non-confidential FORESEE FEMDNN064G family datasheet."
+    },
+    {
+      "mpn": "W25Q256JWEIQ",
+      "document_id": "Winbond W25Q256JW Datasheet",
+      "revision": "Rev J (Mar. 2021)",
+      "url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8589040060851499008",
+      "sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a"
+    },
+    {
+      "mpn": "LBEE5HY1MW-230",
+      "document_id": "Murata SP-HY1MW-N (Type 1MW / LBEE5HY1MW Data Sheet)",
+      "revision": "Preliminary Rev N",
+      "url": "https://www.farnell.com/datasheets/2853020.pdf",
+      "sha256": "88a1ec4b31aa7a5f9aa092b2bfa48e8012f2ea265b1b750309e66f7c4f9c877e"
+    },
+    {
+      "mpn": "MAX-M10S-00B",
+      "document_id": "u-blox MAX-M10S Data Sheet (UBX-20035208)",
+      "revision": "R08 (C1-Public)",
+      "url": "https://content.u-blox.com/sites/default/files/MAX-M10S_DataSheet_UBX-20035208.pdf",
+      "sha256": "e36d9c8585809c0dc486804d2634c66cd1888ad71af0f28ce0b830ffa8df6bec"
+    },
+    {
+      "mpn": "INA232BIDDFR",
+      "document_id": "TI SBOSAA2",
+      "revision": "Dec. 2022",
+      "url": "https://www.ti.com/lit/ds/symlink/ina232.pdf",
+      "sha256": "681ab74ffec4b3b19e30363ca9be52adc75fad089d3ddad59204ebfd52574153"
+    },
+    {
+      "mpn": "TPS63802DLAR",
+      "document_id": "TI SLVSEU9D",
+      "revision": "Rev D (Jan. 2021)",
+      "url": "https://www.ti.com/lit/ds/symlink/tps63802.pdf",
+      "sha256": "be07deca1231c5493957bc64c2dc1cad5543bff330e49ae41caf3286fd80dca6"
+    },
+    {
+      "mpn": "TXU0204PWR",
+      "document_id": "TI SCES936A",
+      "revision": "Rev A (Sep. 2021)",
+      "url": "https://www.ti.com/lit/ds/symlink/txu0204.pdf",
+      "sha256": "e6a25e9ef79632e824c43ee2c8b79bfc3796808f22cb07f72a578547d2ca902e"
+    },
+    {
+      "mpn": "TMUX1574PWR",
+      "document_id": "TI SCDS391C",
+      "revision": "Rev C (Dec. 2019)",
+      "url": "https://www.ti.com/lit/ds/symlink/tmux1574.pdf",
+      "sha256": "9caaeb16f8d6a8fb8c2615a38a3d16186cd75b199e1fab19c3c4673b42b87a28"
+    },
+    {
+      "mpn": "TPS3808G01DBVR",
+      "document_id": "TI SBVS050N",
+      "revision": "Rev N (Aug. 2026)",
+      "url": "https://www.ti.com/lit/ds/symlink/tps3808.pdf",
+      "sha256": "b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83"
+    },
+    {
+      "mpn": "TPS3808G18DBVR",
+      "document_id": "TI SBVS050N",
+      "revision": "Rev N (Aug. 2026)",
+      "url": "https://www.ti.com/lit/ds/symlink/tps3808.pdf",
+      "sha256": "b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83"
+    },
+    {
+      "mpn": "SN74AUP2G14DCKR",
+      "document_id": "TI SCES749D",
+      "revision": "Rev D (Jun. 2025)",
+      "url": "https://www.ti.com/lit/ds/symlink/sn74aup2g14.pdf",
+      "sha256": "6d532adc7d0d186709ab8249cffd4739f3ae010180200009f0f5e5ed6ee20642"
+    },
+    {
+      "mpn": "TS3DV642A0RUAR",
+      "document_id": "TI SCDS343F",
+      "revision": "Rev F (Aug. 2018)",
+      "url": "https://www.ti.com/lit/ds/symlink/ts3dv642.pdf",
+      "sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8"
+    }
+  ]
+}

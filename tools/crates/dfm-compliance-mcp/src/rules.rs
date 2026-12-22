@@ -11,6 +11,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::manifest::{BomRow, CplStubRow, FabArtifactEntry};
 use phone_contract::budget::{FabProfile, StackupType};
 use phone_contract::mech::DatumKind;
 use phone_contract::part::LifecycleStatus;
@@ -50,6 +51,7 @@ pub struct FabRulepack {
     pub min_space_mm: f64,
     pub min_microvia_drill_mm: f64,
     pub min_annular_ring_mm: f64,
+    pub min_microvia_annular_ring_mm: f64,
     pub vippo_allowed: bool,
 }
 
@@ -70,6 +72,7 @@ pub const FAB_RULEPACKS: [FabRulepack; 3] = [
         min_space_mm: 0.075,
         min_microvia_drill_mm: 0.10,
         min_annular_ring_mm: 0.075,
+        min_microvia_annular_ring_mm: 0.050,
         vippo_allowed: true,
     },
     FabRulepack {
@@ -83,6 +86,7 @@ pub const FAB_RULEPACKS: [FabRulepack; 3] = [
         min_space_mm: 0.10,
         min_microvia_drill_mm: 0.20,
         min_annular_ring_mm: 0.125,
+        min_microvia_annular_ring_mm: 0.125,
         vippo_allowed: false,
     },
     FabRulepack {
@@ -100,7 +104,8 @@ pub const FAB_RULEPACKS: [FabRulepack; 3] = [
         min_trace_mm: 0.05,
         min_space_mm: 0.05,
         min_microvia_drill_mm: 0.075,
-        min_annular_ring_mm: 0.05,
+        min_annular_ring_mm: 0.050,
+        min_microvia_annular_ring_mm: 0.040,
         vippo_allowed: true,
     },
 ];
@@ -123,6 +128,8 @@ pub struct PcbDfmMetrics {
     pub min_microvia_drill_mm: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_annular_ring_mm: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_microvia_annular_ring_mm: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub microvia_depth_mm: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -193,6 +200,12 @@ pub struct DfmBundle {
     pub lock_date: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub assets_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bom_rows: Option<Vec<BomRow>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cpl_rows: Option<Vec<CplStubRow>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fab_artifacts: Option<Vec<FabArtifactEntry>>,
 }
 
 impl DfmBundle {
@@ -206,6 +219,9 @@ impl DfmBundle {
             || self.compliance.is_some()
             || !self.part_records.is_empty()
             || self.lockfile.is_some()
+            || self.bom_rows.is_some()
+            || self.cpl_rows.is_some()
+            || self.fab_artifacts.is_some()
     }
 }
 
@@ -225,6 +241,8 @@ pub struct SourcingRiskEntry {
 pub struct DfmProofGraph {
     pub vendor_class: String,
     pub rulepack_known: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_microvia_annular_ring_mm: Option<f64>,
     pub source_sha256: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub assets_sha256: Option<String>,
@@ -308,15 +326,50 @@ pub fn canonical_json_sha256(value: &Value) -> String {
 /// Computes deterministic `source_sha256` excluding lockfile metadata fields.
 #[must_use]
 pub fn compute_source_sha256(bundle: &DfmBundle) -> String {
-    let payload = json!({
-        "budget": bundle.budget,
-        "intent": bundle.intent,
-        "mechanical": bundle.mechanical,
-        "pcb_metrics": bundle.pcb_metrics,
-        "compliance": bundle.compliance,
-        "part_records": bundle.part_records,
-    });
-    canonical_json_sha256(&payload)
+    let mut map = serde_json::Map::new();
+    map.insert(
+        String::from("budget"),
+        serde_json::to_value(&bundle.budget).unwrap_or(Value::Null),
+    );
+    map.insert(
+        String::from("intent"),
+        serde_json::to_value(&bundle.intent).unwrap_or(Value::Null),
+    );
+    map.insert(
+        String::from("mechanical"),
+        serde_json::to_value(&bundle.mechanical).unwrap_or(Value::Null),
+    );
+    map.insert(
+        String::from("pcb_metrics"),
+        serde_json::to_value(&bundle.pcb_metrics).unwrap_or(Value::Null),
+    );
+    map.insert(
+        String::from("compliance"),
+        serde_json::to_value(&bundle.compliance).unwrap_or(Value::Null),
+    );
+    map.insert(
+        String::from("part_records"),
+        serde_json::to_value(&bundle.part_records).unwrap_or(Value::Null),
+    );
+    if let Some(bom_rows) = &bundle.bom_rows {
+        map.insert(
+            String::from("bom_rows"),
+            serde_json::to_value(bom_rows).unwrap_or(Value::Null),
+        );
+    }
+    if let Some(cpl_rows) = &bundle.cpl_rows {
+        map.insert(
+            String::from("cpl_rows"),
+            serde_json::to_value(cpl_rows).unwrap_or(Value::Null),
+        );
+    }
+    if let Some(fab_artifacts) = &bundle.fab_artifacts {
+        map.insert(
+            String::from("fab_artifacts"),
+            serde_json::to_value(fab_artifacts).unwrap_or(Value::Null),
+        );
+    }
+    canonical_json_sha256(&Value::Object(map))
 }
 
 /// Computes deterministic `assets_sha256` over explicit value or sorted snapshot/intent hashes.
@@ -400,6 +453,7 @@ pub fn evaluate_dfm(bundle: &DfmBundle, strict: bool) -> (VerifierReport, DfmPro
     let proof = DfmProofGraph {
         vendor_class: vendor_class.to_string(),
         rulepack_known: rulepack.is_some(),
+        min_microvia_annular_ring_mm: rulepack.map(|rp| rp.min_microvia_annular_ring_mm),
         source_sha256: source_sha256.clone(),
         assets_sha256: assets_sha256.clone(),
         lock_version,
@@ -675,9 +729,11 @@ fn check_hdi_fab_capability(
     let eff_min_drill = fp.map_or(default_rp.min_microvia_drill_mm, |f| {
         f.min_microvia_drill_mm
     });
+    let eff_rp = rulepack.unwrap_or(default_rp);
     let eff_min_ring = fp
         .and_then(|f| f.min_annular_ring_mm)
-        .unwrap_or(default_rp.min_annular_ring_mm);
+        .unwrap_or(eff_rp.min_annular_ring_mm);
+    let eff_min_microvia_ring = eff_rp.min_microvia_annular_ring_mm;
     let eff_vippo = fp.map_or(default_rp.vippo_allowed, |f| f.vippo_allowed);
 
     if let Some(m) = &bundle.pcb_metrics {
@@ -730,6 +786,28 @@ fn check_hdi_fab_capability(
                 format!("min_annular_ring_mm {ring} below fab limit {eff_min_ring} mm"),
                 Some(ring),
                 Some(eff_min_ring),
+                None,
+            ));
+        }
+        if let Some(microvia_ring) = m.min_microvia_annular_ring_mm
+            && (!microvia_ring.is_finite() || microvia_ring < eff_min_microvia_ring - EPS)
+        {
+            out.push(diag_error(
+                DiagnosticCode::DrcError,
+                "HDI_FAB_CAPABILITY",
+                "pcb_metrics.min_microvia_annular_ring_mm",
+                if !microvia_ring.is_finite() {
+                    format!(
+                        "min_microvia_annular_ring_mm {microvia_ring} must be a finite number (limit {eff_min_microvia_ring} mm)"
+                    )
+                } else {
+                    format!(
+                        "min_microvia_annular_ring_mm {microvia_ring} below rulepack `{}` floor {eff_min_microvia_ring} mm",
+                        eff_rp.id
+                    )
+                },
+                microvia_ring.is_finite().then_some(microvia_ring),
+                Some(eff_min_microvia_ring),
                 None,
             ));
         }

@@ -183,6 +183,9 @@ fn run_dfm_compliance(bundle: &OrchBundle, strict: bool) -> VerifierReport {
         assets_sha256: dfm_lockfile
             .as_ref()
             .and_then(|_| bundle.assets_sha256.clone()),
+        bom_rows: None,
+        cpl_rows: None,
+        fab_artifacts: None,
     };
     let (report, _proof) = evaluate_dfm(&dfm_bundle, strict);
     report

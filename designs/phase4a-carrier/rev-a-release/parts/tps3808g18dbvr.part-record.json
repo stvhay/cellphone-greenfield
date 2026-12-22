@@ -1,0 +1,75 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TPS3808G18DBVR",
+  "manufacturer": "Texas Instruments",
+  "category": "Voltage Supervisors",
+  "package": {
+    "name": "SOT-23-6",
+    "mounting": "smd",
+    "pin_count": 6,
+    "pitch_mm": 0.95,
+    "body_mm": [
+      2.9,
+      1.6,
+      1.45
+    ]
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "LCSC",
+      "sku": "C129330",
+      "in_stock_qty": 10578,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 0.5196
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 0.4049
+        },
+        {
+          "qty": 30,
+          "unit_price_usd": 0.3557
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 0.2951
+        },
+        {
+          "qty": 500,
+          "unit_price_usd": 0.2672
+        },
+        {
+          "qty": 1000,
+          "unit_price_usd": 0.2508
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline sqlite ro)",
+    "snapshot_sha256": "ce9355e991703ac522f22c6b7c15e20bb72174bf679af3fa6aad22290a75d9b2",
+    "fetched_at_utc": "2026-10-16T08:10:02Z"
+  },
+  "description": "-40\u2103~+125\u2103@(Tj) 1 1.67V 1.7V~6.5V 2.4uA 20ms Active Low No Open Drain Voltage Monitor Yes SOT-23-6 Supervisor and Reset ICs ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://www.ti.com/lit/ds/symlink/tps3808.pdf"
+  }
+}

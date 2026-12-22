@@ -1,6 +1,6 @@
 schema_version: epf.bom.v1
 project_name: openphone-v1-phase4a-carrier
-revision: rev-a
+revision: rev-a.2
 currency: USD
 default_build_quantities:
   - 5
@@ -128,7 +128,7 @@ lines:
     preferred_skus:
       lcsc: C2845237
     io_voltage_v: 1.8
-    notes: "2A buck-boost (VIN 1.3-5.5V op / >1.8V startup, SLVSEU9D) regulating VSYS_NVDC -> VDD_WIFI_VBAT_3V7 (3.70V +/-2.2%, MODE=1V8_AON forced-PWM, +/-0.5% FB divider, C_VBAT<=47uF, 10kOhm bleeder tau=470ms -> ~1.71s to <0.10V). EN RC hold-off (49.9kOhm +/-1% + 470nF 25V X7R +/-10%, C_eff in [340nF,595nF]) gives t_hold=8.77-19.4ms, t_on(max)=31.6ms. Open-drain PG (Table 9-1: LOW<=0.40V when EN=LOW, HIGH Z when >95%) interlocks U36./MR against residual VBAT; bench-qualify 3.7V/550mA transient down to 3.40V UVLO in Phase 4a."
+    notes: "2A buck-boost (VIN 1.3-5.5V op / >1.8V startup, SLVSEU9D) regulating VSYS_NVDC -> VDD_WIFI_VBAT_3V7 (3.7021V nom [+0.057%], MODE=1V8_AON forced-PWM, R1=301kOhm +/-0.1% / R2=47kOhm +/-0.1% FB divider -> 3.659-3.776V incl. +/-1% VFB & 100nA IFB, C2/C3=2x22uF [C_VBAT=44uF<=47uF], C4=10uF VIN, R4=10kOhm bleeder tau=470ms -> ~1.71s to <0.10V). EN RC hold-off (R3=49.9kOhm +/-1% + C1=470nF 25V X7R +/-10%, C_eff in [340nF,595nF]) gives t_hold=8.77-19.4ms, t_on(max)=31.6ms. Open-drain PG (Table 9-1: LOW<=0.40V when EN=LOW, HIGH Z when >95%) interlocks U36./MR against residual VBAT; bench-qualify 3.7V/550mA transient down to 3.40V UVLO in Phase 4a."
 
   - refdes: [U36]
     mpn: TPS3808G01DBVR
@@ -139,7 +139,7 @@ lines:
     preferred_skus:
       lcsc: C19653
     io_voltage_v: 1.8
-    notes: "Wi-Fi VBAT supervisor (VDD=1V8_AON, CT=OPEN t_d1=12-28ms, SBVS050N). /MR is wired-AND of kill_sw_wifi via 10kOhm +/-1% series resistor + open-drain U29.PG (R_MR>=70kOhm: V_MR<=0.234V when killed, <=0.40V when U29.PG=LOW [I_sink<=0.214mA<<1mA], >=1.744V when both high). SENSE monitors VDD_WIFI_VBAT_3V7 via +/-0.5% divider (VIT_nom=3.330V, VIT-(min)=3.235V>3.20V, VIT+(max)=3.529V<3.604V); open-drain /RESET (20kOhm +/-1% pull-up, IOL_peak<=0.306mA<0.40mA) drives U37./MR and U13.ON via 10kOhm/1nF RC (~12.8us stagger)."
+    notes: "Wi-Fi VBAT supervisor (VDD=1V8_AON, CT=OPEN t_d1=12-28ms, SBVS050N). /MR is wired-AND of kill_sw_wifi via R5=10kOhm +/-1% series resistor + open-drain U29.PG (R_MR>=70kOhm: V_MR<=0.234V when killed, <=0.40V when U29.PG=LOW [I_sink<=0.214mA<<1mA], >=1.744V when both high). SENSE monitors VDD_WIFI_VBAT_3V7 via R7=130kOhm +/-0.1% / R8=18kOhm +/-0.1% divider (VIT_nom=0.405*(1+130/18)=3.3300V exact, VIT-(min)=3.254V>3.20V, VIT+(max)=3.508V<3.604V incl. +/-25nA ISENSE); open-drain /RESET (R6=20kOhm +/-1% pull-up, IOL_peak<=0.306mA<0.40mA) drives U37./MR and U13.ON via R10=10kOhm / C5=1nF RC (~12.8us stagger)."
 
   - refdes: [U37]
     mpn: TPS3808G18DBVR
@@ -150,9 +150,9 @@ lines:
     preferred_skus:
       lcsc: C129330
     io_voltage_v: 1.8
-    notes: "Cascaded Wi-Fi VIO supervisor (VDD=1V8_AON, /MR=U36./RESET per SBVS050N Fig. 7-3, CT=OPEN for guaranteed t_d2=12-28ms >=196x Murata ~61us two-sleep-clock delay). Monitors VDD_WIFI_VIO_1V8 (VIT-(min)=1.645V>1.62V, VIT+(max)=1.733V@85C / 1.737V@125C < 1.7394V); open-drain /RESET (20kOhm +/-1% pull-up to 1V8_AON, I_leak<=0.8uA) drives ONLY U38A.A."
+    notes: "Cascaded Wi-Fi VIO supervisor (VDD=1V8_AON, /MR=U36./RESET per SBVS050N Fig. 7-3, CT=OPEN for guaranteed t_d2=12-28ms >=196x Murata ~61us two-sleep-clock delay). Monitors VDD_WIFI_VIO_1V8 (VIT-(min)=1.645V>1.62V, VIT+(max)=1.733V@85C / 1.737V@125C < 1.7394V); open-drain /RESET (R9=20kOhm +/-1% pull-up to 1V8_AON, I_leak<=0.8uA) drives ONLY U38A.A."
 
-  - refdes: [U38]
+  - refdes: [U38, U39]
     mpn: SN74AUP2G14DCKR
     manufacturer: Texas Instruments
     package_code: SC-70-6
@@ -161,7 +161,18 @@ lines:
     preferred_skus:
       lcsc: C139318
     io_voltage_v: 1.8
-    notes: "Dual Schmitt-trigger inverter (VCC=1V8_AON, 0.8-3.6V, Ioff, zero dt/dv limit, VT-(min)=0.47V>0.40V TPS3808 VOL_max, II<=0.5uA). U38A inverts U37./RESET (20kOhm +/-1% pull-up, VOH_min=1.730V >> 1.44V VT+, IOL_max=0.094mA) -> U33/U34./EN (WIFI_ISO_nEN); U38B inverts U38A.Y -> U35.OE (WIFI_UART_OE) with sharp push-pull edges."
+    notes: "2x dual Schmitt-trigger inverters (VCC=1V8_AON, 0.8-3.6V, 3.6V-tolerant Ioff inputs, zero dt/dv limit, VT-(min)=0.47V>0.40V TPS3808 VOL_max, II<=0.5uA). U38A inverts U37./RESET -> U33/U34./EN (WIFI_ISO_nEN); U38B inverts U38A.Y -> U35.OE (WIFI_UART_OE). Rev A.1 F2: U39A inverts SW1 (kill_sw_cell) -> CELL_USB_nOE (U10.OE_N active-LOW, R20=10kOhm pull-up to 1V8_AON for fail-safe Hi-Z) for coherent U9.EN/U10.OE_N polarity; U39B receives SW3 (kill_sw_mic_3v3 3.3V, safe via 3.6V-tolerant Ioff input) -> 1.8V EC_KILL_SW_MIC_N to U3 EC."
+
+  - refdes: [U40]
+    mpn: TS3DV642A0RUAR
+    manufacturer: Texas Instruments
+    package_code: WFQFN-42-EP(3.5x9)
+    category: Signal Switch
+    group: security
+    preferred_skus:
+      lcsc: C157482
+    io_voltage_v: 1.8
+    notes: "Rev A.1 F2: 12-ch 7.5GHz bidirectional MIPI CSI-2 + CAM_I2C switch (VCC=VDD_3V3_IO, EN active-HIGH VIH>=1.4V driven by SW4 kill_sw_cam, SEL1/SEL2 tied LOW via R29/R30=10kOhm for Port A, Hi-Z ~6uA when EN=LOW, Ioff powered-off protection)."
 
   - refdes: [U10]
     mpn: TS3USB221ARSER
@@ -196,7 +207,7 @@ lines:
     io_voltage_v: 3.3
     notes: "TRRS mic signal/bias isolation switches driven at 3.3V (>= 2.4V VIH) by kill_sw_mic."
 
-  - refdes: [U13, U14, U15, U17]
+  - refdes: [U13, U14, U15, U17, U41]
     mpn: TPS22918DBVR
     manufacturer: Texas Instruments
     package_code: SOT-23-6
@@ -205,7 +216,7 @@ lines:
     preferred_skus:
       lcsc: C131941
     io_voltage_v: 1.8
-    notes: "4x kill-switch-gated pass switches (TI TPS22918 Rev C worst-case RON <= 71mOhm @3.3V, <= 75mOhm @2.5V [cons. for 2.8V], <= 79mOhm @1.8V through 85C): U13=VDD_WIFI_VIO_1V8 (ON=U36./RESET via 10kOhm/1nF RC ~12.8us stagger, CT=1000pF [0.96ms typ Table 2 / 1.04ms Eq.3], RPD<=60Ohm @1.8V/-40..+105C, C_VIO<=4.7uF -> <=1.02ms full discharge <0.05V @0mA), U14=VDD_MIC_1V8, U15=VDD_CAM_2V8, U17=VDD_GNSS_3V3 (from VDD_3V3_IO)."
+    notes: "5x kill-switch-gated pass switches (TI TPS22918 Rev C worst-case RON <= 71mOhm @3.3V, <= 75mOhm @2.5V [cons. for 2.8V], <= 79mOhm @1.8V through 85C): U13=VDD_WIFI_VIO_1V8 (ON=U36./RESET via R10=10kOhm/C5=1nF RC ~12.8us stagger, C6=1nF CT=1000pF [0.96ms typ Table 2 / 1.04ms Eq.3], RPD<=60Ohm @1.8V/-40..+105C, C7=2.2uF +/-10% + 3x0.1uF C_VIO=2.5uF nom <=3.0uF worst-case -> <=0.645ms full discharge <0.05V @0mA), U14=VDD_MIC_1V8, U15=VDD_CAM_2V8, U17=VDD_GNSS_3V3 (from VDD_3V3_IO), Rev A.1 F2 U41=VDD_CAM_1V8 (1V8_AON -> VDD_CAM_1V8 for J4, ON=kill_sw_cam, eliminating always-on 1V8_AON feed to J4)."
 
   - refdes: [U16]
     mpn: TPS22975DSGR
@@ -240,7 +251,7 @@ lines:
     io_voltage_v: 1.8
     notes: "2x 4-ch 2GHz 2Ohm bidirectional switches (powered from VDD_WIFI_VIO_1V8, /EN=U38A.Y [WIFI_ISO_nEN] Fail-Safe Logic) isolating SDIO CLK/CMD/D0-D3 + WL_REG_ON/BT_REG_ON; SDIO pull-ups tied to VDD_WIFI_VIO_1V8 and module-side 10kOhm pull-downs drop WL_REG_ON/BT_REG_ON LOW in <=1us and hold LOW until t_d2>=12ms after VIO qualifies."
 
-  - refdes: [U18]
+  - refdes: [U18, U42]
     mpn: SN74LVC1G08DBVR
     manufacturer: Texas Instruments
     package_code: SOT-23-5
@@ -249,9 +260,9 @@ lines:
     preferred_skus:
       lcsc: C7666
     io_voltage_v: 1.8
-    notes: "Unidirectional 2-input AND reset gate isolating RK806S-5 RESETB from STM32 PB0 before RK3588S NPOR."
+    notes: "2x unidirectional Ioff-rated 2-input AND gates (VCC=1V8_AON): U18 isolates RK806S-5 RESETB from STM32 PB0 before RK3588S NPOR; U42 gates buffered STM32U575 PA2 LSCO 32.768kHz sleep clock (EC_LSCO_32K) with WIFI_UART_OE (U38B, LOW in SW2 KILLED state) -> WIFI_LPO_32K feeding U25.30 LPO_IN with zero back-powering."
 
-  - refdes: [D1, D2]
+  - refdes: [D1, D2, D3, D4]
     mpn: TPD4E05U06DQAR
     manufacturer: Texas Instruments
     package_code: USON-10(1x2.5)
@@ -259,7 +270,7 @@ lines:
     group: protection
     preferred_skus:
       lcsc: C138714
-    notes: "4-channel ultra-low-capacitance TVS arrays for USB-C and external I/O."
+    notes: "4x 4-channel ultra-low-capacitance TVS arrays providing dedicated physical copper ESD protection on all 9/9 exposed ports: D1=USB-C SS TX/RX, D2=USB-C CC1/CC2/VBUS + SIM_DATA, D3=SW1-SW4 kill switches (CELL/WIFI/MIC/CAM), D4=SW5 kill switch (GNSS) + SW6/SW7 power/volume buttons."
 
   # --- Memory & Boot Storage (3 lines, 4 components) ---
   - refdes: [U21, U22]
@@ -430,6 +441,36 @@ lines:
       lcsc: C6807737
     notes: "Shielded 0.47uH 4.4A RMS / 6.5A sat 26mOhm DCR inductor for U29 per TPS63802DLAR SLVSEU9D §8.3 (0.37-0.57uH effective inductance)."
 
+  - refdes: [L3]
+    mpn: DFE201612E-2R2M=P2
+    manufacturer: Murata Electronics
+    package_code: "0806"
+    category: Power Inductor
+    group: power
+    value: 2.2uH
+    preferred_skus:
+      lcsc: C337893
+    approved_alternates:
+      - mpn: WPN201610H2R2MT
+        manufacturer: Sunlord
+        notes: "2.2uH 1.45A RMS / 2.15A sat 170mOhm DCR 0806 shielded inductor (C97005)."
+    notes: "Rev A.1 Stage A3: Shielded 2.2uH 1.8A RMS / 2.4A sat 116mOhm DCR metal-alloy inductor for U25 LBEE5HY1MW-230 internal CBUCK (SR_VLX pin 28 -> VIN_LDO pin 25 per Murata SP-HY1MW-N §13 Reference Circuit)."
+
+  - refdes: [L4]
+    mpn: FXL0420-1R0-M
+    manufacturer: cjiang Changjiang Microelectronics Tech
+    package_code: SMD,4.4x4.2mm
+    category: Power Inductor
+    group: power
+    value: 1.0uH
+    preferred_skus:
+      lcsc: C167203
+    approved_alternates:
+      - mpn: 0420CDMCCDS-1R0MC
+        manufacturer: Sumida
+        notes: "1.0uH 6.5A RMS / 8A sat 24mOhm DCR molded shielded inductor (C609522)."
+    notes: "Shielded 1.0uH 6A RMS / 7A sat 27mOhm DCR molded switching inductor for U6 BQ25890RTWR (U6_SW pins 19/20 -> VSYS_NVDC_PRE per TI SLUSC86D §10.2.2.1)."
+
   - refdes: [TP1, TP2, TP3, TP4, TP5, TP6, TP7, TP8, TP9, TP10, TP11, TP12, TP13, TP14, TP15, TP16]
     mpn: "5001"
     manufacturer: Keystone
@@ -523,6 +564,16 @@ lines:
       lcsc: C431540
     notes: "5x physical SPDT anti-back-powering kill switches (cellular, wifi_bt, mic, camera, gnss)."
 
+  - refdes: [SW6, SW7]
+    mpn: B3U-3000P
+    manufacturer: Omron Electronics
+    package_code: SMD,3x2.5mm
+    category: Tactile Switch
+    group: connectors
+    preferred_skus:
+      lcsc: C963349
+    notes: "2x right-angle SMD side-actuated tactile buttons on +x edge: SW6=btn_power (75,-10 -> BTN_POWER_N w/ D4 TVS + R52 pull-up), SW7=btn_volume (75,-22 -> BTN_VOLUME_N w/ D4 TVS + R53 pull-up)."
+
   - refdes: [J8]
     mpn: PJ-320D
     manufacturer: SHOU HAN
@@ -532,3 +583,356 @@ lines:
     preferred_skus:
       lcsc: C431535
     notes: "3.5mm TRRS audio/mic jack per PRODUCT.md SHOULD requirement (gated by U12/U19 kill_sw_mic)."
+
+  - refdes: [J12]
+    mpn: B3P-VH(LF)(SN)
+    manufacturer: JST
+    package_code: Through-Hole,P=3.96mm
+    category: Battery Connector
+    group: connectors
+    preferred_skus:
+      lcsc: C160316
+    notes: "Rev A.1 F2: 3-pin 3.96mm 10A battery header (VBAT, BAT_NTC, GND) for U6 BQ25890RTWR (>2x margin above 4.8A simultaneous burst)."
+
+  # --- Rev A.1 F3 Discrete Resistors (16 lines, 49 placements) ---
+  - refdes: [R1]
+    mpn: RE0402BRE07301KL
+    manufacturer: YAGEO
+    package_code: "0402"
+    category: Chip Resistor
+    group: power
+    value: 301kOhm
+    preferred_skus:
+      lcsc: C2936623
+    notes: "U29 (TPS63802DLAR) FB top resistor (+/-0.1%, 50ppm/C); paired with R2=47kOhm (+/-0.1%) on VFB=0.500V -> VOUT_nom=3.7021V (+0.057%, inside 3.70V +/-0.5%)."
+
+  - refdes: [R2]
+    mpn: RT0402BRD0747KL
+    manufacturer: YAGEO
+    package_code: "0402"
+    category: Chip Resistor
+    group: power
+    value: 47kOhm
+    preferred_skus:
+      lcsc: C728561
+    notes: "U29 (TPS63802DLAR) FB bottom resistor (+/-0.1%, 25ppm/C, <=100kOhm per SLVSEU9D §10.2.2.5); paired with R1=301kOhm."
+
+  - refdes: [R3]
+    mpn: RC0402FR-0749K9L
+    manufacturer: YAGEO
+    package_code: "0402"
+    category: Chip Resistor
+    group: power
+    value: 49.9kOhm
+    preferred_skus:
+      lcsc: C137969
+    notes: "U29.EN Precise Device Enable hold-off RC series resistor (+/-1%); paired with C1=470nF 25V X7R (t_hold=8.77-19.4ms, t_on(max)=31.6ms)."
+
+  - refdes: [R4, R5, R10, R11, R12, R13, R14, R15, R16, R17, R18, R19, R20, R21, R22, R23, R24, R25, R26, R27, R28, R29, R30, R51, R52, R53]
+    mpn: 0402WGF1002TCE
+    manufacturer: UNI ROYAL Uniroyal Elec
+    package_code: "0402"
+    category: Chip Resistor
+    group: passive
+    value: 10kOhm
+    preferred_skus:
+      lcsc: C25744
+    notes: "26x 10kOhm +/-1% 0402 (JLCPCB basic): R4=U29 VBAT bleeder, R5=SW2->U36./MR wired-AND series, R10=U36./RESET->U13.ON stagger RC, R11-R12=U25 WL_REG_ON/BT_REG_ON module-side pull-downs, R13-R17=5x SDIO CMD/D0-D3 pull-ups to VDD_WIFI_VIO_1V8, R18-R19=U33/U34.SEL pull-downs, R20=U10.OE_N fail-safe pull-up to 1V8_AON, R21-R23=U11.OE/U20.OE/U18.B pull-downs, R24-R28=SW1-SW5 pull-downs, R29-R30=U40.SEL1/SEL2 pull-downs, R51=U9 TPS62A06DRLR FB bottom resistor (paired with R50=45.3kOhm -> 3.318V), R52-R53=SW6/SW7 BTN_POWER_N/BTN_VOLUME_N pull-ups to 1V8_AON."
+
+  - refdes: [R6, R9]
+    mpn: 0402WGF2002TCE
+    manufacturer: UNI ROYAL Uniroyal Elec
+    package_code: "0402"
+    category: Chip Resistor
+    group: power
+    value: 20kOhm
+    preferred_skus:
+      lcsc: C25765
+    notes: "2x 20kOhm +/-1% 0402 (JLCPCB basic): R6=U36./RESET open-drain pull-up to 1V8_AON, R9=U37./RESET open-drain pull-up to 1V8_AON."
+
+  - refdes: [R7]
+    mpn: RT0402BRD07130KL
+    manufacturer: YAGEO
+    package_code: "0402"
+    category: Chip Resistor
+    group: power
+    value: 130kOhm
+    preferred_skus:
+      lcsc: C852515
+    notes: "U36 (TPS3808G01DBVR) SENSE top resistor (+/-0.1%, 25ppm/C); paired with R8=18kOhm (+/-0.1%) on VIT=0.405V -> VIT_nom=3.3300V exact (VIT-(min)=3.254V>3.20V, VIT+(max)=3.508V<3.604V per SBVS050N)."
+
+  - refdes: [R8]
+    mpn: RT0402BRD0718KL
+    manufacturer: YAGEO
+    package_code: "0402"
+    category: Chip Resistor
+    group: power
+    value: 18kOhm
+    preferred_skus:
+      lcsc: C852579
+    notes: "U36 (TPS3808G01DBVR) SENSE bottom resistor (+/-0.1%, 25ppm/C); paired with R7=130kOhm."
+
+  - refdes: [R31]
+    mpn: 0402WGF4643TCE
+    manufacturer: UNI ROYAL Uniroyal Elec
+    package_code: "0402"
+    category: Chip Resistor
+    group: power
+    value: 464kOhm
+    preferred_skus:
+      lcsc: C25789
+    notes: "U5 (RK806S-5) BUCK6 FB6 top resistor (+/-1%); paired with R32=100kOhm on 0.500V ref -> VDD_CAM_2V8_PRE=2.820V nom (+0.71%, inside 2.80V +/-3% with +20mV extra U15 IR headroom)."
+
+  - refdes: [R32, R34]
+    mpn: 0402WGF1003TCE
+    manufacturer: UNI ROYAL Uniroyal Elec
+    package_code: "0402"
+    category: Chip Resistor
+    group: power
+    value: 100kOhm
+    preferred_skus:
+      lcsc: C25741
+    notes: "2x 100kOhm +/-1% 0402 (JLCPCB basic): R32=U5 BUCK6 FB6 bottom resistor, R34=U5 BUCK9 FB9 bottom resistor."
+
+  - refdes: [R33]
+    mpn: RC0402FR-07140KL
+    manufacturer: YAGEO
+    package_code: "0402"
+    category: Chip Resistor
+    group: power
+    value: 140kOhm
+    preferred_skus:
+      lcsc: C114151
+    notes: "U5 (RK806S-5) BUCK9 FB9 top resistor (+/-1%); paired with R34=100kOhm on 0.500V ref -> VDD_CAM_1V2_PRE=1.200V exact."
+
+  - refdes: [R35]
+    mpn: FRC0402F5231TS
+    manufacturer: FOJAN
+    package_code: "0402"
+    category: Chip Resistor
+    group: power
+    value: 5.23kOhm
+    preferred_skus:
+      lcsc: C2933105
+    notes: "U6 (BQ25890RTWR) TS JEITA top bias resistor (REGN->TS, +/-1%, SLUSC86D §9.2.6.6 for 10kOhm 103AT NTC on J12.BAT_NTC)."
+
+  - refdes: [R36]
+    mpn: FRC0402F3012TS
+    manufacturer: FOJAN
+    package_code: "0402"
+    category: Chip Resistor
+    group: power
+    value: 30.1kOhm
+    preferred_skus:
+      lcsc: C2998131
+    notes: "U6 (BQ25890RTWR) TS JEITA bottom bias resistor (TS->GND, +/-1%, SLUSC86D §9.2.6.6 for 10kOhm 103AT NTC on J12.BAT_NTC)."
+
+  - refdes: [R37]
+    mpn: 0402WGF1200TCE
+    manufacturer: UNI ROYAL Uniroyal Elec
+    package_code: "0402"
+    category: Chip Resistor
+    group: power
+    value: 120Ohm
+    preferred_skus:
+      lcsc: C25079
+    notes: "U6 (BQ25890RTWR) ILIM hardware input-current limit resistor (+/-1%, JLCPCB basic; K_ILIM=355A*Ohm / 120Ohm = 2.96A <= 3.0A USB-PD limit)."
+
+  - refdes: [R38, R39, R40, R41]
+    mpn: RC0402FR-07240RL
+    manufacturer: YAGEO
+    package_code: "0402"
+    category: Chip Resistor
+    group: memory
+    value: 240Ohm
+    preferred_skus:
+      lcsc: C114755
+    notes: "4x 240Ohm +/-1% 0402 LPDDR4X ZQ0/ZQ1 calibration resistors to VDDQ (0.6V): R38-R39 for U21, R40-R41 for U22 (JEDEC JESD209-4B)."
+
+  - refdes: [R42, R43, R44, R45, R46, R47]
+    mpn: 0402WGF2201TCE
+    manufacturer: UNI ROYAL Uniroyal Elec
+    package_code: "0402"
+    category: Chip Resistor
+    group: passive
+    value: 2.2kOhm
+    preferred_skus:
+      lcsc: C25879
+    notes: "6x 2.2kOhm +/-1% 0402 (JLCPCB basic) 400kHz I2C bus pull-ups to 1V8_AON: R42-R43=ec_i2c1, R44-R45=ec_i2c3, R46-R47=ap_i2c3."
+
+  - refdes: [R48, R49]
+    mpn: 0402WGF4701TCE
+    manufacturer: UNI ROYAL Uniroyal Elec
+    package_code: "0402"
+    category: Chip Resistor
+    group: passive
+    value: 4.7kOhm
+    preferred_skus:
+      lcsc: C25900
+    notes: "2x 4.7kOhm +/-1% 0402 (JLCPCB basic) CAM_I2C camera-side SCL/SDA pull-ups to switched VDD_CAM_1V8 (J4)."
+
+  - refdes: [R50]
+    mpn: RC0402FR-0745K3L
+    manufacturer: YAGEO
+    package_code: "0402"
+    category: Chip Resistor
+    group: power
+    value: 45.3kOhm
+    preferred_skus:
+      lcsc: C137977
+    notes: "U9 (TPS62A06DRLR) FB top resistor (+/-1%, 100ppm/C); paired with R51=10.0kOhm on VFB=0.600V -> VOUT_nom=0.600*(1+45.3/10.0)=3.318V (+0.55%, inside [3.25,3.35]V)."
+
+  # --- Rev A.1 F3 Discrete Capacitors (11 lines, 69 placements) ---
+  - refdes: [C1]
+    mpn: CL10B474KA8NNNC
+    manufacturer: Samsung Electro Mechanics
+    package_code: "0603"
+    category: MLCC Capacitor
+    group: power
+    value: 470nF
+    preferred_skus:
+      lcsc: C1623
+    notes: "U29.EN hold-off RC capacitor (470nF 25V X7R +/-10%, JLCPCB basic; C_eff in [340nF,595nF] with R3=49.9kOhm -> t_hold=8.77-19.4ms)."
+
+  - refdes: [C2, C3]
+    mpn: CL21A226MAQNNNE
+    manufacturer: Samsung Electro Mechanics
+    package_code: "0805"
+    category: MLCC Capacitor
+    group: power
+    value: 22uF
+    preferred_skus:
+      lcsc: C45783
+    notes: "2x 22uF 25V X5R +/-20% 0805 (JLCPCB basic) U29 VDD_WIFI_VBAT_3V7 output capacitors (C_VBAT=44uF<=47uF per SLVSEU9D §10.2.2.3 for VO>3.6V)."
+
+  - refdes: [C4, C68, C69]
+    mpn: CL10A106KP8NNNC
+    manufacturer: Samsung Electro Mechanics
+    package_code: "0603"
+    category: MLCC Capacitor
+    group: power
+    value: 10uF
+    preferred_skus:
+      lcsc: C19702
+    notes: "3x 10uF 10V X5R +/-10% 0603 (JLCPCB basic): C4=U29.VIN input bypass (SLVSEU9D §10.2.2.4), C68-C69=U6 VSYS_NVDC/VBUS local bypass."
+
+  - refdes: [C5, C6]
+    mpn: GRM1555C1H102JA01D
+    manufacturer: Murata Electronics
+    package_code: "0402"
+    category: MLCC Capacitor
+    group: power
+    value: 1nF
+    preferred_skus:
+      lcsc: C76947
+    notes: "2x 1nF 50V C0G +/-5% 0402: C5=U13.ON stagger RC cap (with R10=10kOhm, ~12.8us), C6=U13.CT slew-rate cap (CT=1000pF, 0.96ms typ rise)."
+
+  - refdes: [C7]
+    mpn: CL10A225KO8NNNC
+    manufacturer: Samsung Electro Mechanics
+    package_code: "0603"
+    category: MLCC Capacitor
+    group: power
+    value: 2.2uF
+    preferred_skus:
+      lcsc: C23630
+    notes: "2.2uF 16V X5R +/-10% 0603 (JLCPCB basic) U13 VDD_WIFI_VIO_1V8 output capacitor (total C_VIO=2.2uF+3x0.1uF=2.5uF nom, <=2.75uF @+10%, <=3.0uF @+20% << 4.7uF max; 60Ohm discharge to 50mV <=0.645ms << 1.02ms)."
+
+  - refdes: [C70]
+    mpn: CL10A475KO8NNNC
+    manufacturer: Samsung Electro Mechanics
+    package_code: "0603"
+    category: MLCC Capacitor
+    group: power
+    value: 4.7uF
+    preferred_skus:
+      lcsc: C19666
+    notes: "4.7uF 16V X5R +/-10% 0603 (JLCPCB basic) U25 LBEE5HY1MW-230 VIN_LDO (pin 25) CBUCK output bypass capacitor per Murata SP-HY1MW-N §13 Reference Circuit."
+
+  - refdes: [C8, C9, C10]
+    mpn: CL21A476MQYNNNE
+    manufacturer: Samsung Electro Mechanics
+    package_code: "0805"
+    category: MLCC Capacitor
+    group: power
+    value: 47uF
+    preferred_skus:
+      lcsc: C16780
+    notes: "3x 47uF 6.3V X5R +/-20% 0805 (JLCPCB basic) U9 TPS62A06DRLR VCC_3V3_BB ceramic output bank."
+
+  - refdes: [C11]
+    mpn: RVT1A471M0607
+    manufacturer: ROQANG
+    package_code: SMD,D6.3xL7.7mm
+    category: Aluminum Electrolytic Capacitor
+    group: power
+    value: 470uF
+    preferred_skus:
+      lcsc: C335982
+    notes: "U4 EG25-G VCC_3V3_BB 470uF 10V +/-20% burst bulk capacitor (Quectel Hardware Design V1.3 §3.5 >=470uF requirement)."
+
+  - refdes: [C12, C13]
+    mpn: 0402CG180J500NT
+    manufacturer: FH Guangdong Fenghua Advanced Tech
+    package_code: "0402"
+    category: MLCC Capacitor
+    group: clock
+    value: 18pF
+    preferred_skus:
+      lcsc: C1549
+    notes: "2x 18pF 50V C0G +/-5% 0402 (JLCPCB basic) crystal load capacitors for Y1 (24MHz, CL=12pF -> CL_eff=18/2+3=12.0pF)."
+
+  - refdes: [C14, C15]
+    mpn: 0402CG220J500NT
+    manufacturer: FH Guangdong Fenghua Advanced Tech
+    package_code: "0402"
+    category: MLCC Capacitor
+    group: clock
+    value: 22pF
+    preferred_skus:
+      lcsc: C1555
+    notes: "2x 22pF 50V C0G +/-5% 0402 (JLCPCB basic) crystal load capacitors for Y2 (32.768kHz, CL=12.5pF -> CL_eff=22/2+1.5=12.5pF)."
+
+  - refdes: [C16, C17, C18, C19, C20, C21, C22, C23, C24, C25, C26, C27, C28, C29, C30, C31, C32, C33, C34, C35, C36, C37, C38, C39, C40, C41, C42, C43, C44, C45, C46, C47, C48, C49, C50, C51, C52, C53, C54, C55, C56, C57, C58, C59, C60, C61, C62, C63]
+    mpn: CL05B104KB54PNC
+    manufacturer: Samsung Electro Mechanics
+    package_code: "0402"
+    category: MLCC Capacitor
+    group: passive
+    value: 100nF
+    preferred_skus:
+      lcsc: C307331
+    notes: "48x 100nF 50V X7R +/-10% 0402 (JLCPCB basic) local IC decoupling capacitors: C16-C21=U1 (RK3588S), C22-C24=U3 (STM32U575), C25-C26=U5 (RK806S-5), C27=U6, C28=U7, C29=U8, C30=U9, C31=U10, C32=U11, C33=U12, C34=U13, C35=U14, C36=U15, C37=U16, C38=U17, C39=U18, C40=U19, C41=U20, C42-C45=U21/U22 (LPDDR4X), C46=U23 (eMMC VCCQ), C47=U24 (SPI NOR), C48=U25 (1MW VIO), C49=U26 (MAX-M10S), C50-C53=U27/U28/U30/U31 (INA232), C54=U32, C55=U33, C56=U34, C57=U35, C58=U36, C59=U37, C60=U38, C61=U39, C62=U40, C63=U41."
+
+  - refdes: [C64, C65, C66, C67]
+    mpn: CL05A105KA5NQNC
+    manufacturer: Samsung Electro Mechanics
+    package_code: "0402"
+    category: MLCC Capacitor
+    group: passive
+    value: 1uF
+    preferred_skus:
+      lcsc: C52923
+    notes: "4x 1uF 25V X5R +/-10% 0402 (JLCPCB basic): C64=U23 eMMC VDDi internal regulator cap (FORESEE p.5), C65=U16 TPS22975 VIN input cap (SLVSDD0B §7.3), C66=U6 BQ25890 REGN LDO cap, C67=U26 MAX-M10S VCC local bulk."
+
+  - refdes: [C71]
+    mpn: CC0402KRX7R9BB473
+    manufacturer: YAGEO
+    package_code: "0402"
+    category: MLCC Capacitor
+    group: power
+    value: 47nF
+    preferred_skus:
+      lcsc: C272875
+    notes: "47nF 50V X7R +/-10% 0402 bootstrap capacitor for U6 BQ25890RTWR (U6_BTST pin 21 <-> U6_SW pins 19/20 per TI SLUSC86D §7)."
+
+  - refdes: [C72]
+    mpn: CL10A106MA8NRNC
+    manufacturer: Samsung Electro Mechanics
+    package_code: "0603"
+    category: MLCC Capacitor
+    group: power
+    value: 10uF
+    preferred_skus:
+      lcsc: C96446
+    notes: "10uF 25V X5R +/-20% 0603 (JLCPCB basic) U6 BQ25890RTWR PMID (pin 23 <-> GND) input bypass capacitor rated >=25V for 14V VBUS OVP per TI SLUSC86D §7."

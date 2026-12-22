@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::process::ExitCode as StdExitCode;
 
 use clap::{Parser, Subcommand};
+use dfm_compliance_mcp::manifest::{BomRow, CplStubRow, FabArtifactEntry};
 use dfm_compliance_mcp::{
     ComplianceChecks, DfmBundle, DfmSession, PcbDfmMetrics, parse_input_json,
 };
@@ -45,6 +46,12 @@ struct BundleOverrides {
     lock_status: Option<String>,
     #[arg(long = "lock-date")]
     lock_date: Option<String>,
+    #[arg(long = "bom-rows")]
+    bom_rows: Option<PathBuf>,
+    #[arg(long = "cpl-rows")]
+    cpl_rows: Option<PathBuf>,
+    #[arg(long = "fab-artifacts")]
+    fab_artifacts: Option<PathBuf>,
 }
 
 impl BundleOverrides {
@@ -59,6 +66,9 @@ impl BundleOverrides {
             && self.lock_version.is_none()
             && self.lock_status.is_none()
             && self.lock_date.is_none()
+            && self.bom_rows.is_none()
+            && self.cpl_rows.is_none()
+            && self.fab_artifacts.is_none()
     }
 }
 
@@ -208,6 +218,27 @@ fn load_bundle_json(input: &str, ov: &BundleOverrides) -> Result<Result<String, 
     }
     if let Some(d) = &ov.lock_date {
         bundle.lock_date = Some(d.clone());
+    }
+    if let Some(p) = &ov.bom_rows {
+        let rows: Vec<BomRow> = match load_json_file(p, "BomRow[]")? {
+            Ok(v) => v,
+            Err(e) => return Ok(Err(e)),
+        };
+        bundle.bom_rows = Some(rows);
+    }
+    if let Some(p) = &ov.cpl_rows {
+        let rows: Vec<CplStubRow> = match load_json_file(p, "CplStubRow[]")? {
+            Ok(v) => v,
+            Err(e) => return Ok(Err(e)),
+        };
+        bundle.cpl_rows = Some(rows);
+    }
+    if let Some(p) = &ov.fab_artifacts {
+        let entries: Vec<FabArtifactEntry> = match load_json_file(p, "FabArtifactEntry[]")? {
+            Ok(v) => v,
+            Err(e) => return Ok(Err(e)),
+        };
+        bundle.fab_artifacts = Some(entries);
     }
 
     let merged = serde_json::to_string(&bundle).map_err(|e| e.to_string())?;

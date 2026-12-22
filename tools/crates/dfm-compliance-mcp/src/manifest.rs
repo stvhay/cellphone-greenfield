@@ -91,7 +91,7 @@ pub fn build_fab_manifest(bundle: &DfmBundle) -> FabBundleManifest {
 
     let bom = build_bom_rows(bundle);
     let cpl = build_cpl_rows(bundle);
-    let artifacts = build_artifact_entries(&revision, &source_sha256, &bom, &cpl);
+    let artifacts = build_artifact_entries(bundle, &revision, &source_sha256, &bom, &cpl);
 
     let mut section_sha256 = BTreeMap::new();
     section_sha256.insert(
@@ -161,6 +161,23 @@ pub fn build_fab_manifest(bundle: &DfmBundle) -> FabBundleManifest {
 }
 
 fn build_bom_rows(bundle: &DfmBundle) -> Vec<BomRow> {
+    if let Some(provided) = &bundle.bom_rows {
+        let mut rows: Vec<BomRow> = provided
+            .iter()
+            .cloned()
+            .map(|mut row| {
+                row.refdes_list.sort();
+                row
+            })
+            .collect();
+        rows.sort_by(|a, b| {
+            a.mpn
+                .cmp(&b.mpn)
+                .then_with(|| a.refdes_list.cmp(&b.refdes_list))
+        });
+        return rows;
+    }
+
     let mut refdes_by_mpn: BTreeMap<String, Vec<String>> = BTreeMap::new();
     if let Some(intent) = &bundle.intent {
         for inst in &intent.instances {
@@ -230,6 +247,12 @@ fn build_bom_rows(bundle: &DfmBundle) -> Vec<BomRow> {
 }
 
 fn build_cpl_rows(bundle: &DfmBundle) -> Vec<CplStubRow> {
+    if let Some(provided) = &bundle.cpl_rows {
+        let mut rows = provided.clone();
+        rows.sort_by(|a, b| a.refdes.cmp(&b.refdes).then_with(|| a.mpn.cmp(&b.mpn)));
+        return rows;
+    }
+
     let mut rows = Vec::new();
     if let Some(intent) = &bundle.intent {
         for inst in &intent.instances {
@@ -249,11 +272,22 @@ fn build_cpl_rows(bundle: &DfmBundle) -> Vec<CplStubRow> {
 }
 
 fn build_artifact_entries(
+    bundle: &DfmBundle,
     revision: &str,
     source_sha256: &str,
     bom: &[BomRow],
     cpl: &[CplStubRow],
 ) -> Vec<FabArtifactEntry> {
+    if let Some(provided) = &bundle.fab_artifacts {
+        let mut entries = provided.clone();
+        entries.sort_by(|a, b| {
+            a.kind
+                .cmp(&b.kind)
+                .then_with(|| a.filename.cmp(&b.filename))
+        });
+        return entries;
+    }
+
     let stub_digest = |kind: &str| -> String {
         let seed = json!({
             "kind": kind,

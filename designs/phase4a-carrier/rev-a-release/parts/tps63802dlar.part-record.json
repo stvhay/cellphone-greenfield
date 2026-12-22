@@ -1,0 +1,75 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TPS63802DLAR",
+  "manufacturer": "Texas Instruments",
+  "category": "DC-DC Buck-Boost Regulators",
+  "package": {
+    "name": "VSON-10(2x3)",
+    "mounting": "qfn",
+    "pin_count": 10,
+    "pitch_mm": 0.5,
+    "body_mm": [
+      3.0,
+      2.0,
+      0.9
+    ]
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "LCSC",
+      "sku": "C2845237",
+      "in_stock_qty": 17618,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 0.9245
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 0.7786
+        },
+        {
+          "qty": 30,
+          "unit_price_usd": 0.677
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 0.5934
+        },
+        {
+          "qty": 500,
+          "unit_price_usd": 0.5655
+        },
+        {
+          "qty": 1000,
+          "unit_price_usd": 0.5508
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline sqlite ro)",
+    "snapshot_sha256": "869009244c660f1d4b40118a6792bd1ae88329106426ab4a0488f78319c6b5bd",
+    "fetched_at_utc": "2026-11-18T11:42:19Z"
+  },
+  "description": "-40\u2103~+125\u2103@(TJ) 1 1.3V~5.5V 1.4MHz\u30011.6MHz\u30012.1MHz 1.8V~5.2V 11uA 2A Adjustable Buck-Boost Buck-Boost Built-in Yes VSON-10(2x3) DC-DC Converters ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://www.ti.com/lit/ds/symlink/tps63802.pdf"
+  }
+}

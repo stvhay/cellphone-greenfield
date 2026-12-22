@@ -1,0 +1,6499 @@
+{
+  "schema_version": "0.1.0",
+  "board_id": "openphone-v1-phase4a-carrier",
+  "revision": "rev-a.2",
+  "units": "mm",
+  "coord_frame": "right_handed_z_up_pcb_top_center",
+  "board_outline_mm": {
+    "width_mm": 150.0,
+    "height_mm": 100.0,
+    "thickness_mm": 1.6,
+    "x_min_mm": -75.0,
+    "x_max_mm": 75.0,
+    "y_min_mm": -50.0,
+    "y_max_mm": 50.0
+  },
+  "bom_lock_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1",
+  "placement_count": 213,
+  "mounting_hole_count": 4,
+  "mounting_holes": [
+    {
+      "refdes": "MH1",
+      "id": "mh_bl",
+      "x_mm": -70.0,
+      "y_mm": -45.0,
+      "drill_d_mm": 3.2,
+      "keepout_d_mm": 6.0,
+      "plated": true,
+      "kicad_footprint": "MountingHole:MountingHole_3.2mm_M3_Pad_Via",
+      "footprint_source": "kicad9_official"
+    },
+    {
+      "refdes": "MH2",
+      "id": "mh_br",
+      "x_mm": 70.0,
+      "y_mm": -45.0,
+      "drill_d_mm": 3.2,
+      "keepout_d_mm": 6.0,
+      "plated": true,
+      "kicad_footprint": "MountingHole:MountingHole_3.2mm_M3_Pad_Via",
+      "footprint_source": "kicad9_official"
+    },
+    {
+      "refdes": "MH3",
+      "id": "mh_tl",
+      "x_mm": -70.0,
+      "y_mm": 45.0,
+      "drill_d_mm": 3.2,
+      "keepout_d_mm": 6.0,
+      "plated": true,
+      "kicad_footprint": "MountingHole:MountingHole_3.2mm_M3_Pad_Via",
+      "footprint_source": "kicad9_official"
+    },
+    {
+      "refdes": "MH4",
+      "id": "mh_tr",
+      "x_mm": 70.0,
+      "y_mm": 45.0,
+      "drill_d_mm": 3.2,
+      "keepout_d_mm": 6.0,
+      "plated": true,
+      "kicad_footprint": "MountingHole:MountingHole_3.2mm_M3_Pad_Via",
+      "footprint_source": "kicad9_official"
+    }
+  ],
+  "kelvin_proximity_audit": [
+    {
+      "shunt": "RS1",
+      "monitored_ic": "U6",
+      "monitor_ic": "U27",
+      "shunt_to_ic_gap_mm": 1.59,
+      "shunt_to_ina_gap_mm": 1.17
+    },
+    {
+      "shunt": "RS2",
+      "monitored_ic": "U9",
+      "monitor_ic": "U28",
+      "shunt_to_ic_gap_mm": 2.02,
+      "shunt_to_ina_gap_mm": 1.17
+    },
+    {
+      "shunt": "RS3",
+      "monitored_ic": "U5",
+      "monitor_ic": "U30",
+      "shunt_to_ic_gap_mm": 1.39,
+      "shunt_to_ina_gap_mm": 0.64
+    },
+    {
+      "shunt": "RS4",
+      "monitored_ic": "U5",
+      "monitor_ic": "U31",
+      "shunt_to_ic_gap_mm": 1.39,
+      "shunt_to_ina_gap_mm": 0.64
+    }
+  ],
+  "placements": [
+    {
+      "refdes": "C1",
+      "mpn": "CL10B474KA8NNNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0603",
+      "layer": "top",
+      "x_mm": -18.5,
+      "y_mm": 39.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.6,
+        0.8,
+        0.8
+      ],
+      "courtyard_mm": [
+        2.96,
+        1.46
+      ],
+      "courtyard_bbox_2d_mm": [
+        -19.98,
+        38.27,
+        -17.02,
+        39.73
+      ],
+      "height_mm": 1.0,
+      "kicad_footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_buckboost",
+      "notes": "470nF U29.EN hold-off cap"
+    },
+    {
+      "refdes": "C10",
+      "mpn": "CL21A476MQYNNNE",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0805",
+      "layer": "top",
+      "x_mm": -38.0,
+      "y_mm": -27.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.0,
+        1.25,
+        1.25
+      ],
+      "courtyard_mm": [
+        3.4,
+        1.96
+      ],
+      "courtyard_bbox_2d_mm": [
+        -39.7,
+        -28.48,
+        -36.3,
+        -26.52
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_bb_buck",
+      "notes": "47uF U9 output ceramic 3"
+    },
+    {
+      "refdes": "C11",
+      "mpn": "RVT1A471M0607",
+      "manufacturer": "roqang",
+      "package_code": "SMD,D6.3xL7.7mm",
+      "layer": "top",
+      "x_mm": -45.0,
+      "y_mm": -23.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        6.6,
+        6.6,
+        7.7
+      ],
+      "courtyard_mm": [
+        9.4,
+        7.1
+      ],
+      "courtyard_bbox_2d_mm": [
+        -49.7,
+        -27.05,
+        -40.3,
+        -19.95
+      ],
+      "height_mm": 8.2,
+      "kicad_footprint": "Capacitor_SMD:CP_Elec_6.3x7.7",
+      "footprint_source": "kicad9_official",
+      "zone": "power_bb_buck",
+      "notes": "470uF burst bulk cap directly below U4.VCC_3V3"
+    },
+    {
+      "refdes": "C12",
+      "mpn": "0402CG180J500NT",
+      "manufacturer": "fenghua",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -18.0,
+      "y_mm": -14.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -18.91,
+        -14.46,
+        -17.09,
+        -13.54
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "clock",
+      "notes": "18pF Y1 load cap 1"
+    },
+    {
+      "refdes": "C13",
+      "mpn": "0402CG180J500NT",
+      "manufacturer": "fenghua",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -18.0,
+      "y_mm": -15.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -18.91,
+        -15.96,
+        -17.09,
+        -15.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "clock",
+      "notes": "18pF Y1 load cap 2"
+    },
+    {
+      "refdes": "C14",
+      "mpn": "0402CG220J500NT",
+      "manufacturer": "fenghua",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 12.0,
+      "y_mm": -26.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        11.09,
+        -26.46,
+        12.91,
+        -25.54
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "clock",
+      "notes": "22pF Y2 load cap 1"
+    },
+    {
+      "refdes": "C15",
+      "mpn": "0402CG220J500NT",
+      "manufacturer": "fenghua",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 12.0,
+      "y_mm": -27.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        11.09,
+        -27.96,
+        12.91,
+        -27.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "clock",
+      "notes": "22pF Y2 load cap 2"
+    },
+    {
+      "refdes": "C16",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -2.0,
+      "y_mm": -5.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -2.91,
+        -5.96,
+        -1.09,
+        -5.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "ap_core",
+      "notes": "100nF local decoupling for U1"
+    },
+    {
+      "refdes": "C17",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -2.0,
+      "y_mm": 15.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -2.91,
+        15.04,
+        -1.09,
+        15.96
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "ap_core",
+      "notes": "100nF local decoupling for U1"
+    },
+    {
+      "refdes": "C18",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -4.0,
+      "y_mm": -5.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -4.91,
+        -5.96,
+        -3.09,
+        -5.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "ap_core",
+      "notes": "100nF local decoupling for U1"
+    },
+    {
+      "refdes": "C19",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -4.0,
+      "y_mm": 15.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -4.91,
+        15.04,
+        -3.09,
+        15.96
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "ap_core",
+      "notes": "100nF local decoupling for U1"
+    },
+    {
+      "refdes": "C2",
+      "mpn": "CL21A226MAQNNNE",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0805",
+      "layer": "top",
+      "x_mm": -7.0,
+      "y_mm": 39.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.0,
+        1.25,
+        1.25
+      ],
+      "courtyard_mm": [
+        3.4,
+        1.96
+      ],
+      "courtyard_bbox_2d_mm": [
+        -8.7,
+        38.02,
+        -5.3,
+        39.98
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_buckboost",
+      "notes": "22uF U29 VBAT output cap 1"
+    },
+    {
+      "refdes": "C20",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 0.0,
+      "y_mm": -5.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -0.91,
+        -5.96,
+        0.91,
+        -5.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "ap_core",
+      "notes": "100nF local decoupling for U1"
+    },
+    {
+      "refdes": "C21",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 0.0,
+      "y_mm": 15.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -0.91,
+        15.04,
+        0.91,
+        15.96
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "ap_core",
+      "notes": "100nF local decoupling for U1"
+    },
+    {
+      "refdes": "C22",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -2.0,
+      "y_mm": -34.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -2.91,
+        -34.46,
+        -1.09,
+        -33.54
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "ec_core",
+      "notes": "100nF local decoupling for U3"
+    },
+    {
+      "refdes": "C23",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -2.0,
+      "y_mm": -19.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -2.91,
+        -19.46,
+        -1.09,
+        -18.54
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "ec_core",
+      "notes": "100nF local decoupling for U3"
+    },
+    {
+      "refdes": "C24",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -4.0,
+      "y_mm": -34.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -4.91,
+        -34.46,
+        -3.09,
+        -33.54
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "ec_core",
+      "notes": "100nF local decoupling for U3"
+    },
+    {
+      "refdes": "C25",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -2.0,
+      "y_mm": -17.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -2.91,
+        -17.46,
+        -1.09,
+        -16.54
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_pmic",
+      "notes": "100nF local decoupling for U5"
+    },
+    {
+      "refdes": "C26",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -2.0,
+      "y_mm": -7.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -2.91,
+        -7.46,
+        -1.09,
+        -6.54
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_pmic",
+      "notes": "100nF local decoupling for U5"
+    },
+    {
+      "refdes": "C27",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 40.5,
+      "y_mm": -40.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        39.59,
+        -40.96,
+        41.41,
+        -40.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_charger",
+      "notes": "100nF local decoupling for U6"
+    },
+    {
+      "refdes": "C28",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 9.5,
+      "y_mm": -45.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        8.59,
+        -45.96,
+        10.41,
+        -45.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "usb_c",
+      "notes": "100nF local decoupling for U7"
+    },
+    {
+      "refdes": "C29",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -55.0,
+      "y_mm": -32.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -55.91,
+        -32.96,
+        -54.09,
+        -32.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "audio_mic",
+      "notes": "100nF local decoupling for U8"
+    },
+    {
+      "refdes": "C3",
+      "mpn": "CL21A226MAQNNNE",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0805",
+      "layer": "top",
+      "x_mm": -10.5,
+      "y_mm": 39.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.0,
+        1.25,
+        1.25
+      ],
+      "courtyard_mm": [
+        3.4,
+        1.96
+      ],
+      "courtyard_bbox_2d_mm": [
+        -12.2,
+        38.02,
+        -8.8,
+        39.98
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_buckboost",
+      "notes": "22uF U29 VBAT output cap 2"
+    },
+    {
+      "refdes": "C30",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -33.0,
+      "y_mm": -21.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -33.91,
+        -21.46,
+        -32.09,
+        -20.54
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_bb_buck",
+      "notes": "100nF local decoupling for U9"
+    },
+    {
+      "refdes": "C31",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -24.5,
+      "y_mm": 16.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -25.41,
+        16.04,
+        -23.59,
+        16.96
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_baseband_iso",
+      "notes": "100nF local decoupling for U10"
+    },
+    {
+      "refdes": "C32",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 16.0,
+      "y_mm": -13.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        15.09,
+        -13.96,
+        16.91,
+        -13.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "security_rot_iso",
+      "notes": "100nF local decoupling for U11"
+    },
+    {
+      "refdes": "C33",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -62.0,
+      "y_mm": -27.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -62.91,
+        -27.96,
+        -61.09,
+        -27.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "audio_mic",
+      "notes": "100nF local decoupling for U12"
+    },
+    {
+      "refdes": "C34",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -5.5,
+      "y_mm": 27.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -6.41,
+        27.04,
+        -4.59,
+        27.96
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "100nF local decoupling for U13"
+    },
+    {
+      "refdes": "C35",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -48.5,
+      "y_mm": -36.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -49.41,
+        -36.96,
+        -47.59,
+        -36.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "audio_mic",
+      "notes": "100nF local decoupling for U14"
+    },
+    {
+      "refdes": "C36",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 15.0,
+      "y_mm": -33.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        14.09,
+        -33.96,
+        15.91,
+        -33.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "camera_csi",
+      "notes": "100nF local decoupling for U15"
+    },
+    {
+      "refdes": "C37",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 15.0,
+      "y_mm": -44.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        14.09,
+        -44.46,
+        15.91,
+        -43.54
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "camera_csi",
+      "notes": "100nF local decoupling for U16"
+    },
+    {
+      "refdes": "C38",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 54.0,
+      "y_mm": 30.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        53.09,
+        29.54,
+        54.91,
+        30.46
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_gnss",
+      "notes": "100nF local decoupling for U17"
+    },
+    {
+      "refdes": "C39",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 6.5,
+      "y_mm": -14.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        5.59,
+        -14.46,
+        7.41,
+        -13.54
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "security_reset",
+      "notes": "100nF local decoupling for U18"
+    },
+    {
+      "refdes": "C4",
+      "mpn": "CL10A106KP8NNNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0603",
+      "layer": "top",
+      "x_mm": -14.5,
+      "y_mm": 39.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.6,
+        0.8,
+        0.8
+      ],
+      "courtyard_mm": [
+        2.96,
+        1.46
+      ],
+      "courtyard_bbox_2d_mm": [
+        -15.98,
+        38.27,
+        -13.02,
+        39.73
+      ],
+      "height_mm": 1.0,
+      "kicad_footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_buckboost",
+      "notes": "10uF U29 VIN input bypass"
+    },
+    {
+      "refdes": "C40",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -62.0,
+      "y_mm": -38.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -62.91,
+        -38.96,
+        -61.09,
+        -38.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "audio_mic",
+      "notes": "100nF local decoupling for U19"
+    },
+    {
+      "refdes": "C41",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 14.0,
+      "y_mm": -21.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        13.09,
+        -21.96,
+        14.91,
+        -21.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "security_rot_iso",
+      "notes": "100nF local decoupling for U20"
+    },
+    {
+      "refdes": "C42",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 21.85,
+      "y_mm": 9.5,
+      "rotation_deg": 90.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        0.92,
+        1.82
+      ],
+      "courtyard_bbox_2d_mm": [
+        21.39,
+        8.59,
+        22.31,
+        10.41
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "memory_lpddr4x",
+      "notes": "100nF local decoupling for U21"
+    },
+    {
+      "refdes": "C43",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 21.85,
+      "y_mm": 7.0,
+      "rotation_deg": 90.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        0.92,
+        1.82
+      ],
+      "courtyard_bbox_2d_mm": [
+        21.39,
+        6.09,
+        22.31,
+        7.91
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "memory_lpddr4x",
+      "notes": "100nF local decoupling for U21"
+    },
+    {
+      "refdes": "C44",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -19.0,
+      "y_mm": -4.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -19.91,
+        -4.46,
+        -18.09,
+        -3.54
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "memory_lpddr4x",
+      "notes": "100nF local decoupling for U22"
+    },
+    {
+      "refdes": "C45",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -21.0,
+      "y_mm": -4.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -21.91,
+        -4.46,
+        -20.09,
+        -3.54
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "memory_lpddr4x",
+      "notes": "100nF local decoupling for U22"
+    },
+    {
+      "refdes": "C46",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 21.85,
+      "y_mm": 12.0,
+      "rotation_deg": 90.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        0.92,
+        1.82
+      ],
+      "courtyard_bbox_2d_mm": [
+        21.39,
+        11.09,
+        22.31,
+        12.91
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "storage_emmc",
+      "notes": "100nF local decoupling for U23"
+    },
+    {
+      "refdes": "C47",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 44.0,
+      "y_mm": 7.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        43.09,
+        6.54,
+        44.91,
+        7.46
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "storage_nor",
+      "notes": "100nF local decoupling for U24"
+    },
+    {
+      "refdes": "C48",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 0.0,
+      "y_mm": 29.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -0.91,
+        28.54,
+        0.91,
+        29.46
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_bt",
+      "notes": "100nF local decoupling for U25"
+    },
+    {
+      "refdes": "C49",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 45.0,
+      "y_mm": 39.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        44.09,
+        39.04,
+        45.91,
+        39.96
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_gnss",
+      "notes": "100nF local decoupling for U26"
+    },
+    {
+      "refdes": "C5",
+      "mpn": "GRM1555C1H102JA01D",
+      "manufacturer": "murata",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -9.5,
+      "y_mm": 26.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -10.41,
+        26.04,
+        -8.59,
+        26.96
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "1nF U13.ON stagger RC"
+    },
+    {
+      "refdes": "C50",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 36.5,
+      "y_mm": -30.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        35.59,
+        -30.46,
+        37.41,
+        -29.54
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_kelvin",
+      "notes": "100nF local decoupling for U27"
+    },
+    {
+      "refdes": "C51",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -27.5,
+      "y_mm": -30.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -28.41,
+        -30.46,
+        -26.59,
+        -29.54
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_kelvin",
+      "notes": "100nF local decoupling for U28"
+    },
+    {
+      "refdes": "C52",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -14.5,
+      "y_mm": -6.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -15.41,
+        -6.96,
+        -13.59,
+        -6.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_kelvin",
+      "notes": "100nF local decoupling for U30"
+    },
+    {
+      "refdes": "C53",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 10.5,
+      "y_mm": -12.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        9.59,
+        -12.96,
+        11.41,
+        -12.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_kelvin",
+      "notes": "100nF local decoupling for U31"
+    },
+    {
+      "refdes": "C54",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 33.0,
+      "y_mm": 29.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        32.09,
+        28.54,
+        33.91,
+        29.46
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_gnss",
+      "notes": "100nF local decoupling for U32"
+    },
+    {
+      "refdes": "C55",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -5.0,
+      "y_mm": 18.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -5.91,
+        17.54,
+        -4.09,
+        18.46
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_iso",
+      "notes": "100nF local decoupling for U33"
+    },
+    {
+      "refdes": "C56",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 4.0,
+      "y_mm": 18.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        3.09,
+        17.54,
+        4.91,
+        18.46
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_iso",
+      "notes": "100nF local decoupling for U34"
+    },
+    {
+      "refdes": "C57",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 13.5,
+      "y_mm": 25.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        12.59,
+        25.04,
+        14.41,
+        25.96
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_iso",
+      "notes": "100nF local decoupling for U35"
+    },
+    {
+      "refdes": "C58",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -15.5,
+      "y_mm": 37.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -16.41,
+        36.54,
+        -14.59,
+        37.46
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "100nF local decoupling for U36"
+    },
+    {
+      "refdes": "C59",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -18.5,
+      "y_mm": 27.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -19.41,
+        26.54,
+        -17.59,
+        27.46
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "100nF local decoupling for U37"
+    },
+    {
+      "refdes": "C6",
+      "mpn": "GRM1555C1H102JA01D",
+      "manufacturer": "murata",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -7.5,
+      "y_mm": 26.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -8.41,
+        26.04,
+        -6.59,
+        26.96
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "1nF U13.CT slew cap"
+    },
+    {
+      "refdes": "C60",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -13.5,
+      "y_mm": 27.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -14.41,
+        26.54,
+        -12.59,
+        27.46
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "100nF local decoupling for U38"
+    },
+    {
+      "refdes": "C61",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -66.5,
+      "y_mm": 9.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        -67.41,
+        9.04,
+        -65.59,
+        9.96
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "kill_switches",
+      "notes": "100nF local decoupling for U39"
+    },
+    {
+      "refdes": "C62",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 25.0,
+      "y_mm": -41.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        24.09,
+        -41.46,
+        25.91,
+        -40.54
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "camera_csi",
+      "notes": "100nF local decoupling for U40"
+    },
+    {
+      "refdes": "C63",
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 35.5,
+      "y_mm": -47.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        34.59,
+        -47.46,
+        36.41,
+        -46.54
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "camera_csi",
+      "notes": "100nF local decoupling for U41"
+    },
+    {
+      "refdes": "C64",
+      "mpn": "CL05A105KA5NQNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 29.5,
+      "y_mm": 20.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        28.59,
+        19.54,
+        30.41,
+        20.46
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "storage_emmc",
+      "notes": "1uF U23 VDDi cap"
+    },
+    {
+      "refdes": "C65",
+      "mpn": "CL05A105KA5NQNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 12.0,
+      "y_mm": -40.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        11.09,
+        -40.96,
+        12.91,
+        -40.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "camera_csi",
+      "notes": "1uF U16 VIN cap"
+    },
+    {
+      "refdes": "C66",
+      "mpn": "CL05A105KA5NQNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 47.5,
+      "y_mm": -33.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        46.59,
+        -33.96,
+        48.41,
+        -33.04
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_charger",
+      "notes": "1uF U6 REGN cap"
+    },
+    {
+      "refdes": "C67",
+      "mpn": "CL05A105KA5NQNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 45.0,
+      "y_mm": 25.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        44.09,
+        25.04,
+        45.91,
+        25.96
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_gnss",
+      "notes": "1uF U26 VCC bulk cap"
+    },
+    {
+      "refdes": "C68",
+      "mpn": "CL10A106KP8NNNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0603",
+      "layer": "top",
+      "x_mm": 43.0,
+      "y_mm": -33.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.6,
+        0.8,
+        0.8
+      ],
+      "courtyard_mm": [
+        2.96,
+        1.46
+      ],
+      "courtyard_bbox_2d_mm": [
+        41.52,
+        -33.73,
+        44.48,
+        -32.27
+      ],
+      "height_mm": 1.0,
+      "kicad_footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_charger",
+      "notes": "10uF U6 VSYS bypass"
+    },
+    {
+      "refdes": "C69",
+      "mpn": "CL10A106KP8NNNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0603",
+      "layer": "top",
+      "x_mm": 43.0,
+      "y_mm": -41.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.6,
+        0.8,
+        0.8
+      ],
+      "courtyard_mm": [
+        2.96,
+        1.46
+      ],
+      "courtyard_bbox_2d_mm": [
+        41.52,
+        -42.23,
+        44.48,
+        -40.77
+      ],
+      "height_mm": 1.0,
+      "kicad_footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_charger",
+      "notes": "10uF U6 VBUS bypass"
+    },
+    {
+      "refdes": "C7",
+      "mpn": "CL10A225KO8NNNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0603",
+      "layer": "top",
+      "x_mm": -5.2,
+      "y_mm": 29.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.6,
+        0.8,
+        0.8
+      ],
+      "courtyard_mm": [
+        2.96,
+        1.46
+      ],
+      "courtyard_bbox_2d_mm": [
+        -6.68,
+        28.27,
+        -3.72,
+        29.73
+      ],
+      "height_mm": 1.0,
+      "kicad_footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "2.2uF +/-10% 16V X5R U13 VDD_WIFI_VIO_1V8 output cap (C_VIO_nom=2.5uF <= 3.0uF worst-case)"
+    },
+    {
+      "refdes": "C70",
+      "mpn": "CL10A475KO8NNNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0603",
+      "layer": "top",
+      "x_mm": 7.2,
+      "y_mm": 32.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.6,
+        0.8,
+        0.8
+      ],
+      "courtyard_mm": [
+        2.96,
+        1.46
+      ],
+      "courtyard_bbox_2d_mm": [
+        5.72,
+        31.77,
+        8.68,
+        33.23
+      ],
+      "height_mm": 1.0,
+      "kicad_footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_bt",
+      "notes": "4.7uF VIN_LDO bypass cap directly adjacent to L3 & U25 pin 25"
+    },
+    {
+      "refdes": "C71",
+      "mpn": "CC0402KRX7R9BB473",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 47.0,
+      "y_mm": -34.8,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        0.92
+      ],
+      "courtyard_bbox_2d_mm": [
+        46.09,
+        -35.26,
+        47.91,
+        -34.34
+      ],
+      "height_mm": 0.7,
+      "kicad_footprint": "Capacitor_SMD:C_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_charger",
+      "notes": "47nF 50V X7R U6 BQ25890RTWR bootstrap cap (U6_BTST <-> U6_SW)"
+    },
+    {
+      "refdes": "C72",
+      "mpn": "CL10A106MA8NRNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0603",
+      "layer": "top",
+      "x_mm": 47.5,
+      "y_mm": -41.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.6,
+        0.8,
+        0.8
+      ],
+      "courtyard_mm": [
+        2.96,
+        1.46
+      ],
+      "courtyard_bbox_2d_mm": [
+        46.02,
+        -42.23,
+        48.98,
+        -40.77
+      ],
+      "height_mm": 1.0,
+      "kicad_footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_charger",
+      "notes": "10uF 25V X5R U6 BQ25890RTWR PMID bypass cap (U6_PMID <-> GND)"
+    },
+    {
+      "refdes": "C8",
+      "mpn": "CL21A476MQYNNNE",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0805",
+      "layer": "top",
+      "x_mm": -38.0,
+      "y_mm": -21.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.0,
+        1.25,
+        1.25
+      ],
+      "courtyard_mm": [
+        3.4,
+        1.96
+      ],
+      "courtyard_bbox_2d_mm": [
+        -39.7,
+        -22.48,
+        -36.3,
+        -20.52
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_bb_buck",
+      "notes": "47uF U9 output ceramic 1"
+    },
+    {
+      "refdes": "C9",
+      "mpn": "CL21A476MQYNNNE",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0805",
+      "layer": "top",
+      "x_mm": -38.0,
+      "y_mm": -24.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.0,
+        1.25,
+        1.25
+      ],
+      "courtyard_mm": [
+        3.4,
+        1.96
+      ],
+      "courtyard_bbox_2d_mm": [
+        -39.7,
+        -25.48,
+        -36.3,
+        -23.52
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Capacitor_SMD:C_0805_2012Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_bb_buck",
+      "notes": "47uF U9 output ceramic 2"
+    },
+    {
+      "refdes": "D1",
+      "mpn": "TPD4E05U06DQAR",
+      "manufacturer": "texas_instruments",
+      "package_code": "USON-10(1x2.5)",
+      "layer": "top",
+      "x_mm": -4.0,
+      "y_mm": -39.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        1.0,
+        0.6
+      ],
+      "courtyard_mm": [
+        1.82,
+        3.0
+      ],
+      "courtyard_bbox_2d_mm": [
+        -4.91,
+        -40.5,
+        -3.09,
+        -37.5
+      ],
+      "height_mm": 1.0,
+      "kicad_footprint": "Package_SON:USON-10_2.5x1.0mm_P0.5mm",
+      "footprint_source": "kicad9_official",
+      "zone": "usb_c",
+      "notes": "TPD4E05U06DQAR USB-C ESD array 1"
+    },
+    {
+      "refdes": "D2",
+      "mpn": "TPD4E05U06DQAR",
+      "manufacturer": "texas_instruments",
+      "package_code": "USON-10(1x2.5)",
+      "layer": "top",
+      "x_mm": 4.0,
+      "y_mm": -39.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        1.0,
+        0.6
+      ],
+      "courtyard_mm": [
+        1.82,
+        3.0
+      ],
+      "courtyard_bbox_2d_mm": [
+        3.09,
+        -40.5,
+        4.91,
+        -37.5
+      ],
+      "height_mm": 1.0,
+      "kicad_footprint": "Package_SON:USON-10_2.5x1.0mm_P0.5mm",
+      "footprint_source": "kicad9_official",
+      "zone": "usb_c",
+      "notes": "TPD4E05U06DQAR USB-C ESD array 2"
+    },
+    {
+      "refdes": "D3",
+      "mpn": "TPD4E05U06DQAR",
+      "manufacturer": "texas_instruments",
+      "package_code": "USON-10(1x2.5)",
+      "layer": "top",
+      "x_mm": -66.5,
+      "y_mm": -6.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        1.0,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        3.0
+      ],
+      "courtyard_bbox_2d_mm": [
+        -67.41,
+        -7.5,
+        -65.59,
+        -4.5
+      ],
+      "height_mm": 1.0,
+      "kicad_footprint": "Package_SON:USON-10_2.5x1.0mm_P0.5mm",
+      "footprint_source": "kicad9_official",
+      "zone": "kill_switches",
+      "notes": "4-ch TVS protecting SW1-SW4 kill switches (CELL/WIFI/MIC/CAM)"
+    },
+    {
+      "refdes": "D4",
+      "mpn": "TPD4E05U06DQAR",
+      "manufacturer": "texas_instruments",
+      "package_code": "USON-10(1x2.5)",
+      "layer": "top",
+      "x_mm": 69.5,
+      "y_mm": -16.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        1.0,
+        0.5
+      ],
+      "courtyard_mm": [
+        1.82,
+        3.0
+      ],
+      "courtyard_bbox_2d_mm": [
+        68.59,
+        -17.5,
+        70.41,
+        -14.5
+      ],
+      "height_mm": 1.0,
+      "kicad_footprint": "Package_SON:USON-10_2.5x1.0mm_P0.5mm",
+      "footprint_source": "kicad9_official",
+      "zone": "buttons_esd",
+      "notes": "4-ch TVS protecting SW5 kill switch (GNSS) + SW6/SW7 power/volume buttons"
+    },
+    {
+      "refdes": "J1",
+      "mpn": "1054500101",
+      "manufacturer": "molex",
+      "package_code": "SMD",
+      "layer": "top",
+      "x_mm": 0.0,
+      "y_mm": -45.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        9.0,
+        8.2,
+        3.2
+      ],
+      "courtyard_mm": [
+        10.6,
+        9.46
+      ],
+      "courtyard_bbox_2d_mm": [
+        -5.3,
+        -50.0,
+        5.3,
+        -40.54
+      ],
+      "height_mm": 3.6,
+      "kicad_footprint": "Connector_USB:USB_C_Receptacle_Molex_105450-0101",
+      "footprint_source": "kicad9_official",
+      "zone": "usb_c",
+      "notes": "Aligned to port_usb_c (0, -50)"
+    },
+    {
+      "refdes": "J10",
+      "mpn": "BWSMA-KE-Z001",
+      "manufacturer": "bat_wireless",
+      "package_code": "Through-Hole Edge",
+      "layer": "top",
+      "x_mm": 0.0,
+      "y_mm": 45.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        9.5,
+        8.5,
+        8.0
+      ],
+      "courtyard_mm": [
+        8.3,
+        16.15
+      ],
+      "courtyard_bbox_2d_mm": [
+        -4.15,
+        41.35,
+        4.15,
+        57.5
+      ],
+      "height_mm": 8.5,
+      "kicad_footprint": "Connector_Coaxial:SMA_BAT_Wireless_BWSMA-KWE-Z001",
+      "footprint_source": "kicad9_official",
+      "zone": "rf_wifi",
+      "notes": "Aligned to ant_sma_wifi (0, +50) and rf_keepout_wifi",
+      "edge_overhang_mm": 7.5
+    },
+    {
+      "refdes": "J11",
+      "mpn": "BWSMA-KE-Z001",
+      "manufacturer": "bat_wireless",
+      "package_code": "Through-Hole Edge",
+      "layer": "top",
+      "x_mm": 45.0,
+      "y_mm": 45.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        9.5,
+        8.5,
+        8.0
+      ],
+      "courtyard_mm": [
+        8.3,
+        16.15
+      ],
+      "courtyard_bbox_2d_mm": [
+        40.85,
+        41.35,
+        49.15,
+        57.5
+      ],
+      "height_mm": 8.5,
+      "kicad_footprint": "Connector_Coaxial:SMA_BAT_Wireless_BWSMA-KWE-Z001",
+      "footprint_source": "kicad9_official",
+      "zone": "rf_gnss",
+      "notes": "Aligned to ant_sma_gnss (+45, +50) and rf_keepout_gnss",
+      "edge_overhang_mm": 7.5
+    },
+    {
+      "refdes": "J12",
+      "mpn": "B3P-VH(LF)(SN)",
+      "manufacturer": "jst",
+      "package_code": "Through-Hole,P=3.96mm",
+      "layer": "top",
+      "x_mm": 55.5,
+      "y_mm": -36.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        11.8,
+        8.5,
+        10.0
+      ],
+      "courtyard_mm": [
+        12.82,
+        9.5
+      ],
+      "courtyard_bbox_2d_mm": [
+        53.05,
+        -41.8,
+        65.87,
+        -32.3
+      ],
+      "height_mm": 10.5,
+      "kicad_footprint": "Connector_JST:JST_VH_B3P-VH_1x03_P3.96mm_Vertical",
+      "footprint_source": "kicad9_official",
+      "zone": "power_charger",
+      "notes": "10A JST VH battery pack connector adjacent to U6"
+    },
+    {
+      "refdes": "J2",
+      "mpn": "SMN-303",
+      "manufacturer": "xunpu",
+      "package_code": "SMD",
+      "layer": "top",
+      "x_mm": 67.4,
+      "y_mm": 18.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        14.0,
+        14.5,
+        1.6
+      ],
+      "courtyard_mm": [
+        15.0,
+        15.5
+      ],
+      "courtyard_bbox_2d_mm": [
+        59.9,
+        10.25,
+        74.9,
+        25.75
+      ],
+      "height_mm": 2.2,
+      "kicad_footprint": "Custom_Phase4a:XUNPU_SMN-303_NanoSIM_14.5x14.0mm",
+      "footprint_source": "datasheet_land_pattern",
+      "land_pattern_spec": "XUNPU SMN-303 (LCSC C266888) push-push Nano-SIM socket 14.5x14.0x1.5mm",
+      "zone": "cellular_sim",
+      "notes": "Aligned EXACTLY to sim_tray datum (+75.0, +18.0) closing F5"
+    },
+    {
+      "refdes": "J3",
+      "mpn": "XF2M-3015-1A",
+      "manufacturer": "omron",
+      "package_code": "SMD,P=0.5mm",
+      "layer": "top",
+      "x_mm": -25.0,
+      "y_mm": -45.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        19.0,
+        6.0,
+        2.0
+      ],
+      "courtyard_mm": [
+        21.1,
+        7.9
+      ],
+      "courtyard_bbox_2d_mm": [
+        -35.55,
+        -49.9,
+        -14.45,
+        -42.0
+      ],
+      "height_mm": 2.5,
+      "kicad_footprint": "Connector_FFC-FPC:Hirose_FH12-30S-0.5SH_1x30-1MP_P0.50mm_Horizontal",
+      "footprint_source": "kicad9_official",
+      "land_pattern_spec": "Omron XF2M-3015-1A 30-pin 0.5mm FPC connector (18.9x5.9x2.0mm; verify exact anchor pads against Omron XF2M datasheet)",
+      "zone": "display_dsi",
+      "notes": "30-pin MIPI-DSI bench display FPC"
+    },
+    {
+      "refdes": "J4",
+      "mpn": "FH34SRJ-22S-0.5SH(50)",
+      "manufacturer": "hrs_hirose",
+      "package_code": "SMD,P=0.5mm",
+      "layer": "top",
+      "x_mm": 25.0,
+      "y_mm": -45.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        14.0,
+        5.2,
+        1.2
+      ],
+      "courtyard_mm": [
+        17.1,
+        7.9
+      ],
+      "courtyard_bbox_2d_mm": [
+        16.45,
+        -49.9,
+        33.55,
+        -42.0
+      ],
+      "height_mm": 1.8,
+      "kicad_footprint": "Connector_FFC-FPC:Hirose_FH12-22S-0.5SH_1x22-1MP_P0.50mm_Horizontal",
+      "footprint_source": "kicad9_official",
+      "land_pattern_spec": "Hirose FH34SRJ-22S-0.5SH(50) 22-pin 0.5mm FPC connector (14.0x5.0x1.0mm; verify FH34SRJ mounting tabs)",
+      "zone": "camera_csi",
+      "notes": "22-pin MIPI-CSI2 IMX219 camera FPC"
+    },
+    {
+      "refdes": "J8",
+      "mpn": "PJ-320D",
+      "manufacturer": "shou_han",
+      "package_code": "SMD",
+      "layer": "top",
+      "x_mm": -55.0,
+      "y_mm": -41.15,
+      "rotation_deg": 90.0,
+      "body_mm": [
+        6.0,
+        14.2,
+        5.0
+      ],
+      "courtyard_mm": [
+        10.0,
+        15.1
+      ],
+      "courtyard_bbox_2d_mm": [
+        -60.0,
+        -50.0,
+        -50.0,
+        -34.9
+      ],
+      "height_mm": 5.5,
+      "kicad_footprint": "Connector_Audio:Jack_3.5mm_KoreanHropartsElec_PJ-320D-4A_Horizontal",
+      "footprint_source": "kicad9_official",
+      "zone": "audio_mic",
+      "notes": "Aligned to mic_hdr (-55, -50) TRRS jack"
+    },
+    {
+      "refdes": "J9",
+      "mpn": "BWSMA-KE-Z001",
+      "manufacturer": "bat_wireless",
+      "package_code": "Through-Hole Edge",
+      "layer": "top",
+      "x_mm": -45.0,
+      "y_mm": 45.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        9.5,
+        8.5,
+        8.0
+      ],
+      "courtyard_mm": [
+        8.3,
+        16.15
+      ],
+      "courtyard_bbox_2d_mm": [
+        -49.15,
+        41.35,
+        -40.85,
+        57.5
+      ],
+      "height_mm": 8.5,
+      "kicad_footprint": "Connector_Coaxial:SMA_BAT_Wireless_BWSMA-KWE-Z001",
+      "footprint_source": "kicad9_official",
+      "zone": "rf_lte",
+      "notes": "Aligned to ant_sma_lte (-45, +50) and rf_keepout_lte",
+      "edge_overhang_mm": 7.5
+    },
+    {
+      "refdes": "L1",
+      "mpn": "0420CDMCCDS-R22MC",
+      "manufacturer": "sumida",
+      "package_code": "SMD,4.4x4.2mm",
+      "layer": "top",
+      "x_mm": -32.8,
+      "y_mm": -28.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        4.4,
+        4.2,
+        2.0
+      ],
+      "courtyard_mm": [
+        6.14,
+        4.56
+      ],
+      "courtyard_bbox_2d_mm": [
+        -35.87,
+        -30.28,
+        -29.73,
+        -25.72
+      ],
+      "height_mm": 2.4,
+      "kicad_footprint": "Inductor_SMD:L_Vishay_IHLP-1616",
+      "footprint_source": "kicad9_official",
+      "land_pattern_spec": "Sumida 0420CDMCCDS-R22MC 4.4x4.2x2.0mm shielded inductor (matches 4.4x4.2mm IHLP-1616 land geometry)",
+      "zone": "power_bb_buck",
+      "notes": "0.22uH Sumida shielded inductor directly adjacent to U9.SW"
+    },
+    {
+      "refdes": "L2",
+      "mpn": "MWTC201610SR47MT",
+      "manufacturer": "sunlord",
+      "package_code": "0806",
+      "layer": "top",
+      "x_mm": -13.5,
+      "y_mm": 35.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.0,
+        1.6,
+        1.0
+      ],
+      "courtyard_mm": [
+        2.5,
+        2.1
+      ],
+      "courtyard_bbox_2d_mm": [
+        -14.75,
+        33.95,
+        -12.25,
+        36.05
+      ],
+      "height_mm": 1.4,
+      "kicad_footprint": "Inductor_SMD:L_Murata_DFE201610P",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_buckboost",
+      "notes": "0.47uH shielded inductor directly adjacent to U29 L1/L2"
+    },
+    {
+      "refdes": "L3",
+      "mpn": "DFE201612E-2R2M=P2",
+      "manufacturer": "murata",
+      "package_code": "0806",
+      "layer": "top",
+      "x_mm": 7.2,
+      "y_mm": 35.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.0,
+        1.6,
+        1.2
+      ],
+      "courtyard_mm": [
+        2.5,
+        2.1
+      ],
+      "courtyard_bbox_2d_mm": [
+        5.95,
+        34.45,
+        8.45,
+        36.55
+      ],
+      "height_mm": 1.6,
+      "kicad_footprint": "Inductor_SMD:L_Murata_DFE201610P",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_bt",
+      "notes": "2.2uH shielded CBUCK inductor <=3mm from U25 pins 28/25"
+    },
+    {
+      "refdes": "L4",
+      "mpn": "FXL0420-1R0-M",
+      "manufacturer": "cjiang_changjiang_microelectronics_tech",
+      "package_code": "SMD,4.4x4.2mm",
+      "layer": "top",
+      "x_mm": 49.5,
+      "y_mm": -30.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        4.2,
+        4.4,
+        2.0
+      ],
+      "courtyard_mm": [
+        5.7,
+        4.7
+      ],
+      "courtyard_bbox_2d_mm": [
+        46.65,
+        -32.85,
+        52.35,
+        -28.15
+      ],
+      "height_mm": 2.2,
+      "kicad_footprint": "Inductor_SMD:L_Changjiang_FXL0420",
+      "footprint_source": "kicad9_official",
+      "zone": "power_charger",
+      "notes": "1.0uH 6A/7A shielded switching inductor for U6 BQ25890RTWR (U6_SW -> VSYS_NVDC_PRE)"
+    },
+    {
+      "refdes": "R1",
+      "mpn": "RE0402BRE07301KL",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -12.0,
+      "y_mm": 32.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -12.93,
+        31.53,
+        -11.07,
+        32.47
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_buckboost",
+      "notes": "301k 0.1% U29 FB top"
+    },
+    {
+      "refdes": "R10",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -11.5,
+      "y_mm": 26.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -12.43,
+        26.03,
+        -10.57,
+        26.97
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "10k U13.ON stagger RC"
+    },
+    {
+      "refdes": "R11",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 5.5,
+      "y_mm": 29.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        4.57,
+        28.53,
+        6.43,
+        29.47
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_bt",
+      "notes": "10k WL_REG_ON pull-down"
+    },
+    {
+      "refdes": "R12",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 7.5,
+      "y_mm": 29.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        6.57,
+        29.03,
+        8.43,
+        29.97
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_bt",
+      "notes": "10k BT_REG_ON pull-down"
+    },
+    {
+      "refdes": "R13",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -1.5,
+      "y_mm": 26.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -2.43,
+        26.03,
+        -0.57,
+        26.97
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_iso",
+      "notes": "10k SDIO_CMD pull-up"
+    },
+    {
+      "refdes": "R14",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 0.5,
+      "y_mm": 26.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -0.43,
+        26.03,
+        1.43,
+        26.97
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_iso",
+      "notes": "10k SDIO_D0 pull-up"
+    },
+    {
+      "refdes": "R15",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 2.5,
+      "y_mm": 26.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        1.57,
+        26.03,
+        3.43,
+        26.97
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_iso",
+      "notes": "10k SDIO_D1 pull-up"
+    },
+    {
+      "refdes": "R16",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 4.5,
+      "y_mm": 26.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        3.57,
+        26.03,
+        5.43,
+        26.97
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_iso",
+      "notes": "10k SDIO_D2 pull-up"
+    },
+    {
+      "refdes": "R17",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 6.5,
+      "y_mm": 26.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        5.57,
+        26.03,
+        7.43,
+        26.97
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_iso",
+      "notes": "10k SDIO_D3 pull-up"
+    },
+    {
+      "refdes": "R18",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -10.0,
+      "y_mm": 22.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -10.93,
+        21.53,
+        -9.07,
+        22.47
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_iso",
+      "notes": "10k U33.SEL pull-down"
+    },
+    {
+      "refdes": "R19",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 9.0,
+      "y_mm": 22.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        8.07,
+        21.53,
+        9.93,
+        22.47
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_iso",
+      "notes": "10k U34.SEL pull-down"
+    },
+    {
+      "refdes": "R2",
+      "mpn": "RT0402BRD0747KL",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -6.5,
+      "y_mm": 32.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -7.43,
+        32.03,
+        -5.57,
+        32.97
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_buckboost",
+      "notes": "47k 0.1% U29 FB bottom"
+    },
+    {
+      "refdes": "R20",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -24.5,
+      "y_mm": 22.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -25.43,
+        21.53,
+        -23.57,
+        22.47
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_baseband_iso",
+      "notes": "10k U10.OE_N fail-safe pull-up"
+    },
+    {
+      "refdes": "R21",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 16.0,
+      "y_mm": -5.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        15.07,
+        -5.97,
+        16.93,
+        -5.03
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "security_rot_iso",
+      "notes": "10k U11.OE pull-down"
+    },
+    {
+      "refdes": "R22",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 16.0,
+      "y_mm": -21.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        15.07,
+        -21.97,
+        16.93,
+        -21.03
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "security_rot_iso",
+      "notes": "10k U20.OE pull-down"
+    },
+    {
+      "refdes": "R23",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 6.5,
+      "y_mm": -20.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        5.57,
+        -20.47,
+        7.43,
+        -19.53
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "security_reset",
+      "notes": "10k U18.B pull-down"
+    },
+    {
+      "refdes": "R24",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -68.0,
+      "y_mm": 24.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -68.93,
+        23.53,
+        -67.07,
+        24.47
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "kill_switches",
+      "notes": "10k SW1 pull-down"
+    },
+    {
+      "refdes": "R25",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -68.0,
+      "y_mm": 16.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -68.93,
+        15.53,
+        -67.07,
+        16.47
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "kill_switches",
+      "notes": "10k SW2 pull-down"
+    },
+    {
+      "refdes": "R26",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -68.0,
+      "y_mm": 0.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -68.93,
+        -0.47,
+        -67.07,
+        0.47
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "kill_switches",
+      "notes": "10k SW3 pull-down"
+    },
+    {
+      "refdes": "R27",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -68.0,
+      "y_mm": -12.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -68.93,
+        -12.47,
+        -67.07,
+        -11.53
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "kill_switches",
+      "notes": "10k SW4 pull-down"
+    },
+    {
+      "refdes": "R28",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -68.0,
+      "y_mm": -24.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -68.93,
+        -24.47,
+        -67.07,
+        -23.53
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "kill_switches",
+      "notes": "10k SW5 pull-down"
+    },
+    {
+      "refdes": "R29",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 21.0,
+      "y_mm": -34.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        20.07,
+        -34.47,
+        21.93,
+        -33.53
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "camera_csi",
+      "notes": "10k U40.SEL1 pull-down"
+    },
+    {
+      "refdes": "R3",
+      "mpn": "RC0402FR-0749K9L",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -14.0,
+      "y_mm": 32.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -14.93,
+        31.53,
+        -13.07,
+        32.47
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_buckboost",
+      "notes": "49.9k U29.EN hold-off"
+    },
+    {
+      "refdes": "R30",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 23.0,
+      "y_mm": -34.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        22.07,
+        -34.47,
+        23.93,
+        -33.53
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "camera_csi",
+      "notes": "10k U40.SEL2 pull-down"
+    },
+    {
+      "refdes": "R31",
+      "mpn": "0402WGF4643TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -8.0,
+      "y_mm": -14.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -8.93,
+        -14.47,
+        -7.07,
+        -13.53
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_pmic",
+      "notes": "464k U5 BUCK6 FB6 top"
+    },
+    {
+      "refdes": "R32",
+      "mpn": "0402WGF1003TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -8.0,
+      "y_mm": -15.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -8.93,
+        -15.97,
+        -7.07,
+        -15.03
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_pmic",
+      "notes": "100k U5 BUCK6 FB6 bottom"
+    },
+    {
+      "refdes": "R33",
+      "mpn": "RC0402FR-07140KL",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 4.5,
+      "y_mm": -14.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        3.57,
+        -14.47,
+        5.43,
+        -13.53
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_pmic",
+      "notes": "140k U5 BUCK9 FB9 top"
+    },
+    {
+      "refdes": "R34",
+      "mpn": "0402WGF1003TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 3.5,
+      "y_mm": -15.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        2.57,
+        -15.97,
+        4.43,
+        -15.03
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_pmic",
+      "notes": "100k U5 BUCK9 FB9 bottom"
+    },
+    {
+      "refdes": "R35",
+      "mpn": "FRC0402F5231TS",
+      "manufacturer": "fojan",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 47.0,
+      "y_mm": -36.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        46.07,
+        -36.47,
+        47.93,
+        -35.53
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_charger",
+      "notes": "5.23k U6 TS top"
+    },
+    {
+      "refdes": "R36",
+      "mpn": "FRC0402F3012TS",
+      "manufacturer": "fojan",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 47.0,
+      "y_mm": -37.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        46.07,
+        -37.97,
+        47.93,
+        -37.03
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_charger",
+      "notes": "30.1k U6 TS bottom"
+    },
+    {
+      "refdes": "R37",
+      "mpn": "0402WGF1200TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 47.0,
+      "y_mm": -39.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        46.07,
+        -39.47,
+        47.93,
+        -38.53
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_charger",
+      "notes": "120Ohm U6 ILIM"
+    },
+    {
+      "refdes": "R38",
+      "mpn": "RC0402FR-07240RL",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 12.0,
+      "y_mm": 18.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        11.07,
+        18.03,
+        12.93,
+        18.97
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "memory_lpddr4x",
+      "notes": "240Ohm U21 ZQ0"
+    },
+    {
+      "refdes": "R39",
+      "mpn": "RC0402FR-07240RL",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 14.5,
+      "y_mm": 18.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        13.57,
+        18.03,
+        15.43,
+        18.97
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "memory_lpddr4x",
+      "notes": "240Ohm U21 ZQ1"
+    },
+    {
+      "refdes": "R4",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -6.5,
+      "y_mm": 35.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -7.43,
+        35.03,
+        -5.57,
+        35.97
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_buckboost",
+      "notes": "10k U29 VBAT bleeder"
+    },
+    {
+      "refdes": "R40",
+      "mpn": "RC0402FR-07240RL",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -17.0,
+      "y_mm": 14.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -17.93,
+        14.03,
+        -16.07,
+        14.97
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "memory_lpddr4x",
+      "notes": "240Ohm U22 ZQ0"
+    },
+    {
+      "refdes": "R41",
+      "mpn": "RC0402FR-07240RL",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -19.5,
+      "y_mm": 14.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -20.43,
+        14.03,
+        -18.57,
+        14.97
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "memory_lpddr4x",
+      "notes": "240Ohm U22 ZQ1"
+    },
+    {
+      "refdes": "R42",
+      "mpn": "0402WGF2201TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 8.5,
+      "y_mm": -31.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        7.57,
+        -31.97,
+        9.43,
+        -31.03
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "ec_core",
+      "notes": "2.2k ec_i2c1 SCL pull-up"
+    },
+    {
+      "refdes": "R43",
+      "mpn": "0402WGF2201TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 10.5,
+      "y_mm": -31.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        9.57,
+        -31.97,
+        11.43,
+        -31.03
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "ec_core",
+      "notes": "2.2k ec_i2c1 SDA pull-up"
+    },
+    {
+      "refdes": "R44",
+      "mpn": "0402WGF2201TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 8.5,
+      "y_mm": -36.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        7.57,
+        -36.97,
+        9.43,
+        -36.03
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "usb_c",
+      "notes": "2.2k ec_i2c3 SCL pull-up"
+    },
+    {
+      "refdes": "R45",
+      "mpn": "0402WGF2201TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 10.5,
+      "y_mm": -36.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        9.57,
+        -36.97,
+        11.43,
+        -36.03
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "usb_c",
+      "notes": "2.2k ec_i2c3 SDA pull-up"
+    },
+    {
+      "refdes": "R46",
+      "mpn": "0402WGF2201TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -49.0,
+      "y_mm": -29.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -49.93,
+        -29.97,
+        -48.07,
+        -29.03
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "audio_mic",
+      "notes": "2.2k ap_i2c3 SCL pull-up"
+    },
+    {
+      "refdes": "R47",
+      "mpn": "0402WGF2201TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -49.0,
+      "y_mm": -28.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -49.93,
+        -28.47,
+        -48.07,
+        -27.53
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "audio_mic",
+      "notes": "2.2k ap_i2c3 SDA pull-up"
+    },
+    {
+      "refdes": "R48",
+      "mpn": "0402WGF4701TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 27.0,
+      "y_mm": -34.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        26.07,
+        -34.47,
+        27.93,
+        -33.53
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "camera_csi",
+      "notes": "4.7k CAM_I2C SCL pull-up"
+    },
+    {
+      "refdes": "R49",
+      "mpn": "0402WGF4701TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 29.0,
+      "y_mm": -34.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        28.07,
+        -34.47,
+        29.93,
+        -33.53
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "camera_csi",
+      "notes": "4.7k CAM_I2C SDA pull-up"
+    },
+    {
+      "refdes": "R5",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -22.0,
+      "y_mm": 35.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -22.93,
+        34.53,
+        -21.07,
+        35.47
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "10k SW2->U36./MR series"
+    },
+    {
+      "refdes": "R50",
+      "mpn": "RC0402FR-0745K3L",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -33.0,
+      "y_mm": -24.7,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -33.93,
+        -25.17,
+        -32.07,
+        -24.23
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_bb_buck",
+      "notes": "45.3kOhm +/-1% U9 TPS62A06DRLR FB top resistor (3.318V)"
+    },
+    {
+      "refdes": "R51",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uni_royal_uniroyal_elec",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -30.9,
+      "y_mm": -24.7,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -31.83,
+        -25.17,
+        -29.97,
+        -24.23
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_bb_buck",
+      "notes": "10.0kOhm +/-1% U9 TPS62A06DRLR FB bottom resistor"
+    },
+    {
+      "refdes": "R52",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uni_royal_uniroyal_elec",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 69.5,
+      "y_mm": -10.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        68.57,
+        -10.47,
+        70.43,
+        -9.53
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "buttons_esd",
+      "notes": "10.0kOhm pull-up to 1V8_AON for SW6 BTN_POWER_N"
+    },
+    {
+      "refdes": "R53",
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uni_royal_uniroyal_elec",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": 69.5,
+      "y_mm": -22.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        68.57,
+        -22.47,
+        70.43,
+        -21.53
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "buttons_esd",
+      "notes": "10.0kOhm pull-up to 1V8_AON for SW7 BTN_VOLUME_N"
+    },
+    {
+      "refdes": "R6",
+      "mpn": "0402WGF2002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -22.0,
+      "y_mm": 33.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -22.93,
+        33.03,
+        -21.07,
+        33.97
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "20k U36./RESET pull-up"
+    },
+    {
+      "refdes": "R7",
+      "mpn": "RT0402BRD07130KL",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -22.0,
+      "y_mm": 36.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -22.93,
+        36.03,
+        -21.07,
+        36.97
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "130k 0.1% U36 SENSE top"
+    },
+    {
+      "refdes": "R8",
+      "mpn": "RT0402BRD0718KL",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -22.0,
+      "y_mm": 38.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -22.93,
+        37.53,
+        -21.07,
+        38.47
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "18k 0.1% U36 SENSE bottom"
+    },
+    {
+      "refdes": "R9",
+      "mpn": "0402WGF2002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "layer": "top",
+      "x_mm": -22.0,
+      "y_mm": 30.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.0,
+        0.5,
+        0.35
+      ],
+      "courtyard_mm": [
+        1.86,
+        0.94
+      ],
+      "courtyard_bbox_2d_mm": [
+        -22.93,
+        29.53,
+        -21.07,
+        30.47
+      ],
+      "height_mm": 0.6,
+      "kicad_footprint": "Resistor_SMD:R_0402_1005Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "20k U37./RESET pull-up"
+    },
+    {
+      "refdes": "RS1",
+      "mpn": "RLM12FTCMR002",
+      "manufacturer": "ta_i_tech",
+      "package_code": "1206",
+      "layer": "top",
+      "x_mm": 36.5,
+      "y_mm": -37.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        3.2,
+        1.6,
+        0.6
+      ],
+      "courtyard_mm": [
+        4.56,
+        2.26
+      ],
+      "courtyard_bbox_2d_mm": [
+        34.22,
+        -38.13,
+        38.78,
+        -35.87
+      ],
+      "height_mm": 1.0,
+      "kicad_footprint": "Resistor_SMD:R_1206_3216Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_kelvin",
+      "notes": "2mOhm VSYS_NVDC Kelvin shunt <=4mm from U6.SYS"
+    },
+    {
+      "refdes": "RS2",
+      "mpn": "RLM12FTCMR002",
+      "manufacturer": "ta_i_tech",
+      "package_code": "1206",
+      "layer": "top",
+      "x_mm": -27.5,
+      "y_mm": -23.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        3.2,
+        1.6,
+        0.6
+      ],
+      "courtyard_mm": [
+        4.56,
+        2.26
+      ],
+      "courtyard_bbox_2d_mm": [
+        -29.78,
+        -24.13,
+        -25.22,
+        -21.87
+      ],
+      "height_mm": 1.0,
+      "kicad_footprint": "Resistor_SMD:R_1206_3216Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_kelvin",
+      "notes": "2mOhm VCC_3V3_BB Kelvin shunt <=4mm from U9/L1"
+    },
+    {
+      "refdes": "RS3",
+      "mpn": "RLM12FTCMR002",
+      "manufacturer": "ta_i_tech",
+      "package_code": "1206",
+      "layer": "top",
+      "x_mm": -9.5,
+      "y_mm": -9.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        3.2,
+        1.6,
+        0.6
+      ],
+      "courtyard_mm": [
+        4.56,
+        2.26
+      ],
+      "courtyard_bbox_2d_mm": [
+        -11.78,
+        -10.63,
+        -7.22,
+        -8.37
+      ],
+      "height_mm": 1.0,
+      "kicad_footprint": "Resistor_SMD:R_1206_3216Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_kelvin",
+      "notes": "2mOhm VDD_CPU_BIG_0V85 Kelvin shunt <=4mm from U5.SW1 & U1"
+    },
+    {
+      "refdes": "RS4",
+      "mpn": "RLM12FTCMR002",
+      "manufacturer": "ta_i_tech",
+      "package_code": "1206",
+      "layer": "top",
+      "x_mm": 5.5,
+      "y_mm": -9.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        3.2,
+        1.6,
+        0.6
+      ],
+      "courtyard_mm": [
+        4.56,
+        2.26
+      ],
+      "courtyard_bbox_2d_mm": [
+        3.22,
+        -10.63,
+        7.78,
+        -8.37
+      ],
+      "height_mm": 1.0,
+      "kicad_footprint": "Resistor_SMD:R_1206_3216Metric",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_kelvin",
+      "notes": "2mOhm VDD_LOGIC_0V75 Kelvin shunt <=4mm from U5.SW2 & U1"
+    },
+    {
+      "refdes": "SW1",
+      "mpn": "MSK12C02",
+      "manufacturer": "shou_han",
+      "package_code": "SMD,8x2.8mm",
+      "layer": "top",
+      "x_mm": -71.8,
+      "y_mm": 24.0,
+      "rotation_deg": 270.0,
+      "body_mm": [
+        8.0,
+        2.8,
+        2.0
+      ],
+      "courtyard_mm": [
+        5.95,
+        8.9
+      ],
+      "courtyard_bbox_2d_mm": [
+        -74.9,
+        19.55,
+        -68.95,
+        28.45
+      ],
+      "height_mm": 2.6,
+      "kicad_footprint": "Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02",
+      "footprint_source": "kicad9_official",
+      "zone": "kill_switches",
+      "notes": "Aligned to sw_kill_cellular (-75, +24)"
+    },
+    {
+      "refdes": "SW2",
+      "mpn": "MSK12C02",
+      "manufacturer": "shou_han",
+      "package_code": "SMD,8x2.8mm",
+      "layer": "top",
+      "x_mm": -71.8,
+      "y_mm": 12.0,
+      "rotation_deg": 270.0,
+      "body_mm": [
+        8.0,
+        2.8,
+        2.0
+      ],
+      "courtyard_mm": [
+        5.95,
+        8.9
+      ],
+      "courtyard_bbox_2d_mm": [
+        -74.9,
+        7.55,
+        -68.95,
+        16.45
+      ],
+      "height_mm": 2.6,
+      "kicad_footprint": "Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02",
+      "footprint_source": "kicad9_official",
+      "zone": "kill_switches",
+      "notes": "Aligned to sw_kill_wifi_bt (-75, +12)"
+    },
+    {
+      "refdes": "SW3",
+      "mpn": "MSK12C02",
+      "manufacturer": "shou_han",
+      "package_code": "SMD,8x2.8mm",
+      "layer": "top",
+      "x_mm": -71.8,
+      "y_mm": 0.0,
+      "rotation_deg": 270.0,
+      "body_mm": [
+        8.0,
+        2.8,
+        2.0
+      ],
+      "courtyard_mm": [
+        5.95,
+        8.9
+      ],
+      "courtyard_bbox_2d_mm": [
+        -74.9,
+        -4.45,
+        -68.95,
+        4.45
+      ],
+      "height_mm": 2.6,
+      "kicad_footprint": "Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02",
+      "footprint_source": "kicad9_official",
+      "zone": "kill_switches",
+      "notes": "Aligned to sw_kill_mic (-75, 0)"
+    },
+    {
+      "refdes": "SW4",
+      "mpn": "MSK12C02",
+      "manufacturer": "shou_han",
+      "package_code": "SMD,8x2.8mm",
+      "layer": "top",
+      "x_mm": -71.8,
+      "y_mm": -12.0,
+      "rotation_deg": 270.0,
+      "body_mm": [
+        8.0,
+        2.8,
+        2.0
+      ],
+      "courtyard_mm": [
+        5.95,
+        8.9
+      ],
+      "courtyard_bbox_2d_mm": [
+        -74.9,
+        -16.45,
+        -68.95,
+        -7.55
+      ],
+      "height_mm": 2.6,
+      "kicad_footprint": "Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02",
+      "footprint_source": "kicad9_official",
+      "zone": "kill_switches",
+      "notes": "Aligned to sw_kill_cam (-75, -12)"
+    },
+    {
+      "refdes": "SW5",
+      "mpn": "MSK12C02",
+      "manufacturer": "shou_han",
+      "package_code": "SMD,8x2.8mm",
+      "layer": "top",
+      "x_mm": -71.8,
+      "y_mm": -24.0,
+      "rotation_deg": 270.0,
+      "body_mm": [
+        8.0,
+        2.8,
+        2.0
+      ],
+      "courtyard_mm": [
+        5.95,
+        8.9
+      ],
+      "courtyard_bbox_2d_mm": [
+        -74.9,
+        -28.45,
+        -68.95,
+        -19.55
+      ],
+      "height_mm": 2.6,
+      "kicad_footprint": "Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02",
+      "footprint_source": "kicad9_official",
+      "zone": "kill_switches",
+      "notes": "Aligned to sw_kill_gnss (-75, -24)"
+    },
+    {
+      "refdes": "SW6",
+      "mpn": "B3U-3000P",
+      "manufacturer": "omron_electronics",
+      "package_code": "SMD,3x2.5mm",
+      "layer": "top",
+      "x_mm": 72.5,
+      "y_mm": -10.0,
+      "rotation_deg": 270.0,
+      "body_mm": [
+        2.5,
+        3.0,
+        1.2
+      ],
+      "courtyard_mm": [
+        4.0,
+        4.8
+      ],
+      "courtyard_bbox_2d_mm": [
+        70.85,
+        -12.4,
+        74.85,
+        -7.6
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Button_Switch_SMD:SW_SPST_B3U-3000P",
+      "footprint_source": "kicad9_official",
+      "zone": "buttons_esd",
+      "notes": "Right-angle SMD power button aligned to btn_power (75,-10)"
+    },
+    {
+      "refdes": "SW7",
+      "mpn": "B3U-3000P",
+      "manufacturer": "omron_electronics",
+      "package_code": "SMD,3x2.5mm",
+      "layer": "top",
+      "x_mm": 72.5,
+      "y_mm": -22.0,
+      "rotation_deg": 270.0,
+      "body_mm": [
+        2.5,
+        3.0,
+        1.2
+      ],
+      "courtyard_mm": [
+        4.0,
+        4.8
+      ],
+      "courtyard_bbox_2d_mm": [
+        70.85,
+        -24.4,
+        74.85,
+        -19.6
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Button_Switch_SMD:SW_SPST_B3U-3000P",
+      "footprint_source": "kicad9_official",
+      "zone": "buttons_esd",
+      "notes": "Right-angle SMD volume button aligned to btn_volume (75,-22)"
+    },
+    {
+      "refdes": "TP1",
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "layer": "top",
+      "x_mm": 52.0,
+      "y_mm": -45.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        4.5
+      ],
+      "courtyard_mm": [
+        3.3,
+        3.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        50.35,
+        -46.65,
+        53.65,
+        -43.35
+      ],
+      "height_mm": 5.0,
+      "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_tp",
+      "notes": "VSYS_NVDC bench probe"
+    },
+    {
+      "refdes": "TP10",
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "layer": "top",
+      "x_mm": 56.5,
+      "y_mm": 38.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        4.5
+      ],
+      "courtyard_mm": [
+        3.3,
+        3.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        54.85,
+        36.85,
+        58.15,
+        40.15
+      ],
+      "height_mm": 5.0,
+      "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_tp",
+      "notes": "VDD_GNSS_3V3 bench probe"
+    },
+    {
+      "refdes": "TP11",
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "layer": "top",
+      "x_mm": 38.5,
+      "y_mm": -48.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        4.5
+      ],
+      "courtyard_mm": [
+        3.3,
+        3.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        36.85,
+        -49.65,
+        40.15,
+        -46.35
+      ],
+      "height_mm": 5.0,
+      "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_tp",
+      "notes": "VDD_CAM_2V8/1V2/1V8 probe"
+    },
+    {
+      "refdes": "TP12",
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "layer": "top",
+      "x_mm": -45.0,
+      "y_mm": -39.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        4.5
+      ],
+      "courtyard_mm": [
+        3.3,
+        3.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        -46.65,
+        -40.65,
+        -43.35,
+        -37.35
+      ],
+      "height_mm": 5.0,
+      "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_tp",
+      "notes": "VDD_MIC_1V8 bench probe"
+    },
+    {
+      "refdes": "TP13",
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "layer": "top",
+      "x_mm": 10.5,
+      "y_mm": -15.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        4.5
+      ],
+      "courtyard_mm": [
+        3.3,
+        3.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        8.85,
+        -16.65,
+        12.15,
+        -13.35
+      ],
+      "height_mm": 5.0,
+      "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_tp",
+      "notes": "AP_NPOR reset probe"
+    },
+    {
+      "refdes": "TP14",
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "layer": "top",
+      "x_mm": 20.0,
+      "y_mm": -3.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        4.5
+      ],
+      "courtyard_mm": [
+        3.3,
+        3.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        18.35,
+        -5.15,
+        21.65,
+        -1.85
+      ],
+      "height_mm": 5.0,
+      "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_tp",
+      "notes": "ROT_SPI_SCK probe"
+    },
+    {
+      "refdes": "TP15",
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "layer": "top",
+      "x_mm": 13.5,
+      "y_mm": -31.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        4.5
+      ],
+      "courtyard_mm": [
+        3.3,
+        3.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        11.85,
+        -32.65,
+        15.15,
+        -29.35
+      ],
+      "height_mm": 5.0,
+      "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_tp",
+      "notes": "EC_I2C1_SCL probe"
+    },
+    {
+      "refdes": "TP16",
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "layer": "top",
+      "x_mm": -15.0,
+      "y_mm": -39.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        4.5
+      ],
+      "courtyard_mm": [
+        3.3,
+        3.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        -16.65,
+        -40.65,
+        -13.35,
+        -37.35
+      ],
+      "height_mm": 5.0,
+      "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_tp",
+      "notes": "GND bench reference clip"
+    },
+    {
+      "refdes": "TP2",
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "layer": "top",
+      "x_mm": 46.0,
+      "y_mm": -45.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        4.5
+      ],
+      "courtyard_mm": [
+        3.3,
+        3.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        44.35,
+        -46.65,
+        47.65,
+        -43.35
+      ],
+      "height_mm": 5.0,
+      "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_tp",
+      "notes": "VBAT_PACK bench probe"
+    },
+    {
+      "refdes": "TP3",
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "layer": "top",
+      "x_mm": -11.0,
+      "y_mm": -24.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        4.5
+      ],
+      "courtyard_mm": [
+        3.3,
+        3.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        -12.65,
+        -25.65,
+        -9.35,
+        -22.35
+      ],
+      "height_mm": 5.0,
+      "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_tp",
+      "notes": "1V8_AON bench probe"
+    },
+    {
+      "refdes": "TP4",
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "layer": "top",
+      "x_mm": 10.5,
+      "y_mm": -20.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        4.5
+      ],
+      "courtyard_mm": [
+        3.3,
+        3.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        8.85,
+        -21.65,
+        12.15,
+        -18.35
+      ],
+      "height_mm": 5.0,
+      "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_tp",
+      "notes": "VDD_3V3_IO bench probe"
+    },
+    {
+      "refdes": "TP5",
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "layer": "top",
+      "x_mm": -18.5,
+      "y_mm": -6.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        4.5
+      ],
+      "courtyard_mm": [
+        3.3,
+        3.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        -20.15,
+        -8.15,
+        -16.85,
+        -4.85
+      ],
+      "height_mm": 5.0,
+      "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_tp",
+      "notes": "VDD_CPU_BIG_0V85 bench probe"
+    },
+    {
+      "refdes": "TP6",
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "layer": "top",
+      "x_mm": 10.0,
+      "y_mm": -3.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        4.5
+      ],
+      "courtyard_mm": [
+        3.3,
+        3.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        8.35,
+        -5.15,
+        11.65,
+        -1.85
+      ],
+      "height_mm": 5.0,
+      "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_tp",
+      "notes": "VDD_LOGIC_0V75 bench probe"
+    },
+    {
+      "refdes": "TP7",
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "layer": "top",
+      "x_mm": -23.0,
+      "y_mm": -32.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        4.5
+      ],
+      "courtyard_mm": [
+        3.3,
+        3.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        -24.65,
+        -33.65,
+        -21.35,
+        -30.35
+      ],
+      "height_mm": 5.0,
+      "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_tp",
+      "notes": "VCC_3V3_BB bench probe"
+    },
+    {
+      "refdes": "TP8",
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "layer": "top",
+      "x_mm": -7.5,
+      "y_mm": 42.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        4.5
+      ],
+      "courtyard_mm": [
+        3.3,
+        3.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        -9.15,
+        40.35,
+        -5.85,
+        43.65
+      ],
+      "height_mm": 5.0,
+      "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_tp",
+      "notes": "VDD_WIFI_VBAT_3V7 bench probe"
+    },
+    {
+      "refdes": "TP9",
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "layer": "top",
+      "x_mm": 11.5,
+      "y_mm": 36.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        4.5
+      ],
+      "courtyard_mm": [
+        3.3,
+        3.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        9.85,
+        34.85,
+        13.15,
+        38.15
+      ],
+      "height_mm": 5.0,
+      "kicad_footprint": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_tp",
+      "notes": "VDD_WIFI_VIO_1V8 bench probe"
+    },
+    {
+      "refdes": "U1",
+      "mpn": "RK3588S",
+      "manufacturer": "rockchip",
+      "package_code": "FCCSP-1253L(17x17)",
+      "layer": "top",
+      "x_mm": -2.0,
+      "y_mm": 5.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        17.0,
+        17.0,
+        1.4
+      ],
+      "courtyard_mm": [
+        19.0,
+        19.0
+      ],
+      "courtyard_bbox_2d_mm": [
+        -11.5,
+        -4.5,
+        7.5,
+        14.5
+      ],
+      "height_mm": 12.0,
+      "kicad_footprint": "Custom_Phase4a:Rockchip_RK3588S_FCCSP-1253L_17x17mm_P0.4mm_VIPPO",
+      "footprint_source": "datasheet_land_pattern",
+      "land_pattern_spec": "Rockchip RK3588S Datasheet FCCSP-1253L 17.0x17.0mm, 0.40mm pitch, 0.22mm NSMD pad, 0.10/0.20mm laser VIPPO",
+      "zone": "ap_core",
+      "notes": "RK3588S primary v1 AP"
+    },
+    {
+      "refdes": "U10",
+      "mpn": "TS3USB221ARSER",
+      "manufacturer": "texas_instruments",
+      "package_code": "UQFN-10(1.5x2)",
+      "layer": "top",
+      "x_mm": -24.5,
+      "y_mm": 19.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.5,
+        2.0,
+        0.6
+      ],
+      "courtyard_mm": [
+        2.4,
+        2.9
+      ],
+      "courtyard_bbox_2d_mm": [
+        -25.7,
+        17.55,
+        -23.3,
+        20.45
+      ],
+      "height_mm": 1.2,
+      "kicad_footprint": "Package_DFN_QFN:Texas_UQFN-10_1.5x2mm_P0.5mm",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_baseband_iso",
+      "notes": "TS3USB221ARSER baseband USB2 isolator"
+    },
+    {
+      "refdes": "U11",
+      "mpn": "TXU0304PWR",
+      "manufacturer": "texas_instruments",
+      "package_code": "TSSOP-14",
+      "layer": "top",
+      "x_mm": 16.8,
+      "y_mm": -9.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        6.4,
+        5.0,
+        1.2
+      ],
+      "courtyard_mm": [
+        7.7,
+        5.5
+      ],
+      "courtyard_bbox_2d_mm": [
+        12.95,
+        -12.25,
+        20.65,
+        -6.75
+      ],
+      "height_mm": 1.6,
+      "kicad_footprint": "Package_SO:TSSOP-14_4.4x5mm_P0.65mm",
+      "footprint_source": "kicad9_official",
+      "zone": "security_rot_iso",
+      "notes": "TXU0304PWR EC->RoT SPI translator"
+    },
+    {
+      "refdes": "U12",
+      "mpn": "TS5A3159ADBVR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SOT-23-6",
+      "layer": "top",
+      "x_mm": -62.0,
+      "y_mm": -30.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.9,
+        2.8,
+        1.45
+      ],
+      "courtyard_mm": [
+        4.1,
+        3.4
+      ],
+      "courtyard_bbox_2d_mm": [
+        -64.05,
+        -32.2,
+        -59.95,
+        -28.8
+      ],
+      "height_mm": 1.8,
+      "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
+      "footprint_source": "kicad9_official",
+      "zone": "audio_mic",
+      "notes": "TS5A3159ADBVR TRRS mic signal switch"
+    },
+    {
+      "refdes": "U13",
+      "mpn": "TPS22918DBVR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SOT-23-6",
+      "layer": "top",
+      "x_mm": -9.0,
+      "y_mm": 29.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.9,
+        2.8,
+        1.45
+      ],
+      "courtyard_mm": [
+        4.1,
+        3.4
+      ],
+      "courtyard_bbox_2d_mm": [
+        -11.05,
+        27.8,
+        -6.95,
+        31.2
+      ],
+      "height_mm": 1.8,
+      "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "TPS22918DBVR VDD_WIFI_VIO_1V8 load switch"
+    },
+    {
+      "refdes": "U14",
+      "mpn": "TPS22918DBVR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SOT-23-6",
+      "layer": "top",
+      "x_mm": -47.7,
+      "y_mm": -33.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.9,
+        2.8,
+        1.45
+      ],
+      "courtyard_mm": [
+        4.1,
+        3.4
+      ],
+      "courtyard_bbox_2d_mm": [
+        -49.75,
+        -34.7,
+        -45.65,
+        -31.3
+      ],
+      "height_mm": 1.8,
+      "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
+      "footprint_source": "kicad9_official",
+      "zone": "audio_mic",
+      "notes": "TPS22918DBVR VDD_MIC_1V8 load switch"
+    },
+    {
+      "refdes": "U15",
+      "mpn": "TPS22918DBVR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SOT-23-6",
+      "layer": "top",
+      "x_mm": 15.0,
+      "y_mm": -36.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.9,
+        2.8,
+        1.45
+      ],
+      "courtyard_mm": [
+        4.1,
+        3.4
+      ],
+      "courtyard_bbox_2d_mm": [
+        12.95,
+        -38.2,
+        17.05,
+        -34.8
+      ],
+      "height_mm": 1.8,
+      "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
+      "footprint_source": "kicad9_official",
+      "zone": "camera_csi",
+      "notes": "TPS22918DBVR VDD_CAM_2V8 load switch"
+    },
+    {
+      "refdes": "U16",
+      "mpn": "TPS22975DSGR",
+      "manufacturer": "texas_instruments",
+      "package_code": "WSON-8-EP(2x2)",
+      "layer": "top",
+      "x_mm": 14.5,
+      "y_mm": -40.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.0,
+        2.0,
+        0.8
+      ],
+      "courtyard_mm": [
+        3.0,
+        2.5
+      ],
+      "courtyard_bbox_2d_mm": [
+        13.0,
+        -41.75,
+        16.0,
+        -39.25
+      ],
+      "height_mm": 1.4,
+      "kicad_footprint": "Package_SON:Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm_ThermalVias",
+      "footprint_source": "kicad9_official",
+      "zone": "camera_csi",
+      "notes": "TPS22975DSGR low-RON VDD_CAM_1V2 load switch"
+    },
+    {
+      "refdes": "U17",
+      "mpn": "TPS22918DBVR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SOT-23-6",
+      "layer": "top",
+      "x_mm": 54.0,
+      "y_mm": 33.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.9,
+        2.8,
+        1.45
+      ],
+      "courtyard_mm": [
+        4.1,
+        3.4
+      ],
+      "courtyard_bbox_2d_mm": [
+        51.95,
+        31.3,
+        56.05,
+        34.7
+      ],
+      "height_mm": 1.8,
+      "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_gnss",
+      "notes": "TPS22918DBVR VDD_GNSS_3V3 load switch"
+    },
+    {
+      "refdes": "U18",
+      "mpn": "SN74LVC1G08DBVR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SOT-23-5",
+      "layer": "top",
+      "x_mm": 6.5,
+      "y_mm": -17.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.9,
+        2.8,
+        1.45
+      ],
+      "courtyard_mm": [
+        4.1,
+        3.4
+      ],
+      "courtyard_bbox_2d_mm": [
+        4.45,
+        -18.7,
+        8.55,
+        -15.3
+      ],
+      "height_mm": 1.8,
+      "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "footprint_source": "kicad9_official",
+      "zone": "security_reset",
+      "notes": "SN74LVC1G08DBVR AP NPOR AND gate"
+    },
+    {
+      "refdes": "U19",
+      "mpn": "TS5A3159ADBVR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SOT-23-6",
+      "layer": "top",
+      "x_mm": -62.5,
+      "y_mm": -35.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.9,
+        2.8,
+        1.45
+      ],
+      "courtyard_mm": [
+        4.1,
+        3.4
+      ],
+      "courtyard_bbox_2d_mm": [
+        -64.55,
+        -37.2,
+        -60.45,
+        -33.8
+      ],
+      "height_mm": 1.8,
+      "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
+      "footprint_source": "kicad9_official",
+      "zone": "audio_mic",
+      "notes": "TS5A3159ADBVR MICBIAS switch"
+    },
+    {
+      "refdes": "U2",
+      "mpn": "MIKROE-6559",
+      "manufacturer": "mikroelektronika",
+      "package_code": "Unspecified",
+      "layer": "top",
+      "x_mm": 45.0,
+      "y_mm": -14.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        45.0,
+        28.0,
+        13.5
+      ],
+      "courtyard_mm": [
+        45.0,
+        28.0
+      ],
+      "courtyard_bbox_2d_mm": [
+        22.5,
+        -28.0,
+        67.5,
+        0.0
+      ],
+      "height_mm": 14.0,
+      "kicad_footprint": "Custom_Phase4a:MikroElektronika_mikroBUS_Click_45x28mm_2x8_P2.54mm",
+      "footprint_source": "datasheet_land_pattern",
+      "land_pattern_spec": "MikroElektronika mikroBUS M-size Click carrier socket (2x 1x8 2.54mm female headers, 22.86mm row spacing, 45.0x28.0mm keepout)",
+      "zone": "security_rot",
+      "notes": "MIKROE-6559 TROPIC01 Click RoT socket"
+    },
+    {
+      "refdes": "U20",
+      "mpn": "TXU0304PWR",
+      "manufacturer": "texas_instruments",
+      "package_code": "TSSOP-14",
+      "layer": "top",
+      "x_mm": 16.0,
+      "y_mm": -17.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        6.4,
+        5.0,
+        1.2
+      ],
+      "courtyard_mm": [
+        7.7,
+        5.5
+      ],
+      "courtyard_bbox_2d_mm": [
+        12.15,
+        -20.25,
+        19.85,
+        -14.75
+      ],
+      "height_mm": 1.6,
+      "kicad_footprint": "Package_SO:TSSOP-14_4.4x5mm_P0.65mm",
+      "footprint_source": "kicad9_official",
+      "zone": "security_rot_iso",
+      "notes": "TXU0304PWR AP->RoT SPI translator"
+    },
+    {
+      "refdes": "U21",
+      "mpn": "H9HCNNNCPMMLXR-NEE",
+      "manufacturer": "sk_hynix",
+      "package_code": "BGA-200",
+      "layer": "top",
+      "x_mm": -19.0,
+      "y_mm": 5.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        10.0,
+        14.5,
+        1.1
+      ],
+      "courtyard_mm": [
+        12.0,
+        16.5
+      ],
+      "courtyard_bbox_2d_mm": [
+        -25.0,
+        -3.25,
+        -13.0,
+        13.25
+      ],
+      "height_mm": 1.8,
+      "kicad_footprint": "Package_BGA:BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm",
+      "footprint_source": "kicad9_official",
+      "zone": "memory_lpddr4x",
+      "notes": "LPDDR4X CH0 placed directly west of U1 facing RK3588S DDR_CH0 balls (col 1..6)"
+    },
+    {
+      "refdes": "U22",
+      "mpn": "H9HCNNNCPMMLXR-NEE",
+      "manufacturer": "sk_hynix",
+      "package_code": "BGA-200",
+      "layer": "top",
+      "x_mm": 15.0,
+      "y_mm": 9.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        10.0,
+        14.5,
+        1.1
+      ],
+      "courtyard_mm": [
+        12.0,
+        16.5
+      ],
+      "courtyard_bbox_2d_mm": [
+        9.0,
+        1.25,
+        21.0,
+        17.75
+      ],
+      "height_mm": 1.8,
+      "kicad_footprint": "Package_BGA:BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm",
+      "footprint_source": "kicad9_official",
+      "zone": "memory_lpddr4x",
+      "notes": "LPDDR4X CH1 placed northeast of U1 facing RK3588S DDR_CH1 balls (row A..D)"
+    },
+    {
+      "refdes": "U23",
+      "mpn": "FEMDNN064G-C9A61",
+      "manufacturer": "foresee",
+      "package_code": "FBGA-153(11.5x13)",
+      "layer": "top",
+      "x_mm": 29.5,
+      "y_mm": 11.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        11.5,
+        13.0,
+        1.0
+      ],
+      "courtyard_mm": [
+        13.5,
+        15.0
+      ],
+      "courtyard_bbox_2d_mm": [
+        22.75,
+        4.0,
+        36.25,
+        19.0
+      ],
+      "height_mm": 1.6,
+      "kicad_footprint": "Package_BGA:LFBGA-153_11.5x13mm_Layout14x14_P0.5mm",
+      "footprint_source": "kicad9_official",
+      "zone": "storage_emmc",
+      "notes": "64GB eMMC 5.1 boot storage"
+    },
+    {
+      "refdes": "U24",
+      "mpn": "W25Q256JWEIQ",
+      "manufacturer": "winbond_elec",
+      "package_code": "WSON-8-EP(6x8)",
+      "layer": "top",
+      "x_mm": 44.0,
+      "y_mm": 11.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        8.0,
+        6.0,
+        0.8
+      ],
+      "courtyard_mm": [
+        8.66,
+        6.5
+      ],
+      "courtyard_bbox_2d_mm": [
+        39.67,
+        8.25,
+        48.33,
+        14.75
+      ],
+      "height_mm": 1.4,
+      "kicad_footprint": "Package_SON:WSON-8-1EP_8x6mm_P1.27mm_EP3.4x4.3mm",
+      "footprint_source": "kicad9_official",
+      "zone": "storage_nor",
+      "notes": "32MB 1.8V SPI NOR recovery flash"
+    },
+    {
+      "refdes": "U25",
+      "mpn": "LBEE5HY1MW-230",
+      "manufacturer": "murata",
+      "package_code": "Module",
+      "layer": "top",
+      "x_mm": 0.0,
+      "y_mm": 34.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        7.9,
+        7.3,
+        1.2
+      ],
+      "courtyard_mm": [
+        8.9,
+        8.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        -4.45,
+        30.35,
+        4.45,
+        38.65
+      ],
+      "height_mm": 2.0,
+      "kicad_footprint": "Custom_Phase4a:Murata_LBEE5HY1MW_LGA-72_7.9x7.3mm",
+      "footprint_source": "datasheet_land_pattern",
+      "land_pattern_spec": "Murata SP-HY1MW-N \u00a77.1/\u00a714 LGA-72 7.9x7.3mm shield-can module inside 10.0x8.8mm courtyard",
+      "zone": "radio_wifi_bt",
+      "notes": "Murata LBEE5HY1MW-230 Wi-Fi/BT below J10"
+    },
+    {
+      "refdes": "U26",
+      "mpn": "MAX-M10S-00B",
+      "manufacturer": "u_blox",
+      "package_code": "LCC-18(9.7x10.1)",
+      "layer": "top",
+      "x_mm": 45.0,
+      "y_mm": 33.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        9.7,
+        10.1,
+        2.5
+      ],
+      "courtyard_mm": [
+        11.8,
+        10.6
+      ],
+      "courtyard_bbox_2d_mm": [
+        39.1,
+        27.7,
+        50.9,
+        38.3
+      ],
+      "height_mm": 3.0,
+      "kicad_footprint": "RF_GPS:ublox_MAX",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_gnss",
+      "notes": "u-blox MAX-M10S-00B GNSS below J11"
+    },
+    {
+      "refdes": "U27",
+      "mpn": "INA232BIDDFR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SOT-23-THIN-8",
+      "layer": "top",
+      "x_mm": 36.5,
+      "y_mm": -33.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.9,
+        2.8,
+        1.1
+      ],
+      "courtyard_mm": [
+        4.16,
+        3.4
+      ],
+      "courtyard_bbox_2d_mm": [
+        34.42,
+        -34.7,
+        38.58,
+        -31.3
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Package_TO_SOT_SMD:Texas_DDF0008A_SOT-8_1.6x2.9mm_P0.65mm",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_kelvin",
+      "notes": "INA232 (0x48) directly beside RS1"
+    },
+    {
+      "refdes": "U28",
+      "mpn": "INA232BIDDFR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SOT-23-THIN-8",
+      "layer": "top",
+      "x_mm": -27.5,
+      "y_mm": -27.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.9,
+        2.8,
+        1.1
+      ],
+      "courtyard_mm": [
+        4.16,
+        3.4
+      ],
+      "courtyard_bbox_2d_mm": [
+        -29.58,
+        -28.7,
+        -25.42,
+        -25.3
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Package_TO_SOT_SMD:Texas_DDF0008A_SOT-8_1.6x2.9mm_P0.65mm",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_kelvin",
+      "notes": "INA232 (0x49) directly beside RS2"
+    },
+    {
+      "refdes": "U29",
+      "mpn": "TPS63802DLAR",
+      "manufacturer": "texas_instruments",
+      "package_code": "VSON-10(2x3)",
+      "layer": "top",
+      "x_mm": -9.5,
+      "y_mm": 35.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.0,
+        3.0,
+        0.8
+      ],
+      "courtyard_mm": [
+        3.26,
+        3.5
+      ],
+      "courtyard_bbox_2d_mm": [
+        -11.13,
+        33.25,
+        -7.87,
+        36.75
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Package_SON:WSON-10-1EP_2x3mm_P0.5mm_EP0.84x2.4mm_ThermalVias",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_buckboost",
+      "notes": "TPS63802DLAR 3.70V buck-boost directly beside U25"
+    },
+    {
+      "refdes": "U3",
+      "mpn": "STM32U575RIT6",
+      "manufacturer": "stmicroelectronics",
+      "package_code": "64-LQFP (10x10)",
+      "layer": "top",
+      "x_mm": -2.0,
+      "y_mm": -26.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        12.0,
+        12.0,
+        1.6
+      ],
+      "courtyard_mm": [
+        13.4,
+        13.4
+      ],
+      "courtyard_bbox_2d_mm": [
+        -8.7,
+        -33.2,
+        4.7,
+        -19.8
+      ],
+      "height_mm": 2.0,
+      "kicad_footprint": "Package_QFP:LQFP-64_10x10mm_P0.5mm",
+      "footprint_source": "kicad9_official",
+      "zone": "ec_core",
+      "notes": "STM32U575RIT6 Zephyr EC"
+    },
+    {
+      "refdes": "U30",
+      "mpn": "INA232BIDDFR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SOT-23-THIN-8",
+      "layer": "top",
+      "x_mm": -14.5,
+      "y_mm": -9.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.9,
+        2.8,
+        1.1
+      ],
+      "courtyard_mm": [
+        4.16,
+        3.4
+      ],
+      "courtyard_bbox_2d_mm": [
+        -16.58,
+        -11.2,
+        -12.42,
+        -7.8
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Package_TO_SOT_SMD:Texas_DDF0008A_SOT-8_1.6x2.9mm_P0.65mm",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_kelvin",
+      "notes": "INA232 (0x4a) directly beside RS3"
+    },
+    {
+      "refdes": "U31",
+      "mpn": "INA232BIDDFR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SOT-23-THIN-8",
+      "layer": "top",
+      "x_mm": 10.5,
+      "y_mm": -9.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.9,
+        2.8,
+        1.1
+      ],
+      "courtyard_mm": [
+        4.16,
+        3.4
+      ],
+      "courtyard_bbox_2d_mm": [
+        8.42,
+        -11.2,
+        12.58,
+        -7.8
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Package_TO_SOT_SMD:Texas_DDF0008A_SOT-8_1.6x2.9mm_P0.65mm",
+      "footprint_source": "kicad9_official",
+      "zone": "telemetry_kelvin",
+      "notes": "INA232 (0x4b) directly beside RS4"
+    },
+    {
+      "refdes": "U32",
+      "mpn": "TXU0204PWR",
+      "manufacturer": "texas_instruments",
+      "package_code": "TSSOP-14",
+      "layer": "top",
+      "x_mm": 33.0,
+      "y_mm": 33.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        6.4,
+        5.0,
+        1.2
+      ],
+      "courtyard_mm": [
+        7.7,
+        5.5
+      ],
+      "courtyard_bbox_2d_mm": [
+        29.15,
+        30.25,
+        36.85,
+        35.75
+      ],
+      "height_mm": 1.6,
+      "kicad_footprint": "Package_SO:TSSOP-14_4.4x5mm_P0.65mm",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_gnss",
+      "notes": "TXU0204PWR 3.3V<->1.8V GNSS UART/nRST/1PPS translator"
+    },
+    {
+      "refdes": "U33",
+      "mpn": "TMUX1574PWR",
+      "manufacturer": "texas_instruments",
+      "package_code": "TSSOP-16",
+      "layer": "top",
+      "x_mm": -5.0,
+      "y_mm": 22.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        6.4,
+        5.0,
+        1.2
+      ],
+      "courtyard_mm": [
+        7.7,
+        5.5
+      ],
+      "courtyard_bbox_2d_mm": [
+        -8.85,
+        19.25,
+        -1.15,
+        24.75
+      ],
+      "height_mm": 1.6,
+      "kicad_footprint": "Package_SO:TSSOP-16_4.4x5mm_P0.65mm",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_iso",
+      "notes": "TMUX1574PWR SDIO isolator 0 between U1 and U25"
+    },
+    {
+      "refdes": "U34",
+      "mpn": "TMUX1574PWR",
+      "manufacturer": "texas_instruments",
+      "package_code": "TSSOP-16",
+      "layer": "top",
+      "x_mm": 4.0,
+      "y_mm": 22.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        6.4,
+        5.0,
+        1.2
+      ],
+      "courtyard_mm": [
+        7.7,
+        5.5
+      ],
+      "courtyard_bbox_2d_mm": [
+        0.15,
+        19.25,
+        7.85,
+        24.75
+      ],
+      "height_mm": 1.6,
+      "kicad_footprint": "Package_SO:TSSOP-16_4.4x5mm_P0.65mm",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_iso",
+      "notes": "TMUX1574PWR SDIO/REG_ON isolator 1 between U1 and U25"
+    },
+    {
+      "refdes": "U35",
+      "mpn": "TXU0204PWR",
+      "manufacturer": "texas_instruments",
+      "package_code": "TSSOP-14",
+      "layer": "top",
+      "x_mm": 13.5,
+      "y_mm": 29.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        6.4,
+        5.0,
+        1.2
+      ],
+      "courtyard_mm": [
+        7.7,
+        5.5
+      ],
+      "courtyard_bbox_2d_mm": [
+        9.65,
+        26.75,
+        17.35,
+        32.25
+      ],
+      "height_mm": 1.6,
+      "kicad_footprint": "Package_SO:TSSOP-14_4.4x5mm_P0.65mm",
+      "footprint_source": "kicad9_official",
+      "zone": "radio_wifi_iso",
+      "notes": "TXU0204PWR BT HCI UART isolator"
+    },
+    {
+      "refdes": "U36",
+      "mpn": "TPS3808G01DBVR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SOT-23-6",
+      "layer": "top",
+      "x_mm": -18.5,
+      "y_mm": 35.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.9,
+        2.8,
+        1.45
+      ],
+      "courtyard_mm": [
+        4.1,
+        3.4
+      ],
+      "courtyard_bbox_2d_mm": [
+        -20.55,
+        33.3,
+        -16.45,
+        36.7
+      ],
+      "height_mm": 1.8,
+      "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "TPS3808G01DBVR VBAT supervisor"
+    },
+    {
+      "refdes": "U37",
+      "mpn": "TPS3808G18DBVR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SOT-23-6",
+      "layer": "top",
+      "x_mm": -18.5,
+      "y_mm": 30.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.9,
+        2.8,
+        1.45
+      ],
+      "courtyard_mm": [
+        4.1,
+        3.4
+      ],
+      "courtyard_bbox_2d_mm": [
+        -20.55,
+        28.3,
+        -16.45,
+        31.7
+      ],
+      "height_mm": 1.8,
+      "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "TPS3808G18DBVR cascaded VIO supervisor"
+    },
+    {
+      "refdes": "U38",
+      "mpn": "SN74AUP2G14DCKR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SC-70-6",
+      "layer": "top",
+      "x_mm": -13.5,
+      "y_mm": 29.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.1,
+        2.1,
+        1.1
+      ],
+      "courtyard_mm": [
+        3.6,
+        2.5
+      ],
+      "courtyard_bbox_2d_mm": [
+        -15.3,
+        28.25,
+        -11.7,
+        30.75
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Package_TO_SOT_SMD:SOT-363_SC-70-6",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_seq",
+      "notes": "SN74AUP2G14DCKR dual Schmitt inverter"
+    },
+    {
+      "refdes": "U39",
+      "mpn": "SN74AUP2G14DCKR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SC-70-6",
+      "layer": "top",
+      "x_mm": -66.5,
+      "y_mm": 12.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.1,
+        2.1,
+        1.1
+      ],
+      "courtyard_mm": [
+        3.6,
+        2.5
+      ],
+      "courtyard_bbox_2d_mm": [
+        -68.3,
+        10.75,
+        -64.7,
+        13.25
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Package_TO_SOT_SMD:SOT-363_SC-70-6",
+      "footprint_source": "kicad9_official",
+      "zone": "kill_switches",
+      "notes": "SN74AUP2G14DCKR SW1->U10.OE_N & SW3 3.3V->1.8V Schmitt inverter"
+    },
+    {
+      "refdes": "U4",
+      "mpn": "EG25GGB-MINIPCIE",
+      "manufacturer": "quectel",
+      "package_code": "Module",
+      "layer": "top",
+      "x_mm": -45.0,
+      "y_mm": 10.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        36.0,
+        58.0,
+        9.5
+      ],
+      "courtyard_mm": [
+        36.0,
+        58.0
+      ],
+      "courtyard_bbox_2d_mm": [
+        -63.0,
+        -19.0,
+        -27.0,
+        39.0
+      ],
+      "height_mm": 10.5,
+      "kicad_footprint": "Custom_Phase4a:Quectel_MiniPCIe_52P_36x58mm_WithStandoffs",
+      "footprint_source": "datasheet_land_pattern",
+      "land_pattern_spec": "Quectel EG25-G Mini PCIe 52-pin 0.8mm card-edge connector + dual M2.5 mounting standoffs (30.0x51.0mm card inside 36.0x58.0mm courtyard)",
+      "zone": "radio_baseband",
+      "notes": "EG25GGB-MINIPCIE isolated LTE baseband below J9"
+    },
+    {
+      "refdes": "U40",
+      "mpn": "TS3DV642A0RUAR",
+      "manufacturer": "texas_instruments",
+      "package_code": "WFQFN-42-EP(3.5x9)",
+      "layer": "top",
+      "x_mm": 25.0,
+      "y_mm": -38.0,
+      "rotation_deg": 90.0,
+      "body_mm": [
+        3.5,
+        9.0,
+        0.8
+      ],
+      "courtyard_mm": [
+        10.26,
+        4.76
+      ],
+      "courtyard_bbox_2d_mm": [
+        19.87,
+        -40.38,
+        30.13,
+        -35.62
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias",
+      "footprint_source": "kicad9_official",
+      "zone": "camera_csi",
+      "notes": "TS3DV642A0RUAR 12-ch MIPI CSI-2 + CAM_I2C isolator above J4"
+    },
+    {
+      "refdes": "U41",
+      "mpn": "TPS22918DBVR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SOT-23-6",
+      "layer": "top",
+      "x_mm": 36.0,
+      "y_mm": -44.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.9,
+        2.8,
+        1.45
+      ],
+      "courtyard_mm": [
+        4.1,
+        3.4
+      ],
+      "courtyard_bbox_2d_mm": [
+        33.95,
+        -45.7,
+        38.05,
+        -42.3
+      ],
+      "height_mm": 1.8,
+      "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
+      "footprint_source": "kicad9_official",
+      "zone": "camera_csi",
+      "notes": "TPS22918DBVR VDD_CAM_1V8 load switch"
+    },
+    {
+      "refdes": "U42",
+      "mpn": "SN74LVC1G08DBVR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SOT-23-5",
+      "layer": "top",
+      "x_mm": -14.0,
+      "y_mm": 24.2,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.9,
+        1.6,
+        1.45
+      ],
+      "courtyard_mm": [
+        4.1,
+        3.4
+      ],
+      "courtyard_bbox_2d_mm": [
+        -16.05,
+        22.5,
+        -11.95,
+        25.9
+      ],
+      "height_mm": 1.8,
+      "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "footprint_source": "kicad9_official",
+      "zone": "power_wifi_buckboost",
+      "notes": "Ioff 2-input AND gate isolating STM32 PA2 LSCO 32.768kHz -> U25.30 LPO_IN under SW2"
+    },
+    {
+      "refdes": "U5",
+      "mpn": "RK806S-5",
+      "manufacturer": "rockchip",
+      "package_code": "QFN-68(7x7)",
+      "layer": "top",
+      "x_mm": -2.0,
+      "y_mm": -12.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        7.0,
+        7.0,
+        0.9
+      ],
+      "courtyard_mm": [
+        7.66,
+        7.66
+      ],
+      "courtyard_bbox_2d_mm": [
+        -5.83,
+        -15.83,
+        1.83,
+        -8.17
+      ],
+      "height_mm": 2.0,
+      "kicad_footprint": "Package_DFN_QFN:ArtInChip_QFN-68-1EP_7x7mm_P0.35mm_EP5.49x5.49mm_ThermalVias",
+      "footprint_source": "kicad9_official",
+      "land_pattern_spec": "Rockchip RK806S-5 QFN-68 7.0x7.0mm P0.35mm EP 5.5x5.5mm (verify EP mask against RK806 Rev 1.5 mechanical drawing)",
+      "zone": "power_pmic",
+      "notes": "RK806S-5 companion PMIC directly below U1"
+    },
+    {
+      "refdes": "U6",
+      "mpn": "BQ25890RTWR",
+      "manufacturer": "texas_instruments",
+      "package_code": "WQFN-24-EP(4x4)",
+      "layer": "top",
+      "x_mm": 43.0,
+      "y_mm": -37.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        4.0,
+        4.0,
+        0.8
+      ],
+      "courtyard_mm": [
+        5.26,
+        5.26
+      ],
+      "courtyard_bbox_2d_mm": [
+        40.37,
+        -39.63,
+        45.63,
+        -34.37
+      ],
+      "height_mm": 2.0,
+      "kicad_footprint": "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.6mm_ThermalVias",
+      "footprint_source": "kicad9_official",
+      "zone": "power_charger",
+      "notes": "BQ25890RTWR NVDC charger directly adjacent to J12"
+    },
+    {
+      "refdes": "U7",
+      "mpn": "FUSB302BMPX",
+      "manufacturer": "onsemi",
+      "package_code": "WFQFN-14(2.5x2.5)",
+      "layer": "top",
+      "x_mm": 9.5,
+      "y_mm": -43.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        2.5,
+        2.5,
+        0.8
+      ],
+      "courtyard_mm": [
+        3.7,
+        3.7
+      ],
+      "courtyard_bbox_2d_mm": [
+        7.65,
+        -44.85,
+        11.35,
+        -41.15
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Package_DFN_QFN:WQFN-14-1EP_2.5x2.5mm_P0.5mm_EP1.45x1.45mm",
+      "footprint_source": "kicad9_official",
+      "zone": "usb_c",
+      "notes": "FUSB302BMPX USB-C PD TCPC"
+    },
+    {
+      "refdes": "U8",
+      "mpn": "ES8316",
+      "manufacturer": "everest_semi_everest",
+      "package_code": "QFN-32-EP(4x4)",
+      "layer": "top",
+      "x_mm": -55.0,
+      "y_mm": -29.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        4.0,
+        4.0,
+        0.8
+      ],
+      "courtyard_mm": [
+        5.2,
+        5.2
+      ],
+      "courtyard_bbox_2d_mm": [
+        -57.6,
+        -31.6,
+        -52.4,
+        -26.4
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Package_DFN_QFN:QFN-32-1EP_4x4mm_P0.4mm_EP2.65x2.65mm_ThermalVias",
+      "footprint_source": "kicad9_official",
+      "zone": "audio_mic",
+      "notes": "ES8316 audio codec above J8 TRRS"
+    },
+    {
+      "refdes": "U9",
+      "mpn": "TPS62A06DRLR",
+      "manufacturer": "texas_instruments",
+      "package_code": "SOT-5X3-6",
+      "layer": "top",
+      "x_mm": -33.0,
+      "y_mm": -23.0,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        1.6,
+        1.6,
+        0.6
+      ],
+      "courtyard_mm": [
+        2.4,
+        1.9
+      ],
+      "courtyard_bbox_2d_mm": [
+        -34.2,
+        -23.95,
+        -31.8,
+        -22.05
+      ],
+      "height_mm": 1.5,
+      "kicad_footprint": "Package_TO_SOT_SMD:SOT-563",
+      "footprint_source": "kicad9_official",
+      "zone": "power_bb_buck",
+      "notes": "TPS62A06DRLR 6A baseband buck directly below U4"
+    },
+    {
+      "refdes": "Y1",
+      "mpn": "X322524MOB4SI",
+      "manufacturer": "yxc_crystal_oscillators",
+      "package_code": "SMD3225-4P",
+      "layer": "top",
+      "x_mm": -14.5,
+      "y_mm": -14.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        3.2,
+        2.5,
+        0.8
+      ],
+      "courtyard_mm": [
+        4.2,
+        3.5
+      ],
+      "courtyard_bbox_2d_mm": [
+        -16.6,
+        -16.25,
+        -12.4,
+        -12.75
+      ],
+      "height_mm": 1.2,
+      "kicad_footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+      "footprint_source": "kicad9_official",
+      "zone": "clock",
+      "notes": "24MHz AP crystal near U1"
+    },
+    {
+      "refdes": "Y2",
+      "mpn": "Q13FC13500004",
+      "manufacturer": "seiko_epson",
+      "package_code": "SMD3215-2P",
+      "layer": "top",
+      "x_mm": 8.5,
+      "y_mm": -26.5,
+      "rotation_deg": 0.0,
+      "body_mm": [
+        3.2,
+        1.5,
+        0.9
+      ],
+      "courtyard_mm": [
+        4.0,
+        2.3
+      ],
+      "courtyard_bbox_2d_mm": [
+        6.5,
+        -27.65,
+        10.5,
+        -25.35
+      ],
+      "height_mm": 1.2,
+      "kicad_footprint": "Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm",
+      "footprint_source": "kicad9_official",
+      "zone": "clock",
+      "notes": "32.768kHz EC/RTC crystal near U3"
+    }
+  ]
+}

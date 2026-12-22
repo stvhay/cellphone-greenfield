@@ -1,0 +1,248 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TPS63802DLAR",
+  "manufacturer": "Texas Instruments",
+  "role": "pmic",
+  "package": "VSON-10(2x3)",
+  "part_record_sha256": "98d6de3d3880ffe80374523fc0464cf642028f5c832e4530df424dd91ddcb0c4",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "2A high-efficiency buck-boost converter (1.3-5.5V op / >1.8V startup, VFB=500mV +/-1% forced-PWM, SLVSEU9D). 10-pin DLA HotRod VSON-HR package has no exposed center thermal pad (RthetaJC_bot=n/a). Regulates VSYS_NVDC -> VDD_WIFI_VBAT_3V7 (3.7021V nom via R1=301kOhm/R2=47kOhm +/-0.1%)."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "EN",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "be07deca1231c5493957bc64c2dc1cad5543bff330e49ae41caf3286fd80dca6",
+        "page": 4,
+        "table_ref": "\u00a77 Table 7-1 Pin Functions (p.4); \u00a78.1/\u00a78.3/\u00a78.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "MODE",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "be07deca1231c5493957bc64c2dc1cad5543bff330e49ae41caf3286fd80dca6",
+        "page": 4,
+        "table_ref": "\u00a77 Table 7-1 Pin Functions (p.4); \u00a78.1/\u00a78.3/\u00a78.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "strapping_role": "HIGH=forced-PWM (1V8_AON), LOW=PFM"
+    },
+    {
+      "pin_id": "3",
+      "name": "AGND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "be07deca1231c5493957bc64c2dc1cad5543bff330e49ae41caf3286fd80dca6",
+        "page": 4,
+        "table_ref": "\u00a77 Table 7-1 Pin Functions (p.4); \u00a78.1/\u00a78.3/\u00a78.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "FB",
+      "direction": "input",
+      "power_domain": "VDD_WIFI_VBAT_3V7",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "be07deca1231c5493957bc64c2dc1cad5543bff330e49ae41caf3286fd80dca6",
+        "page": 4,
+        "table_ref": "\u00a77 Table 7-1 Pin Functions (p.4); \u00a78.1/\u00a78.3/\u00a78.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "PG",
+      "direction": "open_drain",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "be07deca1231c5493957bc64c2dc1cad5543bff330e49ae41caf3286fd80dca6",
+        "page": 4,
+        "table_ref": "\u00a77 Table 7-1 Pin Functions (p.4); \u00a78.1/\u00a78.3/\u00a78.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "VOUT",
+      "direction": "power_out",
+      "power_domain": "VDD_WIFI_VBAT_3V7",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "be07deca1231c5493957bc64c2dc1cad5543bff330e49ae41caf3286fd80dca6",
+        "page": 4,
+        "table_ref": "\u00a77 Table 7-1 Pin Functions (p.4); \u00a78.1/\u00a78.3/\u00a78.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "L2",
+      "direction": "passive",
+      "power_domain": "VDD_WIFI_VBAT_3V7",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "be07deca1231c5493957bc64c2dc1cad5543bff330e49ae41caf3286fd80dca6",
+        "page": 4,
+        "table_ref": "\u00a77 Table 7-1 Pin Functions (p.4); \u00a78.1/\u00a78.3/\u00a78.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "8",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "be07deca1231c5493957bc64c2dc1cad5543bff330e49ae41caf3286fd80dca6",
+        "page": 4,
+        "table_ref": "\u00a77 Table 7-1 Pin Functions (p.4); \u00a78.1/\u00a78.3/\u00a78.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "9",
+      "name": "L1",
+      "direction": "passive",
+      "power_domain": "VSYS_NVDC",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "be07deca1231c5493957bc64c2dc1cad5543bff330e49ae41caf3286fd80dca6",
+        "page": 4,
+        "table_ref": "\u00a77 Table 7-1 Pin Functions (p.4); \u00a78.1/\u00a78.3/\u00a78.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "10",
+      "name": "VIN",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "be07deca1231c5493957bc64c2dc1cad5543bff330e49ae41caf3286fd80dca6",
+        "page": 4,
+        "table_ref": "\u00a77 Table 7-1 Pin Functions (p.4); \u00a78.1/\u00a78.3/\u00a78.4 (p.5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VSYS_NVDC",
+      "v_nom_v": 3.9,
+      "v_min_v": 1.8,
+      "v_max_v": 5.5,
+      "i_typ_ma": 150.0,
+      "i_max_ma": 2000.0,
+      "max_ripple_mvpp": 100.0
+    }
+  ],
+  "decoupling_rules": [
+    {
+      "pin_id": "10",
+      "min_capacitance_uf": 10.0,
+      "max_distance_mm": 3.0,
+      "dielectric": "X5R/X7R"
+    },
+    {
+      "pin_id": "6",
+      "min_capacitance_uf": 22.0,
+      "max_distance_mm": 3.0,
+      "dielectric": "X5R/X7R"
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 3.5,
+    "courtyard_y_mm": 2.5,
+    "max_height_mm": 0.9,
+    "thermal_theta_ja_degc_per_w": 81.0,
+    "tj_max_degc": 125.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "be07deca1231c5493957bc64c2dc1cad5543bff330e49ae41caf3286fd80dca6",
+    "revision": "SLVSEU9D (Jan. 2021)",
+    "extracted_at_utc": "2026-12-21T21:15:00Z"
+  }
+}

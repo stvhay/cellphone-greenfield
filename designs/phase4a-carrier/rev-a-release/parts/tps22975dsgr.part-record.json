@@ -1,0 +1,75 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TPS22975DSGR",
+  "manufacturer": "Texas Instruments",
+  "category": "Load Switches",
+  "package": {
+    "name": "WSON-8-EP(2x2)",
+    "mounting": "qfn",
+    "pin_count": 8,
+    "pitch_mm": 0.5,
+    "body_mm": [
+      2.0,
+      2.0,
+      0.8
+    ]
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "LCSC",
+      "sku": "C524777",
+      "in_stock_qty": 14011,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 0.2412
+        },
+        {
+          "qty": 50,
+          "unit_price_usd": 0.1935
+        },
+        {
+          "qty": 150,
+          "unit_price_usd": 0.173
+        },
+        {
+          "qty": 500,
+          "unit_price_usd": 0.1476
+        },
+        {
+          "qty": 3000,
+          "unit_price_usd": 0.1361
+        },
+        {
+          "qty": 6000,
+          "unit_price_usd": 0.1294
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline sqlite ro)",
+    "snapshot_sha256": "3d472925786fd0eef47dcd852ed1cd956516211319340266c0c685c2eed1d337",
+    "fetched_at_utc": "2026-10-19T08:47:18Z"
+  },
+  "description": "-40\u2103~+105\u2103 1 16m\u03a9 600mV~5.7V 6A Active High Load Switch Over Temperature Protection WSON-8-EP(2x2) Power Distribution Switches ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://www.ti.com/lit/ds/symlink/tps22975.pdf"
+  }
+}

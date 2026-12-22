@@ -1,0 +1,75 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "W25Q256JWEIQ",
+  "manufacturer": "Winbond Electronics",
+  "category": "Storage / SPI NOR",
+  "package": {
+    "name": "WSON-8-EP(6x8)",
+    "mounting": "qfn",
+    "pin_count": 8,
+    "pitch_mm": 1.27,
+    "body_mm": [
+      8.0,
+      6.0,
+      0.8
+    ]
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "LCSC",
+      "sku": "C2980994",
+      "in_stock_qty": 11725,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 6.0549
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 5.214
+        },
+        {
+          "qty": 30,
+          "unit_price_usd": 4.7157
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 3.9454
+        },
+        {
+          "qty": 500,
+          "unit_price_usd": 3.7126
+        },
+        {
+          "qty": 1000,
+          "unit_price_usd": 3.6061
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline sqlite ro)",
+    "snapshot_sha256": "6eb16054f9d85c6c5f8a7007de3dbb77ac12df0f3cf275d4d5aacb5cce51d39c",
+    "fetched_at_utc": "2026-11-20T01:10:08Z"
+  },
+  "description": "-40\u2103~+85\u2103 1.7V~1.95V 100,000 cycles 10uA 133MHz 20 Years 256Mbit SPI WSON-8-EP(6x8) NOR FLASH ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8589040060851499008"
+  }
+}

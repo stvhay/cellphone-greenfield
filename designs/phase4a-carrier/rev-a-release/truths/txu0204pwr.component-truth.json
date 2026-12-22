@@ -1,0 +1,314 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TXU0204PWR",
+  "manufacturer": "Texas Instruments",
+  "role": "bus_isolator",
+  "package": "TSSOP-14",
+  "part_record_sha256": "91d8f7cf0b23a50393c0695c8c227b46adb9f0b60145709db9d65392a2a9b410",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "4-bit fixed-direction (2x A->B, 2x B->A) Schmitt-trigger voltage-level translator with Ioff & VCC-disconnect Hi-Z (1.08-5.5V). Used for U32 (GNSS 1.8V<->3.3V UART/RESET_N/TIMEPULSE) and U35 (Wi-Fi/BT 1.8V HCI UART)."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "VCCA",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e6a25e9ef79632e824c43ee2c8b79bfc3796808f22cb07f72a578547d2ca902e",
+        "page": 4,
+        "table_ref": "\u00a76 Table 6-1 TXU0204 Pin Functions (p.4); \u00a77.1/\u00a77.3/\u00a77.4 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "A1",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e6a25e9ef79632e824c43ee2c8b79bfc3796808f22cb07f72a578547d2ca902e",
+        "page": 4,
+        "table_ref": "\u00a76 Table 6-1 TXU0204 Pin Functions (p.4); \u00a77.1/\u00a77.3/\u00a77.4 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "A2",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e6a25e9ef79632e824c43ee2c8b79bfc3796808f22cb07f72a578547d2ca902e",
+        "page": 4,
+        "table_ref": "\u00a76 Table 6-1 TXU0204 Pin Functions (p.4); \u00a77.1/\u00a77.3/\u00a77.4 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "A3Y",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e6a25e9ef79632e824c43ee2c8b79bfc3796808f22cb07f72a578547d2ca902e",
+        "page": 4,
+        "table_ref": "\u00a76 Table 6-1 TXU0204 Pin Functions (p.4); \u00a77.1/\u00a77.3/\u00a77.4 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "A4Y",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e6a25e9ef79632e824c43ee2c8b79bfc3796808f22cb07f72a578547d2ca902e",
+        "page": 4,
+        "table_ref": "\u00a76 Table 6-1 TXU0204 Pin Functions (p.4); \u00a77.1/\u00a77.3/\u00a77.4 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "NC_6",
+      "direction": "nc",
+      "power_domain": "NC",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e6a25e9ef79632e824c43ee2c8b79bfc3796808f22cb07f72a578547d2ca902e",
+        "page": 4,
+        "table_ref": "\u00a76 Table 6-1 TXU0204 Pin Functions (p.4); \u00a77.1/\u00a77.3/\u00a77.4 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e6a25e9ef79632e824c43ee2c8b79bfc3796808f22cb07f72a578547d2ca902e",
+        "page": 4,
+        "table_ref": "\u00a76 Table 6-1 TXU0204 Pin Functions (p.4); \u00a77.1/\u00a77.3/\u00a77.4 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "8",
+      "name": "OE",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e6a25e9ef79632e824c43ee2c8b79bfc3796808f22cb07f72a578547d2ca902e",
+        "page": 4,
+        "table_ref": "\u00a76 Table 6-1 TXU0204 Pin Functions (p.4); \u00a77.1/\u00a77.3/\u00a77.4 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "9",
+      "name": "NC_9",
+      "direction": "nc",
+      "power_domain": "NC",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e6a25e9ef79632e824c43ee2c8b79bfc3796808f22cb07f72a578547d2ca902e",
+        "page": 4,
+        "table_ref": "\u00a76 Table 6-1 TXU0204 Pin Functions (p.4); \u00a77.1/\u00a77.3/\u00a77.4 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "10",
+      "name": "B4",
+      "direction": "input",
+      "power_domain": "VCCB_SW",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e6a25e9ef79632e824c43ee2c8b79bfc3796808f22cb07f72a578547d2ca902e",
+        "page": 4,
+        "table_ref": "\u00a76 Table 6-1 TXU0204 Pin Functions (p.4); \u00a77.1/\u00a77.3/\u00a77.4 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "11",
+      "name": "B3",
+      "direction": "input",
+      "power_domain": "VCCB_SW",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e6a25e9ef79632e824c43ee2c8b79bfc3796808f22cb07f72a578547d2ca902e",
+        "page": 4,
+        "table_ref": "\u00a76 Table 6-1 TXU0204 Pin Functions (p.4); \u00a77.1/\u00a77.3/\u00a77.4 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "12",
+      "name": "B2Y",
+      "direction": "output",
+      "power_domain": "VCCB_SW",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e6a25e9ef79632e824c43ee2c8b79bfc3796808f22cb07f72a578547d2ca902e",
+        "page": 4,
+        "table_ref": "\u00a76 Table 6-1 TXU0204 Pin Functions (p.4); \u00a77.1/\u00a77.3/\u00a77.4 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "13",
+      "name": "B1Y",
+      "direction": "output",
+      "power_domain": "VCCB_SW",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e6a25e9ef79632e824c43ee2c8b79bfc3796808f22cb07f72a578547d2ca902e",
+        "page": 4,
+        "table_ref": "\u00a76 Table 6-1 TXU0204 Pin Functions (p.4); \u00a77.1/\u00a77.3/\u00a77.4 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "14",
+      "name": "VCCB",
+      "direction": "power_in",
+      "power_domain": "VCCB_SW",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "e6a25e9ef79632e824c43ee2c8b79bfc3796808f22cb07f72a578547d2ca902e",
+        "page": 4,
+        "table_ref": "\u00a76 Table 6-1 TXU0204 Pin Functions (p.4); \u00a77.1/\u00a77.3/\u00a77.4 (pp.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.08,
+      "v_max_v": 5.5,
+      "i_typ_ma": 0.0025,
+      "i_max_ma": 25.0,
+      "max_ripple_mvpp": 50.0
+    },
+    {
+      "name": "VCCB_SW",
+      "v_nom_v": 3.3,
+      "v_min_v": 1.08,
+      "v_max_v": 5.5,
+      "i_typ_ma": 0.0025,
+      "i_max_ma": 25.0,
+      "max_ripple_mvpp": 100.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 5.6,
+    "courtyard_y_mm": 7.0,
+    "max_height_mm": 1.2,
+    "thermal_theta_ja_degc_per_w": 135.8,
+    "tj_max_degc": 150.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "e6a25e9ef79632e824c43ee2c8b79bfc3796808f22cb07f72a578547d2ca902e",
+    "revision": "SCES936A (Sep. 2021)",
+    "extracted_at_utc": "2026-12-21T21:15:00Z"
+  }
+}

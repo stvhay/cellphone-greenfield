@@ -1,0 +1,161 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "SN74AUP2G14DCKR",
+  "manufacturer": "Texas Instruments",
+  "role": "bus_isolator",
+  "package": "SC-70-6",
+  "part_record_sha256": "254480722232dabd9bacb08aa9d08bea0803f37627c66737ca73000fe7514a23",
+  "openness": {
+    "tier": "O0",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "Low-power dual Schmitt-trigger inverter (VCC=0.8-3.6V, 3.6V-tolerant Ioff inputs, zero dt/dv limit). U38 drives WIFI_ISO_nEN & WIFI_UART_OE; U39A inverts SW1 kill_sw_cell -> U10.OE_N, U39B level-shifts 3.3V SW3 kill_sw_mic_3v3 -> 1.8V EC_KILL_SW_MIC_N."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "1A",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 4.6,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "6d532adc7d0d186709ab8249cffd4739f3ae010180200009f0f5e5ed6ee20642",
+        "page": 3,
+        "table_ref": "\u00a74 Table 4-1 Pin Functions (p.3); \u00a75.1/\u00a75.3/\u00a75.4 (pp.4-5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "6d532adc7d0d186709ab8249cffd4739f3ae010180200009f0f5e5ed6ee20642",
+        "page": 3,
+        "table_ref": "\u00a74 Table 4-1 Pin Functions (p.3); \u00a75.1/\u00a75.3/\u00a75.4 (pp.4-5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "2A",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 4.6,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "6d532adc7d0d186709ab8249cffd4739f3ae010180200009f0f5e5ed6ee20642",
+        "page": 3,
+        "table_ref": "\u00a74 Table 4-1 Pin Functions (p.3); \u00a75.1/\u00a75.3/\u00a75.4 (pp.4-5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "2Y",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 4.6,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "6d532adc7d0d186709ab8249cffd4739f3ae010180200009f0f5e5ed6ee20642",
+        "page": 3,
+        "table_ref": "\u00a74 Table 4-1 Pin Functions (p.3); \u00a75.1/\u00a75.3/\u00a75.4 (pp.4-5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "VCC",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 4.6,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "6d532adc7d0d186709ab8249cffd4739f3ae010180200009f0f5e5ed6ee20642",
+        "page": 3,
+        "table_ref": "\u00a74 Table 4-1 Pin Functions (p.3); \u00a75.1/\u00a75.3/\u00a75.4 (pp.4-5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "1Y",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 4.6,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "6d532adc7d0d186709ab8249cffd4739f3ae010180200009f0f5e5ed6ee20642",
+        "page": 3,
+        "table_ref": "\u00a74 Table 4-1 Pin Functions (p.3); \u00a75.1/\u00a75.3/\u00a75.4 (pp.4-5)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 0.8,
+      "v_max_v": 3.6,
+      "i_typ_ma": 0.0009,
+      "i_max_ma": 4.0,
+      "max_ripple_mvpp": 50.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 2.4,
+    "courtyard_y_mm": 2.4,
+    "max_height_mm": 1.1,
+    "thermal_theta_ja_degc_per_w": 252.0,
+    "tj_max_degc": 85.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "6d532adc7d0d186709ab8249cffd4739f3ae010180200009f0f5e5ed6ee20642",
+    "revision": "SCES749D (Jun. 2025)",
+    "extracted_at_utc": "2026-12-21T21:15:00Z"
+  }
+}

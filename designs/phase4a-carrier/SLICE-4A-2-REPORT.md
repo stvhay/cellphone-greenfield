@@ -121,3 +121,80 @@ Replacing `10 mΩ` shunts with **`RS1–RS4` = `RLM12FTCMR002`** (`2 mΩ ±1% 1 
 
 - **Honest `epf` flags (`bom.lock.json`):** `MISSING_ECAD: 44` (symbols/footprints arrive in Slice `4a-4`), `SINGLE_SOURCE: 38`, `STALE_COMMERCIAL_DATA: 40` (offline JLCPCB mirror snapshot), `LONG_LEAD_TIME: 4`, `MOQ_PENALTY: 2`, `STOCK_CLIFF: 3`, `UNKNOWN_OPENNESS: 42` (expected until `FU-001` bridge links `ComponentTruth` / manual overrides into `epf`'s KB).
 - **`FU-001` status:** `electronics-part-finder` merged M5 and M6 at `8f4f43d`; reciprocal bridge (`docs/epf-handoff-contract.md`, Migration v4) is now unblocked as a standalone follow-up change in `epf`.
+
+---
+
+## 5. Rev A.1 Expansion Addendum (Phase 4a Stage A1: `F2`/`F3` Parts & `rev-a-release/` Truth Pack)
+
+**Revision:** `rev-a` → **`rev-a.1`** (`bom.yaml` SHA-256 `71a7e303c906...`, `bom.lock.json` `epf.bom.lock.v1`)
+**Line / Placement Delta:** `44` lines / `77` placements → **`74` lines / `201` placements** (`+30` lines, `+124` placements; Stage A1 added `+29` lines / `+122` placements, Stage A3 added `+1` line / `+2` placements for `U25` internal CBUCK `L3` + `C70`), preserving all 44 original Slice `4a-2` lines and the `FU-009` `RK3588S2` hardware exclusion.
+
+### 5.1 User-Approved `F2` Hardware Additions (`+4` placements, `+2` new lines)
+
+| RefDes | MPN (LCSC) | Package | Purpose |
+| :--- | :--- | :--- | :--- |
+| **`U39`** *(joined with `U38`)* | `SN74AUP2G14DCKR` (`C139318`) | `SC-70-6` | **`U39A`** inverts `SW1` (`kill_sw_cell`) → `CELL_USB_nOE` (`U10.OE_N`, active-LOW, `R20 = 10 kΩ` pull-up to `1V8_AON` for fail-safe Hi-Z) for coherent `U9.EN` / `U10.OE_N` polarity. **`U39B`** receives `SW3` (`kill_sw_mic_3v3` `3.3 V`, safe via `3.6 V`-tolerant `Ioff` input at `VCC = 1V8_AON`) → `1.8 V` `EC_KILL_SW_MIC_N` to `U3` EC. |
+| **`U40`** | `TS3DV642A0RUAR` (`C157482`) | `WFQFN-42-EP(3.5x9)` | 12-ch `7.5 GHz` bidirectional MIPI CSI-2 + `CAM_I2C` switch (`VCC = VDD_3V3_IO`, `EN` active-HIGH `VIH >= 1.4 V` driven by `SW4` `kill_sw_cam`, `SEL1/SEL2` tied LOW via `R29/R30 = 10 kΩ` for Port A, Hi-Z `ICC_PD <= 6 µA` when `EN = LOW`, `Ioff` powered-off protection). |
+| **`U41`** *(joined with `U13/14/15/17`)* | `TPS22918DBVR` (`C131941`) | `SOT-23-6` | Dedicated `VDD_CAM_1V8` load switch (`1V8_AON` → `VDD_CAM_1V8` for `J4`, `ON = kill_sw_cam`), eliminating always-on `1V8_AON` feed to `J4`. |
+| **`J12`** | `B3P-VH(LF)(SN)` (`C160316`) | `Through-Hole,P=3.96mm` | JST 3-pin `3.96 mm` `10 A` battery header (`VBAT`, `BAT_NTC`, `GND`) for `U6` (`BQ25890RTWR`), `> 2×` margin above `4.8 A` simultaneous burst. |
+
+### 5.2 Stocked JLCPCB Discrete Passives (`F3`: `+28` lines, `+120` placements — `L3`, `R1..R49`, `C1..C70`)
+
+Every discrete inductor (`L3`), resistor (`16` lines / `49` placements), and capacitor (`11` lines / `70` placements) was queried read-only from `jlcpcb.sqlite` with `stock_qty > 500` (prioritizing JLCPCB `basic` parts to minimize feeder fees):
+
+- **`U25` (`LBEE5HY1MW-230`, Murata `SP-HY1MW-N` §13 Reference Circuit internal CBUCK):**
+  - **`L3 = 2.2 µH ±20%`** (`DFE201612E-2R2M=P2`, Murata Electronics, `C337893`, `0806` shielded metal-alloy, `1.8 A` RMS / `2.4 A` sat, `116 mΩ` DCR, `35,609` pcs mirror stock; alt `WPN201610H2R2MT` `C97005`) connecting `U25.SR_VLX` (pin 28) → `U25.VIN_LDO` (pin 25).
+  - **`C70 = 4.7 µF 16 V X5R ±10%`** (`CL10A475KO8NNNC`, `C19666`, `0603` JLCPCB basic, appended to `C7,C70` line) bypassing `U25.VIN_LDO` (pin 25) to `GND`.
+
+- **`U29` (`TPS63802DLAR`, `SLVSEU9D` `VFB = 0.500 V ±1%` forced-PWM, `IFB <= 100 nA`, `R2 <= 100 kΩ`):**
+  - **`R1 = 301 kΩ ±0.1%`** (`RE0402BRE07301KL`, `C2936623`, 0402) / **`R2 = 47 kΩ ±0.1%`** (`RT0402BRD0747KL`, `C728561`, 0402):
+    - `VOUT_nom = 0.500 × (1 + 301 / 47) = 3.7021 V` (**`+0.057%`** vs `3.700 V`, well inside `3.70 V ±0.5%`).
+    - Worst-case DC corners (`±1%` `VFB`, `±0.1%` resistors, `+100 nA × 301 kΩ = +30.1 mV` `IFB`): **`VOUT_min = 3.6588 V`** (`>= 3.619 V` with `+39.8 mV` ripple/load headroom) and **`VOUT_max = 3.7757 V`** (`<= 3.781 V` inside `±2.2%`, `424 mV` below Murata's `4.20 V` ceiling).
+  - **`R3 = 49.9 kΩ ±1%`** (`C137969`) + **`C1 = 470 nF 25 V X7R ±10%`** (`C1623`, basic): `U29.EN` hold-off RC (`t_hold = 8.77–19.4 ms`, `t_on(max) = 31.6 ms`).
+  - **`R4 = 10 kΩ ±1%`** (`C25744`, basic): `VDD_WIFI_VBAT_3V7` bleeder (`τ = 470 ms` → `~1.71 s` to `< 0.10 V`); **`C2, C3 = 2× 22 µF 25 V X5R`** (`C45783`, basic, `C_VBAT = 44 µF <= 47 µF` per `SLVSEU9D §10.2.2.3`); **`C4 = 10 µF 10 V X5R`** (`C19702`, basic) `VIN` input bypass.
+- **`U36` (`TPS3808G01DBVR`, `SBVS050N` `VIT = 0.405 V ±2%` `-40..+125 °C`, `VHYS <= 3%`, `ISENSE = ±25 nA`):**
+  - **`R7 = 130 kΩ ±0.1%`** (`RT0402BRD07130KL`, `C852515`, 0402) / **`R8 = 18 kΩ ±0.1%`** (`RT0402BRD0718KL`, `C852579`, 0402):
+    - **`VIT_nom = 0.405 × (1 + 130 / 18) = 3.3300 V` exact** (`ISENSE` error `±3.25 mV`).
+    - Worst-case corners: **`VIT-(min) = 3.2544 V > 3.200 V`** (`+54.4 mV` margin) and **`VIT+(max) = 3.5079 V < 3.604 V`** (`+96.1 mV` margin below loaded `U29` low corner).
+  - **`R5 = 10 kΩ`** (`C25744`) `SW2 → U36./MR` wired-AND series resistor; **`R6, R9 = 2× 20 kΩ`** (`C25765`, basic) open-drain `/RESET` pull-ups for `U36` and `U37`.
+- **`U13` (`TPS22918DBVR`) & Wi-Fi/Isolator/Kill-Switch Passives:** `R10 = 10 kΩ` + `C5 = 1 nF C0G` (`C76947`) stagger RC, `C6 = 1 nF C0G` `CT`, `C7 = 4.7 µF` (`C19666`, basic) `C_VIO <= 4.7 µF`; `R11–R12 = 2× 10 kΩ` `WL_REG_ON`/`BT_REG_ON` pull-downs, `R13–R17 = 5× 10 kΩ` SDIO pull-ups, `R18–R19 = 2× 10 kΩ` `U33/U34.SEL` pull-downs; `R20 = 10 kΩ` `U10.OE_N` fail-safe pull-up, `R21–R23 = 3× 10 kΩ` `U11.OE`/`U20.OE`/`U18.B` pull-downs, `R24–R28 = 5× 10 kΩ` `SW1–SW5` pull-downs, `R29–R30 = 2× 10 kΩ` `U40.SEL1`/`SEL2` pull-downs.
+- **PMIC, Charger, DRAM, I²C, Clocks & Decoupling:**
+  - `U5` (`RK806S-5`, `0.500 V` ref): `FB6` `R31 = 464 kΩ` (`C25789`) / `R32 = 100 kΩ` (`C25741`, basic) → `2.820 V` (`+0.71%` inside `2.80 V ±3%`, `+20 mV` extra `U15` headroom); `FB9` `R33 = 140 kΩ` (`C114151`) / `R34 = 100 kΩ` → `1.200 V` exact.
+  - `U9`/`U4`: `C8–C10 = 3× 47 µF` (`C16780`, basic) + `C11 = 470 µF 10 V` (`C335982`).
+  - `U6` (`BQ25890RTWR`): `TS` JEITA bias divider `R35 = 5.23 kΩ` (`C2933105`) / `R36 = 30.1 kΩ` (`C2998131`) for `10 kΩ` `103AT` NTC on `J12`, `ILIM` `R37 = 120 Ω` (`C25079`, basic; `355 / 120 = 2.96 A <= 3.0 A`), `C68–C69 = 2× 10 µF` (`C19702`).
+  - `U21`/`U22` LPDDR4X: `R38–R41 = 4× 240 Ω ±1%` (`C114755`) `ZQ0`/`ZQ1` calibration resistors to `VDDQ` (`0.6 V`).
+  - I²C pull-ups: `R42–R47 = 6× 2.2 kΩ` (`C25879`, basic) for `ec_i2c1`/`ec_i2c3`/`ap_i2c3`; `R48–R49 = 2× 4.7 kΩ` (`C25900`, basic) for `CAM_I2C`.
+  - Crystals: `C12–C13 = 2× 18 pF C0G` (`C1549`, basic) for `Y1` (`24 MHz`, `12 pF`); `C14–C15 = 2× 22 pF C0G` (`C1555`, basic) for `Y2` (`32.768 kHz`, `12.5 pF`).
+  - Decoupling: `C16–C63 = 48× 100 nF 50 V X7R` 0402 (`C307331`, basic) across every active IC (`U1`, `U3–U41`) + `C64–C67 = 4× 1 µF 25 V X5R` 0402 (`C52923`, basic) for `U23.VDDi`, `U16.VIN`, `U6.REGN`, and `U26.VCC`.
+
+### 5.3 Rev A.1 Pricing Delta (`bom.lock.json`, `pcba: jlcpcb`)
+
+| Metric (`qty=5`) | Slice `4a-2` (`rev-a`, `44` lines / `77` parts) | Stage A3 (`rev-a.1`, `74` lines / `201` parts) | Delta |
+| :--- | :---: | :---: | :---: |
+| **Priced lines `@qty=5`** | `44 / 44` (`0` unpriced, `0` bus collisions) | **`74 / 74`** (`0` unpriced, `0` bus collisions) | **`+30` lines (`+124` parts)** |
+| **Amortized / Board (`@qty=5`)** | `$437.02` | **`$441.07`** (`$441.06615`) | **`+$4.05 / bd`** |
+| **Amortized / Board (`@qty=100`, partial `71/74`)** | `$184.74` (`41/44`) | **`$187.36`** (`$187.36235`, `71/74`) | **`+$2.62 / bd`** |
+| **`epf` Pack-Min Cash Outlay (`@qty=5`)** | `$11,962.42` | **`$12,031.41`** (`$12,031.40540`) | **`+$68.99`** |
+| **MOQ-1 (`BULK`/`TRAY`) Outlay (`@qty=5`)** | `$2,460.72` (`$492.14/bd`) | **`$2,529.71`** (`$505.94/bd`; `$2,520.71` deduped feeder) | **`+$68.99` (`+$13.80/bd`)** |
+| **PCBA Extended Feeder Fees (`@qty=5`)** | `$114.00` (`35` unique ext SKUs = `$105.00`) | **`$159.00`** (`50` unique ext SKUs = `$150.00`) | **`+$45.00`** (`+15` ext SKUs) |
+
+### 5.4 PDF-Verified `rev-a-release/` Truth Pack (`14` Active ICs, Closing `F1`/`F9`)
+
+Added [`rev-a-release/parts/`](rev-a-release/parts/) (`14` sanitized `PartRecord` JSONs), [`rev-a-release/truths/`](rev-a-release/truths/) (`14` PDF-verified `ComponentTruth` JSONs), and [`rev-a-release/datasheet-manifest.json`](rev-a-release/datasheet-manifest.json) covering `TPS22975DSGR`, `H9HCNNNCPMMLXR-NEE`, `FEMDNN064G-C9A61`, `W25Q256JWEIQ`, `LBEE5HY1MW-230` (with explicit `B2` blob disclosure for `brcmfmac43455-sdio.bin` / `WHENCE[89]`, closing `F9`), `MAX-M10S-00B` (dual-sourced LCSC + DigiKey, all 18 pins, closing `F9`), `INA232BIDDFR`, `TPS63802DLAR`, `TXU0204PWR`, `TMUX1574PWR`, `TPS3808G01DBVR`, `TPS3808G18DBVR`, `SN74AUP2G14DCKR`, and `TS3DV642A0RUAR` (all 42 pins + PowerPad). Slice `4a-1` baseline files remain untouched (`make phase4a-check` `119/119` passing).
+
+---
+
+## 6. Rev A.2 Hardware Blocker Closure Addendum (`R2-2`, `R2-3`, `R2-7`)
+
+**Revision:** `rev-a.1` → **`rev-a.2`** (`bom.yaml` SHA-256 `c7bf4af1aeda...`, `bom.lock.json` `epf.bom.lock.v1`)
+**Line / Placement Delta:** `74` lines / `201` placements → **`80` lines / `213` placements** (`+6` lines, `+12` placements):
+
+- **`R2-2` (Wi-Fi `LPO_IN` Isolation & `C_VIO <= 4.7 µF`):**
+  - Added **`U42`** (`SN74LVC1G08DBVR`, `C7666`, appended to `U18,U42`) gating buffered STM32 `PA2` `LSCO` (`EC_LSCO_32K`) with `WIFI_UART_OE` (`U38B`, LOW in `SW2` KILLED state) → `WIFI_LPO_32K` feeding `U25.30` (`LPO_IN`) with zero back-powering.
+  - Downsized **`C7`** on `VDD_WIFI_VIO_1V8` to stocked JLCPCB basic **`2.2 µF ±10%` `0603` `16 V` X5R** (`CL10A225KO8NNNC`, `C23630`, split from `C70 = 4.7 µF` `C19666` on `WIFI_VIN_LDO`): total `C_VIO_nom = 2.2 + 3 × 0.1 = 2.5 µF` (`<= 2.75 µF` at `+10%`, `<= 3.0 µF` at `+20%` `<< 4.7 µF`; `60 Ω` discharge to `50 mV` in **`0.645 ms << 1.02 ms`**).
+- **`R2-3` (`U9` Feedback Divider & `U6` Mandatory Power Stage):**
+  - Added **`R50`** (`45.3 kΩ ±1%` `0402`, `RC0402FR-0745K3L`, `C137977`) + **`R51`** (`10.0 kΩ ±1%`, `C25744`) on `U9` (`TPS62A06DRLR` `FB`): `VOUT = 0.600 × (1 + 45.3 / 10.0) = 3.318 V` (`+0.55%`, inside `[3.25, 3.35] V`).
+  - Added **`L4`** (`1.0 µH` `6 A` RMS / `7 A` sat molded shielded inductor, `FXL0420-1R0-M`, `C167203`), **`C71`** (`47 nF 50 V X7R` `0402`, `CC0402KRX7R9BB473`, `C272875` `U6_BTST ↔ U6_SW`), and **`C72`** (`10 µF 25 V X5R` `0603` JLCPCB basic, `CL10A106MA8NRNC`, `C96446` `U6_PMID ↔ GND`, `25 V` rated for `14 V` USB-PD VBUS OVP).
+- **`R2-7` (Dedicated TVS Copper on All 9/9 Exposed ESD Ports):**
+  - Added **`D3`, `D4`** (`TPD4E05U06DQAR`, `C138714`, appended to `D1,D2,D3,D4`), right-angle SMD tactile switches **`SW6`, `SW7`** (`B3U-3000P`, Omron Electronics, `C963349`, aligned to `btn_power` `(75, -10)` and `btn_volume` `(75, -22)`), and pull-ups **`R52`, `R53`** (`10.0 kΩ`, `C25744`).
+- **Rev A.2 Pricing (`bom.lock.json`, `pcba: jlcpcb`):** `80/80` lines priced `@qty=5` (`0` unpriced, `0` bus collisions), **`$442.38`** (`$442.37725`) amortized/board (`+$1.31/bd` vs Rev A.1), `$188.37` (`$188.36745`) partial `@qty=100` (`77/80`, same 3 stock cliffs `U1`/`U2`/`U21,U22`), `$12,050.68` (`$12,050.68390`) pack-min outlay, **`$2,548.98` (`$509.80/bd`; `$2,539.98` deduped feeder)** MOQ-1 (`BULK`/`TRAY`), `$171.00` line-counted feeder fees (`54` unique extended SKUs = `$162.00`).

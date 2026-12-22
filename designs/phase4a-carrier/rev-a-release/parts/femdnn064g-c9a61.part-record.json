@@ -1,0 +1,83 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "FEMDNN064G-C9A61",
+  "manufacturer": "FORESEE",
+  "category": "Storage / eMMC 5.1",
+  "package": {
+    "name": "FBGA-153(11.5x13)",
+    "mounting": "bga",
+    "pin_count": 153,
+    "pitch_mm": 0.5,
+    "body_mm": [
+      11.5,
+      13.0,
+      1.0
+    ]
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "LCSC",
+      "sku": "C49284704",
+      "in_stock_qty": 245,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 38.0419
+        },
+        {
+          "qty": 3,
+          "unit_price_usd": 38.0419
+        },
+        {
+          "qty": 5,
+          "unit_price_usd": 38.0419
+        },
+        {
+          "qty": 30,
+          "unit_price_usd": 36.0602
+        },
+        {
+          "qty": 32,
+          "unit_price_usd": 36.0602
+        },
+        {
+          "qty": 34,
+          "unit_price_usd": 36.0602
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "electronics-part-finder (jlcpcb offline sqlite ro)",
+    "snapshot_sha256": "390dbae58a58fb5a86678062fab9394037085c45eada156bed26aeaa5947fe1b",
+    "fetched_at_utc": "2026-10-11T10:09:04Z"
+  },
+  "description": "-25\u2103~+85\u2103 1.7V~1.95V\u30012.7V~3.6V 2.7V~3.6V 300MB/S 320MB/S 500uA 50uA 64GB eMMC 5.1 FBGA-153(11.5x13) eMMC ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://pese.oss-cn-shenzhen.aliyuncs.com/pdfs/2008121142_FORESEE-FEMDNN064G-58K72_C719492.pdf"
+  },
+  "pin_compatible_alternates": [
+    {
+      "mpn": "MKEMF064GT1E-C",
+      "manufacturer": "MK",
+      "verified": false,
+      "notes": "64GB eMMC 5.1 FBGA-153 (LCSC C22374387); verify HS400 timing before substitution."
+    }
+  ]
+}

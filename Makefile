@@ -1,4 +1,4 @@
-.PHONY: check validate cad test-tools phase3-dry-run phase4a-check phase4a-bom-check phase4a-plates phase4a-plates-offline phase4a-plates-self-test phase4a-smoke-knuth audit audit-knuth audit-json smoke-knuth rf-smoke-knuth thermal-smoke-knuth ee-smoke-knuth fw-smoke-knuth
+.PHONY: check validate cad test-tools phase3-dry-run phase4a-check phase4a-bom-check phase4a-plates phase4a-plates-offline phase4a-plates-self-test phase4a-stage-a-check phase4a-kicad-check phase4a-kicad-self-test phase4a-kicad-knuth phase4a-release-check phase4a-release-self-test phase4a-smoke-knuth audit audit-knuth audit-json smoke-knuth rf-smoke-knuth thermal-smoke-knuth ee-smoke-knuth fw-smoke-knuth
 
 CARGO_RUN := $(shell if command -v rustc >/dev/null 2>&1; then echo "cargo"; else echo "nix develop --command cargo"; fi)
 
@@ -40,6 +40,24 @@ phase4a-plates-offline:
 
 phase4a-plates-self-test:
 	python3 scripts/build_phase4a_plates.py --self-test
+
+phase4a-stage-a-check:
+	python3 scripts/check_phase4a_stage_a.py
+
+phase4a-kicad-check:
+	python3 scripts/check_phase4a_kicad.py
+
+phase4a-kicad-self-test:
+	python3 scripts/check_phase4a_kicad.py --self-test
+
+phase4a-kicad-knuth:
+	python3 scripts/check_phase4a_kicad.py --knuth
+
+phase4a-release-check:
+	python3 scripts/check_phase4a_release.py
+
+phase4a-release-self-test:
+	python3 scripts/check_phase4a_release.py --self-test
 
 phase4a-smoke-knuth:
 	@set -e; \

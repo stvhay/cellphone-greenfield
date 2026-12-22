@@ -1,0 +1,1269 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "H9HCNNNCPMMLXR-NEE",
+  "manufacturer": "SK hynix",
+  "role": "memory",
+  "package": "BGA-200",
+  "part_record_sha256": "4857d327501becf2926883a5d345fb5d505d50d1149e9fd16c279ceaf2a12acc",
+  "openness": {
+    "tier": "O0",
+    "nda_required": false,
+    "trm_public": false,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "32Gb (4GB) dual-channel x32 LPDDR4X-4266 SDRAM in JEDEC JESD209-4B 200-ball FBGA (2x = 8GB on carrier: U21, U22). SK hynix full datasheet is customer-portal/NDA-gated; pin_count=200 key power/CK/ZQ/CA/DQ/DQS/DMI/RESET_n balls and DC operating limits (VDD1=1.70-1.95V, VDD2=1.06-1.17V, VDDQ=0.57-0.65V) are verified against the public Alliance Memory AS4C512M32MD4V-053BIN Rev 1.0 (JEDEC 200-ball LPDDR4X) datasheet + SK hynix LPDDR Products List (C19192462)."
+  },
+  "pins": [
+    {
+      "pin_id": "F1",
+      "name": "VDD1_F1",
+      "direction": "power_in",
+      "power_domain": "VDD1_1V8",
+      "abs_min_v": -0.4,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "F1"
+    },
+    {
+      "pin_id": "G4",
+      "name": "VDD1_G4",
+      "direction": "power_in",
+      "power_domain": "VDD1_1V8",
+      "abs_min_v": -0.4,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "G4"
+    },
+    {
+      "pin_id": "T4",
+      "name": "VDD1_T4",
+      "direction": "power_in",
+      "power_domain": "VDD1_1V8",
+      "abs_min_v": -0.4,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "T4"
+    },
+    {
+      "pin_id": "U1",
+      "name": "VDD1_U1",
+      "direction": "power_in",
+      "power_domain": "VDD1_1V8",
+      "abs_min_v": -0.4,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "U1"
+    },
+    {
+      "pin_id": "A4",
+      "name": "VDD2_A4",
+      "direction": "power_in",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "A4"
+    },
+    {
+      "pin_id": "A9",
+      "name": "VDD2_A9",
+      "direction": "power_in",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "A9"
+    },
+    {
+      "pin_id": "H1",
+      "name": "VDD2_H1",
+      "direction": "power_in",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "H1"
+    },
+    {
+      "pin_id": "R1",
+      "name": "VDD2_R1",
+      "direction": "power_in",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "R1"
+    },
+    {
+      "pin_id": "B3",
+      "name": "VDDQ_B3",
+      "direction": "power_in",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "B3"
+    },
+    {
+      "pin_id": "B10",
+      "name": "VDDQ_B10",
+      "direction": "power_in",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "B10"
+    },
+    {
+      "pin_id": "W1",
+      "name": "VDDQ_W1",
+      "direction": "power_in",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "W1"
+    },
+    {
+      "pin_id": "AA3",
+      "name": "VDDQ_AA3",
+      "direction": "power_in",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "AA3"
+    },
+    {
+      "pin_id": "A3",
+      "name": "VSS_A3",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "A3"
+    },
+    {
+      "pin_id": "A10",
+      "name": "VSS_A10",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "A10"
+    },
+    {
+      "pin_id": "AB3",
+      "name": "VSS_AB3",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "AB3"
+    },
+    {
+      "pin_id": "AB10",
+      "name": "VSS_AB10",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "AB10"
+    },
+    {
+      "pin_id": "A5",
+      "name": "ZQ0",
+      "direction": "passive",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "A5",
+      "strapping_role": "240 Ohm +/-1% to VDDQ"
+    },
+    {
+      "pin_id": "A8",
+      "name": "ZQ1",
+      "direction": "passive",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "JEDEC JESD209-4B 2-die 32Gb ZQ1 ball (NC on 1-die 16Gb p.8)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "A8",
+      "strapping_role": "240 Ohm +/-1% to VDDQ (dual-die 32Gb)"
+    },
+    {
+      "pin_id": "T11",
+      "name": "RESET_n",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": true,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "T11"
+    },
+    {
+      "pin_id": "J8",
+      "name": "CK_t_A",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "J8",
+      "diff_pair_group": "LPDDR4X_CK_A",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "J9",
+      "name": "CK_c_A",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "J9",
+      "diff_pair_group": "LPDDR4X_CK_A",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "H4",
+      "name": "CS0_A",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "H4"
+    },
+    {
+      "pin_id": "J4",
+      "name": "CKE0_A",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "J4"
+    },
+    {
+      "pin_id": "G2",
+      "name": "ODT_CA_A",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "G2"
+    },
+    {
+      "pin_id": "H2",
+      "name": "CA0_A",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "H2"
+    },
+    {
+      "pin_id": "J2",
+      "name": "CA1_A",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "J2"
+    },
+    {
+      "pin_id": "H9",
+      "name": "CA2_A",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "H9"
+    },
+    {
+      "pin_id": "H10",
+      "name": "CA3_A",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "H10"
+    },
+    {
+      "pin_id": "H11",
+      "name": "CA4_A",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "H11"
+    },
+    {
+      "pin_id": "J11",
+      "name": "CA5_A",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "J11"
+    },
+    {
+      "pin_id": "D3",
+      "name": "DQS0_t_A",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "D3",
+      "diff_pair_group": "LPDDR4X_DQS0_A",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "E3",
+      "name": "DQS0_c_A",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "E3",
+      "diff_pair_group": "LPDDR4X_DQS0_A",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "D10",
+      "name": "DQS1_t_A",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "D10",
+      "diff_pair_group": "LPDDR4X_DQS1_A",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "E10",
+      "name": "DQS1_c_A",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "E10",
+      "diff_pair_group": "LPDDR4X_DQS1_A",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "C3",
+      "name": "DMI0_A",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "C3"
+    },
+    {
+      "pin_id": "C10",
+      "name": "DMI1_A",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "C10"
+    },
+    {
+      "pin_id": "B2",
+      "name": "DQ0_A",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "B2"
+    },
+    {
+      "pin_id": "B4",
+      "name": "DQ7_A",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "B4"
+    },
+    {
+      "pin_id": "B11",
+      "name": "DQ8_A",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "B11"
+    },
+    {
+      "pin_id": "B9",
+      "name": "DQ15_A",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "B9"
+    },
+    {
+      "pin_id": "P8",
+      "name": "CK_t_B",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "P8",
+      "diff_pair_group": "LPDDR4X_CK_B",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "P9",
+      "name": "CK_c_B",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "P9",
+      "diff_pair_group": "LPDDR4X_CK_B",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "R4",
+      "name": "CS0_B",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "R4"
+    },
+    {
+      "pin_id": "P4",
+      "name": "CKE0_B",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "P4"
+    },
+    {
+      "pin_id": "T2",
+      "name": "ODT_CA_B",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "T2"
+    },
+    {
+      "pin_id": "R2",
+      "name": "CA0_B",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "R2"
+    },
+    {
+      "pin_id": "P2",
+      "name": "CA1_B",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "P2"
+    },
+    {
+      "pin_id": "R9",
+      "name": "CA2_B",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "R9"
+    },
+    {
+      "pin_id": "R10",
+      "name": "CA3_B",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "R10"
+    },
+    {
+      "pin_id": "R11",
+      "name": "CA4_B",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "R11"
+    },
+    {
+      "pin_id": "P11",
+      "name": "CA5_B",
+      "direction": "input",
+      "power_domain": "VDD2_1V1",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "P11"
+    },
+    {
+      "pin_id": "W3",
+      "name": "DQS0_t_B",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "W3",
+      "diff_pair_group": "LPDDR4X_DQS0_B",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "V3",
+      "name": "DQS0_c_B",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "V3",
+      "diff_pair_group": "LPDDR4X_DQS0_B",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "W10",
+      "name": "DQS1_t_B",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "W10",
+      "diff_pair_group": "LPDDR4X_DQS1_B",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "V10",
+      "name": "DQS1_c_B",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "V10",
+      "diff_pair_group": "LPDDR4X_DQS1_B",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "Y3",
+      "name": "DMI0_B",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "Y3"
+    },
+    {
+      "pin_id": "Y10",
+      "name": "DMI1_B",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "Y10"
+    },
+    {
+      "pin_id": "AA2",
+      "name": "DQ0_B",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "AA2"
+    },
+    {
+      "pin_id": "AA4",
+      "name": "DQ7_B",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "AA4"
+    },
+    {
+      "pin_id": "AA11",
+      "name": "DQ8_B",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "AA11"
+    },
+    {
+      "pin_id": "AA9",
+      "name": "DQ15_B",
+      "direction": "bidir",
+      "power_domain": "VDDQ_0V6",
+      "abs_min_v": -0.4,
+      "abs_max_v": 1.4,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+        "page": 8,
+        "table_ref": "\u00a73.3 200-Ball 512Mx32 Package Ballout (p.8); Table 22/23 (pp.42-43)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "ball_coord": "AA9"
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VDD1_1V8",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.7,
+      "v_max_v": 1.95,
+      "i_typ_ma": 20.0,
+      "i_max_ma": 100.0,
+      "max_ripple_mvpp": 45.0
+    },
+    {
+      "name": "VDD2_1V1",
+      "v_nom_v": 1.1,
+      "v_min_v": 1.06,
+      "v_max_v": 1.17,
+      "i_typ_ma": 250.0,
+      "i_max_ma": 900.0,
+      "max_ripple_mvpp": 45.0
+    },
+    {
+      "name": "VDDQ_0V6",
+      "v_nom_v": 0.6,
+      "v_min_v": 0.57,
+      "v_max_v": 0.65,
+      "i_typ_ma": 120.0,
+      "i_max_ma": 600.0,
+      "max_ripple_mvpp": 45.0
+    }
+  ],
+  "sequencing_edges": [
+    {
+      "before_rail": "VDD1_1V8",
+      "after_rail": "VDD2_1V1",
+      "min_delay_ms": 0.0,
+      "direction": "power_up"
+    },
+    {
+      "before_rail": "VDD2_1V1",
+      "after_rail": "VDDQ_0V6",
+      "min_delay_ms": 0.0,
+      "direction": "power_up"
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 10.6,
+    "courtyard_y_mm": 15.6,
+    "max_height_mm": 1.1,
+    "tj_max_degc": 85.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "120d3726640317fb60b7ee7ed48545c6b8e7e961ab915c4724d14907e48b44ff",
+    "revision": "AS4C512M32MD4V Rev 1.0 (JEDEC 200-Ball Ref) + SK hynix Product List Feb. 2021",
+    "extracted_at_utc": "2026-12-21T21:15:00Z"
+  }
+}

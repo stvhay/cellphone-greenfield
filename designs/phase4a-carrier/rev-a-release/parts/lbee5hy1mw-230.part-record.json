@@ -1,0 +1,132 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "LBEE5HY1MW-230",
+  "manufacturer": "Murata Electronics",
+  "description": "Bluetooth, WiFi 802.11a/b/g/n/ac, Bluetooth v5.0 Transceiver Module 2.4GHz, 5GHz Antenna Not Included Surface Mount",
+  "category": "Wi-Fi / Bluetooth Modules",
+  "package": {
+    "name": "LGA-72(7.9x7.3)",
+    "pin_count": 72,
+    "body_mm": [
+      7.9,
+      7.3,
+      1.1
+    ],
+    "mounting": "lga"
+  },
+  "lifecycle": "active",
+  "compliance": {
+    "rohs": "compliant",
+    "reach": "unaffected"
+  },
+  "parametric_specs": [
+    {
+      "key": "chipset",
+      "value": "CYW43455"
+    },
+    {
+      "key": "wlan_interface",
+      "value": "SDIO 3.0"
+    },
+    {
+      "key": "bt_interface",
+      "value": "HCI UART"
+    },
+    {
+      "key": "msl",
+      "value": "3"
+    }
+  ],
+  "offers": [
+    {
+      "distributor": "DigiKey",
+      "sku": "490-18383-1-ND",
+      "in_stock_qty": 9282,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 18.93
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 16.486
+        },
+        {
+          "qty": 25,
+          "unit_price_usd": 15.6368
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 14.4724
+        },
+        {
+          "qty": 250,
+          "unit_price_usd": 13.77544
+        },
+        {
+          "qty": 500,
+          "unit_price_usd": 13.30686
+        }
+      ],
+      "lead_time_days": 287
+    },
+    {
+      "distributor": "DigiKey",
+      "sku": "490-18383-6-ND",
+      "in_stock_qty": 9282,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1,
+          "unit_price_usd": 18.93
+        },
+        {
+          "qty": 10,
+          "unit_price_usd": 16.486
+        },
+        {
+          "qty": 25,
+          "unit_price_usd": 15.6368
+        },
+        {
+          "qty": 100,
+          "unit_price_usd": 14.4724
+        },
+        {
+          "qty": 250,
+          "unit_price_usd": 13.77544
+        },
+        {
+          "qty": 500,
+          "unit_price_usd": 13.30686
+        }
+      ],
+      "lead_time_days": 287
+    },
+    {
+      "distributor": "DigiKey",
+      "sku": "490-18383-2-ND",
+      "in_stock_qty": 9000,
+      "moq": 1000,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 1000,
+          "unit_price_usd": 12.69658
+        }
+      ],
+      "lead_time_days": 287
+    }
+  ],
+  "assets": {
+    "datasheet_url": "https://www.farnell.com/datasheets/2853020.pdf"
+  },
+  "provenance": {
+    "source_tool": "electronics-part-finder (digikey v4 kb cache ro)",
+    "snapshot_sha256": "70493e2403cba3aff15985aa39d5703113e0d7d0dd61e0c3fb08889cd6ae9452",
+    "fetched_at_utc": "2026-12-21T19:30:15Z"
+  }
+}

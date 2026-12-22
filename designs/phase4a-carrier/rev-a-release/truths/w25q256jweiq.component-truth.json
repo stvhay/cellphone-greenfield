@@ -1,0 +1,220 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "W25Q256JWEIQ",
+  "manufacturer": "Winbond Electronics",
+  "role": "storage",
+  "package": "WSON-8-EP(6x8)",
+  "part_record_sha256": "07cc315975e4c5561fb1d1002a5f85b419712b55b12f48d6805ea661cfda7dfb",
+  "openness": {
+    "tier": "O0",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "mainline",
+      "since_version": "5.4",
+      "driver_path": "drivers/mtd/spi-nor/winbond.c"
+    },
+    "uboot_mainline": {
+      "status": "mainline",
+      "since_version": "2020.07",
+      "driver_path": "drivers/mtd/spi/spi-nor-ids.c"
+    },
+    "zephyr_mainline": {
+      "status": "mainline",
+      "since_version": "3.0",
+      "driver_path": "drivers/flash/spi_nor.c"
+    },
+    "libcamera_supported": false,
+    "notes": "256Mbit (32MB) 1.8V Quad SPI NOR flash (QE=1 fixed on 'Q' suffix, WSON-8 8x6mm Package Code E). Exposed center pad is internally unconnected and may be grounded or left floating per \u00a710.2 (p.91)."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "CS_N",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.6,
+      "abs_max_v": 2.35,
+      "active_low": true,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 7,
+        "table_ref": "\u00a73.1/\u00a73.2 Pad Configuration & Description (p.7); \u00a79.1/\u00a79.2 (p.79); \u00a710.2 (p.91)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "DO_IO1",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.6,
+      "abs_max_v": 2.35,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 7,
+        "table_ref": "\u00a73.1/\u00a73.2 Pad Configuration & Description (p.7); \u00a79.1/\u00a79.2 (p.79); \u00a710.2 (p.91)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "WP_N_IO2",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.6,
+      "abs_max_v": 2.35,
+      "active_low": true,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 7,
+        "table_ref": "\u00a73.1/\u00a73.2 Pad Configuration & Description (p.7); \u00a79.1/\u00a79.2 (p.79); \u00a710.2 (p.91)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 7,
+        "table_ref": "\u00a73.1/\u00a73.2 Pad Configuration & Description (p.7); \u00a79.1/\u00a79.2 (p.79); \u00a710.2 (p.91)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "DI_IO0",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.6,
+      "abs_max_v": 2.35,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 7,
+        "table_ref": "\u00a73.1/\u00a73.2 Pad Configuration & Description (p.7); \u00a79.1/\u00a79.2 (p.79); \u00a710.2 (p.91)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "CLK",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.6,
+      "abs_max_v": 2.35,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 7,
+        "table_ref": "\u00a73.1/\u00a73.2 Pad Configuration & Description (p.7); \u00a79.1/\u00a79.2 (p.79); \u00a710.2 (p.91)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "HOLD_N_IO3",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.6,
+      "abs_max_v": 2.35,
+      "active_low": true,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 7,
+        "table_ref": "\u00a73.1/\u00a73.2 Pad Configuration & Description (p.7); \u00a79.1/\u00a79.2 (p.79); \u00a710.2 (p.91)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "8",
+      "name": "VCC",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.6,
+      "abs_max_v": 2.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 7,
+        "table_ref": "\u00a73.1/\u00a73.2 Pad Configuration & Description (p.7); \u00a79.1/\u00a79.2 (p.79); \u00a710.2 (p.91)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "EP",
+      "name": "THERMAL_PAD",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 91,
+        "table_ref": "\u00a710.2 8-Pad WSON 8x6-mm Note (p.91: NC internally, tie to GND or float)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.7,
+      "v_max_v": 1.95,
+      "i_typ_ma": 12.0,
+      "i_max_ma": 20.0,
+      "max_ripple_mvpp": 50.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 8.6,
+    "courtyard_y_mm": 6.6,
+    "max_height_mm": 0.8,
+    "tj_max_degc": 85.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+    "revision": "Rev J (Mar. 2021)",
+    "extracted_at_utc": "2026-12-21T21:15:00Z"
+  }
+}

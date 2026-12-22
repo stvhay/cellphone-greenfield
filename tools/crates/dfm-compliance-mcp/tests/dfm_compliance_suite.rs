@@ -2,6 +2,8 @@
 
 use std::path::PathBuf;
 
+use dfm_compliance_mcp::manifest::{BomRow, CplStubRow, FabArtifactEntry};
+use dfm_compliance_mcp::rules::compute_source_sha256;
 use dfm_compliance_mcp::{
     ComplianceChecks, DfmBundle, DfmSession, EsdPort, PcbDfmMetrics, TOOL_NAME, build_fab_manifest,
     dfm_tools, evaluate_dfm, parse_input_json,
@@ -121,6 +123,7 @@ fn rulepack_and_pcb_metrics_violations_emit_hdi_fab_capability() {
         min_space_mm: Some(0.06),
         min_microvia_drill_mm: Some(0.08),
         min_annular_ring_mm: Some(0.05),
+        min_microvia_annular_ring_mm: None,
         microvia_depth_mm: Some(0.12),
         microvia_aspect_ratio_max: Some(1.3),
         has_vippo: Some(true),
@@ -174,6 +177,7 @@ fn any_layer_hdi_tier1_accepts_aggressive_geometry() {
         min_space_mm: Some(0.05),
         min_microvia_drill_mm: Some(0.075),
         min_annular_ring_mm: Some(0.05),
+        min_microvia_annular_ring_mm: None,
         microvia_depth_mm: Some(0.075),
         microvia_aspect_ratio_max: Some(1.0),
         has_vippo: Some(true),
@@ -596,7 +600,103 @@ fn mcp_4verb_surface_fits_token_budget_and_handles_jsonrpc() {
         .as_str()
         .expect("text");
     let parsed: Value = serde_json::from_str(text).expect("parse topic payload");
+    assert!(
+        parsed["content"]
+            .as_str()
+            .expect("content")
+            .contains("microvia_ring >= 0.050 mm")
+    );
     assert_eq!(parsed["topic"], "fab_rulepacks");
+}
+
+#[test]
+fn microvia_annular_ring_is_separated_from_mechanical_ring_limit() {
+    // 1. Mechanical min_annular_ring_mm = 0.050 still fails HDI_FAB_CAPABILITY under default HDI rulepack.
+    let mut mech_fail = baseline_bundle();
+    mech_fail.pcb_metrics = Some(PcbDfmMetrics {
+        min_annular_ring_mm: Some(0.050),
+        ..Default::default()
+    });
+    let (r_mech, p_mech) = evaluate_dfm(&mech_fail, true);
+    assert!(!r_mech.ok);
+    assert_eq!(p_mech.min_microvia_annular_ring_mm, Some(0.050));
+    assert!(r_mech.errors.iter().any(|d| {
+        d.code == DiagnosticCode::DrcError
+            && d.subcode.as_deref() == Some("HDI_FAB_CAPABILITY")
+            && d.target.as_deref() == Some("pcb_metrics.min_annular_ring_mm")
+    }));
+
+    // 2. Mechanical 0.10 + laser microvia 0.050 passes under jlcpcb_pcbway_eurocircuits_hdi.
+    let mut hdi_pass = baseline_bundle();
+    hdi_pass.pcb_metrics = Some(PcbDfmMetrics {
+        min_annular_ring_mm: Some(0.10),
+        min_microvia_annular_ring_mm: Some(0.050),
+        ..Default::default()
+    });
+    let (r_pass, p_pass) = evaluate_dfm(&hdi_pass, true);
+    assert!(r_pass.is_clean(), "errors: {:?}", r_pass.errors);
+    assert_eq!(p_pass.min_microvia_annular_ring_mm, Some(0.050));
+
+    // 3. Laser microvia 0.040 fails under jlcpcb_pcbway_eurocircuits_hdi...
+    let mut laser_fail = baseline_bundle();
+    laser_fail.pcb_metrics = Some(PcbDfmMetrics {
+        min_annular_ring_mm: Some(0.10),
+        min_microvia_annular_ring_mm: Some(0.040),
+        ..Default::default()
+    });
+    let (r_lfail, _) = evaluate_dfm(&laser_fail, true);
+    assert!(!r_lfail.ok);
+    assert!(r_lfail.errors.iter().any(|d| {
+        d.code == DiagnosticCode::DrcError
+            && d.subcode.as_deref() == Some("HDI_FAB_CAPABILITY")
+            && d.target.as_deref() == Some("pcb_metrics.min_microvia_annular_ring_mm")
+    }));
+
+    // ...and passes under any_layer_hdi_tier1.
+    let mut tier1_pass = laser_fail;
+    if let Some(budget) = tier1_pass.budget.as_mut() {
+        budget.fab_profile.vendor_class = String::from("any_layer_hdi_tier1");
+    }
+    let (r_tier1, p_tier1) = evaluate_dfm(&tier1_pass, true);
+    assert!(r_tier1.is_clean(), "errors: {:?}", r_tier1.errors);
+    assert_eq!(p_tier1.min_microvia_annular_ring_mm, Some(0.040));
+
+    // 4. Omitting min_microvia_annular_ring_mm in JSON remains backwards-compatible.
+    let legacy_json = json!({
+        "budget": load_budget(),
+        "intent": load_intent(),
+        "mechanical": load_mech(),
+        "part_records": [load_part()],
+        "pcb_metrics": { "min_annular_ring_mm": 0.075 }
+    });
+    let legacy = parse_input_json(&legacy_json.to_string()).expect("legacy bundle parses");
+    assert_eq!(
+        legacy
+            .pcb_metrics
+            .as_ref()
+            .expect("metrics")
+            .min_microvia_annular_ring_mm,
+        None
+    );
+    let (r_legacy, _) = evaluate_dfm(&legacy, true);
+    assert!(r_legacy.is_clean(), "errors: {:?}", r_legacy.errors);
+
+    // 5. Non-finite min_microvia_annular_ring_mm fails with HDI_FAB_CAPABILITY and null measured.
+    let mut nan_case = baseline_bundle();
+    nan_case.pcb_metrics = Some(PcbDfmMetrics {
+        min_microvia_annular_ring_mm: Some(f64::NAN),
+        ..Default::default()
+    });
+    let (r_nan, _) = evaluate_dfm(&nan_case, true);
+    assert!(!r_nan.ok);
+    let nan_diag = r_nan
+        .errors
+        .iter()
+        .find(|d| d.target.as_deref() == Some("pcb_metrics.min_microvia_annular_ring_mm"))
+        .expect("nan diag");
+    assert_eq!(nan_diag.subcode.as_deref(), Some("HDI_FAB_CAPABILITY"));
+    assert_eq!(nan_diag.measured, None);
+    assert_eq!(nan_diag.limit, Some(0.050));
 }
 
 #[test]
@@ -667,4 +767,178 @@ fn draft_reexport_removes_stale_lockfile_and_forces_unfinalized_manifest_lock_da
     assert!(res2.get("stale_lockfile_removed").is_none());
 
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn manufacturing_bound_manifest_preserves_legacy_hash_emits_real_rows_and_locks_drift() {
+    // (a) Legacy bundle without bom_rows/cpl_rows/fab_artifacts produces exact legacy source_sha256
+    //     and legacy 6-entry stub manifest structure.
+    let legacy = baseline_bundle();
+    let legacy_payload = json!({
+        "budget": legacy.budget,
+        "intent": legacy.intent,
+        "mechanical": legacy.mechanical,
+        "pcb_metrics": legacy.pcb_metrics,
+        "compliance": legacy.compliance,
+        "part_records": legacy.part_records,
+    });
+    let expected_legacy_sha = dfm_compliance_mcp::rules::canonical_json_sha256(&legacy_payload);
+    assert_eq!(compute_source_sha256(&legacy), expected_legacy_sha);
+
+    let legacy_manifest = build_fab_manifest(&legacy);
+    assert_eq!(legacy_manifest.artifacts.len(), 6);
+    assert!(
+        legacy_manifest
+            .artifacts
+            .iter()
+            .any(|a| a.status == "manifest_stub")
+    );
+    assert!(
+        legacy_manifest
+            .cpl
+            .iter()
+            .any(|c| c.status == "stub_awaiting_kicad_pcb")
+    );
+
+    // (b) Bound bundle emits real non-zero CPL rows + real artifact digests + odbpp unavailable (zero stubs).
+    let mut bound = baseline_bundle();
+    bound.lock_version = Some(String::from("0.2.0"));
+    bound.lock_status = Some(String::from("final"));
+    bound.lock_date = Some(String::from("2026-12-21"));
+    bound.bom_rows = Some(vec![
+        BomRow {
+            mpn: String::from("STM32U575RIT6"),
+            manufacturer: Some(String::from("STMicroelectronics")),
+            refdes_list: vec![String::from("U3")],
+            qty: 1,
+            package: Some(String::from("LQFP-64")),
+            lifecycle: Some(String::from("active")),
+            snapshot_sha256: Some("a".repeat(64)),
+        },
+        BomRow {
+            mpn: String::from("INA232BIDDFR"),
+            manufacturer: Some(String::from("Texas Instruments")),
+            refdes_list: vec![String::from("U28")],
+            qty: 1,
+            package: Some(String::from("SOT-23-8")),
+            lifecycle: Some(String::from("active")),
+            snapshot_sha256: Some("b".repeat(64)),
+        },
+        BomRow {
+            mpn: String::from("INA232BIDDFR"),
+            manufacturer: Some(String::from("Texas Instruments")),
+            refdes_list: vec![String::from("U27")],
+            qty: 1,
+            package: Some(String::from("SOT-23-8")),
+            lifecycle: Some(String::from("active")),
+            snapshot_sha256: Some("b".repeat(64)),
+        },
+    ]);
+    bound.cpl_rows = Some(vec![
+        CplStubRow {
+            refdes: String::from("U3"),
+            mpn: String::from("STM32U575RIT6"),
+            mid_x_mm: 12.5,
+            mid_y_mm: -8.25,
+            rotation_deg: 90.0,
+            side: String::from("top"),
+            status: String::from("generated_from_kicad_pcb"),
+        },
+        CplStubRow {
+            refdes: String::from("U27"),
+            mpn: String::from("INA232BIDDFR"),
+            mid_x_mm: -14.0,
+            mid_y_mm: 21.5,
+            rotation_deg: 0.0,
+            side: String::from("top"),
+            status: String::from("generated_from_kicad_pcb"),
+        },
+    ]);
+    bound.fab_artifacts = Some(vec![
+        FabArtifactEntry {
+            kind: String::from("gerber"),
+            filename: String::from("gerbers/board-F_Cu.gtl"),
+            format: String::from("RS-274X"),
+            status: String::from("generated"),
+            sha256: "c".repeat(64),
+        },
+        FabArtifactEntry {
+            kind: String::from("odbpp"),
+            filename: String::from("board.odb.tgz"),
+            format: String::from("ODB++"),
+            status: String::from("unavailable"),
+            sha256: String::new(),
+        },
+    ]);
+
+    let bound_sha = compute_source_sha256(&bound);
+    assert_ne!(bound_sha, expected_legacy_sha);
+
+    let bound_manifest = build_fab_manifest(&bound);
+    assert_eq!(bound_manifest.bom.len(), 3);
+    assert_eq!(bound_manifest.bom[0].refdes_list, vec!["U27"]);
+    assert_eq!(bound_manifest.bom[1].refdes_list, vec!["U28"]);
+    assert_eq!(bound_manifest.cpl.len(), 2);
+    assert_eq!(bound_manifest.cpl[0].refdes, "U27");
+    assert!((bound_manifest.cpl[0].mid_x_mm - (-14.0)).abs() < 1e-9);
+    assert_eq!(bound_manifest.artifacts.len(), 2);
+    let odbpp = bound_manifest
+        .artifacts
+        .iter()
+        .find(|a| a.kind == "odbpp")
+        .expect("odbpp entry");
+    assert_eq!(odbpp.status, "unavailable");
+    assert_eq!(odbpp.sha256, "");
+    let manifest_json = serde_json::to_string(&bound_manifest).expect("ser manifest");
+    assert!(!manifest_json.contains("manifest_stub"));
+    assert!(!manifest_json.contains("stub_awaiting_kicad_pcb"));
+
+    // (c) Finalized lockfile passes cleanly; tampering CPL MPN or artifact digest triggers LOCKFILE_DRIFT (exit 3).
+    let (ok_r, ok_p) = evaluate_dfm(&bound, true);
+    assert!(ok_r.is_clean(), "errors: {:?}", ok_r.errors);
+    let mut lock = VersionLockFile::new(TOOL_NAME);
+    lock.record_finalized(
+        &ok_p.lock_version,
+        VersionLockEntry {
+            date: String::from("2026-12-21"),
+            source_sha256: ok_p.source_sha256.clone(),
+            assets_sha256: ok_p.assets_sha256.clone(),
+        },
+    )
+    .expect("record finalized");
+    bound.lockfile = Some(lock);
+
+    let mut s_ok = DfmSession::new();
+    let (ok_code, _) = s_ok.eval_json(&serde_json::to_string(&bound).expect("ser"), true);
+    assert_eq!(ok_code, 0);
+
+    // Tamper CPL MPN -> exit 3 with LOCKFILE_DRIFT
+    let mut bad_cpl = bound.clone();
+    bad_cpl.cpl_rows.as_mut().expect("cpl")[0].mpn = String::from("TAMPERED-MPN");
+    let mut s_cpl = DfmSession::new();
+    let (cpl_code, cpl_payload) =
+        s_cpl.eval_json(&serde_json::to_string(&bad_cpl).expect("ser"), true);
+    assert_eq!(cpl_code, 3);
+    assert!(
+        cpl_payload["errors"]
+            .as_array()
+            .expect("errors")
+            .iter()
+            .any(|e| e["subcode"] == "LOCKFILE_DRIFT")
+    );
+
+    // Tamper artifact digest -> exit 3 with LOCKFILE_DRIFT
+    let mut bad_art = bound.clone();
+    bad_art.fab_artifacts.as_mut().expect("art")[0].sha256 = "d".repeat(64);
+    let mut s_art = DfmSession::new();
+    let (art_code, art_payload) =
+        s_art.eval_json(&serde_json::to_string(&bad_art).expect("ser"), true);
+    assert_eq!(art_code, 3);
+    assert!(
+        art_payload["errors"]
+            .as_array()
+            .expect("errors")
+            .iter()
+            .any(|e| e["subcode"] == "LOCKFILE_DRIFT")
+    );
 }

@@ -1,0 +1,877 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TS3DV642A0RUAR",
+  "manufacturer": "Texas Instruments",
+  "role": "bus_isolator",
+  "package": "WFQFN-42-EP(3.5x9)",
+  "part_record_sha256": "3c16373ec6d30fd37ef8e267f7af65206be341b552a31291703c7595f0c18714",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "12-channel 7.5GHz (Port B) / 6.9GHz (Port A) bidirectional 1:2 MUX/DEMUX with 1.8V-compatible control (VIH>=1.4V, VIL<=0.5V), Hi-Z power-down (ICC_PD<=6uA when EN=LOW), and Ioff protection (U40 isolating J4 MIPI CSI-2 + CAM_I2C under SW4 kill_sw_cam)."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "VCC",
+      "direction": "power_in",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "EN",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "SCL",
+      "direction": "bidir",
+      "power_domain": "VDD_CAM_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "SDA",
+      "direction": "bidir",
+      "power_domain": "VDD_CAM_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "D0+",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_COM_D0",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "6",
+      "name": "D0-",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_COM_D0",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "7",
+      "name": "D1+",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_COM_D1",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "8",
+      "name": "D1-",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_COM_D1",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "9",
+      "name": "NC_9",
+      "direction": "nc",
+      "power_domain": "NC",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "10",
+      "name": "D2+",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_COM_D2",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "11",
+      "name": "D2-",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_COM_D2",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "12",
+      "name": "D3+",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_COM_D3",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "13",
+      "name": "D3-",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_COM_D3",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "14",
+      "name": "HPD",
+      "direction": "bidir",
+      "power_domain": "VDD_CAM_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "15",
+      "name": "CEC",
+      "direction": "bidir",
+      "power_domain": "VDD_CAM_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "16",
+      "name": "SEL1",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "strapping_role": "Tied LOW via 10kOhm for Port A"
+    },
+    {
+      "pin_id": "17",
+      "name": "SEL2",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "strapping_role": "Tied LOW via 10kOhm for Port A"
+    },
+    {
+      "pin_id": "18",
+      "name": "CEC_A",
+      "direction": "bidir",
+      "power_domain": "VDD_CAM_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "19",
+      "name": "HPD_A",
+      "direction": "bidir",
+      "power_domain": "VDD_CAM_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "20",
+      "name": "CEC_B",
+      "direction": "bidir",
+      "power_domain": "VDD_CAM_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "21",
+      "name": "HPD_B",
+      "direction": "bidir",
+      "power_domain": "VDD_CAM_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "22",
+      "name": "D3-B",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_B_D3",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "23",
+      "name": "D3+B",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_B_D3",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "24",
+      "name": "D2-B",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_B_D2",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "25",
+      "name": "D2+B",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_B_D2",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "26",
+      "name": "D1-B",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_B_D1",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "27",
+      "name": "D1+B",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_B_D1",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "28",
+      "name": "D0-B",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_B_D0",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "29",
+      "name": "D0+B",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_B_D0",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "30",
+      "name": "NC_30",
+      "direction": "nc",
+      "power_domain": "NC",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "31",
+      "name": "D3-A",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_A_D3",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "32",
+      "name": "D3+A",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_A_D3",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "33",
+      "name": "D2-A",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_A_D2",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "34",
+      "name": "D2+A",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_A_D2",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "35",
+      "name": "D1-A",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_A_D1",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "36",
+      "name": "D1+A",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_A_D1",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "37",
+      "name": "D0-A",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_A_D0",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "38",
+      "name": "D0+A",
+      "direction": "bidir",
+      "power_domain": "MIPI_CSI",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "TS3DV_A_D0",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "39",
+      "name": "SDA_B",
+      "direction": "bidir",
+      "power_domain": "VDD_CAM_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "40",
+      "name": "SCL_B",
+      "direction": "bidir",
+      "power_domain": "VDD_CAM_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "41",
+      "name": "SDA_A",
+      "direction": "bidir",
+      "power_domain": "VDD_CAM_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "42",
+      "name": "SCL_A",
+      "direction": "bidir",
+      "power_domain": "VDD_CAM_1V8",
+      "abs_min_v": -0.5,
+      "abs_max_v": 5.5,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 4,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "EP",
+      "name": "GND_POWERPAD",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+        "page": 5,
+        "table_ref": "\u00a75 Pin Functions (pp.4-5); \u00a76.1/\u00a76.3/\u00a76.4 (p.6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VDD_3V3_IO",
+      "v_nom_v": 3.3,
+      "v_min_v": 2.6,
+      "v_max_v": 4.5,
+      "i_typ_ma": 0.05,
+      "i_max_ma": 0.1,
+      "max_ripple_mvpp": 100.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 9.6,
+    "courtyard_y_mm": 4.1,
+    "max_height_mm": 0.8,
+    "thermal_theta_ja_degc_per_w": 31.5,
+    "tj_max_degc": 85.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "31e45a0729bc2e7164293fa902dd6daaa9089d51490518f80513a7bcaaea45d8",
+    "revision": "SCDS343F (Aug. 2018)",
+    "extracted_at_utc": "2026-12-21T21:15:00Z"
+  }
+}
