@@ -2,7 +2,7 @@
   "schema_version": "0.1.0",
   "base_intent": "designs/phase4a-carrier/rev-a-release/electrical-intent.json",
   "base_source_sha256": "92d96cf7fa6163aad8746633a9b3b6bc0a843bc6356ed6b4ecaada8978deb78b",
-  "rev_b_source_sha256": "aa85ece1d25b6218f3b8c71113704951916eb4d2f13061e61e9bdf42cb60d7d6",
+  "rev_b_source_sha256": "e99ef151f88120019139ed86ec1d626dbe2f24de621242b41d81543245b5729f",
   "adr_ref": "ADR-0009",
   "ballmap_ref": "designs/phase4a-carrier/rev-a-release/rk3588s-ballmap-rev1.1.json",
   "datasheet_checks_required": [
@@ -63,8 +63,8 @@
     "u45_b_side_u44_pcm": {
       "S1B": "U44.A1 BB_PCM_CLK",
       "S2B": "U44.A2 BB_PCM_SYNC",
-      "S3B": "U44.A3 BB_PCM_DIN",
-      "S4B": "U44.A4Y BB_PCM_DOUT"
+      "S3B": "U44.A4Y BB_PCM_DOUT",
+      "S4B": "U44.A3 BB_PCM_DIN"
     },
     "u45_d_side_codec": {
       "D1": "U8.SCLK",

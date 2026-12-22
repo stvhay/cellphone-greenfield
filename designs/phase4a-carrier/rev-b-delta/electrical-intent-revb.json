@@ -1,7 +1,7 @@
 {
   "schema_version": "0.1.0",
   "board_id": "openphone-v1-phase4a-carrier-revb",
-  "source_sha256": "aa85ece1d25b6218f3b8c71113704951916eb4d2f13061e61e9bdf42cb60d7d6",
+  "source_sha256": "e99ef151f88120019139ed86ec1d626dbe2f24de621242b41d81543245b5729f",
   "instances": [
     {
       "hierarchical_id": "ap.core.U1",
@@ -2509,18 +2509,18 @@
       "bus_id": "bb_pcm_i2s"
     },
     {
-      "pad_id": "U45_S3B_BB_PCM_DIN",
+      "pad_id": "U45_S3B_BB_PCM_DOUT",
       "peripheral": "audio.pcm_mux.U45",
-      "signal": "S3B_PCM_DIN",
+      "signal": "S3B_PCM_DOUT",
       "bank_rail": "1V8_AON",
       "peer_io_v": 1.8,
       "mux_mode": "PCM_1V8",
       "bus_id": "bb_pcm_i2s"
     },
     {
-      "pad_id": "U45_S4B_BB_PCM_DOUT",
+      "pad_id": "U45_S4B_BB_PCM_DIN",
       "peripheral": "audio.pcm_mux.U45",
-      "signal": "S4B_PCM_DOUT",
+      "signal": "S4B_PCM_DIN",
       "bank_rail": "1V8_AON",
       "peer_io_v": 1.8,
       "mux_mode": "PCM_1V8",

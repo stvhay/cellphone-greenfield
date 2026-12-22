@@ -6,7 +6,7 @@
 	model = "OpenPhone v1 (openphone-v1-phase4a-carrier-revb)";
 	compatible = "openphone,openphone-v1-phase4a-carrier-revb";
 	openphone,board-id = "openphone-v1-phase4a-carrier-revb";
-	openphone,source-sha256 = "aa85ece1d25b6218f3b8c71113704951916eb4d2f13061e61e9bdf42cb60d7d6";
+	openphone,source-sha256 = "e99ef151f88120019139ed86ec1d626dbe2f24de621242b41d81543245b5729f";
 
 	regulators {
 		compatible = "openphone,regulators";
@@ -416,7 +416,7 @@
 		audio-pcm_mux-u45@1 {
 			reg = <0x1>;
 			openphone,peripheral = "audio.pcm_mux.U45";
-			openphone,signals = "S1B_PCM_CLK", "S2B_PCM_SYNC", "S3B_PCM_DIN", "S4B_PCM_DOUT";
+			openphone,signals = "S1B_PCM_CLK", "S2B_PCM_SYNC", "S3B_PCM_DOUT", "S4B_PCM_DIN";
 			openphone,mux-modes = "PCM_1V8";
 			openphone,bank-rails = "1V8_AON";
 		};
