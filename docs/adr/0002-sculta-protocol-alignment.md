@@ -26,5 +26,5 @@ Smartphone verification requires much richer data (ballout provenance, power DAG
 ## Consequences
 
 - Existing `sculta-core` tooling parses every `verifier-report.json` and `.sculta-meta.json` cleanly on day one.
-- `scripts/validate_schemas.py` actively checks exact 25/25 `DiagnosticCode` parity against `/Users/hays/Projects/sculta-variants/sculta-core/crates/sculta-lint/src/lib.rs` whenever the sibling repo is present.
+- `scripts/validate_schemas.py` actively checks exact 25/25 `DiagnosticCode` parity against `../sculta-variants/sculta-core/crates/sculta-lint/src/lib.rs` (overridable via `SCULTA_LINT_RS`) whenever the sibling repo is present.
 - Optional upstream addition of `subcode` or hardware `Location` fields in `sculta-lint` remains a non-blocking future enhancement.

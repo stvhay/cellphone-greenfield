@@ -3,11 +3,11 @@
 - **Status:** Accepted
 - **Date:** `2026-12-20`
 - **Deciders:** Project owner (explicit approval)
-- **References:** `/Users/hays/.t3/projects/electronics-part-finder/docs/SPEC.md`, [CONTRACT.md](../../CONTRACT.md), [ADR 0002](0002-sculta-protocol-alignment.md)
+- **References:** `../electronics-part-finder/docs/SPEC.md`, [CONTRACT.md](../../CONTRACT.md), [ADR 0002](0002-sculta-protocol-alignment.md)
 
 ## Context
 
-`cellphone-greenfield` `0.1.0` originally split component sourcing (`digikey-mcp` → `part-record.json`) and silicon truth/openness (`datasheet-mcp` → `component-truth.json`) into two separate companion repositories. Meanwhile, `/Users/hays/.t3/projects/electronics-part-finder` (renamed from `digikey-mcp` / `partkb @ 3c9f1b4` to `epf` / `epf-mcp` at `53e60ac`) converged on a single MPN-centric local-first knowledge base covering sourcing, BOM economics, datasheet PDF slicing, quote-verified `SpecClaim`s, `PinMap`/`PowerSequencing`, BSDL/IBIS/pinmux importers, `verify-symbol`, and upstream Linux/`libcamera`/U-Boot/Coreboot/Zephyr/`linux-firmware` openness indexing.
+`cellphone-greenfield` `0.1.0` originally split component sourcing (`digikey-mcp` → `part-record.json`) and silicon truth/openness (`datasheet-mcp` → `component-truth.json`) into two separate companion repositories. Meanwhile, `../electronics-part-finder` (renamed from `digikey-mcp` / `partkb @ 3c9f1b4` to `epf` / `epf-mcp` at `53e60ac`) converged on a single MPN-centric local-first knowledge base covering sourcing, BOM economics, datasheet PDF slicing, quote-verified `SpecClaim`s, `PinMap`/`PowerSequencing`, BSDL/IBIS/pinmux importers, `verify-symbol`, and upstream Linux/`libcamera`/U-Boot/Coreboot/Zephyr/`linux-firmware` openness indexing.
 
 Maintaining two separate repositories would duplicate MPN normalization, content-addressed PDF blob storage, and conflict tracking. Six concrete contract differences also existed between `cellphone-greenfield` `0.1.0` and `epf` `v1.0` (`53e60ac`).
 

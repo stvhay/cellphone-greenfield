@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import sqlite3
 import sys
 from pathlib import Path
@@ -24,7 +25,12 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PHASE0_DIR = REPO_ROOT / "examples" / "phase0-sourcing"
 OUT_DIR = REPO_ROOT / "designs" / "phase4a-carrier" / "parts"
-JLCPCB_DB = Path("/Users/hays/.local/share/epf/catalogs/jlcpcb.sqlite")
+JLCPCB_DB = Path(
+    os.environ.get(
+        "EPF_JLCPCB_DB",
+        str(Path.home() / ".local" / "share" / "epf" / "catalogs" / "jlcpcb.sqlite"),
+    )
+)
 SCHEMA_PATH = REPO_ROOT / "schemas" / "part-record.schema.json"
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))

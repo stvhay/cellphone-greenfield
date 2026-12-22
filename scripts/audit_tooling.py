@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import platform
 import re
 import shutil
@@ -23,16 +24,16 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 IN_REPO_CRATES = REPO_ROOT / "tools" / "crates"
 
 SEARCH_ROOTS = [
-    Path("/Users/hays/Projects"),
-    Path("/Users/hays/.t3/projects"),
+    REPO_ROOT.parent,
+    Path.home() / ".t3" / "projects",
 ]
 
 PRIMARY_REPOS = [
-    ("sculta-variants", Path("/Users/hays/Projects/sculta-variants")),
-    ("sculta-core", Path("/Users/hays/Projects/sculta-variants/sculta-core")),
-    ("sculta-2d", Path("/Users/hays/Projects/sculta-variants/sculta-2d")),
-    ("sculta-doc", Path("/Users/hays/Projects/sculta-variants/sculta-doc")),
-    ("electronics-part-finder", Path("/Users/hays/.t3/projects/electronics-part-finder")),
+    ("sculta-variants", REPO_ROOT.parent / "sculta-variants"),
+    ("sculta-core", REPO_ROOT.parent / "sculta-variants" / "sculta-core"),
+    ("sculta-2d", REPO_ROOT.parent / "sculta-variants" / "sculta-2d"),
+    ("sculta-doc", REPO_ROOT.parent / "sculta-variants" / "sculta-doc"),
+    ("electronics-part-finder", Path.home() / ".t3" / "projects" / "electronics-part-finder"),
 ]
 
 PLANNED_COMPANIONS = [
@@ -270,8 +271,14 @@ def probe_credential_names() -> dict[str, Any]:
     return {"store_present": True, "matched_entries": matched}
 
 
-def probe_knuth() -> dict[str, Any]:
-    """Opt-in read-only SSH probe of remote x86_64 solver host knuth."""
+def probe_remote_solver_host(host: str | None = None) -> dict[str, Any]:
+    """Opt-in read-only SSH probe of a remote x86_64 solver host."""
+    target = (host if host is not None else os.environ.get("CG_SOLVER_HOST", "")).strip()
+    if not target:
+        return {"configured": False, "reachable": False}
+    if target.startswith("-") or not re.fullmatch(r"[A-Za-z0-9._@-]+", target):
+        return {"configured": True, "reachable": False}
+
     remote_script = (
         "echo ARCH=$(uname -m);"
         "echo CPUS=$(nproc);"
@@ -279,11 +286,11 @@ def probe_knuth() -> dict[str, Any]:
         "echo DISK_AVAIL=$(df -h / | awk 'NR==2 {print $4}');"
         "echo DOCKER=$(docker --version 2>/dev/null || echo MISSING);"
         "echo IMAGES=$(docker images --format '{{.Repository}}:{{.Tag}}' 2>/dev/null "
-        "| grep -iE 'hw-solvers|cellphone-solvers|openems|elmer' | paste -sd, - || true)"
+        "| grep -iE 'cellphone-solvers|openems|elmer' | paste -sd, - || true)"
     )
     try:
         proc = subprocess.run(
-            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", "knuth", remote_script],
+            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", "--", target, remote_script],
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             text=True,
@@ -291,9 +298,9 @@ def probe_knuth() -> dict[str, Any]:
             check=False,
         )
     except (OSError, subprocess.SubprocessError):
-        return {"reachable": False}
+        return {"configured": True, "reachable": False}
     if proc.returncode != 0 or not proc.stdout.strip():
-        return {"reachable": False}
+        return {"configured": True, "reachable": False}
     kv: dict[str, str] = {}
     for line in proc.stdout.splitlines():
         if "=" in line:
@@ -302,6 +309,7 @@ def probe_knuth() -> dict[str, Any]:
     raw_imgs = kv.get("IMAGES", "")
     solver_images = [img for img in raw_imgs.split(",") if img]
     return {
+        "configured": True,
         "reachable": True,
         "arch": kv.get("ARCH"),
         "cpus": int(kv["CPUS"]) if re.fullmatch(r"\d+", kv.get("CPUS", "")) else kv.get("CPUS"),
@@ -312,7 +320,7 @@ def probe_knuth() -> dict[str, Any]:
     }
 
 
-def collect_report(include_knuth: bool = False) -> dict[str, Any]:
+def collect_report(include_remote: bool = False, remote_host: str | None = None) -> dict[str, Any]:
     report: dict[str, Any] = {
         "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "host": probe_host(),
@@ -321,8 +329,8 @@ def collect_report(include_knuth: bool = False) -> dict[str, Any]:
         "python_packages": probe_python_packages(),
         "credentials": probe_credential_names(),
     }
-    if include_knuth:
-        report["knuth"] = probe_knuth()
+    if include_remote:
+        report["remote_solver_host"] = probe_remote_solver_host(host=remote_host)
     return report
 
 
@@ -400,20 +408,22 @@ def format_markdown(report: dict[str, Any]) -> str:
         matched = ", ".join(f"`{m}`" for m in creds["matched_entries"])
         lines.append(f"- **dev-pass (`digikey`/`mouser`/`partkb`/`epf` names only):** {matched}")
 
-    if "knuth" in report:
+    if "remote_solver_host" in report:
         lines.append("")
-        lines.append("## Remote Solver Host (`knuth`)")
+        lines.append("## Remote Solver Host")
         lines.append("")
-        knuth = report["knuth"]
-        if not knuth.get("reachable"):
+        remote = report["remote_solver_host"]
+        if not remote.get("configured"):
+            lines.append("- **Status:** not configured (set `CG_SOLVER_HOST` or pass `--host <ssh_host>`)")
+        elif not remote.get("reachable"):
             lines.append("- **Status:** unreachable via SSH (`BatchMode=yes`, `ConnectTimeout=3`)")
         else:
-            imgs = ", ".join(f"`{i}`" for i in knuth.get("solver_images", [])) or "none built yet"
+            imgs = ", ".join(f"`{i}`" for i in remote.get("solver_images", [])) or "none built yet"
             lines.append(
-                f"- **Host:** reachable | `{knuth.get('arch')}` | `{knuth.get('cpus')}` CPUs | "
-                f"RAM avail `{knuth.get('mem_avail')}` | Disk avail `{knuth.get('disk_avail')}`"
+                f"- **Host:** reachable | `{remote.get('arch')}` | `{remote.get('cpus')}` CPUs | "
+                f"RAM avail `{remote.get('mem_avail')}` | Disk avail `{remote.get('disk_avail')}`"
             )
-            lines.append(f"- **Docker:** `{knuth.get('docker_version')}`")
+            lines.append(f"- **Docker:** `{remote.get('docker_version')}`")
             lines.append(f"- **Solver images:** {imgs}")
     return "\n".join(lines)
 
@@ -421,16 +431,21 @@ def format_markdown(report: dict[str, Any]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Read-only tooling readiness audit.")
     parser.add_argument(
-        "--knuth",
+        "--remote",
         action="store_true",
-        help="Opt-in read-only SSH probe of remote x86_64 solver host knuth.",
+        help="Opt-in read-only SSH probe of remote x86_64 solver host (via --host or CG_SOLVER_HOST).",
+    )
+    parser.add_argument(
+        "--host",
+        default=None,
+        help="SSH target host for --remote (default: $CG_SOLVER_HOST).",
     )
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--json", action="store_true", help="Emit structured JSON report.")
     group.add_argument("--summary", action="store_true", help="Emit concise one-line summary.")
     args = parser.parse_args()
 
-    report = collect_report(include_knuth=args.knuth)
+    report = collect_report(include_remote=args.remote, remote_host=args.host)
     if args.json:
         print(json.dumps(report, indent=2))
     elif args.summary:
