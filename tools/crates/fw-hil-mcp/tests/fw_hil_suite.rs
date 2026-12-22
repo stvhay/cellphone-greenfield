@@ -643,7 +643,7 @@ fn revb_bus_compatibles_and_ec_overlay_ina232_hold_time() {
         PinmuxAssignment {
             pad_id: String::from("EC_PA15_SPI3_NSS"),
             peripheral: String::from("security.nor_mux.U43"),
-            signal: String::from("S1B_CS_N"),
+            signal: String::from("S1A_CS_N"),
             bank_rail: String::from("1V8_AON"),
             peer_io_v: 1.8,
             mux_mode: String::from("AF6_SPI3"),
@@ -796,4 +796,122 @@ fn revb_collisions_uart2_i2c_0x38_0x4a_and_3v3_on_1v8_aon() {
         &evaluate_fw_hil(&b_v, true).0,
         "IO_BANK_VOLTAGE_CONFLICT"
     ));
+}
+
+#[test]
+fn ec_overlay_uses_canonical_sw1_to_sw5_sense_index_order() {
+    let bundle = load_baseline_bundle();
+    let ov = generate_ec_overlay(&bundle.intent);
+
+    let expected = [
+        ("kill_sw_cell", "cellular", 0usize),
+        ("kill_sw_wifi", "wifi_bt", 1usize),
+        ("kill_sw_mic", "microphone", 2usize),
+        ("kill_sw_cam", "camera", 3usize),
+        ("kill_sw_gnss", "gnss", 4usize),
+    ];
+    for (node, domain, idx) in expected {
+        let needle = format!(
+            "\t\t{node} {{\n\t\t\tlabel = \"{node}\";\n\t\t\topenphone,domain = \"{domain}\";\n\t\t\topenphone,sense-index = <{idx}>;"
+        );
+        assert!(
+            ov.contains(&needle),
+            "expected canonical sense-index {idx} for {node} ({domain}) in overlay:\n{ov}"
+        );
+    }
+}
+
+#[test]
+fn i2c_bus_emits_controller_props_without_synthetic_reg_zero() {
+    let mut bundle = load_baseline_bundle();
+    bundle.intent.pinmux_assignments.extend([
+        PinmuxAssignment {
+            pad_id: String::from("AP_AK39_I2C2_SCL_M0"),
+            peripheral: String::from("ap.core.U1"),
+            signal: String::from("I2C2_SCL_M0"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("I2C2_M0"),
+            bus_id: Some(String::from("ap_ec_i2c")),
+            i2c_addr_7bit: None,
+        },
+        PinmuxAssignment {
+            pad_id: String::from("AP_AM40_I2C2_SDA_M0"),
+            peripheral: String::from("ap.core.U1"),
+            signal: String::from("I2C2_SDA_M0"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("I2C2_M0"),
+            bus_id: Some(String::from("ap_ec_i2c")),
+            i2c_addr_7bit: None,
+        },
+        PinmuxAssignment {
+            pad_id: String::from("EC_PB13_I2C2_SCL"),
+            peripheral: String::from("ec.ctrl.U3"),
+            signal: String::from("PB13"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("AF4_I2C2"),
+            bus_id: Some(String::from("ap_ec_i2c")),
+            i2c_addr_7bit: Some(String::from("0x38")),
+        },
+        PinmuxAssignment {
+            pad_id: String::from("EC_PB14_I2C2_SDA"),
+            peripheral: String::from("ec.ctrl.U3"),
+            signal: String::from("PB14"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("AF4_I2C2"),
+            bus_id: Some(String::from("ap_ec_i2c")),
+            i2c_addr_7bit: Some(String::from("0x38")),
+        },
+    ]);
+
+    for (label, text) in [
+        ("dts", generate_dts(&bundle.intent)),
+        ("overlay", generate_ec_overlay(&bundle.intent)),
+    ] {
+        let bus_start = text
+            .find("ap_ec_i2c {")
+            .unwrap_or_else(|| panic!("missing ap_ec_i2c in {label}:\n{text}"));
+        let bus_slice = &text[bus_start..];
+        let bus_end = bus_slice
+            .find("\n\t};")
+            .or_else(|| bus_slice.find("\n\t\t};"))
+            .unwrap_or(bus_slice.len());
+        let block = &bus_slice[..bus_end];
+
+        assert!(
+            !block.contains("ap-core-u1@0"),
+            "synthetic controller child node leaked into {label} ap_ec_i2c:\n{block}"
+        );
+        assert!(
+            !block.contains("reg = <0x0>;"),
+            "synthetic reg = <0x0> leaked into {label} ap_ec_i2c:\n{block}"
+        );
+        assert!(
+            block.contains("openphone,controller-peripheral = \"ap.core.U1\";"),
+            "missing controller-peripheral in {label}:\n{block}"
+        );
+        assert!(
+            block.contains("openphone,controller-signals = \"I2C2_SCL_M0\", \"I2C2_SDA_M0\";"),
+            "missing controller-signals in {label}:\n{block}"
+        );
+        assert!(
+            block.contains("openphone,controller-mux-modes = \"I2C2_M0\";"),
+            "missing controller-mux-modes in {label}:\n{block}"
+        );
+        assert!(
+            block.contains("openphone,controller-bank-rails = \"1V8_AON\";"),
+            "missing controller-bank-rails in {label}:\n{block}"
+        );
+        assert!(
+            block.contains("ec-ctrl-u3@38 {"),
+            "missing real target ec-ctrl-u3@38 in {label}:\n{block}"
+        );
+        assert!(
+            block.contains("reg = <0x38>;"),
+            "missing real target reg = <0x38> in {label}:\n{block}"
+        );
+    }
 }

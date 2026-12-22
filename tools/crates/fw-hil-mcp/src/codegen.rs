@@ -168,7 +168,13 @@ fn write_bus_device_nodes(
     });
 
     let has_any_addr = devices.iter().any(|d| d.addr.is_some());
-    let assign_synthetic_reg = !has_any_addr && !devices.is_empty();
+    let is_i2c_with_targets = compat == "openphone,i2c-bus" && has_any_addr;
+    let (controllers, child_devices): (Vec<BusDevice>, Vec<BusDevice>) = if is_i2c_with_targets {
+        devices.into_iter().partition(|d| d.addr.is_none())
+    } else {
+        (Vec::new(), devices)
+    };
+    let assign_synthetic_reg = !has_any_addr && !child_devices.is_empty();
 
     let _ = writeln!(out);
     let _ = writeln!(out, "{indent}{bus_node} {{");
@@ -177,18 +183,61 @@ fn write_bus_device_nodes(
     for prop in extra_bus_props {
         let _ = writeln!(out, "{indent}\t{prop}");
     }
+    if !controllers.is_empty() {
+        let ctrl_peripherals = controllers
+            .iter()
+            .map(|c| format!("\"{}\"", escape_dts_string(&c.peripheral)))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut ctrl_signals = BTreeSet::new();
+        let mut ctrl_mux_modes = BTreeSet::new();
+        let mut ctrl_bank_rails = BTreeSet::new();
+        for c in &controllers {
+            ctrl_signals.extend(c.signals.iter().cloned());
+            ctrl_mux_modes.extend(c.mux_modes.iter().cloned());
+            ctrl_bank_rails.extend(c.bank_rails.iter().cloned());
+        }
+        let _ = writeln!(
+            out,
+            "{indent}\topenphone,controller-peripheral = {ctrl_peripherals};"
+        );
+        if !ctrl_signals.is_empty() {
+            let joined = ctrl_signals
+                .iter()
+                .map(|s| format!("\"{}\"", escape_dts_string(s)))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let _ = writeln!(out, "{indent}\topenphone,controller-signals = {joined};");
+        }
+        if !ctrl_mux_modes.is_empty() {
+            let joined = ctrl_mux_modes
+                .iter()
+                .map(|s| format!("\"{}\"", escape_dts_string(s)))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let _ = writeln!(out, "{indent}\topenphone,controller-mux-modes = {joined};");
+        }
+        if !ctrl_bank_rails.is_empty() {
+            let joined = ctrl_bank_rails
+                .iter()
+                .map(|s| format!("\"{}\"", escape_dts_string(s)))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let _ = writeln!(out, "{indent}\topenphone,controller-bank-rails = {joined};");
+        }
+    }
     if has_any_addr || assign_synthetic_reg {
         let _ = writeln!(out, "{indent}\t#address-cells = <1>;");
         let _ = writeln!(out, "{indent}\t#size-cells = <0>;");
     }
 
-    let mut used_addrs: BTreeSet<u32> = devices
+    let mut used_addrs: BTreeSet<u32> = child_devices
         .iter()
         .filter_map(|d| d.addr.as_ref().map(|x| x.0))
         .collect();
     let mut next_synth: u32 = 0;
 
-    for dev in devices {
+    for dev in child_devices {
         let reg_val = if let Some((addr, _)) = dev.addr {
             Some(addr)
         } else if has_any_addr || assign_synthetic_reg {
@@ -443,6 +492,18 @@ fn emit_pinmux_into_bus_map(
     }
 }
 
+/// Canonical hardware kill-switch sense index matching SW1..SW5 and `ec_protocol.h`.
+fn canonical_sense_index(domain: &str) -> Option<usize> {
+    match domain {
+        "cellular" => Some(0),
+        "wifi_bt" => Some(1),
+        "microphone" => Some(2),
+        "camera" => Some(3),
+        "gnss" => Some(4),
+        _ => None,
+    }
+}
+
 /// Generates a deterministic Zephyr EC devicetree overlay (`ec-zephyr.overlay`)
 /// covering kill-switch GPIOs/rails and read-only EC telemetry bindings.
 #[must_use]
@@ -459,14 +520,38 @@ pub fn generate_ec_overlay(intent: &ElectricalIntent) -> String {
     let _ = writeln!(out, "\topenphone_ec_killswitches {{");
     let _ = writeln!(out, "\t\tcompatible = \"gpio-keys\";");
 
-    let mut switches: Vec<_> = intent.kill_switches.iter().collect();
-    switches.sort_by(|a, b| a.switch_id.cmp(&b.switch_id));
-    for (idx, sw) in switches.iter().enumerate() {
+    let mut switches: Vec<_> = intent
+        .kill_switches
+        .iter()
+        .map(|sw| {
+            let domain_str = serde_json::to_value(sw.domain)
+                .ok()
+                .and_then(|v| v.as_str().map(String::from))
+                .unwrap_or_else(|| String::from("unknown"));
+            let base = canonical_sense_index(&domain_str);
+            (sw, domain_str, base)
+        })
+        .collect();
+    switches.sort_by(|a, b| {
+        a.2.unwrap_or(usize::MAX)
+            .cmp(&b.2.unwrap_or(usize::MAX))
+            .then_with(|| a.0.switch_id.cmp(&b.0.switch_id))
+    });
+    let mut used_indices = BTreeSet::new();
+    let mut next_fallback = 5usize;
+    for (sw, domain_str, base_idx) in switches {
+        let idx = match base_idx {
+            Some(i) if used_indices.insert(i) => i,
+            _ => {
+                while !used_indices.insert(next_fallback) {
+                    next_fallback += 1;
+                }
+                let chosen = next_fallback;
+                next_fallback += 1;
+                chosen
+            }
+        };
         let node = dts_node_prefix(&sw.switch_id);
-        let domain_str = serde_json::to_value(sw.domain)
-            .ok()
-            .and_then(|v| v.as_str().map(String::from))
-            .unwrap_or_else(|| String::from("unknown"));
         let mut cut = sw.cut_rails.clone();
         cut.sort();
         let ro = sw.ec_telemetry_readonly.unwrap_or(true);
