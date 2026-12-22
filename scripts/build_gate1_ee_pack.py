@@ -965,12 +965,24 @@ def write_bom_xlsx(
         if isinstance(live_supply, dict)
         else PENDING_TRACK_A_MSG
     )
-    solver_status_str = (
-        f"Loaded ({solver_ts}; 3/3 carrier-fixture PASS [ElmerSolver, dtc+qemu+renode, ngspice]; "
-        f"openEMS reference-sample liveness exit 3)"
-        if isinstance(solver_proofs, dict)
-        else PENDING_TRACK_A_MSG
-    )
+    if isinstance(solver_proofs, dict):
+        expected_carrier = ("ElmerSolver", "dtc+qemu+renode", "ngspice")
+        backends_dict = solver_proofs.get("backends") or {}
+        carrier_pass = sorted(
+            name for name, b in backends_dict.items()
+            if isinstance(b, dict) and b.get("ok") is True and str(b.get("fixture", "")).startswith("designs/phase4a-carrier/")
+        )
+        ref_liveness = sorted(
+            name for name, b in backends_dict.items()
+            if isinstance(b, dict) and not str(b.get("fixture", "")).startswith("designs/phase4a-carrier/")
+        )
+        ref_note = f"; {', '.join(ref_liveness)} reference-sample liveness exit 3" if ref_liveness else ""
+        solver_status_str = (
+            f"Loaded ({solver_ts}; {len(carrier_pass)}/{len(expected_carrier)} carrier-fixture PASS "
+            f"[{', '.join(carrier_pass)}]{ref_note})"
+        )
+    else:
+        solver_status_str = PENDING_TRACK_A_MSG
 
     # Sheet 1: Summary
     bom_sheet_ref = "'Procurement BOM (80)'"

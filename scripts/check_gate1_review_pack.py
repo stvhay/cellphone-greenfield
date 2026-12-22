@@ -106,6 +106,23 @@ EXPECTED_PDF_LEADERSHIP_ROLES: tuple[str, ...] = (
     "Security & Firmware",
     "Program / Exec Sponsor",
 )
+EXPECTED_PDF_SIGNOFF_LINES: tuple[str, ...] = (
+    "ROLE / REVIEWER NAME DECISION CONDITIONS / DATE SIGNATURE",
+    "NOTES",
+    "Blind Electrical Engineer",
+    "Pre-Fab Items #1–#5 [ ] GO [ ] HOLD [ ] NO-GO",
+    "Supply & Procurement",
+    "Item #9 Live Refresh [ ] GO [ ] HOLD [ ] NO-GO",
+    "Security & Firmware",
+    "Blobs, RoT, Kill Switches [ ] GO [ ] HOLD [ ] NO-GO",
+    "Program / Exec Sponsor",
+    "Phase 5 Budget & Release [ ] GO [ ] HOLD [ ] NO-GO",
+)
+EXPECTED_DISPOSITION_LINE = (
+    "- **Disposition:** `[ ] APPROVED FOR REV A.2 FAB`  "
+    "`[ ] APPROVED WITH REV B DELTA (Section 3)`  "
+    "`[ ] REJECTED — HOLD FAB`"
+)
 EXPECTED_INA_ADDRS: dict[str, str] = {
     "U27": "0x48",
     "U28": "0x49",
@@ -169,7 +186,7 @@ FILE_DESCRIPTIONS: dict[str, str] = {
     "ee-pack/plates/system-architecture.svg": "Verified sculta-2d system-architecture plate",
     "ee-pack/live-supply-refresh.json": "Live DigiKey v4 supply & 64 Gbit upgrade-candidate JSON (ADR 0008 #9)",
     "ee-pack/live-supply-refresh.md": "Human-readable live supply refresh report",
-    "ee-pack/remote-solver-proofs.json": "Sanitized x86_64 solver proofs (3/3 carrier PASS + openEMS ref liveness)",
+    "ee-pack/remote-solver-proofs.json": "Sanitized x86_64 solver proofs (carrier fixtures + openEMS ref liveness)",
     "ee-pack/BRINGUP.md": "Phase 5 lab bring-up runbook (incl. Rev A.2 debug-header constraints)",
     "ee-pack/EE-SIGNOFF-CHECKLIST.md": "Blind human EE pre-fab checklist (#1–#5/#9 OPEN) & U1 ballmap audit",
     "leadership-pack/DESIGN-BRIEF.md": "Executive design brief Markdown companion",
@@ -367,10 +384,17 @@ def generate_index_markdown(pack_root: Path = PACK_ROOT) -> str:
         if isinstance(v, dict) and not str(v.get("fixture", "")).startswith("designs/phase4a-carrier/")
     )
 
+    solver_desc = (
+        f"Sanitized x86_64 solver proofs ({len(carrier_pass)}/{len(EXPECTED_CARRIER_BACKENDS)} "
+        f"carrier PASS + {', '.join(ref_live)} ref liveness)"
+        if ref_live
+        else f"Sanitized x86_64 solver proofs ({len(carrier_pass)}/{len(EXPECTED_CARRIER_BACKENDS)} carrier PASS)"
+    )
     rows: list[str] = []
     for rel in REQUIRED_FILES:
         fp = pack_root / rel
-        rows.append(f"| [`{rel}`]({rel}) | `{fp.stat().st_size:,}` | `{sha256_file(fp)}` | {FILE_DESCRIPTIONS.get(rel, '')} |")
+        desc = solver_desc if rel == "ee-pack/remote-solver-proofs.json" else FILE_DESCRIPTIONS.get(rel, "")
+        rows.append(f"| [`{rel}`]({rel}) | `{fp.stat().st_size:,}` | `{sha256_file(fp)}` | {desc} |")
 
     return "\n".join(
         [
@@ -555,6 +579,19 @@ def _verify_bom_xlsx(
         if sheet_names != expected_sheets:
             errors.append(f"BOM.xlsx sheet names mismatch (expected {expected_sheets})")
             return
+
+        # Reject unauthorized formulas in ALL literal cells across every worksheet (P1-B)
+        allowed_formulas: dict[str, set[str]] = {
+            "Summary": {"B5", "B6", "B7", "B8", "B9", "B10"},
+            "Procurement BOM (80)": {"D82", "G82", "H82", "I82", "J82"},
+            "Placements CPL (213)": set(),
+            "Stock Cliffs & Risks": set(),
+        }
+        for sname in expected_sheets:
+            allowed = allowed_formulas[sname]
+            for cell_ref, (_val, formula) in sorted(sheets[sname].items()):
+                if formula is not None and cell_ref not in allowed:
+                    errors.append(f"BOM.xlsx {sname}!{cell_ref} contains unauthorized formula in literal cell")
 
         s1 = sheets["Summary"]
         expected_s1 = {
@@ -900,16 +937,27 @@ def verify_ee_checklist_and_bringup(pack_root: Path, errors: list[str]) -> None:
             if num == 1 and (f"**`{len(prelim)}`**" not in row or f"`{len(u1_pins)}`-ball wired" not in row):
                 errors.append("EE-SIGNOFF-CHECKLIST.md row #1 summary ball counts mismatch netlist")
 
-        # Final Fabrication Release Disposition fields: exact count == 1 AND blank/unchecked
+        # Final Fabrication Release Disposition: unique heading, unique fields (colon inside/outside bold), exact unchecked line (P1-A)
+        disp_headings = re.findall(r"^###\s+Final Fabrication Release Disposition\s*$", text, re.M)
+        if len(disp_headings) != 1:
+            errors.append(f"EE-SIGNOFF-CHECKLIST.md expected exactly 1 'Final Fabrication Release Disposition' heading, got {len(disp_headings)}")
+        text_norm_lines = [_normalize_md(ln) for ln in text.splitlines()]
         for label in ("Lead Blind EE Reviewer", "Engineering License / Affiliation", "Review Date", "Signature"):
+            broad_hits = [ln for ln in text_norm_lines if re.match(rf"^\s*[-*]\s*{re.escape(label)}\s*:", ln, re.I)]
+            if len(broad_hits) != 1:
+                errors.append(f"EE-SIGNOFF-CHECKLIST.md expected exactly 1 '{label}' field, got {len(broad_hits)}")
             disp_matches = re.findall(rf"^- \*\*{re.escape(label)}:\*\*\s*(.+)$", text, re.M)
             if len(disp_matches) != 1:
-                errors.append(f"EE-SIGNOFF-CHECKLIST.md expected exactly 1 '{label}' field, got {len(disp_matches)}")
+                if len(broad_hits) == 1:
+                    errors.append(f"EE-SIGNOFF-CHECKLIST.md '{label}' field must use canonical bold label format")
             elif not re.fullmatch(r"`[_-]+`", disp_matches[0].strip()):
                 errors.append(f"EE-SIGNOFF-CHECKLIST.md final disposition field '{label}' is populated")
-        dline_matches = re.findall(r"^- \*\*Disposition:\*\*\s*(.+)$", text, re.M)
-        if len(dline_matches) != 1 or dline_matches[0].count("[ ]") != 3:
-            errors.append("EE-SIGNOFF-CHECKLIST.md expected exactly 1 final Disposition line with 3 unchecked '[ ]' options")
+        broad_disp = [ln for ln in text_norm_lines if re.match(r"^\s*[-*]\s*Disposition\s*:", ln, re.I)]
+        if len(broad_disp) != 1:
+            errors.append(f"EE-SIGNOFF-CHECKLIST.md expected exactly 1 Disposition line, got {len(broad_disp)}")
+        dline_raw = [ln for ln in text.splitlines() if ln.startswith("- **Disposition:**")]
+        if len(dline_raw) != 1 or dline_raw[0].strip() != EXPECTED_DISPOSITION_LINE:
+            errors.append("EE-SIGNOFF-CHECKLIST.md Disposition line must match exact canonical unchecked options")
 
         # U1 prose summary parity (restores fix-diff regression: 170 -> 171 caught!)
         expected_summary_tokens = (
@@ -1216,9 +1264,17 @@ def verify_track_a_and_ram(pack_root: Path, errors: list[str]) -> None:
             if seen_smd_mpns != EXPECTED_CRITICAL_MPNS:
                 errors.append("live-supply-refresh.md Critical SKU MPN set mismatch")
 
-        for req in ("## LPDDR4X `64 Gbit` (`16 GB` EVT1 Upgrade Candidates", "NOT direct 32 Gbit drop-ins", "DigiKey v4 live queries only"):
+        for req in (
+            "2x 32 Gbit / 4 GB = 8 GB total",
+            "32 Gbit (4 GB) per IC = 8 GB total (2x 4 GB)",
+            "## LPDDR4X `64 Gbit` (`16 GB` EVT1 Upgrade Candidates",
+            "NOT direct 32 Gbit drop-ins",
+            "DigiKey v4 live queries only",
+        ):
             if _normalize_md(req) not in smd_norm:
                 errors.append(f"live-supply-refresh.md missing alternate upgrade-candidate qualifier: {req}")
+        if re.search(r"64\s*Gbit\s*\(\s*8\s*GB\s*\)\s*per\s*IC[^.\n]{0,60}(?:16\s*GB\s*total|H9HCNNNCPMMLXR-NEE)", smd_norm, re.I):
+            errors.append("live-supply-refresh.md misstates locked carrier DRAM density as 64 Gbit / 16 GB total")
         for forbidden in ("LPDDR4X 8 GB (200-FBGA) Western Alternate Search Results", "pin-compatible 64 Gbit", "drop-in 64 Gbit"):
             if forbidden.lower() in smd_norm.lower():
                 errors.append(f"live-supply-refresh.md contains misleading R1 phrasing: {forbidden!r}")
@@ -1279,7 +1335,8 @@ def verify_track_a_and_ram(pack_root: Path, errors: list[str]) -> None:
 
 def _check_no_16gb_carrier_claim(label: str, text: str, errors: list[str]) -> None:
     """Detect carrier LPDDR4X 16 GB misstatements across normalized Markdown/PDF/SVG text."""
-    for line in text.splitlines():
+    lines = text.splitlines()
+    for idx, line in enumerate(lines):
         nl = _normalize_md(line)
         if re.search(r"x\s*2\s*=\s*16\s*GB|2\s*x\s*8\s*GB", nl, re.I):
             errors.append(f"{label} overstates carrier LPDDR4X capacity as 16 GB (actual: 8 GB = 2x 4 GB)")
@@ -1291,6 +1348,26 @@ def _check_no_16gb_carrier_claim(label: str, text: str, errors: list[str]) -> No
             if not re.search(r"\b(?:EVT1|target|upgrade\s+candidate)\b", nl, re.I):
                 errors.append(f"{label} overstates LPDDR4X as 16 GB dual-channel without EVT1 target qualifier")
                 return
+        # Clause-level check (P1-C): any sentence/clause citing 16 GB must be qualified as EVT1/Phase 6/target/upgrade
+        # and must NEVER bind 16 GB to carrier-specific identifiers.
+        for clause in re.split(r"[;|]|(?<=[.!?])\s+(?=[A-Z0-9])", nl):
+            if not re.search(r"\b16\s*GB\b", clause, re.I):
+                continue
+            # Allow explicit parenthetical Phase 6 upgrade option alongside carrier MPN (e.g. live-supply-refresh.md:14).
+            scrubbed = re.sub(r"\(\s*or\s+Phase\s*6\b[^)]*16\s*GB\b[^)]*upgrade\s+candidates?[^)]*\)", "", clause, flags=re.I)
+            if re.search(r"\b16\s*GB\b", scrubbed, re.I):
+                if re.search(r"\b(?:Phase\s*4a|bench\s+carrier|Rev\s*A\.2|H9HCNNNCPMMLXR-NEE|U21/U22|locked\s+carrier|carrier\s+RAM)\b", scrubbed, re.I):
+                    errors.append(f"{label} binds 16 GB to Phase 4a carrier in clause (actual: 8 GB = 2x 4 GB)")
+                    return
+                wrapped_target = (
+                    label.lower().endswith(".pdf")
+                    and scrubbed.rstrip().endswith("LPDDR4X/5")
+                    and idx + 1 < len(lines)
+                    and re.search(r"\btarget\b", lines[idx + 1], re.I)
+                )
+                if not wrapped_target and not re.search(r"\b(?:EVT1|Phase\s*6|target|upgrade\s+candidate|Q6422XM3BDGVK-U)\b|\$755/board", scrubbed, re.I):
+                    errors.append(f"{label} contains unqualified 16 GB claim (must explicitly mark EVT1/Phase 6 target)")
+                    return
     flat = _normalize_md_flat(text)
     if re.search(r"pairs an 8-core Rockchip RK3588S and 16 GB\b", flat, re.I):
         errors.append(f"{label} states 16 GB LPDDR4X unqualified (must distinguish 8 GB carrier vs 16 GB EVT1 target)")
@@ -1339,6 +1416,17 @@ def verify_leadership_and_pdfs(pack_root: Path, errors: list[str]) -> None:
                 errors.append(f"DESIGN-BRIEF.md missing required token: {tok}")
         if re.search(r"\[[xX]\]", bmd):
             errors.append("DESIGN-BRIEF.md contains checked box [x]/[X] (forged leadership sign-off)")
+        if len(re.findall(r"Formal Gate 1 Sign-Off Record", bmd, re.I)) != 1:
+            errors.append("DESIGN-BRIEF.md expected exactly 1 'Formal Gate 1 Sign-Off Record' section")
+        signoff_header_hits = 0
+        for ln in bmd.splitlines():
+            s = ln.strip()
+            if re.match(r"^\|\s*[^|]+(?:\|[^|]+)+\|$", s):
+                low = s.lower()
+                if "role / reviewer" in low or ("decision" in low and "signature" in low):
+                    signoff_header_hits += 1
+        if signoff_header_hits != 1:
+            errors.append(f"DESIGN-BRIEF.md expected exactly 1 leadership sign-off table header, got {signoff_header_hits}")
         sign_rows = _extract_md_section_table(bmd, "### Formal Gate 1 Sign-Off Record")
         if sign_rows is None or len(sign_rows) != len(EXPECTED_LEADERSHIP_ROLES):
             errors.append(f"DESIGN-BRIEF.md sign-off table expected exactly {len(EXPECTED_LEADERSHIP_ROLES)} rows, got {0 if sign_rows is None else len(sign_rows)}")
@@ -1409,6 +1497,26 @@ def verify_leadership_and_pdfs(pack_root: Path, errors: list[str]) -> None:
             unchecked_cnt = len(re.findall(r"\[\s*\]\s*GO\s+\[\s*\]\s*HOLD\s+\[\s*\]\s*NO-GO", flat))
             if unchecked_cnt != len(EXPECTED_LEADERSHIP_ROLES):
                 errors.append(f"{rel} expected {len(EXPECTED_LEADERSHIP_ROLES)} unchecked GO/HOLD/NO-GO decision rows, got {unchecked_cnt}")
+            # Exact blank Page 6 sign-off region check (rejects injected initials/names/dates/notes!)
+            p6_proc = subprocess.run(
+                ["pdftotext", "-layout", "-f", "6", "-l", "6", str(fp), "-"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if p6_proc.returncode != 0:
+                errors.append(f"{rel} pdftotext page 6 failed")
+            else:
+                p6 = p6_proc.stdout
+                marker = "Leadership & Blind-EE Gate 1 Sign-Off Record"
+                footer = "OpenPhone v1"
+                if p6.count(marker) != 1 or footer not in p6.split(marker, 1)[1]:
+                    errors.append(f"{rel} page 6 sign-off region missing or duplicated")
+                else:
+                    region = p6.split(marker, 1)[1].split(footer, 1)[0]
+                    got_lines = tuple(re.sub(r"\s+", " ", ln).strip() for ln in region.splitlines() if ln.strip())
+                    if got_lines != EXPECTED_PDF_SIGNOFF_LINES:
+                        errors.append(f"{rel} page 6 sign-off table does not match canonical blank unsigned layout (got {len(got_lines)} lines)")
 
     # Check chart SVG RAM label
     ladder = pack_root / "leadership-pack" / "charts" / "bom-cost-ladder.svg"
@@ -1472,6 +1580,16 @@ def _replace_xlsx_cell_val(xlsx_path: Path, member: str, cell_ref: str, new_val:
     _replace_xlsx_member_str(xlsx_path, member, _edit)
 
 
+def _inject_xlsx_cell_formula(xlsx_path: Path, member: str, cell_ref: str, formula: str) -> None:
+    def _edit(xml_txt: str) -> str:
+        pat = re.compile(rf'(<c\b[^>]*\br="{re.escape(cell_ref)}"[^>]*>)(<v>[^<]*</v>)(</c>)', re.S)
+        new_txt, count = pat.subn(rf"\g<1><f>{formula}</f>\g<2>\g<3>", xml_txt, count=1)
+        if count != 1:
+            raise AssertionError(f"Could not inject formula into literal cell {cell_ref} in {member}")
+        return new_txt
+    _replace_xlsx_member_str(xlsx_path, member, _edit)
+
+
 # --- Top-level picklable mutation helpers for ProcessPoolExecutor (macOS spawn) ---
 
 def _m_csv_price(p: Path) -> None:
@@ -1493,6 +1611,14 @@ def _m_xlsx_cpl_u1_rot(p: Path) -> None:
 
 def _m_xlsx_u26_amort100(p: Path) -> None:
     _replace_xlsx_cell_val(p / "ee-pack/bom/BOM.xlsx", "xl/worksheets/sheet2.xml", "H68", "999.0")
+
+
+def _m_xlsx_cpl_u1_formula(p: Path) -> None:
+    _inject_xlsx_cell_formula(p / "ee-pack/bom/BOM.xlsx", "xl/worksheets/sheet3.xml", "I171", "180")
+
+
+def _m_xlsx_u26_formula(p: Path) -> None:
+    _inject_xlsx_cell_formula(p / "ee-pack/bom/BOM.xlsx", "xl/worksheets/sheet2.xml", "H68", "999")
 
 
 def _m_bom_md_outlay(p: Path) -> None:
@@ -1570,6 +1696,20 @@ def _m_dup_pop_sig(p: Path) -> None:
     fp.write_text(fp.read_text("utf-8").replace(target, target + "\n- **Signature:** `J. Doe`", 1), "utf-8")
 
 
+def _m_disp_trailing_approval(p: Path) -> None:
+    fp = p / "ee-pack/EE-SIGNOFF-CHECKLIST.md"
+    fp.write_text(
+        fp.read_text("utf-8").replace("- **Disposition:**", "- **Disposition:** APPROVED FOR REV A.2 FAB", 1),
+        "utf-8",
+    )
+
+
+def _m_sig_colon_outside_bold(p: Path) -> None:
+    fp = p / "ee-pack/EE-SIGNOFF-CHECKLIST.md"
+    target = "- **Signature:** `_____________________________________________________`"
+    fp.write_text(fp.read_text("utf-8").replace(target, target + "\n- **Signature**: Sample Reviewer", 1), "utf-8")
+
+
 def _m_forge_lead(p: Path) -> None:
     fp = p / "leadership-pack/DESIGN-BRIEF.md"
     fp.write_text(fp.read_text("utf-8").replace("[ ] GO  [ ] HOLD  [ ] NO-GO", "[x] GO  [ ] HOLD  [ ] NO-GO", 1), "utf-8")
@@ -1586,6 +1726,85 @@ def _m_missing_role(p: Path) -> None:
     fp = p / "leadership-pack/DESIGN-BRIEF.md"
     old = "\n| Program / Executive Sponsor (Budget & PO Release) | | `[ ] GO  [ ] HOLD  [ ] NO-GO` | | | |"
     fp.write_text(fp.read_text("utf-8").replace(old, "", 1), "utf-8")
+
+
+def _m_second_signed_table(p: Path) -> None:
+    fp = p / "leadership-pack/DESIGN-BRIEF.md"
+    extra = (
+        "\n\n| Role / Reviewer | Name | Decision | Conditions / Notes | Date | Signature |\n"
+        "| :--- | :--- | :--- | :--- | :--- | :--- |\n"
+        "| Blind Electrical Engineer | J. Doe | GO | Approved | 2026-12-22 | /s/ JD |\n"
+    )
+    fp.write_text(fp.read_text("utf-8") + extra, "utf-8")
+
+
+def _m_pdf_signed_initials(p: Path) -> None:
+    fp = p / "leadership-pack/DESIGN-BRIEF.pdf"
+    pdf = fp.read_bytes()
+    m_xref = re.search(rb"startxref\s+(\d+)\s+%%EOF\s*$", pdf)
+    assert m_xref, "Could not locate startxref in DESIGN-BRIEF.pdf"
+    prev_xref = int(m_xref.group(1))
+    m_page = next(
+        (
+            m for m in re.finditer(rb"(\d+)\s+0\s+obj\s*(<</Type\s*/Page(?!s)\b(?:(?!endobj).)*?>>)\s*endobj", pdf, re.S)
+            if b"/Contents 393 0 R" in m.group(2)
+        ),
+        None,
+    )
+    assert m_page is not None, "Could not locate page 6 object"
+    page_num = int(m_page.group(1))
+    page_dict = m_page.group(2)
+    m_root = re.search(rb"/Root\s+(\d+\s+\d+\s+R)", pdf[prev_xref:])
+    assert m_root, "Could not locate /Root in trailer"
+    m_size = re.search(rb"/Size\s+(\d+)", pdf[prev_xref:])
+    assert m_size, "Could not locate /Size in trailer"
+    base_id = int(m_size.group(1))
+    id_pref, id_font, id_stream = base_id, base_id + 1, base_id + 2
+    page_dict_mod, n1 = re.subn(
+        rb"(/Contents\s+)393 0 R",
+        rf"\g<1>[{id_pref} 0 R 393 0 R {id_stream} 0 R]".encode("ascii"),
+        page_dict,
+        count=1,
+    )
+    assert n1 == 1
+    page_dict_mod, n2 = re.subn(
+        rb"(/F392\s+392\s+0\s+R)(>>>>)",
+        rf"\g<1>\n/FTEST {id_font} 0 R\g<2>".encode("ascii"),
+        page_dict_mod,
+        count=1,
+    )
+    assert n2 == 1
+    prefix = b"q\n"
+    overlay = b"Q\nq\nBT /FTEST 8 Tf 515 184 Td (JD) Tj ET\nQ\n"
+    buf = bytearray(pdf)
+    buf.extend(b"\n")
+    off_page = len(buf)
+    buf.extend(f"{page_num} 0 obj\n".encode("ascii") + page_dict_mod + b"\nendobj\n")
+    off_pref = len(buf)
+    buf.extend(
+        f"{id_pref} 0 obj\n<</Length {len(prefix)}>>\nstream\n".encode("ascii")
+        + prefix
+        + b"endstream\nendobj\n"
+    )
+    off_font = len(buf)
+    buf.extend(f"{id_font} 0 obj\n<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>\nendobj\n".encode("ascii"))
+    off_stream = len(buf)
+    buf.extend(
+        f"{id_stream} 0 obj\n<</Length {len(overlay)}>>\nstream\n".encode("ascii")
+        + overlay
+        + b"endstream\nendobj\n"
+    )
+    xref_pos = len(buf)
+    buf.extend(
+        (
+            f"xref\n"
+            f"{page_num} 1\n{off_page:010d} 00000 n \n"
+            f"{id_pref} 3\n{off_pref:010d} 00000 n \n{off_font:010d} 00000 n \n{off_stream:010d} 00000 n \n"
+            f"trailer\n<</Size {base_id + 3} /Root {m_root.group(1).decode('ascii')} /Prev {prev_xref}>>\n"
+            f"startxref\n{xref_pos}\n%%EOF\n"
+        ).encode("ascii")
+    )
+    fp.write_bytes(bytes(buf))
 
 
 def _m_16gb_supply(p: Path) -> None:
@@ -1720,6 +1939,38 @@ def _m_cred_ibom_url(p: Path) -> None:
     fp.write_text(fp.read_text("utf-8").replace("</body>", f"<!-- {url} --></body>", 1), "utf-8")
 
 
+def _m_mk_subhead_16gb_carrier(p: Path) -> None:
+    fp = p / "leadership-pack/MARKETING-KIT.md"
+    fp.write_text(
+        fp.read_text("utf-8").replace(
+            "(`8 GB` `2× 4 GB` LPDDR4X on the Phase 4a bench carrier; `16 GB` EVT1 target)",
+            "(`16 GB` LPDDR4X on the Phase 4a bench carrier)",
+            1,
+        ),
+        "utf-8",
+    )
+
+
+def _m_supply_md_summary_16gb_total(p: Path) -> None:
+    fp = p / "ee-pack/live-supply-refresh.md"
+    fp.write_text(
+        fp.read_text("utf-8").replace("`2× 32 Gbit / 4 GB = 8 GB total`", "`2× 64 Gbit / 8 GB = 16 GB total`", 1),
+        "utf-8",
+    )
+
+
+def _m_supply_md_callout_64gbit_carrier(p: Path) -> None:
+    fp = p / "ee-pack/live-supply-refresh.md"
+    fp.write_text(
+        fp.read_text("utf-8").replace(
+            "**`32 Gbit (4 GB)` per IC = `8 GB total (2× 4 GB)`**",
+            "**`64 Gbit (8 GB)` per IC = `16 GB total (2× 8 GB)`**",
+            1,
+        ),
+        "utf-8",
+    )
+
+
 def _m_ai_tell_mk(p: Path) -> None:
     fp = p / "leadership-pack/MARKETING-KIT.md"
     fp.write_text(fp.read_text("utf-8") + "\nIt's not a phone, it's a platform!\n", "utf-8")
@@ -1729,7 +1980,9 @@ MUTATIONS: tuple[tuple[str, Callable[[Path], None], str, bool], ...] = (
     ("bom_csv_u1_price_tamper", _m_csv_price, "BOM.csv", False),
     ("bom_xlsx_sum_range_tamper", _m_xlsx_sum, "BOM.xlsx", False),
     ("bom_xlsx_cpl_u1_rot_180", _m_xlsx_cpl_u1_rot, "CPL!I171", False),
+    ("bom_xlsx_cpl_u1_formula_bypass", _m_xlsx_cpl_u1_formula, "Placements CPL (213)!I171 contains unauthorized formula", False),
     ("bom_xlsx_u26_amort100_999", _m_xlsx_u26_amort100, "Procurement!H68", False),
+    ("bom_xlsx_u26_formula_bypass", _m_xlsx_u26_formula, "Procurement BOM (80)!H68 contains unauthorized formula", False),
     ("bom_md_outlay_tamper", _m_bom_md_outlay, "BOM.md", False),
     ("bom_md_u1_unit_price_tamper", _m_bom_md_u1_unit_price, "Unit @5 mismatch", False),
     ("ibom_u1_coord_tamper", _m_ibom_coord, "ibom.html coordinate mismatch", False),
@@ -1742,12 +1995,19 @@ MUTATIONS: tuple[tuple[str, Callable[[Path], None], str, bool], ...] = (
     ("checklist_duplicate_row_1", _m_dup_row1, "expected exactly 1 row for #1", False),
     ("checklist_populated_reviewer", _m_sig_filled, "Lead Blind EE Reviewer", False),
     ("checklist_duplicate_populated_signature", _m_dup_pop_sig, "expected exactly 1 'Signature' field", False),
+    ("checklist_disposition_trailing_approval", _m_disp_trailing_approval, "Disposition line must match exact canonical unchecked options", False),
+    ("checklist_sig_colon_outside_bold", _m_sig_colon_outside_bold, "expected exactly 1 'Signature' field", False),
     ("design_brief_forge_go", _m_forge_lead, "checked box", False),
     ("design_brief_plaintext_go", _m_plaintext_go, "identity/conditions/date/signature must remain blank", False),
     ("design_brief_missing_role", _m_missing_role, "expected exactly 4 rows", False),
+    ("design_brief_second_signed_table", _m_second_signed_table, "expected exactly 1 leadership sign-off table header", False),
+    ("design_brief_pdf_signed_initials", _m_pdf_signed_initials, "page 6 sign-off table does not match canonical blank unsigned layout", False),
     ("supply_16gb_carrier_claim", _m_16gb_supply, "misstates carrier RAM", False),
     ("brief_16gb_carrier_claim", _m_16gb_brief, "overstates carrier LPDDR4X", False),
     ("marketing_kit_r1_16gb_row", _m_mk_r1_16gb_row, "16 GB", False),
+    ("marketing_kit_subhead_16gb_carrier", _m_mk_subhead_16gb_carrier, "16 GB", False),
+    ("supply_md_summary_16gb_total", _m_supply_md_summary_16gb_total, "live-supply-refresh.md", False),
+    ("supply_md_callout_64gbit_carrier", _m_supply_md_callout_64gbit_carrier, "16 GB", False),
     ("supply_md_r1_dropin_64gbit", _m_supply_md_r1_alt, "live-supply-refresh.md", False),
     ("supply_dram_sku_replaced", _m_supply_dram_replaced, "duplicate MPN", False),
     ("supply_digikey_summary_15", _m_supply_summary_15, "western_digikey_in_stock_count mismatch", False),
