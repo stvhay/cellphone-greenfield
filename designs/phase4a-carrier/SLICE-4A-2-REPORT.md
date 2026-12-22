@@ -110,7 +110,7 @@ Replacing `10 mΩ` shunts with **`RS1–RS4` = `RLM12FTCMR002`** (`2 mΩ ±1% 1 
 
 ## 4. `epf` M5 BOM & `5 / 100` Build Ladder (`bom.yaml` / `bom.lock.json`)
 
-- **Files:** [`bom.yaml`](bom.yaml) (`44` lines / **`77` placements/board**), [`constraints.yaml`](constraints.yaml) (`ec_i2c1`, `ec_i2c3`, `ap_i2c3` @ `1.8 V ±10%`), [`bom.lock.json`](bom.lock.json) (`epf.bom.lock.v1`, deterministic diff `has_changes: false`, zero `/Users/` path leaks).
+- **Files:** [`bom.yaml`](bom.yaml) (`44` lines / **`77` placements/board**), [`constraints.yaml`](constraints.yaml) (`ec_i2c1`, `ec_i2c3`, `ap_i2c3` @ `1.8 V ±10%`), [`bom.lock.json`](bom.lock.json) (`epf.bom.lock.v1`, deterministic diff `has_changes: false`, zero concrete local-home path leaks).
 - **Bus checks:** `0` `I2C_ADDRESS_COLLISION` (`0x6a`, `0x48`, `0x49`, `0x4a`, `0x4b`, `0x22`, `0x11`), `0` `IO_VOLTAGE_DOMAIN_MISMATCH`.
 - **Pricing summary (`pcba: jlcpcb`):**
 

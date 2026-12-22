@@ -32,4 +32,4 @@ Split every companion tool cleanly at the **semantic wrapper seam**:
 
 - Each verifier stays small, fast, auditable, and strictly bounded to `sculta-core` contracts.
 - External physics engines remain swappable behind each MCP adapter (e.g., `openEMS` → `Palace` without changing `phone-orch` or `CONTRACT.md`).
-- CI and local developer setup must track pinned versions of wrapped external binaries (heavy Linux-only EM/FEM/Renode/Xyce/Freerouting kernels run on `knuth` `x86_64` via ephemeral `ssh knuth docker run --rm` per [ADR 0005](0005-knuth-remote-solver-execution.md)).
+- CI and local developer setup must track pinned versions of wrapped external binaries (heavy Linux-only EM/FEM/Renode/Xyce/Freerouting kernels run on a remote `x86_64` Linux Docker host configured via `CG_SOLVER_HOST` using ephemeral SSH `docker run --rm` per [ADR 0005](0005-remote-solver-execution.md)).

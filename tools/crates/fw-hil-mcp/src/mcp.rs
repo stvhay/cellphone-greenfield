@@ -15,7 +15,7 @@ pub fn fw_hil_tools() -> Vec<ToolDef> {
         ToolDef {
             name: "eval",
             description: String::from(
-                "Verify pinmux, IO bank voltage, bus addresses, DTS drift, and optional knuth dtc/QEMU/Renode HIL.",
+                "Verify pinmux, IO bank voltage, bus addresses, DTS drift, and optional remote dtc/QEMU/Renode HIL.",
             ),
             input_schema: json!({
                 "type": "object",

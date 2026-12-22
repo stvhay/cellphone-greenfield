@@ -200,7 +200,7 @@ fn catches_ir_pdn_instability_and_ripple_via_pdn_models_and_sim_results() {
     let mut b_sim = load_baseline_bundle();
     b_sim.sim_results = Some(EeSimResult {
         solver: String::from("ngspice"),
-        host: Some(String::from("knuth")),
+        host: Some(String::from("solver-host")),
         image: Some(String::from("cellphone-solvers:v0.1.0")),
         elapsed_ms: Some(412),
         rails: vec![RailSimMetric {
@@ -225,12 +225,31 @@ fn catches_ir_pdn_instability_and_ripple_via_pdn_models_and_sim_results() {
 
 #[test]
 fn ngspice_config_validation_blocks_option_injection() {
-    assert!(validate_ngspice_config(&NgspiceConfig::default()).is_ok());
+    let valid_cfg = NgspiceConfig {
+        host: String::from("solver-host"),
+        ..NgspiceConfig::default()
+    };
+    assert!(validate_ngspice_config(&valid_cfg).is_ok());
 
-    for bad_host in ["", "-oProxyCommand=evil", "knuth;id", "knuth\nfoo"] {
+    let empty_host_err = validate_ngspice_config(&NgspiceConfig {
+        host: String::new(),
+        ..valid_cfg.clone()
+    })
+    .expect_err("expected empty host to be rejected");
+    assert!(
+        empty_host_err.contains("host must be non-empty (set CG_SOLVER_HOST or pass --host)"),
+        "unexpected error message: {empty_host_err}"
+    );
+
+    for bad_host in [
+        "",
+        "-oProxyCommand=evil",
+        "solver-host;id",
+        "solver-host\nfoo",
+    ] {
         let cfg = NgspiceConfig {
             host: String::from(bad_host),
-            ..NgspiceConfig::default()
+            ..valid_cfg.clone()
         };
         assert!(
             validate_ngspice_config(&cfg).is_err(),
@@ -241,7 +260,7 @@ fn ngspice_config_validation_blocks_option_injection() {
     for bad_image in ["", "--privileged", "img name", "img\t1"] {
         let cfg = NgspiceConfig {
             image: String::from(bad_image),
-            ..NgspiceConfig::default()
+            ..valid_cfg.clone()
         };
         assert!(
             validate_ngspice_config(&cfg).is_err(),
@@ -252,7 +271,7 @@ fn ngspice_config_validation_blocks_option_injection() {
     for bad_mem in ["", "-4g", "4 g", "4g\0"] {
         let cfg = NgspiceConfig {
             memory: String::from(bad_mem),
-            ..NgspiceConfig::default()
+            ..valid_cfg.clone()
         };
         assert!(
             validate_ngspice_config(&cfg).is_err(),
@@ -262,7 +281,7 @@ fn ngspice_config_validation_blocks_option_injection() {
 
     let zero_cpu = NgspiceConfig {
         cpus: 0,
-        ..NgspiceConfig::default()
+        ..valid_cfg
     };
     assert!(validate_ngspice_config(&zero_cpu).is_err());
 }
@@ -270,7 +289,10 @@ fn ngspice_config_validation_blocks_option_injection() {
 #[test]
 fn generates_ngspice_script_and_parses_sentinel_json() {
     let bundle = load_baseline_bundle();
-    let cfg = NgspiceConfig::default();
+    let cfg = NgspiceConfig {
+        host: String::from("solver-host"),
+        ..NgspiceConfig::default()
+    };
     let script = generate_ngspice_python_script(&bundle, &cfg);
     assert!(script.contains("ngspice"));
     assert!(script.contains("TemporaryDirectory"));
@@ -283,7 +305,7 @@ fn generates_ngspice_script_and_parses_sentinel_json() {
     assert!(script.contains(RESULT_END));
 
     let fake_stdout = format!(
-        "noise header line\n{RESULT_BEGIN}\n{{\"solver\":\"ngspice\",\"host\":\"knuth\",\"image\":\"cellphone-solvers:v0.1.0\",\"elapsed_ms\":123,\"rails\":[{{\"rail_id\":\"VDD_SOC\",\"v_avg_v\":0.95,\"ripple_mvpp\":3.2,\"phase_margin_deg\":58.4,\"crossover_khz\":215.0,\"z_peak_mohm\":5.9,\"z_peak_khz\":10.0,\"ir_drop_pct\":2.15}}]}}\n{RESULT_END}\ntrailing line\n"
+        "noise header line\n{RESULT_BEGIN}\n{{\"solver\":\"ngspice\",\"host\":\"solver-host\",\"image\":\"cellphone-solvers:v0.1.0\",\"elapsed_ms\":123,\"rails\":[{{\"rail_id\":\"VDD_SOC\",\"v_avg_v\":0.95,\"ripple_mvpp\":3.2,\"phase_margin_deg\":58.4,\"crossover_khz\":215.0,\"z_peak_mohm\":5.9,\"z_peak_khz\":10.0,\"ir_drop_pct\":2.15}}]}}\n{RESULT_END}\ntrailing line\n"
     );
     let parsed = parse_ngspice_result_output(&fake_stdout).expect("parse sentinel JSON");
     assert_eq!(parsed.solver, "ngspice");

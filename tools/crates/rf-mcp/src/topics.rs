@@ -15,9 +15,9 @@ pub fn lookup_topic(topic: &str) -> Option<&'static str> {
         ),
         "openems" => Some(
             "Remote openEMS + CSXCAD + scikit-rf execution (ADR 0005):\n\
-             - Host: knuth (x86_64 Debian 13, 24C/32T, 188 GiB RAM, Docker 29.10.1).\n\
+             - Host: remote x86_64 Linux Docker host configured via CG_SOLVER_HOST.\n\
              - Image: cellphone-solvers:v0.1.0 (solvers/IMAGE_LOCK.json, openEMS 0.37.0, scikit-rf 2.3.0).\n\
-             - Transport: ephemeral `ssh -o BatchMode=yes knuth docker run --rm -i --cpus=16 --memory=64g ... python3 -` (zero temp files on knuth, zero web UI, zero Caddy proxy).\n\
+             - Transport: ephemeral `ssh -o BatchMode=yes <host> docker run --rm -i --cpus=16 --memory=64g ... python3 -` (zero temp files on host, zero web UI, zero reverse proxy).\n\
              - Resolutions: coarse (MUR, fast smoke), standard (PML_8), fine (PML_8, tighter mesh).",
         ),
         "input_schema" => Some(

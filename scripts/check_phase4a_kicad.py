@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Hardened offline, self-test, and live knuth validator for Phase 4a Rev A.2 KiCad 9 8L HDI carrier.
+"""Hardened offline, self-test, and live remote validator for Phase 4a Rev A.2 KiCad 9 8L HDI carrier.
 
 Default mode (CI-safe offline):
-  1. Verifies pinned KiCad 9.0.9 container digest in solvers/KICAD_IMAGE_LOCK.json & scripts/run_knuth_kicad.sh
+  1. Verifies pinned KiCad 9.0.9 container digest in solvers/KICAD_IMAGE_LOCK.json & scripts/run_remote_kicad.sh
   2. Verifies zero private path leaks (/Users/, /home/, file://, \\\\) and .gitignore ignoring out/
   3. Verifies full KiCad 9 ERC/DRC default severity baseline in .kicad_pro
      (power_pin_not_driven==error, track_dangling==warning, empty exclusions, unmodified 12x12 pin_map, 8L HDI rules)
@@ -54,8 +54,8 @@ Default mode (CI-safe offline):
     (19) [R3-3] 2D FD mesh convergence check (1.0x vs 0.5x on RS3 & RS4 agree within < 10% and both <= 4.50 mOhm)
     (20) [R3-3] Codex 3.0x0.20mm carved-corridor pour mutation on RS3 B.Cu (segments intact -> R_pcb > 4.50 mOhm)
 
---knuth mode (opt-in live remote execution via scripts/run_knuth_kicad.sh):
-  Runs all offline checks, then verifies on knuth:
+--remote mode (opt-in live remote execution via scripts/run_remote_kicad.sh):
+  Runs all offline checks, then verifies on the configured remote KiCad host:
     - kicad-cli --version == 9.0.9
     - All 42 official footprint SHA-256s match /usr/share/kicad/footprints verbatim
     - Live ERC, DRC (--severity-all --all-track-errors --schematic-parity), Gerbers, Drills, IPC-2581, CPL
@@ -90,7 +90,7 @@ BOM_YAML = CARRIER_DIR / "bom.yaml"
 BALLMAP_JSON = REL_DIR / "rk3588s-ballmap-rev1.1.json"
 KICAD_DIR = CARRIER_DIR / "kicad"
 IMAGE_LOCK = REPO_ROOT / "solvers" / "KICAD_IMAGE_LOCK.json"
-RUNNER_SH = REPO_ROOT / "scripts" / "run_knuth_kicad.sh"
+RUNNER_SH = REPO_ROOT / "scripts" / "run_remote_kicad.sh"
 
 PROJECT_NAME = "openphone-v1-phase4a"
 EXPECTED_DIGEST = "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729"
@@ -993,7 +993,7 @@ def run_offline_checks(
         errors.append("solvers/KICAD_IMAGE_LOCK.json digest or version mismatch")
     runner_txt = RUNNER_SH.read_text(encoding="utf-8")
     if EXPECTED_DIGEST not in runner_txt:
-        errors.append("scripts/run_knuth_kicad.sh missing pinned KiCad 9.0.9 digest")
+        errors.append("scripts/run_remote_kicad.sh missing pinned KiCad 9.0.9 digest")
 
     # 2. Private path leak check + .gitignore check
     gi_path = kicad_dir / ".gitignore"
@@ -1496,11 +1496,12 @@ def run_self_test() -> int:
         return 0
 
 
-def run_knuth_checks(errors: list[str]) -> dict[str, Any]:
-    # 1. Verify pinned kicad-cli version on knuth
-    v_res = subprocess.run([str(RUNNER_SH), "--version"], cwd=REPO_ROOT, capture_output=True, text=True)
+def run_remote_checks(errors: list[str], remote_host: str | None = None) -> dict[str, Any]:
+    host_args = ["--host", remote_host] if remote_host else []
+    # 1. Verify pinned kicad-cli version on remote host
+    v_res = subprocess.run([str(RUNNER_SH), *host_args, "--version"], cwd=REPO_ROOT, capture_output=True, text=True)
     if v_res.returncode != 0 or v_res.stdout.strip() != EXPECTED_VERSION:
-        errors.append(f"knuth kicad-cli --version failed or mismatch: rc={v_res.returncode} out={v_res.stdout.strip()!r}")
+        errors.append(f"remote kicad-cli --version failed or mismatch: rc={v_res.returncode} out={v_res.stdout.strip()!r}")
         return {}
 
     # 2. Verify all 42 official footprints SHA-256 directly against /usr/share/kicad/footprints inside pinned container!
@@ -1509,7 +1510,7 @@ def run_knuth_checks(errors: list[str]) -> dict[str, Any]:
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    knuth_sh = """
+    remote_sh = """
 set -euo pipefail
 mkdir -p /work/out/gerbers /work/out/drill /work/out/ipc2581 /work/out/cpl
 python3 - <<'PY'
@@ -1544,20 +1545,20 @@ kicad-cli pcb export pos \
   --output /work/out/cpl/openphone-v1-phase4a-cpl.csv /work/openphone-v1-phase4a.kicad_pcb
 """
     res = subprocess.run(
-        [str(RUNNER_SH), "--workdir", str(KICAD_DIR), "--pull-dir", str(out_dir), "--pull-subpath", "out", "--", "bash", "-c", knuth_sh],
+        [str(RUNNER_SH), *host_args, "--workdir", str(KICAD_DIR), "--pull-dir", str(out_dir), "--pull-subpath", "out", "--", "bash", "-c", remote_sh],
         cwd=REPO_ROOT, capture_output=True, text=True,
     )
     if res.returncode != 0:
-        errors.append(f"knuth live verification failed (rc={res.returncode}): {res.stderr[:400]}")
+        errors.append(f"remote live verification failed (rc={res.returncode}): {res.stderr[:400]}")
         return {}
 
     fp_chk = json.loads((out_dir / "fp-sha-check.json").read_text(encoding="utf-8"))
     if fp_chk["checked"] != EXPECTED_OFFICIAL_FP_COUNT or fp_chk["mismatches"]:
-        errors.append(f"knuth official footprint SHA-256 check failed: {fp_chk}")
+        errors.append(f"remote official footprint SHA-256 check failed: {fp_chk}")
 
     live_erc = json.loads((out_dir / "erc-report.json").read_text(encoding="utf-8"))
     live_drc = json.loads((out_dir / "drc-report.json").read_text(encoding="utf-8"))
-    check_reports(live_erc, live_drc, errors, label_prefix="[knuth live] ")
+    check_reports(live_erc, live_drc, errors, label_prefix="[remote live] ")
 
     # Compare all live exported fab artifacts against fab-export-manifest.json
     man = json.loads((KICAD_DIR / "fab-export-manifest.json").read_text(encoding="utf-8"))
@@ -1572,14 +1573,14 @@ kicad-cli pcb export pos \
         live_arts[rel] = {"sha256": raw_sha256(p), "canonical_sha256": canonical_sha256(p)}
 
     if set(live_arts.keys()) != set(expected_arts.keys()):
-        errors.append(f"knuth live artifact set mismatch: missing={sorted(set(expected_arts)-set(live_arts))}, extra={sorted(set(live_arts)-set(expected_arts))}")
+        errors.append(f"remote live artifact set mismatch: missing={sorted(set(expected_arts)-set(live_arts))}, extra={sorted(set(live_arts)-set(expected_arts))}")
     else:
         for rel, exp in expected_arts.items():
             got = live_arts[rel]
             if exp["kind"] == "cpl" and got["sha256"] != exp["sha256"]:
-                errors.append(f"knuth live CPL raw SHA-256 mismatch: {got['sha256']} != {exp['sha256']}")
+                errors.append(f"remote live CPL raw SHA-256 mismatch: {got['sha256']} != {exp['sha256']}")
             if got["canonical_sha256"] != exp["canonical_sha256"]:
-                errors.append(f"knuth live canonical SHA-256 mismatch on {rel}: {got['canonical_sha256']} != {exp['canonical_sha256']}")
+                errors.append(f"remote live canonical SHA-256 mismatch on {rel}: {got['canonical_sha256']} != {exp['canonical_sha256']}")
 
     # Clean temporary out/ directory so working tree stays clean
     shutil.rmtree(out_dir, ignore_errors=True)
@@ -1589,7 +1590,8 @@ kicad-cli pcb export pos \
 def main() -> int:
     ap = argparse.ArgumentParser(description="Hardened validator for Phase 4a Rev A.2 KiCad 9 8L HDI release")
     ap.add_argument("--self-test", action="store_true", help="Run 20 self-tests (18 negative mutations + 2 R3-3 mesh proofs)")
-    ap.add_argument("--knuth", action="store_true", help="Also run live ERC/DRC/fab/CPL/footprint-SHA checks on knuth")
+    ap.add_argument("--remote", action="store_true", help="Also run live ERC/DRC/fab/CPL/footprint-SHA checks on remote KiCad container host")
+    ap.add_argument("--host", default=None, help="Remote SSH host forwarded to scripts/run_remote_kicad.sh (default: $CG_KICAD_HOST / $CG_SOLVER_HOST)")
     args = ap.parse_args()
 
     if args.self_test:
@@ -1597,9 +1599,9 @@ def main() -> int:
 
     errors: list[str] = []
     stats = run_offline_checks(KICAD_DIR, errors, check_manifest=True)
-    knuth_stats: dict[str, Any] = {}
-    if args.knuth and not errors:
-        knuth_stats = run_knuth_checks(errors)
+    remote_stats: dict[str, Any] = {}
+    if args.remote and not errors:
+        remote_stats = run_remote_checks(errors, remote_host=args.host)
 
     if errors:
         for e in errors:
@@ -1611,9 +1613,9 @@ def main() -> int:
     ir = pcb_s["dc_ir_mohm"]
     kd = pcb_s["kelvin_deltas_mm"]
     extra = (
-        f", knuth live: {knuth_stats['official_fps_verified']}/{EXPECTED_OFFICIAL_FP_COUNT} official FP SHAs + "
-        f"{knuth_stats['live_artifacts_verified']} fab artifacts canonical-SHA & CPL raw-SHA verified"
-        if args.knuth else ""
+        f", remote live: {remote_stats['official_fps_verified']}/{EXPECTED_OFFICIAL_FP_COUNT} official FP SHAs + "
+        f"{remote_stats['live_artifacts_verified']} fab artifacts canonical-SHA & CPL raw-SHA verified"
+        if args.remote else ""
     )
     print(
         f"[PASS] Phase 4a Rev A.2 KiCad 9 8L HDI valid "

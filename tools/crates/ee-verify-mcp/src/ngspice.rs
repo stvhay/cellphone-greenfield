@@ -1,4 +1,4 @@
-//! Remote `ngspice` codegen, config validation, and ephemeral `knuth` SSH runner (ADR 0005).
+//! Remote `ngspice` codegen, config validation, and ephemeral SSH Docker runner (`ADR 0005`).
 
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -14,7 +14,8 @@ pub const RESULT_BEGIN: &str = "EE_SIM_RESULT_JSON_BEGIN";
 /// End marker emitted after JSON payload in remote `ngspice` stdout.
 pub const RESULT_END: &str = "EE_SIM_RESULT_JSON_END";
 
-/// Configuration for running headless batch `ngspice` on remote `knuth` (`ADR 0005`).
+/// Configuration for running headless batch `ngspice` on a remote `x86_64` Linux Docker host
+/// configured via `CG_SOLVER_HOST` (`ADR 0005`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NgspiceConfig {
     #[serde(default = "default_host")]
@@ -30,7 +31,7 @@ pub struct NgspiceConfig {
 }
 
 fn default_host() -> String {
-    String::from("knuth")
+    std::env::var("CG_SOLVER_HOST").unwrap_or_default()
 }
 
 fn default_image() -> String {
@@ -215,6 +216,11 @@ fn check_safe_cli_token(
 
 /// Validates SSH and Docker parameters to prevent option and shell injection.
 pub fn validate_ngspice_config(cfg: &NgspiceConfig) -> Result<(), String> {
+    if cfg.host.is_empty() {
+        return Err(String::from(
+            "invalid ngspice config: host must be non-empty (set CG_SOLVER_HOST or pass --host)",
+        ));
+    }
     check_safe_cli_token("host", &cfg.host, |c| {
         c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '@' | ':')
     })?;
@@ -546,8 +552,9 @@ pub fn parse_ngspice_result_output(stdout: &str) -> Result<EeSimResult, String> 
         .map_err(|e| format!("failed parsing ngspice result JSON: {e}"))
 }
 
-/// Executes the generated `ngspice` Python 3 script on `knuth` via ephemeral SSH Docker.
-pub fn run_ngspice_on_knuth(bundle: &EeBundle, cfg: &NgspiceConfig) -> Result<EeSimResult, String> {
+/// Executes the generated `ngspice` Python 3 script on the configured remote `x86_64` Linux
+/// Docker host via ephemeral SSH (`ADR 0005`).
+pub fn run_ngspice_remote(bundle: &EeBundle, cfg: &NgspiceConfig) -> Result<EeSimResult, String> {
     validate_ngspice_config(cfg)?;
     let script = generate_ngspice_python_script(bundle, cfg);
     let cpus = cfg.cpus.to_string();

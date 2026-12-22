@@ -248,7 +248,7 @@ fn catches_dts_drift_and_pre_silicon_boot_failures() {
     let mut b2 = load_baseline_bundle();
     b2.sim_results = Some(FwHilSimResult {
         solver: String::from("dtc+qemu+renode"),
-        host: Some(String::from("knuth")),
+        host: Some(String::from("solver-host")),
         image: Some(String::from("cellphone-solvers:v0.1.0")),
         dtc_ok: true,
         dtc_roundtrip_sha_ok: true,
@@ -273,22 +273,35 @@ fn catches_dts_drift_and_pre_silicon_boot_failures() {
 
 #[test]
 fn hil_config_validation_script_and_sentinel_parsing() {
-    let valid_cfg = HilConfig::default();
+    let valid_cfg = HilConfig {
+        host: String::from("solver-host"),
+        ..HilConfig::default()
+    };
     assert!(validate_hil_config(&valid_cfg).is_ok());
 
+    let empty_host_err = validate_hil_config(&HilConfig {
+        host: String::new(),
+        ..valid_cfg.clone()
+    })
+    .expect_err("should reject empty host");
+    assert!(
+        empty_host_err.contains("host must be non-empty (set CG_SOLVER_HOST or pass --host)"),
+        "unexpected error message: {empty_host_err}"
+    );
+
     for bad_host in [
-        "knuth;id",
-        "knuth|sh",
-        "knuth$(id)",
-        "knuth`id`",
-        "knuth bad",
-        "knuth\nfoo",
+        "solver-host;id",
+        "solver-host|sh",
+        "solver-host$(id)",
+        "solver-host`id`",
+        "solver-host bad",
+        "solver-host\nfoo",
         "",
         "-oProxyCommand=id",
     ] {
         let cfg = HilConfig {
             host: String::from(bad_host),
-            ..Default::default()
+            ..valid_cfg.clone()
         };
         assert!(
             validate_hil_config(&cfg).is_err(),
@@ -307,7 +320,7 @@ fn hil_config_validation_script_and_sentinel_parsing() {
     ] {
         let cfg = HilConfig {
             image: String::from(bad_img),
-            ..Default::default()
+            ..valid_cfg.clone()
         };
         assert!(
             validate_hil_config(&cfg).is_err(),
@@ -326,7 +339,7 @@ fn hil_config_validation_script_and_sentinel_parsing() {
     ] {
         let cfg = HilConfig {
             memory: String::from(bad_mem),
-            ..Default::default()
+            ..valid_cfg.clone()
         };
         assert!(
             validate_hil_config(&cfg).is_err(),
@@ -335,7 +348,7 @@ fn hil_config_validation_script_and_sentinel_parsing() {
     }
     let zero_cpu = HilConfig {
         cpus: 0,
-        ..Default::default()
+        ..valid_cfg.clone()
     };
     assert!(validate_hil_config(&zero_cpu).is_err());
 
@@ -359,7 +372,7 @@ fn hil_config_validation_script_and_sentinel_parsing() {
         "noise before\n{RESULT_BEGIN}\n{}\n{RESULT_END}\nnoise after\n",
         json!({
             "solver": "dtc+qemu+renode",
-            "host": "knuth",
+            "host": "solver-host",
             "image": "cellphone-solvers:v0.1.0",
             "dtc_ok": true,
             "dtc_roundtrip_sha_ok": true,

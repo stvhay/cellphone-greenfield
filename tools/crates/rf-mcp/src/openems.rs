@@ -1,4 +1,4 @@
-//! Remote `openEMS` + `CSXCAD` + `scikit-rf` codegen and ephemeral `knuth` SSH runner (ADR 0005).
+//! Remote `openEMS` + `CSXCAD` + `scikit-rf` codegen and ephemeral SSH Docker runner (`ADR 0005`).
 
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -11,7 +11,8 @@ use crate::rules::RfBundle;
 const RESULT_BEGIN: &str = "RF_SIM_RESULT_JSON_BEGIN";
 const RESULT_END: &str = "RF_SIM_RESULT_JSON_END";
 
-/// Configuration for running headless 3D FDTD `openEMS` on remote `knuth` (`ADR 0005`).
+/// Configuration for running headless 3D FDTD `openEMS` on a remote `x86_64` Linux Docker host
+/// configured via `CG_SOLVER_HOST` (`ADR 0005`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OpenEmsConfig {
     #[serde(default = "default_host")]
@@ -37,7 +38,7 @@ pub struct OpenEmsConfig {
 }
 
 fn default_host() -> String {
-    String::from("knuth")
+    std::env::var("CG_SOLVER_HOST").unwrap_or_default()
 }
 fn default_image() -> String {
     String::from("cellphone-solvers:v0.1.0")
@@ -271,6 +272,11 @@ fn validate_safe_token(field: &str, value: &str, allow: fn(char) -> bool) -> Res
 
 /// Validates SSH and Docker parameters in [`OpenEmsConfig`] to prevent option and shell injection.
 pub fn validate_openems_config(cfg: &OpenEmsConfig) -> Result<(), String> {
+    if cfg.host.is_empty() {
+        return Err(String::from(
+            "invalid openEMS config: host must be non-empty (set CG_SOLVER_HOST or pass --host)",
+        ));
+    }
     validate_safe_token("host", &cfg.host, |c| {
         c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '@' | ':')
     })?;
@@ -600,8 +606,9 @@ print("{RESULT_END}")
     )
 }
 
-/// Executes the generated `openEMS` + `scikit-rf` script on `knuth` via ephemeral SSH Docker.
-pub fn run_openems_on_knuth(bundle: &RfBundle, cfg: &OpenEmsConfig) -> Result<RfSimResult, String> {
+/// Executes the generated `openEMS` + `scikit-rf` script on the configured remote `x86_64` Linux
+/// Docker host via ephemeral SSH (`ADR 0005`).
+pub fn run_openems_remote(bundle: &RfBundle, cfg: &OpenEmsConfig) -> Result<RfSimResult, String> {
     validate_openems_config(cfg)?;
     let script = generate_openems_python_script(bundle, cfg);
     let cpus = cfg.cpus.to_string();

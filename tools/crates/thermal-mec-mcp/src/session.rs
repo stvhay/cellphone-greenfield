@@ -9,7 +9,7 @@ use phone_contract::{
 };
 use serde_json::{Value, json};
 
-use crate::elmer::run_elmer_on_knuth;
+use crate::elmer::run_elmer_remote;
 use crate::rules::{
     TOOL_NAME, ThermalMecBundle, ThermalMecProofGraph, evaluate_thermal_mec, parse_input_json,
 };
@@ -50,7 +50,8 @@ impl ThermalMecSession {
     }
 
     /// Evaluates JSON payload against CoW state. When `run_elmer == true`, invokes remote
-    /// `gmsh` + `ElmerSolver` (+ optional `ccx`) on `knuth` before checking thermal limits.
+    /// `gmsh` + `ElmerSolver` (+ optional `ccx`) on the configured remote Docker host
+    /// (`CG_SOLVER_HOST`) before checking thermal limits.
     pub fn eval_json(&mut self, raw: &str, strict: bool, run_elmer: bool) -> (u8, Value) {
         let result: Result<(VerifierReport, ThermalMecProofGraph), (u8, Value)> =
             self.stack.apply(strict, |state| {
@@ -70,7 +71,7 @@ impl ThermalMecSession {
                 };
                 if run_elmer {
                     let cfg = bundle.elmer.clone().unwrap_or_default();
-                    match run_elmer_on_knuth(&bundle, &cfg) {
+                    match run_elmer_remote(&bundle, &cfg) {
                         Ok(sim) => {
                             bundle.sim_results = Some(sim);
                         }

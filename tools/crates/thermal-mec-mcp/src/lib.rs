@@ -9,7 +9,7 @@ pub mod topics;
 
 pub use elmer::{
     ElmerConfig, ThermalSimResult, generate_elmer_python_script, parse_elmer_stdout,
-    run_elmer_on_knuth, validate_elmer_config,
+    run_elmer_remote, validate_elmer_config,
 };
 pub use mcp::thermal_mec_tools;
 pub use rules::{

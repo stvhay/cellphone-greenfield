@@ -8,7 +8,7 @@ use phone_contract::{
 };
 use serde_json::{Value, json};
 
-use crate::openems::run_openems_on_knuth;
+use crate::openems::run_openems_remote;
 use crate::rules::{RfBundle, RfProofGraph, TOOL_NAME, evaluate_rf, parse_input_json};
 use crate::topics::{TOPICS, lookup_topic};
 
@@ -47,7 +47,8 @@ impl RfSession {
     }
 
     /// Evaluates JSON payload against CoW state. When `run_openems == true`, invokes remote
-    /// `openEMS` + `scikit-rf` on `knuth` before scoring band metrics.
+    /// `openEMS` + `scikit-rf` on the configured remote Docker host (`CG_SOLVER_HOST`) before
+    /// scoring band metrics.
     pub fn eval_json(&mut self, raw: &str, strict: bool, run_openems: bool) -> (u8, Value) {
         let result: Result<(VerifierReport, RfProofGraph), (u8, Value)> =
             self.stack.apply(strict, |state| {
@@ -67,7 +68,7 @@ impl RfSession {
                 };
                 if run_openems {
                     let cfg = bundle.openems.clone().unwrap_or_default();
-                    match run_openems_on_knuth(&bundle, &cfg) {
+                    match run_openems_remote(&bundle, &cfg) {
                         Ok(sim) => {
                             bundle.sim_results = Some(sim);
                         }

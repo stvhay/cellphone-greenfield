@@ -20,7 +20,7 @@ CONTRACT_MD = REPO_ROOT / "CONTRACT.md"
 UPSTREAM_SCULTA_LINT = Path(
     os.environ.get(
         "SCULTA_LINT_RS",
-        "/Users/hays/Projects/sculta-variants/sculta-core/crates/sculta-lint/src/lib.rs",
+        str(REPO_ROOT.parent / "sculta-variants" / "sculta-core" / "crates" / "sculta-lint" / "src" / "lib.rs"),
     )
 )
 DRAFT_2020_12 = "https://json-schema.org/draft/2020-12/schema"

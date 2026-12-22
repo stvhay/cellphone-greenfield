@@ -93,7 +93,7 @@ def main() -> int:
         "existing_dts": "/dts-v1/; / { model = \"drifted\"; };\n",
         "sim_results": {
             "solver": "dtc+qemu+renode",
-            "host": "knuth",
+            "host": "solver-host",
             "image": "cellphone-solvers:v0.1.0",
             "dtc_ok": True,
             "dtc_roundtrip_sha_ok": True,

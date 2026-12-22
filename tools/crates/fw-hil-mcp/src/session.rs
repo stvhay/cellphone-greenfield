@@ -10,7 +10,7 @@ use phone_contract::{
 use serde_json::{Value, json};
 
 use crate::codegen::{GeneratedArtifacts, generate_artifacts};
-use crate::hil::run_hil_on_knuth;
+use crate::hil::run_hil_remote;
 use crate::rules::{FwHilBundle, FwHilProofGraph, TOOL_NAME, evaluate_fw_hil, parse_input_json};
 use crate::topics::{TOPICS, lookup_topic};
 
@@ -50,7 +50,8 @@ impl FwHilSession {
     }
 
     /// Evaluates JSON payload against CoW state. When `run_hil == true`, invokes remote
-    /// `dtc + qemu-system-aarch64 + Renode` on `knuth` before scoring rules.
+    /// `dtc + qemu-system-aarch64 + Renode` on the configured remote Docker host (`CG_SOLVER_HOST`)
+    /// before scoring rules.
     pub fn eval_json(&mut self, raw: &str, strict: bool, run_hil: bool) -> (u8, Value) {
         let result: Result<(VerifierReport, FwHilProofGraph), (u8, Value)> =
             self.stack.apply(strict, |state| {
@@ -71,7 +72,7 @@ impl FwHilSession {
                 if run_hil {
                     let pre_artifacts = generate_artifacts(&bundle.intent);
                     let cfg = bundle.hil.clone().unwrap_or_default();
-                    match run_hil_on_knuth(&pre_artifacts.dts, &bundle.intent.source_sha256, &cfg) {
+                    match run_hil_remote(&pre_artifacts.dts, &bundle.intent.source_sha256, &cfg) {
                         Ok(sim) => {
                             bundle.sim_results = Some(sim);
                         }

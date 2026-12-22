@@ -103,7 +103,7 @@ def main() -> int:
     # IR_DROP_EXCEEDED + PDN_IMPEDANCE_EXCEEDED + SPICE_INSTABILITY + SPICE_RIPPLE_EXCEEDED
     sim_results = {
         "solver": "ngspice",
-        "host": "knuth",
+        "host": "solver-host",
         "image": "cellphone-solvers:v0.1.0",
         "elapsed_ms": 250,
         "rails": [

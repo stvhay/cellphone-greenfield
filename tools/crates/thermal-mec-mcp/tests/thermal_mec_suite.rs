@@ -407,7 +407,7 @@ fn catches_thermal_limits_via_injected_sim_and_component_truth() {
     let mut bundle = load_baseline_bundle();
     bundle.sim_results = Some(ThermalSimResult {
         solver: String::from("ElmerSolver"),
-        host: Some(String::from("knuth")),
+        host: Some(String::from("solver-host")),
         image: Some(String::from("cellphone-solvers:v0.1.0")),
         elapsed_ms: Some(420),
         mesh_nodes: Some(1250),
@@ -445,21 +445,35 @@ fn catches_thermal_limits_via_injected_sim_and_component_truth() {
 
 #[test]
 fn elmer_config_validation_script_and_sentinel_parsing() {
-    assert!(validate_elmer_config(&ElmerConfig::default()).is_ok());
+    let valid_cfg = ElmerConfig {
+        host: String::from("solver-host"),
+        ..ElmerConfig::default()
+    };
+    assert!(validate_elmer_config(&valid_cfg).is_ok());
+
+    let empty_host_err = validate_elmer_config(&ElmerConfig {
+        host: String::new(),
+        ..valid_cfg.clone()
+    })
+    .expect_err("expected empty host to be rejected");
+    assert!(
+        empty_host_err.contains("host must be non-empty (set CG_SOLVER_HOST or pass --host)"),
+        "unexpected error message: {empty_host_err}"
+    );
 
     for bad_host in [
         "",
         "-oProxyCommand=id",
-        "knuth bad",
-        "knuth\nfoo",
-        "knuth;id",
-        "knuth|sh",
-        "knuth$(id)",
-        "knuth`id`",
+        "solver-host bad",
+        "solver-host\nfoo",
+        "solver-host;id",
+        "solver-host|sh",
+        "solver-host$(id)",
+        "solver-host`id`",
     ] {
         let cfg = ElmerConfig {
             host: String::from(bad_host),
-            ..Default::default()
+            ..valid_cfg.clone()
         };
         assert!(
             validate_elmer_config(&cfg).is_err(),
@@ -477,14 +491,14 @@ fn elmer_config_validation_script_and_sentinel_parsing() {
     ] {
         let cfg = ElmerConfig {
             image: String::from(bad_image),
-            ..Default::default()
+            ..valid_cfg.clone()
         };
         assert!(validate_elmer_config(&cfg).is_err());
     }
     for bad_mem in ["", "-1g", "16 g", "16g\t", "16g$(id)", "16g;id", "16g|sh"] {
         let cfg = ElmerConfig {
             memory: String::from(bad_mem),
-            ..Default::default()
+            ..valid_cfg.clone()
         };
         assert!(validate_elmer_config(&cfg).is_err());
     }
@@ -492,14 +506,14 @@ fn elmer_config_validation_script_and_sentinel_parsing() {
         assert!(
             validate_elmer_config(&ElmerConfig {
                 r_jc_cs_sust_k_w: bad_r,
-                ..Default::default()
+                ..valid_cfg.clone()
             })
             .is_err()
         );
         assert!(
             validate_elmer_config(&ElmerConfig {
                 r_jc_cs_burst_k_w: bad_r,
-                ..Default::default()
+                ..valid_cfg.clone()
             })
             .is_err()
         );
@@ -508,7 +522,7 @@ fn elmer_config_validation_script_and_sentinel_parsing() {
     let bundle = load_baseline_bundle();
     let cfg = ElmerConfig {
         run_ccx: true,
-        ..Default::default()
+        ..valid_cfg
     };
     let script = generate_elmer_python_script(&bundle, &cfg);
     assert!(script.contains("gmsh"));
@@ -546,7 +560,7 @@ fn elmer_config_validation_script_and_sentinel_parsing() {
     let fake_stdout = "\
 ElmerSolver noise line
 THERMAL_SIM_RESULT_JSON_BEGIN
-{\"solver\":\"ElmerSolver\",\"host\":\"knuth\",\"image\":\"cellphone-solvers:v0.1.0\",\"elapsed_ms\":512,\"mesh_nodes\":980,\"skin_avg_degc\":33.0,\"skin_max_degc\":37.0,\"junction_sustained_degc\":55.0,\"junction_burst_degc\":87.4,\"batt_charge_degc\":34.5,\"ccx_max_deflection_mm\":0.012}
+{\"solver\":\"ElmerSolver\",\"host\":\"solver-host\",\"image\":\"cellphone-solvers:v0.1.0\",\"elapsed_ms\":512,\"mesh_nodes\":980,\"skin_avg_degc\":33.0,\"skin_max_degc\":37.0,\"junction_sustained_degc\":55.0,\"junction_burst_degc\":87.4,\"batt_charge_degc\":34.5,\"ccx_max_deflection_mm\":0.012}
 THERMAL_SIM_RESULT_JSON_END
 trailing line
 ";

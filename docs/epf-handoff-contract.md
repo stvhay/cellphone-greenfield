@@ -1,8 +1,8 @@
 # `electronics-part-finder` (`epf`) Reciprocal Handoff Contract (ADR 0004 / `FU-001`)
 
-- **Target repo:** `/Users/hays/Projects/electronics-part-finder` (same inode as `/Users/hays/.t3/projects/electronics-part-finder`)
+- **Target repo:** `../electronics-part-finder`
 - **Anchored baseline:** `main @ bcf7f41` (`feat(bom): add M5 shared BOM/constraints/lockfile models and FU-014 lazy secret resolution`; M1–M4 + M3 offline `611,138`-part JLCPCB/LCSC SQLite mirror, Mouser v1 adapter, and ECAD `.kicad_mod`/STEP parser landed)
-- **Canonical schema owner:** `/Users/hays/Projects/cellphone-greenfield` (`0.1.0`)
+- **Canonical schema owner:** `<repo-root>/` (`cellphone-greenfield`, `0.1.0`)
 - **Decision record:** [ADR 0004](adr/0004-epf-unification-and-contract-bridge.md)
 - **Concurrency rule:** Do **not** apply these edits until `epf`'s active M5 parallel wave off `bcf7f41` (`t3/m5-pricing-lockfile`, `t3/m5-bom-audit-alternates`, `t3/m5-bom-io-adapters`) merges cleanly back into `main`. Apply as part of M6 or a dedicated post-M5 bridge commit.
 
@@ -172,10 +172,10 @@ After implementing the bridge in `epf`, run both validators against exported fix
 
 ```sh
 # 1. Pure-stdlib JSON Schema + physics + diff-pair + subcode parity check
-python3 /Users/hays/Projects/cellphone-greenfield/scripts/validate_schemas.py
+python3 <repo-root>/scripts/validate_schemas.py
 
 # 2. Strict Rust serde deserialization (#[serde(deny_unknown_fields)])
-cd /Users/hays/Projects/cellphone-greenfield && make test-tools
+cd <repo-root> && make test-tools
 ```
 
-Additionally, add a pytest conformance test in `epf` (`tests/integration/test_cellphone_contract_export.py`) that validates `epf export --schema part-record`, `epf export --schema component-truth`, and `epf verify-symbol --format sculta-lint` outputs directly against `/Users/hays/Projects/cellphone-greenfield/schemas/*.schema.json`.
+Additionally, add a pytest conformance test in `epf` (`tests/integration/test_cellphone_contract_export.py`) that validates `epf export --schema part-record`, `epf export --schema component-truth`, and `epf verify-symbol --format sculta-lint` outputs directly against `<repo-root>/schemas/*.schema.json`.

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Ephemeral SSH Docker runner for headless KiCad 9 on knuth (ADR 0005).
-# Zero daemon, zero web UI, zero Caddy proxy, zero exposed ports, zero leaked host paths.
+# Ephemeral SSH Docker runner for headless KiCad 9 on a remote x86_64 Docker host (ADR 0005).
+# Zero daemon, zero web UI, zero reverse proxy, zero exposed ports, zero leaked host paths.
 set -euo pipefail
 
 DEFAULT_IMAGE="kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729"
 IMAGE="${CG_KICAD_IMAGE:-$DEFAULT_IMAGE}"
-HOST="${CG_KICAD_HOST:-knuth}"
+HOST="${CG_KICAD_HOST:-${CG_SOLVER_HOST:-}}"
 CPUS="${CG_KICAD_CPUS:-8}"
 MEM="${CG_KICAD_MEM:-16g}"
 PIDS_LIMIT="${CG_KICAD_PIDS_LIMIT:-512}"
@@ -13,16 +13,16 @@ PIDS_LIMIT="${CG_KICAD_PIDS_LIMIT:-512}"
 usage() {
   cat <<'EOF'
 Usage:
-  scripts/run_knuth_kicad.sh [options] --version
-  scripts/run_knuth_kicad.sh [options] --workdir <local_dir> [--pull-dir <local_out_dir>] [--pull-subpath <rel_path>] -- <command...>
-  scripts/run_knuth_kicad.sh [options] -- <command...>
+  scripts/run_remote_kicad.sh [options] --version
+  scripts/run_remote_kicad.sh [options] --workdir <local_dir> [--pull-dir <local_out_dir>] [--pull-subpath <rel_path>] -- <command...>
+  scripts/run_remote_kicad.sh [options] -- <command...>
 
 Options:
   --workdir <dir>         Local directory staged to /work inside the ephemeral container
   --pull-dir <dir>        Local destination directory to copy outputs back into (fails if missing on remote)
   --pull-subpath <rel>    Safe relative path inside /work to pull back (default: out)
   --image <ref>           Container image reference (default: pinned digest from solvers/KICAD_IMAGE_LOCK.json)
-  --host <ssh_host>       SSH target host (default: knuth)
+  --host <ssh_host>       SSH target host (default: $CG_KICAD_HOST or $CG_SOLVER_HOST)
   --cpus <num>            Positive numeric Docker --cpus limit (default: 8)
   --memory <limit>        Positive Docker --memory limit matching ^[0-9]+[kmgKMG]?$ (default: 16g)
   --pids-limit <int>      Positive integer Docker --pids-limit (default: 512)
@@ -31,7 +31,8 @@ Options:
 
 Environment overrides:
   CG_KICAD_IMAGE          (default: pinned kicad/kicad:9.0 digest)
-  CG_KICAD_HOST           (default: knuth)
+  CG_KICAD_HOST           (required unless --host or CG_SOLVER_HOST is set)
+  CG_SOLVER_HOST          (fallback if CG_KICAD_HOST and --host are unset)
   CG_KICAD_CPUS           (default: 8)
   CG_KICAD_MEM            (default: 16g)
   CG_KICAD_PIDS_LIMIT     (default: 512)
@@ -192,6 +193,10 @@ while [[ $# -gt 0 ]]; do
 done
 
 # Validate all overrides and paths before invoking SSH.
+if [[ -z "$HOST" ]]; then
+  echo "ERROR: remote host not set; pass --host or export CG_KICAD_HOST/CG_SOLVER_HOST" >&2
+  exit 2
+fi
 validate_image "$IMAGE"
 validate_host "$HOST"
 validate_positive_numeric "--cpus" "$CPUS"
