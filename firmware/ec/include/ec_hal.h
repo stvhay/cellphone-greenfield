@@ -98,8 +98,9 @@ typedef struct ec_hal {
     int (*nv_load_journal)(void *ctx, uint8_t *raw_out, size_t cap, size_t *len_out);
     int (*nv_clear_journal)(void *ctx);
 
-    /* Optional independent TROPIC01 monotonic counter (MC1) for non-A/B boot_idb.
-     * When NULL, boot_idb rollback floor defaults to 1. */
+    /* Independent TROPIC01 monotonic counter (MC1) for non-A/B boot_idb.
+     * Both getter and committer are REQUIRED whenever defer_rot_commit_to_gate == true (B01);
+     * default-to-1 when NULL applies strictly to non-deferred offline test/CLI callers. */
     int (*rot_get_idb_monotonic_floor)(void *ctx, uint32_t *out_floor);
     int (*rot_commit_idb_monotonic_floor)(void *ctx, uint32_t new_floor);
 } ec_hal_t;

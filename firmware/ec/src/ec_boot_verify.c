@@ -733,6 +733,21 @@ int ec_boot_gate_release_ex(ec_core_state_t *state,
         goto fail_closed;
     }
 
+    /* 3b. B01: In deferred mode, require ALL RoT counter, journal, and NOR persistence hooks
+     * BEFORE reading floors, reading NOR, or replaying any journal (never fall back to MC1=1!). */
+    if (state->defer_rot_commit_to_gate &&
+        (hal->rot_get_idb_monotonic_floor == NULL ||
+         hal->rot_commit_monotonic_floor == NULL ||
+         hal->rot_commit_idb_monotonic_floor == NULL ||
+         hal->nv_save_journal == NULL ||
+         hal->nv_load_journal == NULL ||
+         hal->nv_clear_journal == NULL ||
+         hal->nor_erase_sector == NULL ||
+         hal->nor_program == NULL)) {
+        rc = EC_RC_ERR_BAD_STATE;
+        goto fail_closed;
+    }
+
     /* 4. Read authoritative monotonic rollback floors from TROPIC01 (MC0: boot_nor A/B, MC1: boot_idb). */
     if (hal->rot_get_monotonic_floor(hal->ctx, &trusted_floor) != 0) {
         rc = EC_RC_ERR_IO;
@@ -771,15 +786,7 @@ int ec_boot_gate_release_ex(ec_core_state_t *state,
         goto fail_closed;
     }
 
-    /* 5b. Require full persistence hooks in deferred mode; replay OPAJ journal strictly before clearing. */
-    if (state->defer_rot_commit_to_gate &&
-        (hal->nv_load_journal == NULL ||
-         hal->nv_clear_journal == NULL ||
-         hal->nor_erase_sector == NULL ||
-         hal->nor_program == NULL)) {
-        rc = EC_RC_ERR_BAD_STATE;
-        goto fail_closed;
-    }
+    /* 5b. Replay OPAJ journal strictly before clearing (deferred hooks enforced at Step 3b). */
     if (hal->nv_load_journal != NULL) {
         uint8_t raw_journal[EC_ACK_JOURNAL_SIZE];
         size_t j_len = 0U;

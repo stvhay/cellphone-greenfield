@@ -1681,6 +1681,60 @@ static void test_deferred_ack_journal_and_recovery(uint8_t *nor_buf)
     CHECK(res.selected_slot == 0U && res.env_sequence == 14U && st.env.tries_remaining == 2U);
     CHECK(hw.trusted_floor == 5U && hw.trusted_idb_floor == 3U && !hw.nv_journal_valid);
 
+    /* Critic R4 B01: Deferred gate MUST reject missing rot_get_idb_monotonic_floor BEFORE any mutation! */
+    mock_hw_init(&hw, nor_buf);
+    hw.trusted_floor = 2U;
+    hw.trusted_idb_floor = 3U;
+    hal = mock_make_hal(&hw);
+    write_boot_idb(&hw, 2U); /* Below MC1=3! */
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 10U, 1U, 3U, 0U, 2U, 0U);
+    write_boot_slot(&hw, 0U, 2U, EC_OPBN_FLAG_NORMAL, payload_a, (uint32_t)sizeof(payload_a));
+    write_boot_slot(&hw, 1U, 5U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
+
+    /* Control: complete HAL rejects IDB=2 at MC1=3 with EC_RC_ERR_ROLLBACK. */
+    ec_core_state_init(&st, &hal);
+    st.defer_rot_commit_to_gate = true;
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_ROLLBACK);
+    CHECK(!hw.ap_npor_released && hw.en_n);
+
+    /* Same storage with ONLY rot_get_idb_monotonic_floor=NULL: fails closed with zero writes & unchanged floors! */
+    {
+        ec_hal_t no_mc1_hal = hal;
+        no_mc1_hal.rot_get_idb_monotonic_floor = NULL;
+        hw.erase_count = 0U;
+        hw.program_count = 0U;
+        ec_core_state_init(&st, &no_mc1_hal);
+        st.defer_rot_commit_to_gate = true;
+        CHECK(ec_boot_gate_release(&st, &no_mc1_hal, &res) == EC_RC_ERR_BAD_STATE);
+        CHECK(!hw.ap_npor_released && hw.en_n);
+        CHECK(hw.erase_count == 0U && hw.program_count == 0U);
+        CHECK(hw.trusted_floor == 2U && hw.trusted_idb_floor == 3U);
+
+        /* Repeat with pending OPAJ journal present: journal MUST survive untouched! */
+        hw.nv_journal_valid = true;
+        hw.nv_journal_len = EC_ACK_JOURNAL_SIZE;
+        hw.nv_clear_count = 0U;
+        memset(hw.nv_journal, 0x42, sizeof(hw.nv_journal));
+        ec_core_state_init(&st, &no_mc1_hal);
+        st.defer_rot_commit_to_gate = true;
+        CHECK(ec_boot_gate_release(&st, &no_mc1_hal, &res) == EC_RC_ERR_BAD_STATE);
+        CHECK(!hw.ap_npor_released && hw.en_n);
+        CHECK(hw.nv_journal_valid && hw.nv_clear_count == 0U);
+        CHECK(hw.erase_count == 0U && hw.program_count == 0U);
+        CHECK(hw.trusted_floor == 2U && hw.trusted_idb_floor == 3U);
+        hw.nv_journal_valid = false;
+    }
+
+    /* Restore reader: IDB=2 still rejected; IDB=3 succeeds cleanly on Slot B! */
+    ec_core_state_init(&st, &hal);
+    st.defer_rot_commit_to_gate = true;
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_ROLLBACK);
+    write_boot_idb(&hw, 3U);
+    ec_core_state_init(&st, &hal);
+    st.defer_rot_commit_to_gate = true;
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(res.selected_slot == 1U && res.ap_npor_released);
+
     /* Tampered recovery -> HALTS SAFE even with allow_recovery=true! */
     mock_hw_init(&hw, nor_buf);
     hw.trusted_floor = 2U;
