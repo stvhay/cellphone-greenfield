@@ -43,6 +43,7 @@
     "budgets": {
       "boot_idb_max_bytes": 524288,
       "boot_idb_max_kib": 512,
+      "boot_idb_payload_min_bytes": 32644,
       "boot_idb_payload_max_bytes": 524160,
       "boot_idb_rkns_file_offset_bytes": 32768,
       "boot_idb_rkns_file_offset_hex": "0x00008000",
@@ -143,8 +144,11 @@
     "gpt_alignment_bytes": 1048576,
     "gpt_overhead_bytes": 33554432,
     "dm_verity_block_bytes": 4096,
+    "dm_verity_superblock_bytes": 4096,
     "dm_verity_format": "dm-verity-v1-superblock",
-    "dm_verity_hash_offset_bytes": 4096,
+    "dm_verity_storage_layout": "appended-gpt-partition",
+    "dm_verity_partition_max_bytes": 4294967296,
+    "dm_verity_hash_offset_contract": "Single GPT partition layout inside /dev/disk/by-partlabel/root_a or root_b (<= 4 GiB combined): [4096-aligned padded root data] || [4096 B dm-verity v1 superblock @ hash_offset = data_bytes] || [top-down Merkle tree]. Per-slot VERITY_HASH_OFFSET_A / VERITY_HASH_OFFSET_B (= data_blocks * 4096) are authenticated in signed FIT verity-roots.env.",
     "common_fixed_partitions": [
       {
         "name": "boot_a",
@@ -168,7 +172,7 @@
         "size_mib": 4096,
         "fs_type": "squashfs-erofs+dm-verity",
         "readonly": true,
-        "contents": "Immutable postmarketOS (Alpine/musl) rootfs + dm-verity v1 superblock & top-down Merkle tree Slot A"
+        "contents": "Unified appended Slot A image (<= 4 GiB): [4096-aligned padded postmarketOS rootfs] || [4096 B dm-verity v1 superblock @ hash_offset = data_bytes] || [top-down Merkle tree]"
       },
       {
         "name": "root_b",
@@ -176,7 +180,7 @@
         "size_mib": 4096,
         "fs_type": "squashfs-erofs+dm-verity",
         "readonly": true,
-        "contents": "Immutable postmarketOS (Alpine/musl) rootfs + dm-verity v1 superblock & top-down Merkle tree Slot B"
+        "contents": "Unified appended Slot B image (<= 4 GiB): [4096-aligned padded postmarketOS rootfs] || [4096 B dm-verity v1 superblock @ hash_offset = data_bytes] || [top-down Merkle tree]"
       }
     ],
     "fixed_partitions_total_bytes": 8858370048,

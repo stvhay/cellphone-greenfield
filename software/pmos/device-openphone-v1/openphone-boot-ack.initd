@@ -17,10 +17,12 @@ name="openphone-boot-ack"
 description="Verify live dm-verity root integrity and send ACK_BOOT_OK to EC (0x38)"
 
 : "${OPENPHONE_EC_I2C_ADDR:=0x38}"
+: "${OPENPHONE_GET_BOOT_STATUS_OPCODE:=0x04}"
 : "${OPENPHONE_ACK_BOOT_OK_OPCODE:=0x05}"
 : "${OPENPHONE_VERITY_MAPPER:=openphone-root}"
 : "${OPENPHONE_MOUNTINFO:=/proc/self/mountinfo}"
 : "${OPENPHONE_I2C_SYSFS_DIR:=/sys/bus/i2c/devices}"
+: "${OPENPHONE_VERIFIED_ROOT_FILE:=/run/openphone/verified-root.env}"
 
 # Fallback logging helpers when sourced outside OpenRC (e.g. unit tests)
 if ! command -v ebegin >/dev/null 2>&1; then
@@ -58,50 +60,140 @@ _ack_parse_hex_byte() {
 	esac
 }
 
+_ack_is_valid_sha256_hex() {
+	_val="$1"
+	if [ "${#_val}" -ne 64 ]; then
+		return 1
+	fi
+	case "$_val" in
+		*[!0-9a-fA-F]*) return 1 ;;
+		*) return 0 ;;
+	esac
+}
+
+_ack_is_positive_uint() {
+	_val="$1"
+	case "$_val" in
+		''|0*|*[!0-9]*) return 1 ;;
+		*) return 0 ;;
+	esac
+}
+
 resolve_ec_i2c_bus() {
 	if [ -n "${OPENPHONE_EC_I2C_BUS:-}" ]; then
 		printf '%s\n' "$OPENPHONE_EC_I2C_BUS"
 		return 0
 	fi
 
+	_found_of_nodes=0
+	_match_count=0
+	_matched_bus=""
+
 	for _dev in "$OPENPHONE_I2C_SYSFS_DIR"/i2c-*; do
 		[ -e "$_dev" ] || continue
 		_base="${_dev##*/}"
+		_dev_matched=0
 		for _node in "$_dev/of_node" "$_dev/device/of_node"; do
 			if [ -e "$_node" ] || [ -L "$_node" ]; then
+				_found_of_nodes=$((_found_of_nodes + 1))
+				_is_match=0
 				_target="$(readlink "$_node" 2>/dev/null || true)"
 				case "$_target" in
 					*ap_ec_i2c*|*i2c@feaa0000*)
-						printf '/dev/%s\n' "$_base"
-						return 0
+						_is_match=1
 						;;
 				esac
-				if [ -r "$_node/openphone,bus-id" ]; then
+				if [ "$_is_match" -eq 0 ] && [ -r "$_node/openphone,bus-id" ]; then
 					_bus_id="$(tr -d '\0\r\n' < "$_node/openphone,bus-id" 2>/dev/null || true)"
 					if [ "$_bus_id" = "ap_ec_i2c" ]; then
-						printf '/dev/%s\n' "$_base"
-						return 0
+						_is_match=1
 					fi
 				fi
-				if [ -r "$_node/name" ]; then
+				if [ "$_is_match" -eq 0 ] && [ -r "$_node/name" ]; then
 					_of_name="$(tr -d '\0\r\n' < "$_node/name" 2>/dev/null || true)"
 					case "$_of_name" in
 						ap_ec_i2c|*feaa0000*)
-							printf '/dev/%s\n' "$_base"
-							return 0
+							_is_match=1
 							;;
 					esac
+				fi
+				if [ "$_is_match" -eq 1 ] && [ "$_dev_matched" -eq 0 ]; then
+					_dev_matched=1
+					_match_count=$((_match_count + 1))
+					_matched_bus="/dev/$_base"
 				fi
 			fi
 		done
 	done
 
-	# Explicit RK3588S I2C2_M0 default (i2c@feaa0000), never /dev/i2c-1
+	if [ "$_match_count" -eq 1 ]; then
+		printf '%s\n' "$_matched_bus"
+		return 0
+	fi
+	if [ "$_match_count" -gt 1 ]; then
+		eerror "ambiguous OF I2C adapter discovery in $OPENPHONE_I2C_SYSFS_DIR: multiple adapters match ap_ec_i2c / i2c@feaa0000"
+		return 1
+	fi
+	if [ "$_found_of_nodes" -gt 0 ]; then
+		eerror "contradictory OF I2C adapter discovery in $OPENPHONE_I2C_SYSFS_DIR: OF nodes exist but none match ap_ec_i2c / i2c@feaa0000"
+		return 1
+	fi
+
+	# Explicit RK3588S I2C2_M0 default (i2c@feaa0000) ONLY when no OF nodes exist; never /dev/i2c-1
 	printf '/dev/i2c-2\n'
 	return 0
 }
 
+load_verified_root_env() {
+	if [ ! -r "$OPENPHONE_VERIFIED_ROOT_FILE" ]; then
+		eerror "verified root metadata missing or unreadable: $OPENPHONE_VERIFIED_ROOT_FILE; refusing ACK_BOOT_OK"
+		return 1
+	fi
+
+	VERIFIED_SLOT=""
+	VERIFIED_ROOT_HASH=""
+	VERIFIED_DATA_SECTORS=""
+	VERIFIED_ROOT_DEV=""
+	VERIFIED_HASH_OFFSET=""
+	# shellcheck disable=SC1090
+	. "$OPENPHONE_VERIFIED_ROOT_FILE"
+
+	case "${VERIFIED_SLOT:-}" in
+		0|1) ;;
+		*)
+			eerror "invalid VERIFIED_SLOT in $OPENPHONE_VERIFIED_ROOT_FILE: '${VERIFIED_SLOT:-}'"
+			return 1
+			;;
+	esac
+	if ! _ack_is_valid_sha256_hex "${VERIFIED_ROOT_HASH:-}"; then
+		eerror "invalid VERIFIED_ROOT_HASH in $OPENPHONE_VERIFIED_ROOT_FILE"
+		return 1
+	fi
+	if ! _ack_is_positive_uint "${VERIFIED_DATA_SECTORS:-}" || [ "$VERIFIED_DATA_SECTORS" -lt 8 ] || [ "$((VERIFIED_DATA_SECTORS % 8))" -ne 0 ]; then
+		eerror "invalid VERIFIED_DATA_SECTORS in $OPENPHONE_VERIFIED_ROOT_FILE: '${VERIFIED_DATA_SECTORS:-}'"
+		return 1
+	fi
+	if [ -z "${VERIFIED_ROOT_DEV:-}" ]; then
+		eerror "missing VERIFIED_ROOT_DEV in $OPENPHONE_VERIFIED_ROOT_FILE"
+		return 1
+	fi
+	if ! _ack_is_positive_uint "${VERIFIED_HASH_OFFSET:-}" || [ "$((VERIFIED_HASH_OFFSET % 4096))" -ne 0 ]; then
+		eerror "invalid VERIFIED_HASH_OFFSET in $OPENPHONE_VERIFIED_ROOT_FILE: '${VERIFIED_HASH_OFFSET:-}'"
+		return 1
+	fi
+	_expected_offset="$((VERIFIED_DATA_SECTORS * 512))"
+	if [ "$VERIFIED_HASH_OFFSET" -ne "$_expected_offset" ]; then
+		eerror "VERIFIED_HASH_OFFSET ($VERIFIED_HASH_OFFSET) != VERIFIED_DATA_SECTORS * 512 ($_expected_offset)"
+		return 1
+	fi
+
+	return 0
+}
+
 check_dm_verity_root() {
+	# 0. Load and validate initramfs-recorded verified root metadata (slot, root hash, extent, device, offset).
+	load_verified_root_env || return 1
+
 	# 1. Fail closed if dmsetup or stat is missing (never fall back to unverified sysfs checks).
 	if ! command -v dmsetup >/dev/null 2>&1; then
 		eerror "dmsetup not found; refusing ACK_BOOT_OK (fail closed)"
@@ -178,26 +270,99 @@ check_dm_verity_root() {
 		return 1
 	fi
 
-	# 4. Verify dmsetup status reports a complete healthy 'verity ... V' target.
+	# 4. Verify dmsetup status reports EXACTLY ONE complete healthy '0 <VERIFIED_DATA_SECTORS> verity V' row (zero 'C').
 	_status="$(dmsetup status "$OPENPHONE_VERITY_MAPPER" 2>/dev/null)" || {
 		eerror "dmsetup status failed for '$OPENPHONE_VERITY_MAPPER'; refusing ACK_BOOT_OK"
 		return 1
 	}
-	if ! printf '%s\n' "$_status" | awk '
-		NF >= 4 && $1 ~ /^[0-9]+$/ && $2 ~ /^[1-9][0-9]*$/ && $3 == "verity" && $4 == "V" {
-			bad = 0
-			for (i = 4; i <= NF; i++) {
-				if ($i == "C") {
-					bad = 1
+	if [ -z "$_status" ]; then
+		eerror "dmsetup status returned empty output for '$OPENPHONE_VERITY_MAPPER'; refusing ACK_BOOT_OK"
+		return 1
+	fi
+	if ! printf '%s\n' "$_status" | awk -v expected_sectors="$VERIFIED_DATA_SECTORS" '
+		{
+			rows++
+			if (rows == 1 && NF >= 4 && $1 == "0" && $2 == expected_sectors && ($2 + 0) >= 8 && $3 == "verity" && $4 == "V") {
+				bad = 0
+				for (i = 4; i <= NF; i++) {
+					if ($i == "C") {
+						bad = 1
+					}
+				}
+				if (!bad) {
+					ok = 1
 				}
 			}
-			if (!bad) {
-				ok = 1
+		}
+		END { exit (rows == 1 && ok == 1) ? 0 : 1 }
+	'; then
+		eerror "dm-verity mapper '$OPENPHONE_VERITY_MAPPER' failed strict single-row Verified (V) extent check: $_status"
+		return 1
+	fi
+
+	# 5. Verify dmsetup table reports EXACTLY ONE verity v1 row matching expected extent, same data/hash dev, and VERIFIED_ROOT_HASH.
+	_table="$(dmsetup table "$OPENPHONE_VERITY_MAPPER" 2>/dev/null)" || {
+		eerror "dmsetup table failed for '$OPENPHONE_VERITY_MAPPER'; refusing ACK_BOOT_OK"
+		return 1
+	}
+	if [ -z "$_table" ]; then
+		eerror "dmsetup table returned empty output for '$OPENPHONE_VERITY_MAPPER'; refusing ACK_BOOT_OK"
+		return 1
+	fi
+	_expected_data_blocks="$((VERIFIED_DATA_SECTORS / 8))"
+	_expected_dev_majmin=""
+	if [ -b "$VERIFIED_ROOT_DEV" ]; then
+		_rdev_hex="$(stat -L -c '%t:%T' "$VERIFIED_ROOT_DEV" 2>/dev/null || true)"
+		if [ -n "$_rdev_hex" ]; then
+			_rh_maj="${_rdev_hex%%:*}"
+			_rh_min="${_rdev_hex#*:}"
+			case "$_rh_maj:$_rh_min" in
+				*[!0-9a-fA-F:]*) ;;
+				*) _expected_dev_majmin="$(printf '%d:%d' "0x$_rh_maj" "0x$_rh_min" 2>/dev/null || true)" ;;
+			esac
+		fi
+	fi
+	if ! printf '%s\n' "$_table" | awk \
+		-v expected_sectors="$VERIFIED_DATA_SECTORS" \
+		-v expected_blocks="$_expected_data_blocks" \
+		-v expected_root="$VERIFIED_ROOT_HASH" \
+		-v expected_dev="$VERIFIED_ROOT_DEV" \
+		-v expected_majmin="$_expected_dev_majmin" '
+		{
+			rows++
+			if (rows == 1 && NF >= 12 &&
+			    $1 == "0" &&
+			    $2 == expected_sectors &&
+			    ($2 + 0) >= 8 &&
+			    $3 == "verity" &&
+			    $4 == "1" &&
+			    $5 != "" &&
+			    $6 == $5 &&
+			    $7 == "4096" &&
+			    $8 == "4096" &&
+			    $9 == expected_blocks &&
+			    $10 ~ /^[0-9]+$/ &&
+			    ($10 + 0) >= (expected_blocks + 0) &&
+			    tolower($11) == "sha256" &&
+			    tolower($12) == tolower(expected_root)) {
+				dev_ok = 0
+				if (expected_majmin != "") {
+					if ($5 == expected_dev || $5 == expected_majmin) {
+						dev_ok = 1
+					}
+				} else {
+					if ($5 == expected_dev || $5 ~ /^[0-9]+:[0-9]+$/) {
+						dev_ok = 1
+					}
+				}
+				if (dev_ok) {
+					ok = 1
+				}
 			}
 		}
-		END { exit ok ? 0 : 1 }
+		END { exit (rows == 1 && ok == 1) ? 0 : 1 }
 	'; then
-		eerror "dm-verity mapper '$OPENPHONE_VERITY_MAPPER' is not in healthy Verified (V) state: $_status"
+		eerror "dm-verity mapper '$OPENPHONE_VERITY_MAPPER' table failed root-hash/device/extent check: $_table"
 		return 1
 	fi
 
@@ -205,7 +370,14 @@ check_dm_verity_root() {
 }
 
 send_ack_boot_ok() {
-	_ec_bus="$(resolve_ec_i2c_bus)"
+	case "${VERIFIED_SLOT:-}" in
+		0|1) ;;
+		*)
+			load_verified_root_env || return 1
+			;;
+	esac
+
+	_ec_bus="$(resolve_ec_i2c_bus)" || return 1
 
 	if [ "${OPENPHONE_ACK_DRY_RUN:-0}" = "1" ]; then
 		return 0
@@ -229,13 +401,41 @@ send_ack_boot_ok() {
 			;;
 	esac
 
+	# 1. Read-only pre-check: query EC GET_BOOT_STATUS (0x04, r49@0x38) BEFORE mutating ACK_BOOT_OK (0x05).
+	_status_resp="$(i2ctransfer -y "$_bus_num" "w1@${OPENPHONE_EC_I2C_ADDR}" "${OPENPHONE_GET_BOOT_STATUS_OPCODE}" "r49@${OPENPHONE_EC_I2C_ADDR}" 2>/dev/null)" || {
+		eerror "i2ctransfer failed querying GET_BOOT_STATUS (${OPENPHONE_GET_BOOT_STATUS_OPCODE}) before ACK_BOOT_OK"
+		return 1
+	}
+	# shellcheck disable=SC2086
+	set -- $_status_resp
+	if [ "$#" -ne 49 ]; then
+		eerror "unexpected GET_BOOT_STATUS response length ($# bytes, expected 49) before ACK_BOOT_OK"
+		return 1
+	fi
+	_st0="$(_ack_parse_hex_byte "$1")" || { eerror "invalid GET_BOOT_STATUS byte[0]: $1"; return 1; }
+	_st1="$(_ack_parse_hex_byte "$2")" || { eerror "invalid GET_BOOT_STATUS byte[1]: $2"; return 1; }
+	_st4="$(_ack_parse_hex_byte "$5")" || { eerror "invalid GET_BOOT_STATUS byte[4]: $5"; return 1; }
+	if [ "$_st0" -ne 0 ]; then
+		eerror "EC GET_BOOT_STATUS returned non-zero status=$1; refusing to issue ACK_BOOT_OK"
+		return 1
+	fi
+	if [ "$_st4" -ne 1 ]; then
+		eerror "EC GET_BOOT_STATUS reports rot_verified=$5 (expected 0x01); refusing to issue ACK_BOOT_OK"
+		return 1
+	fi
+	if [ "$_st1" -ne "$VERIFIED_SLOT" ]; then
+		eerror "EC active_slot=$_st1 disagrees with VERIFIED_SLOT=$VERIFIED_SLOT before ACK_BOOT_OK; refusing to issue 0x05"
+		return 1
+	fi
+
+	# 2. Issue mutating ACK_BOOT_OK (0x05, r5@0x38) and verify exact slot & state transition.
 	_resp="$(i2ctransfer -y "$_bus_num" "w1@${OPENPHONE_EC_I2C_ADDR}" "${OPENPHONE_ACK_BOOT_OK_OPCODE}" "r5@${OPENPHONE_EC_I2C_ADDR}" 2>/dev/null)" || {
 		eerror "i2ctransfer failed sending ACK_BOOT_OK (${OPENPHONE_ACK_BOOT_OK_OPCODE}) to EC @ ${OPENPHONE_EC_I2C_ADDR} on bus $_bus_num"
 		return 1
 	}
 
 	# Parse exact 5-byte EC wire response:
-	#   $1 = status (0x00), $2 = active_slot (0|1), $3 = boot_ok (1), $4 = watchdog_armed (0), $5 = tries (1..3)
+	#   $1 = status (0x00), $2 = active_slot (VERIFIED_SLOT), $3 = boot_ok (1), $4 = watchdog_armed (0), $5 = tries (1..3)
 	# shellcheck disable=SC2086
 	set -- $_resp
 	if [ "$#" -ne 5 ]; then
@@ -253,8 +453,8 @@ send_ack_boot_ok() {
 		eerror "EC rejected ACK_BOOT_OK with status=$1 (expected 0x00 EC_STATUS_OK)"
 		return 1
 	fi
-	if [ "$_b1" -ne 0 ] && [ "$_b1" -ne 1 ]; then
-		eerror "EC returned invalid active_slot=$2"
+	if [ "$_b1" -ne "$VERIFIED_SLOT" ]; then
+		eerror "EC ACK_BOOT_OK returned active_slot=$_b1 != VERIFIED_SLOT=$VERIFIED_SLOT"
 		return 1
 	fi
 	if [ "$_b2" -ne 1 ]; then

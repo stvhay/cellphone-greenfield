@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Unit and integration tests for D1-R2 U24 32 MiB NOR, OPBN/OPEM, Linux dm-verity v1,
-dual Slot A/B FIT manifests, trusted RoT monotonic floor, pmOS shell hooks, and AArch64 smoke.
+"""Unit and integration tests for D1-R2/D1-R3/D4-R3 U24 32 MiB NOR, OPBN/OPEM,
+Linux dm-verity v1 (appended GPT layout + 1-block 0-level parity), dual Slot A/B
+FIT manifests bound to verity-roots.env, independent MC0/MC1 trusted RoT floors,
+pmOS shell hooks (initfs -> verified-root.env -> boot-ack), and AArch64 smoke.
 
 Pure Python 3 stdlib (unittest). Run with:
   python3 -O software/ab-image/test_ab_rollback.py
@@ -34,24 +36,47 @@ import build_ab_images as ab  # noqa: E402
 import run_qemu_ab_proof as qemu_smoke  # noqa: E402
 
 
+def _write_alt_env_meta(nor: bytearray, current_source: str, new_rec: bytes) -> str:
+    """Persist OPEM record ONLY to the alternate env_meta slot (preserving crash-safe redundancy)."""
+    target_source = "env_meta_b" if current_source == "env_meta_a" else "env_meta_a"
+    off, size = ab.PARTITION_MAP[target_source]
+    nor[off : off + size] = bytes([ab.NOR_ERASED_BYTE]) * size
+    nor[off : off + ab.OPEM_RECORD_SIZE] = new_rec
+    return target_source
+
+
 def simulate_boot_step(
     nor: bytearray,
     key: bytes,
     *,
     rot_monotonic_floor: int = 1,
+    rot_idb_monotonic_floor: int = 1,
+    allow_recovery: bool = False,
 ) -> tuple[str, int, str]:
-    """Model U3 EC boot-attempt state machine over a D1-R2 32 MiB U24 NOR image.
+    """Model U3 EC boot-attempt state machine over a D1-R2/D1-R3 32 MiB U24 NOR image.
 
-    Enforces:
+    Matches firmware/ec C11 (`ec_boot_gate_release`) 100%:
       1. Redundant OPEM selection (higher valid sequence wins).
-      2. Independent trusted RoT monotonic floor: effective_min_rb = max(opem.min_rb, rot_floor).
-      3. Mandatory boot_idb verification at 0x00000000 (slot_id=0, flags=2, covering RKNS @ 0x00008000).
-      4. Active slot verification (flags=0), tries decrement on pending OTA, auto-revert on tries==0,
-         fallback to alternate slot, and U24 recovery (flags=1) fallback.
+      2. Independent trusted RoT monotonic floors:
+           - boot_idb verified against MC1 (`rot_idb_monotonic_floor`) ONLY.
+           - boot_nor_{a,b} verified against `max(opem.min_rb, MC0)`.
+      3. Mandatory boot_idb verification at 0x00000000 (slot_id=0, flags=2, RKNS @ 0x00008000).
+      4. Pending slot accounting (`boot_ok == 0`):
+           - If `tries == 0`: revert to `last_good_slot` with `boot_ok = 0` (watchdog armed)
+             writing ONLY the alternate `env_meta` slot.
+           - Else: decrement `tries` writing ONLY the alternate `env_meta` slot.
+      5. Candidate verification (`[active, 1 - active]`):
+           - On fallback to `alt = 1 - active`: persist alternate `env_meta` with
+             `active_slot = alt, boot_ok = 0` so ACK binds strictly to the released candidate.
+      6. If both normal slots fail: HALT SAFE by default (`allow_recovery=False`); enter
+         verified U24 `recovery` (`flags=1`) ONLY when `allow_recovery=True`.
     """
+    if rot_monotonic_floor < 1 or rot_idb_monotonic_floor < 1:
+        return "halt", -1, "invalid_rot_floor"
+
     ea_off, ea_size = ab.PARTITION_MAP["env_meta_a"]
     eb_off, eb_size = ab.PARTITION_MAP["env_meta_b"]
-    _, rec = ab.select_valid_env_meta(
+    env_source, rec = ab.select_valid_env_meta(
         bytes(nor[ea_off : ea_off + ea_size]),
         bytes(nor[eb_off : eb_off + eb_size]),
     )
@@ -63,70 +88,78 @@ def simulate_boot_step(
     boot_ok = rec["boot_ok"]
     seq = rec["sequence"]
 
-    # Always verify boot_idb @ 0x00000000 (covers RK3588S BootROM RKNS @ 0x00008000) before AP_NPOR!
+    # Always verify boot_idb @ 0x00000000 against independent MC1 ONLY before AP_NPOR!
     idb_off, idb_size = ab.PARTITION_MAP["boot_idb"]
     ok_idb, reason_idb, _ = ab.verify_opbn_region(
         bytes(nor[idb_off : idb_off + idb_size]),
         expected_slot_id=0,
-        min_rollback_counter=effective_min_rb,
+        min_rollback_counter=rot_idb_monotonic_floor,
         key=key,
         expect_idb=True,
     )
     if not ok_idb:
         return "halt", -1, f"boot_idb_failed:{reason_idb}"
 
-    # If pending OTA slot exhausted its 3 attempts, auto-revert to last_good_slot.
-    if boot_ok == 0 and tries == 0:
-        active = last_good
-        boot_ok = 1
-        tries = ab.MAX_TRIES
+    # Pending slot accounting (boot_ok == 0) committed ONLY to alternate env_meta BEFORE release.
+    rolled_back_now = False
+    if boot_ok == 0:
         seq = ab.increment_opem_sequence(seq)
-        new_rec = ab.pack_opem_record(seq, active, tries, boot_ok, rec["min_rollback_counter"], last_good)
-        nor[ea_off : ea_off + ab.OPEM_RECORD_SIZE] = new_rec
-        nor[eb_off : eb_off + ab.OPEM_RECORD_SIZE] = new_rec
-        slot_name = "boot_nor_a" if active == 0 else "boot_nor_b"
-        off, size = ab.PARTITION_MAP[slot_name]
-        ok, reason, _ = ab.verify_opbn_region(
-            bytes(nor[off : off + size]), active, effective_min_rb, key=key, expected_flags=ab.FLAG_NORMAL
+        if tries == 0:
+            # Exhausted tries: revert candidate to last_good_slot keeping boot_ok=0 (watchdog armed!).
+            active = last_good
+            boot_ok = 0
+            rolled_back_now = True
+        else:
+            tries = tries - 1
+        new_rec = ab.pack_opem_record(
+            seq, active, tries, boot_ok, rec["min_rollback_counter"], last_good
         )
-        if ok:
-            return slot_name, active, "auto_reverted_to_last_good"
-        return "halt", -1, f"auto_revert_slot_failed:{reason}"
+        env_source = _write_alt_env_meta(nor, env_source, new_rec)
 
     def try_slot(slot_id: int) -> tuple[bool, str, dict[str, Any] | None]:
         name = "boot_nor_a" if slot_id == 0 else "boot_nor_b"
         off, size = ab.PARTITION_MAP[name]
         return ab.verify_opbn_region(
-            bytes(nor[off : off + size]), slot_id, effective_min_rb, key=key, expected_flags=ab.FLAG_NORMAL
+            bytes(nor[off : off + size]),
+            slot_id,
+            effective_min_rb,
+            key=key,
+            expected_flags=ab.FLAG_NORMAL,
         )
 
     ok_active, reason_active, _ = try_slot(active)
     if ok_active:
-        if boot_ok == 0:
-            # Decrement tries_remaining before releasing AP_NPOR (watchdog armed).
-            # NOTE: rot_monotonic_floor MUST NOT advance on pending OTA boot!
-            next_seq = ab.increment_opem_sequence(seq)
-            new_rec = ab.pack_opem_record(
-                next_seq, active, tries - 1, 0, rec["min_rollback_counter"], last_good
-            )
-            nor[ea_off : ea_off + ab.OPEM_RECORD_SIZE] = new_rec
-            nor[eb_off : eb_off + ab.OPEM_RECORD_SIZE] = new_rec
-        return ("boot_nor_a" if active == 0 else "boot_nor_b"), active, "active_verified"
+        slot_name = "boot_nor_a" if active == 0 else "boot_nor_b"
+        if rolled_back_now:
+            return slot_name, active, "auto_reverted_to_last_good"
+        return slot_name, active, "active_verified"
 
-    # Try alternate normal slot before falling back to recovery.
+    # Try alternate normal slot and persist alternate env_meta (active_slot=alt, boot_ok=0).
     alt = 1 - active
-    ok_alt, _, _ = try_slot(alt)
+    ok_alt, reason_alt, _ = try_slot(alt)
     if ok_alt:
+        seq = ab.increment_opem_sequence(seq)
+        fb_rec = ab.pack_opem_record(
+            seq, alt, tries, 0, rec["min_rollback_counter"], last_good
+        )
+        _write_alt_env_meta(nor, env_source, fb_rec)
         return ("boot_nor_a" if alt == 0 else "boot_nor_b"), alt, f"fallback_from_{reason_active}"
 
-    # Recovery partition (slot_id=0, flags=1)
+    if not allow_recovery:
+        return "halt", -1, f"all_slots_failed:{reason_alt}"
+
+    # Explicit recovery request ONLY: verify U24 recovery partition (slot_id=0, flags=1)
     r_off, r_size = ab.PARTITION_MAP["recovery"]
     ok_rec, reason_rec, _ = ab.verify_opbn_region(
-        bytes(nor[r_off : r_off + r_size]), 0, effective_min_rb, key=key, expect_recovery=True
+        bytes(nor[r_off : r_off + r_size]),
+        0,
+        effective_min_rb,
+        key=key,
+        expect_recovery=True,
     )
     if ok_rec:
         return "recovery", -1, "recovery_verified"
-    return "halt", -1, f"all_slots_failed:{reason_rec}"
+    return "halt", -1, f"recovery_failed:{reason_rec}"
 
 
 def simulate_ack_boot_ok(
@@ -134,45 +167,94 @@ def simulate_ack_boot_ok(
     key: bytes,
     *,
     rot_monotonic_floor: int = 1,
-) -> tuple[dict[str, Any], int]:
-    """Commit active slot healthy and advance the trusted RoT monotonic floor to the active slot's counter."""
+    rot_idb_monotonic_floor: int = 1,
+    fit_manifest: dict[str, Any] | None = None,
+    verity_roots_env_bytes: bytes | None = None,
+    verified_root_hash: str | None = None,
+    boot_verified: bool = True,
+) -> tuple[dict[str, Any], int, int]:
+    """Commit active slot healthy and advance independent MC0 (boot_nor) & MC1 (boot_idb) floors.
+
+    When fit_manifest / verity_roots_env_bytes / verified_root_hash are supplied, strictly verifies
+    manifest signature, slot id, exact rollback counter match, and verity-roots.env binding before ACK.
+    Writes updated OPEM ONLY to the alternate env_meta slot.
+    Returns (committed_opem_record, new_mc0_floor, new_mc1_floor).
+    """
+    if not boot_verified:
+        raise RuntimeError("cannot ACK unverified boot")
+    if rot_monotonic_floor < 1 or rot_idb_monotonic_floor < 1:
+        raise RuntimeError("invalid RoT monotonic floor (< 1)")
+
     ea_off, ea_size = ab.PARTITION_MAP["env_meta_a"]
     eb_off, eb_size = ab.PARTITION_MAP["env_meta_b"]
-    _, rec = ab.select_valid_env_meta(
+    env_source, rec = ab.select_valid_env_meta(
         bytes(nor[ea_off : ea_off + ea_size]),
         bytes(nor[eb_off : eb_off + eb_size]),
     )
+
+    idb_off, idb_size = ab.PARTITION_MAP["boot_idb"]
+    ok_idb, reason_idb, idb_hdr = ab.verify_opbn_region(
+        bytes(nor[idb_off : idb_off + idb_size]),
+        expected_slot_id=0,
+        min_rollback_counter=rot_idb_monotonic_floor,
+        key=key,
+        expect_idb=True,
+    )
+    if not ok_idb or idb_hdr is None:
+        raise RuntimeError(f"cannot ACK with invalid boot_idb: {reason_idb}")
+
     active = rec["active_slot"]
     slot_name = "boot_nor_a" if active == 0 else "boot_nor_b"
     s_off, s_size = ab.PARTITION_MAP[slot_name]
+    effective_min_rb = max(rec["min_rollback_counter"], rot_monotonic_floor)
     ok, reason, hdr = ab.verify_opbn_region(
         bytes(nor[s_off : s_off + s_size]),
         expected_slot_id=active,
-        min_rollback_counter=max(rec["min_rollback_counter"], rot_monotonic_floor),
+        min_rollback_counter=effective_min_rb,
         key=key,
         expected_flags=ab.FLAG_NORMAL,
     )
     if not ok or hdr is None:
         raise RuntimeError(f"cannot ACK unverified slot {slot_name}: {reason}")
 
-    # Advance independent RoT monotonic counter ONLY on confirmed ACK_BOOT_OK!
-    new_rot_floor = max(rot_monotonic_floor, hdr["rollback_counter"])
-    new_min_rb = max(rec["min_rollback_counter"], new_rot_floor)
+    # End-to-end FIT manifest + verity-roots.env verification when provided
+    if fit_manifest is not None or verity_roots_env_bytes is not None or verified_root_hash is not None:
+        if fit_manifest is None:
+            raise RuntimeError("cannot ACK without signed FIT manifest")
+        ok_fit, reason_fit = ab.verify_fit_manifest(
+            fit_manifest,
+            expected_slot_id=active,
+            min_rollback_counter=effective_min_rb,
+            expected_root_hash=verified_root_hash,
+            verity_roots_env_bytes=verity_roots_env_bytes,
+            key=key,
+        )
+        if not ok_fit:
+            raise RuntimeError(f"cannot ACK: FIT manifest verification failed ({reason_fit})")
+        if fit_manifest.get("rollback_counter") != hdr["rollback_counter"]:
+            raise RuntimeError(
+                f"cannot ACK: FIT rollback_counter ({fit_manifest.get('rollback_counter')}) "
+                f"!= {slot_name} rollback_counter ({hdr['rollback_counter']})"
+            )
+
+    # Advance independent RoT monotonic counters MC0 & MC1 ONLY on confirmed ACK_BOOT_OK!
+    new_mc0 = max(rot_monotonic_floor, rec["min_rollback_counter"], hdr["rollback_counter"])
+    new_mc1 = max(rot_idb_monotonic_floor, idb_hdr["rollback_counter"])
+
     updated = ab.pack_opem_record(
         sequence=ab.increment_opem_sequence(rec["sequence"]),
         active_slot=active,
         tries_remaining=ab.MAX_TRIES,
         boot_ok=1,
-        min_rollback_counter=new_min_rb,
+        min_rollback_counter=new_mc0,
         last_good_slot=active,
     )
-    nor[ea_off : ea_off + ab.OPEM_RECORD_SIZE] = updated
-    nor[eb_off : eb_off + ab.OPEM_RECORD_SIZE] = updated
+    _write_alt_env_meta(nor, env_source, updated)
     _, out = ab.select_valid_env_meta(
         bytes(nor[ea_off : ea_off + ea_size]),
         bytes(nor[eb_off : eb_off + eb_size]),
     )
-    return out, new_rot_floor
+    return out, new_mc0, new_mc1
 
 
 def independent_top_down_verity_verify(
@@ -183,10 +265,12 @@ def independent_top_down_verity_verify(
 ) -> tuple[bool, str, list[int]]:
     """Completely independent Linux dm-verity v1 top-down verifier for unit tests.
 
-    Does NOT call build_dm_verity_tree() or verify_dm_verity_tree().
+    Matches Linux drivers/md/dm-verity-target.c (including 1-block -> 0 tree levels)
+    and partial unaligned data tails. Does NOT call build_dm_verity_tree() or
+    verify_dm_verity_tree().
     """
     bs = 4096
-    if len(verity_blob) < 2 * bs or len(verity_blob) % bs != 0:
+    if len(verity_blob) < bs or len(verity_blob) % bs != 0:
         return False, "bad_size", []
 
     sb = verity_blob[:bs]
@@ -201,28 +285,37 @@ def independent_top_down_verity_verify(
         return False, "bad_algo", []
     if data_bs != bs or hash_bs != bs:
         return False, "bad_block_sizes", []
+    if data_blocks < 1:
+        return False, "bad_data_blocks", []
     if salt_size != len(expected_salt) or salt_f[:salt_size] != expected_salt:
         return False, "bad_salt", []
     if salt_f[salt_size:] != b"\x00" * (256 - salt_size):
         return False, "dirty_salt_pad", []
     if pad1 != b"\x00" * 6 or pad2 != b"\x00" * 168 or sb[512:] != b"\x00" * (bs - 512):
         return False, "dirty_sb_pad", []
+    if len(data) == 0:
+        return False, "empty_data", []
+    if len(data) % bs != 0:
+        data = data + (b"\x00" * (bs - (len(data) % bs)))
     if len(data) != data_blocks * bs:
         return False, "data_size_mismatch", []
 
-    # Compute level counts bottom-up: [leaf_blocks, ..., 1]
+    # Exact Linux dm-verity level counts: 1 block -> [], 2..128 -> [1], 129 -> [2, 1], 16385 -> [129, 2, 1]
     counts: list[int] = []
     n = data_blocks
-    while True:
+    while n > 1:
         n = (n + 127) // 128
         counts.append(n)
-        if n == 1:
-            break
 
     if len(verity_blob) != (1 + sum(counts)) * bs:
         return False, "tree_blocks_mismatch", counts
 
-    # Slice top-down: root block at offset 4096, leaf blocks last.
+    if data_blocks == 1:
+        if hashlib.sha256(expected_salt + data[:bs]).hexdigest() != expected_root_hash_hex:
+            return False, "root_mismatch", counts
+        return True, "ok", counts
+
+    # Slice top-down: root block at +4096, leaf blocks last.
     offset = bs
     levels_td: list[bytes] = []
     for cnt in reversed(counts):
@@ -256,9 +349,26 @@ def independent_top_down_verity_verify(
     return True, "ok", counts
 
 
+def _make_fast_deterministic_blocks(tag: bytes, num_blocks: int) -> bytes:
+    """Fast deterministic block generator (distinct 4096 B blocks without millions of Python loops)."""
+    template = (tag + b"\x00" * 16)[:16] * 255  # 4080 bytes
+    out = bytearray(num_blocks * 4096)
+    mv = memoryview(out)
+    for i in range(num_blocks):
+        off = i * 4096
+        mv[off : off + 16] = struct.pack("<QQ", i, i ^ 0xA5A55A5AF0F00F0F)
+        mv[off + 16 : off + 4096] = template
+    return bytes(out)
+
+
 def _make_exec_script(path: Path, body: str) -> None:
     path.write_text("#!/bin/sh\n" + body, encoding="utf-8")
     path.chmod(path.stat().st_mode | stat_mod.S_IXUSR | stat_mod.S_IXGRP | stat_mod.S_IXOTH)
+
+
+def _make_ec_boot_status_resp(slot: int, *, status: int = 0, tries: int = 3, boot_ok: int = 0, rot_verified: int = 1) -> str:
+    hdr = [f"0x{status:02x}", f"0x{slot:02x}", f"0x{tries:02x}", f"0x{boot_ok:02x}", f"0x{rot_verified:02x}"]
+    return " ".join(hdr + ["0x00"] * 44)
 
 
 class TestFlashLayoutAndContracts(unittest.TestCase):
@@ -300,17 +410,23 @@ class TestFlashLayoutAndContracts(unittest.TestCase):
 
         budgets = u24["budgets"]
         self.assertEqual(budgets["boot_idb_max_bytes"], 524_288)
+        self.assertEqual(budgets["boot_idb_payload_min_bytes"], 32_644)
+        self.assertEqual(budgets["boot_idb_payload_max_bytes"], 524_160)
         self.assertEqual(budgets["boot_idb_rkns_file_offset_bytes"], 0x00008000)
         self.assertEqual(budgets["boot_nor_slot_max_bytes"], 3_670_016)
         self.assertLessEqual(budgets["boot_nor_expected_fit_bytes"], budgets["boot_nor_slot_max_bytes"])
         self.assertEqual(budgets["recovery_max_bytes"], 24_641_536)
         self.assertLessEqual(budgets["recovery_expected_fit_bytes"], budgets["recovery_max_bytes"])
 
-    def test_u23_emmc_64gb_and_128gb_gpt_headroom(self) -> None:
+    def test_u23_emmc_64gb_and_128gb_gpt_headroom_and_appended_contract(self) -> None:
         layout = json.loads(ab.LAYOUT_JSON_PATH.read_text(encoding="utf-8"))
         u23 = layout["u23_block_storage"]
         self.assertEqual(u23["dm_verity_format"], "dm-verity-v1-superblock")
-        self.assertEqual(u23["dm_verity_hash_offset_bytes"], 4096)
+        self.assertEqual(u23["dm_verity_storage_layout"], "appended-gpt-partition")
+        self.assertEqual(u23["dm_verity_superblock_bytes"], 4096)
+        self.assertEqual(u23["dm_verity_partition_max_bytes"], 4 * 1024 * 1024 * 1024)
+        self.assertIn("hash_offset = data_bytes", u23["dm_verity_hash_offset_contract"])
+        self.assertNotIn("dm_verity_hash_offset_bytes", u23)
         fixed = {p["name"]: p["size_bytes"] for p in u23["common_fixed_partitions"]}
         self.assertEqual(fixed["boot_a"], 128 * 1024 * 1024)
         self.assertEqual(fixed["boot_b"], 128 * 1024 * 1024)
@@ -357,7 +473,6 @@ class TestFlashLayoutAndContracts(unittest.TestCase):
         for bad_flag in (3, 4, 0x80, 0xFFFFFFFF):
             with self.assertRaises(ValueError):
                 ab.pack_opbn_header(0, 1, payload, flags=bad_flag)
-            # Craft signed header with bad_flag directly to test verify_opbn_region rejection
             digest = ab.sha256_bytes(payload)
             h56 = struct.pack("<4sIIIII32s", ab.OPBN_MAGIC, 1, 0, 1, len(payload), bad_flag, digest)
             sig = ab.mock_tropic01_sign(ab.DEFAULT_TEST_KEY, h56)
@@ -366,15 +481,16 @@ class TestFlashLayoutAndContracts(unittest.TestCase):
             self.assertFalse(ok_bf)
             self.assertEqual(reason_bf, "invalid_flags")
 
-        # Flag mismatch: idb header must fail normal/recovery checks; recovery header must fail normal/idb checks
-        hdr_idb = ab.pack_opbn_header(0, 1, payload, flags=ab.FLAG_IDB)
-        ok_idb_as_norm, reason_in, _ = ab.verify_opbn_region(hdr_idb + payload, 0, 1)
+        # Flag mismatch: valid idb header must fail normal/recovery checks; pass expect_idb
+        idb_payload = ab.make_deterministic_idb_payload(ab.IDB_MIN_PAYLOAD_BYTES)
+        hdr_idb = ab.pack_opbn_header(0, 1, idb_payload, flags=ab.FLAG_IDB)
+        ok_idb_as_norm, reason_in, _ = ab.verify_opbn_region(hdr_idb + idb_payload, 0, 1)
         self.assertFalse(ok_idb_as_norm)
         self.assertEqual(reason_in, "flags_mismatch")
-        ok_idb_as_rec, reason_ir, _ = ab.verify_opbn_region(hdr_idb + payload, 0, 1, expect_recovery=True)
+        ok_idb_as_rec, reason_ir, _ = ab.verify_opbn_region(hdr_idb + idb_payload, 0, 1, expect_recovery=True)
         self.assertFalse(ok_idb_as_rec)
         self.assertEqual(reason_ir, "flags_mismatch")
-        ok_idb_ok, reason_io, _ = ab.verify_opbn_region(hdr_idb + payload, 0, 1, expect_idb=True)
+        ok_idb_ok, reason_io, _ = ab.verify_opbn_region(hdr_idb + idb_payload, 0, 1, expect_idb=True)
         self.assertTrue(ok_idb_ok, reason_io)
 
         # Region max payload cap enforcement
@@ -398,7 +514,7 @@ class TestFlashLayoutAndContracts(unittest.TestCase):
         self.assertFalse(ok_zero_min)
         self.assertEqual(reason_zm, "invalid_min_rollback_counter")
 
-        # OPEM: reject min_rollback_counter < 1 both on pack and on raw verify (even with valid CRC+SHA!)
+        # OPEM: reject min_rollback_counter < 1 both on pack and on raw verify
         with self.assertRaises(ValueError):
             ab.pack_opem_record(1, 0, 3, 1, 0, 0)
 
@@ -419,6 +535,74 @@ class TestFlashLayoutAndContracts(unittest.TestCase):
         with self.assertRaises(ValueError):
             ab.pack_opem_record(ab.UINT32_MAX + 1, 0, 3, 1, 1, 0)
 
+    def test_b10_boot_idb_extent_bounds_and_rkns_magic_enforcement(self) -> None:
+        def craft_signed_raw(slot_id: int, flags: int, payload: bytes) -> bytes:
+            digest = ab.sha256_bytes(payload)
+            h56 = struct.pack("<4sIIIII32s", ab.OPBN_MAGIC, 1, slot_id, 1, len(payload), flags, digest)
+            sig = ab.mock_tropic01_sign(ab.DEFAULT_TEST_KEY, h56)
+            return h56 + sig + (b"\x00" * 8) + payload
+
+        # FLAG_IDB boundaries: 1 and 32643 rejected; 32644 and 524160 pass; 524161 rejected
+        for bad_len in (1, 32_643, 524_161):
+            with self.subTest(bad_idb_len=bad_len):
+                raw_payload = bytearray(bad_len)
+                if bad_len >= ab.IDB_MIN_PAYLOAD_BYTES:
+                    raw_payload[ab.IDB_RKNS_PAYLOAD_OFFSET : ab.IDB_RKNS_PAYLOAD_OFFSET + 4] = b"RKNS"
+                with self.assertRaises(ValueError):
+                    ab.pack_opbn_header(0, 1, bytes(raw_payload), flags=ab.FLAG_IDB)
+                crafted = craft_signed_raw(0, ab.FLAG_IDB, bytes(raw_payload))
+                ok, reason, _ = ab.verify_opbn_region(crafted, 0, 1, expect_idb=True)
+                self.assertFalse(ok)
+                self.assertEqual(reason, "payload_size_out_of_range")
+
+        for good_len in (32_644, 524_160):
+            with self.subTest(good_idb_len=good_len):
+                payload = ab.make_deterministic_idb_payload(good_len)
+                hdr = ab.pack_opbn_header(0, 1, payload, flags=ab.FLAG_IDB)
+                region = hdr + payload
+                self.assertEqual(region[0x00008000:0x00008004], b"RKNS")
+                ok, reason, parsed = ab.verify_opbn_region(region, 0, 1, expect_idb=True)
+                self.assertTrue(ok, reason)
+                self.assertIsNotNone(parsed)
+
+        # Missing b"RKNS" at file offset 0x00008000 (payload offset 0x7F80) rejected in BOTH pack and verify!
+        no_rkns = bytearray(ab.make_deterministic_idb_payload(32_644))
+        no_rkns[ab.IDB_RKNS_PAYLOAD_OFFSET : ab.IDB_RKNS_PAYLOAD_OFFSET + 4] = b"NOPE"
+        with self.assertRaises(ValueError):
+            ab.pack_opbn_header(0, 1, bytes(no_rkns), flags=ab.FLAG_IDB)
+        crafted_no_rkns = craft_signed_raw(0, ab.FLAG_IDB, bytes(no_rkns))
+        ok_nr, reason_nr, _ = ab.verify_opbn_region(crafted_no_rkns, 0, 1, expect_idb=True)
+        self.assertFalse(ok_nr)
+        self.assertEqual(reason_nr, "missing_rkns_magic")
+
+        # Flag-specific max bounds for FLAG_NORMAL (3,669,888) and FLAG_RECOVERY (24,641,408)
+        self.assertEqual(ab.opbn_payload_bounds(ab.FLAG_NORMAL), (1, 3_669_888))
+        self.assertEqual(ab.opbn_payload_bounds(ab.FLAG_RECOVERY), (1, 24_641_408))
+        self.assertEqual(ab.opbn_payload_bounds(ab.FLAG_IDB), (32_644, 524_160))
+
+        over_normal = bytes(3_669_889)
+        with self.assertRaises(ValueError):
+            ab.pack_opbn_header(0, 1, over_normal, flags=ab.FLAG_NORMAL)
+        ok_on, reason_on, _ = ab.verify_opbn_region(craft_signed_raw(0, ab.FLAG_NORMAL, over_normal), 0, 1)
+        self.assertFalse(ok_on)
+        self.assertEqual(reason_on, "payload_size_out_of_range")
+
+        # Recovery payload of 4 MiB (> boot_nor max 3.5 MiB, <= recovery max 23.5 MiB) succeeds cleanly,
+        # while recovery max + 1 (24,641,409 B) is rejected in both pack and verify!
+        rec_4m = bytes(4 * 1024 * 1024)
+        hdr_rec = ab.pack_opbn_header(0, 1, rec_4m, flags=ab.FLAG_RECOVERY)
+        ok_rec, reason_rec, _ = ab.verify_opbn_region(hdr_rec + rec_4m, 0, 1, expect_recovery=True)
+        self.assertTrue(ok_rec, reason_rec)
+
+        over_rec = bytes(24_641_409)
+        with self.assertRaises(ValueError):
+            ab.pack_opbn_header(0, 1, over_rec, flags=ab.FLAG_RECOVERY)
+        ok_or, reason_or, _ = ab.verify_opbn_region(
+            craft_signed_raw(0, ab.FLAG_RECOVERY, over_rec), 0, 1, expect_recovery=True
+        )
+        self.assertFalse(ok_or)
+        self.assertEqual(reason_or, "payload_size_out_of_range")
+
     def test_boot_idb_rkns_marker_and_tamper_idb_detection(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             clean_dir = Path(tmp) / "clean"
@@ -427,7 +611,6 @@ class TestFlashLayoutAndContracts(unittest.TestCase):
             ab.build_ab_images(clean_dir, rollback_counter=2)
             clean_nor = bytearray((clean_dir / "u24-nor.bin").read_bytes())
 
-            # File offset 0x00008000 MUST hold deterministic RKNS marker inside boot_idb payload
             self.assertEqual(clean_nor[0x00008000:0x00008004], b"RKNS")
             idb_off, idb_size = ab.PARTITION_MAP["boot_idb"]
             ok_idb, reason_idb, hdr_idb = ab.verify_opbn_region(
@@ -437,13 +620,12 @@ class TestFlashLayoutAndContracts(unittest.TestCase):
             self.assertIsNotNone(hdr_idb)
             if hdr_idb is not None:
                 self.assertEqual(hdr_idb["flags"], ab.FLAG_IDB)
-                self.assertGreater(
+                self.assertGreaterEqual(
                     ab.OPBN_HEADER_SIZE + hdr_idb["payload_size"],
                     0x00008000 + 4,
                     "boot_idb OPBN payload must cover file offset 0x00008000 RKNS marker",
                 )
 
-            # Build via CLI --tamper-idb and confirm byte @ 0x00008000 flipped and EC halts!
             proc = subprocess.run(
                 [
                     sys.executable,
@@ -461,7 +643,6 @@ class TestFlashLayoutAndContracts(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr)
             tamper_nor = bytearray((tamper_dir / "u24-nor.bin").read_bytes())
 
-            # Exactly 1 byte differs at file offset 0x00008000
             diffs = [i for i in range(len(clean_nor)) if clean_nor[i] != tamper_nor[i]]
             self.assertEqual(diffs, [0x00008000])
             self.assertNotEqual(tamper_nor[0x00008000:0x00008004], b"RKNS")
@@ -472,32 +653,33 @@ class TestFlashLayoutAndContracts(unittest.TestCase):
             self.assertFalse(ok_tidb)
             self.assertEqual(reason_tidb, "payload_sha256_mismatch")
 
-            # Even though boot_nor_a & boot_nor_b are intact, tampered boot_idb MUST halt!
-            target, slot, detail = simulate_boot_step(tamper_nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=2)
+            target, slot, detail = simulate_boot_step(
+                tamper_nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=2, rot_idb_monotonic_floor=2
+            )
             self.assertEqual(target, "halt")
             self.assertEqual(slot, -1)
             self.assertEqual(detail, "boot_idb_failed:payload_sha256_mismatch")
 
 
 class TestDmVerityV1TopDown(unittest.TestCase):
-    def test_top_down_superblock_and_multi_level_trees_1_2_64_128_129(self) -> None:
+    def test_top_down_superblock_and_multi_level_trees_1_2_64_128_129_16385(self) -> None:
         cases = [
-            (1, [1]),
+            (1, []),
             (2, [1]),
             (64, [1]),
             (128, [1]),
             (129, [2, 1]),
+            (16_385, [129, 2, 1]),
         ]
         for num_blocks, expected_levels in cases:
             with self.subTest(blocks=num_blocks):
-                data = ab.make_deterministic_rootfs(f"test-{num_blocks}", blocks=num_blocks)
+                data = _make_fast_deterministic_blocks(f"blk{num_blocks}".encode("ascii"), num_blocks)
                 verity_blob, root_hash, level_counts = ab.build_dm_verity_tree(data)
 
                 self.assertEqual(level_counts, expected_levels)
                 expected_total_bytes = (1 + sum(expected_levels)) * 4096
                 self.assertEqual(len(verity_blob), expected_total_bytes)
 
-                # Verify with both library verifier and independent test verifier
                 ok_lib, reason_lib, sb = ab.verify_dm_verity_tree_detailed(data, verity_blob, root_hash)
                 self.assertTrue(ok_lib, reason_lib)
                 self.assertIsNotNone(sb)
@@ -517,21 +699,16 @@ class TestDmVerityV1TopDown(unittest.TestCase):
                 self.assertTrue(ok_ind, reason_ind)
                 self.assertEqual(ind_counts, expected_levels)
 
-                # Check exact 1-block semantics: level 0 is 1 padded hash block and root_hash = SHA256(salt || blk0)
+                # Exact Linux 1-block parity: 0 tree levels, superblock only (4096 B), root_hash = SHA256(salt || data_block_0)
                 if num_blocks == 1:
-                    leaf_blk = verity_blob[4096:8192]
-                    d0 = hashlib.sha256(ab.DEFAULT_VERITY_SALT + data[:4096]).digest()
-                    self.assertEqual(leaf_blk[:32], d0)
-                    self.assertEqual(leaf_blk[32:], b"\x00" * (4096 - 32))
+                    self.assertEqual(len(verity_blob), 4096)
+                    self.assertEqual(level_counts, [])
                     self.assertEqual(
-                        hashlib.sha256(ab.DEFAULT_VERITY_SALT + leaf_blk).hexdigest(),
+                        hashlib.sha256(ab.DEFAULT_VERITY_SALT + data[:4096]).hexdigest(),
                         root_hash,
                     )
 
-                # Check exact top-down layout for 2-level tree (129 blocks -> [2, 1]):
-                # Block 0 [0..4096): superblock
-                # Block 1 [4096..8192): Level 1 root hash block (2 digests of Level-0 leaf blocks)
-                # Blocks 2..3 [8192..16384): Level 0 leaf hash blocks (129 digests of data blocks)
+                # Exact top-down layout for 2-level tree (129 blocks -> [2, 1])
                 if num_blocks == 129:
                     root_blk = verity_blob[4096:8192]
                     leaf_blk_0 = verity_blob[8192:12288]
@@ -566,21 +743,28 @@ class TestDmVerityV1TopDown(unittest.TestCase):
                     self.assertFalse(ok_m, f"missed data flip at offset {off} (blocks={num_blocks})")
                     self.assertFalse(ab.verify_dm_verity_tree(bytes(mut_d), verity_blob, root_hash))
 
-                # 1-byte flip detection in EVERY hash-tree block (both active digest & padding tail)
-                for blk_idx in range(1, len(verity_blob) // 4096):
-                    for inner_off in (0, 31, 4095):
-                        mut_v = bytearray(verity_blob)
-                        mut_v[blk_idx * 4096 + inner_off] ^= 0x80
-                        ok_mv, _, _ = independent_top_down_verity_verify(
-                            data, bytes(mut_v), root_hash, ab.DEFAULT_VERITY_SALT
-                        )
-                        self.assertFalse(
-                            ok_mv,
-                            f"missed hash-tree flip in blk {blk_idx} +{inner_off} (blocks={num_blocks})",
-                        )
-                        self.assertFalse(ab.verify_dm_verity_tree(data, bytes(mut_v), root_hash))
+                # 1-byte flip detection in hash-tree blocks (all blocks for <= 129, sampled across all 3 levels for 16385)
+                total_vblocks = len(verity_blob) // 4096
+                if total_vblocks > 1:
+                    probe_blks = (
+                        list(range(1, total_vblocks))
+                        if num_blocks <= 129
+                        else [1, 2, 3, 4, total_vblocks // 2, total_vblocks - 1]
+                    )
+                    for blk_idx in probe_blks:
+                        for inner_off in (0, 31, 4095):
+                            mut_v = bytearray(verity_blob)
+                            mut_v[blk_idx * 4096 + inner_off] ^= 0x80
+                            ok_mv, _, _ = independent_top_down_verity_verify(
+                                data, bytes(mut_v), root_hash, ab.DEFAULT_VERITY_SALT
+                            )
+                            self.assertFalse(
+                                ok_mv,
+                                f"missed hash-tree flip in blk {blk_idx} +{inner_off} (blocks={num_blocks})",
+                            )
+                            self.assertFalse(ab.verify_dm_verity_tree(data, bytes(mut_v), root_hash))
 
-                # 1-byte flip detection in superblock fields (magic, version, hash_type, algo, bs, blocks, salt, pad)
+                # 1-byte flip detection in superblock fields
                 for sb_off in (0, 8, 12, 32, 64, 68, 72, 80, 84, 88, 150, 400, 4095):
                     mut_sb = bytearray(verity_blob)
                     mut_sb[sb_off] ^= 0x01
@@ -589,6 +773,57 @@ class TestDmVerityV1TopDown(unittest.TestCase):
                     )
                     self.assertFalse(ok_sb, f"missed superblock flip at +{sb_off} (blocks={num_blocks})")
                     self.assertFalse(ab.verify_dm_verity_tree(data, bytes(mut_sb), root_hash))
+
+    def test_partial_unaligned_tails_appended_gpt_layout_and_4gib_bound(self) -> None:
+        # Partial unaligned tails: 100 B (1 block, 0 levels), 4097 B (2 blocks, [1]), 129*4096-13 B (129 blocks, [2, 1])
+        tail_cases = [
+            (100, 1, []),
+            (4097, 2, [1]),
+            (129 * 4096 - 13, 129, [2, 1]),
+        ]
+        for raw_len, expected_blocks, expected_levels in tail_cases:
+            with self.subTest(raw_len=raw_len):
+                raw = ab.make_deterministic_payload(f"tail-{raw_len}", raw_len)
+                combined, verity_blob, root_hash, levels, hash_offset, data_blocks = (
+                    ab.build_appended_verity_image(raw)
+                )
+                self.assertEqual(data_blocks, expected_blocks)
+                self.assertEqual(levels, expected_levels)
+                self.assertEqual(hash_offset, expected_blocks * 4096)
+                self.assertEqual(len(combined), hash_offset + len(verity_blob))
+                self.assertEqual(combined[hash_offset:], verity_blob)
+                self.assertEqual(combined[hash_offset : hash_offset + 8], b"verity\x00\x00")
+                # Padding tail in combined image must be zeroed
+                self.assertEqual(combined[raw_len:hash_offset], b"\x00" * (hash_offset - raw_len))
+
+                ok_app, reason_app, _ = ab.verify_appended_verity_image(combined, root_hash, hash_offset)
+                self.assertTrue(ok_app, reason_app)
+                ok_lib, reason_lib, _ = ab.verify_dm_verity_tree_detailed(raw, verity_blob, root_hash)
+                self.assertTrue(ok_lib, reason_lib)
+                ok_ind, reason_ind, ind_counts = independent_top_down_verity_verify(
+                    raw, verity_blob, root_hash, ab.DEFAULT_VERITY_SALT
+                )
+                self.assertTrue(ok_ind, reason_ind)
+                self.assertEqual(ind_counts, expected_levels)
+
+                # Wrong hash_offset rejected
+                ok_bad_off, _, _ = ab.verify_appended_verity_image(combined, root_hash, hash_offset + 4096)
+                self.assertFalse(ok_bad_off)
+
+        # Combined 4 GiB GPT partition bound enforced
+        # 1,048,576 blocks * 4096 = 4 GiB data alone -> leaves zero room for superblock + Merkle tree -> rejected!
+        with self.assertRaises(ValueError):
+            ab.check_verity_partition_fit(1_048_576)
+        # Just under 4 GiB (e.g. 1,000,000 blocks ~3.81 GiB + ~31 MiB tree < 4 GiB) fits!
+        hoff, total, lvls = ab.check_verity_partition_fit(1_000_000)
+        self.assertEqual(hoff, 1_000_000 * 4096)
+        self.assertLessEqual(total, ab.ROOT_PARTITION_MAX_BYTES)
+        self.assertEqual(len(lvls), 3)
+
+        # Small custom partition cap rejects oversize combined image directly in build_appended_verity_image
+        two_blks = _make_fast_deterministic_blocks(b"cap", 2)
+        with self.assertRaises(ValueError):
+            ab.build_appended_verity_image(two_blks, max_partition_bytes=3 * 4096)  # needs 4 * 4096
 
 
 class TestFitManifestsAndRollback(unittest.TestCase):
@@ -602,8 +837,11 @@ class TestFitManifestsAndRollback(unittest.TestCase):
                 min_rollback_counter=2,
             )
 
-            # Both boot_a and boot_b manifests + verity-roots.env exist and are tracked in ab-manifest.json
             for fname in (
+                "root_a.img",
+                "root_b.img",
+                "root_a.verity",
+                "root_b.verity",
                 "boot_a.fit-manifest.json",
                 "boot_b.fit-manifest.json",
                 "verity-roots.env",
@@ -613,73 +851,140 @@ class TestFitManifestsAndRollback(unittest.TestCase):
                 self.assertIn(fname, manifest["artifacts"])
                 self.assertEqual(manifest["artifacts"][fname]["sha256"], ab.sha256_hex(p.read_bytes()))
 
-            fit_a = json.loads((out / "boot_a.fit-manifest.json").read_text(encoding="utf-8"))
-            fit_b = json.loads((out / "boot_b.fit-manifest.json").read_text(encoding="utf-8"))
+            # Combined appended root_a.img & root_b.img contain superblock at hash_offset = data_bytes
+            root_a_img = (out / "root_a.img").read_bytes()
+            root_b_img = (out / "root_b.img").read_bytes()
+            hoff_a = manifest["dm_verity"]["root_a"]["hash_offset_bytes"]
+            hoff_b = manifest["dm_verity"]["root_b"]["hash_offset_bytes"]
             rh_a = manifest["dm_verity"]["root_a"]["root_hash"]
             rh_b = manifest["dm_verity"]["root_b"]["root_hash"]
+            self.assertEqual(hoff_a, ab.DEFAULT_ROOT_IMAGE_BLOCKS * 4096)
+            self.assertEqual(hoff_b, ab.DEFAULT_ROOT_IMAGE_BLOCKS * 4096)
+            self.assertLessEqual(len(root_a_img), ab.ROOT_PARTITION_MAX_BYTES)
+            self.assertLessEqual(len(root_b_img), ab.ROOT_PARTITION_MAX_BYTES)
+            self.assertEqual(root_a_img[hoff_a:], (out / "root_a.verity").read_bytes())
+            self.assertEqual(root_b_img[hoff_b:], (out / "root_b.verity").read_bytes())
+            self.assertTrue(ab.verify_appended_verity_image(root_a_img, rh_a, hoff_a)[0])
+            self.assertTrue(ab.verify_appended_verity_image(root_b_img, rh_b, hoff_b)[0])
 
-            # Positive independent verification of both Slot A and Slot B manifests
-            ok_a, r_a = ab.verify_fit_manifest(fit_a, 0, 2, expected_root_hash=rh_a)
+            fit_a = json.loads((out / "boot_a.fit-manifest.json").read_text(encoding="utf-8"))
+            fit_b = json.loads((out / "boot_b.fit-manifest.json").read_text(encoding="utf-8"))
+            env_bytes = (out / "verity-roots.env").read_bytes()
+            env_sha = ab.sha256_hex(env_bytes)
+
+            # FIT manifests bind REAL verity_roots_env_sha256, hash_offset, data_blocks, salt, root_hash
+            self.assertEqual(fit_a["verity_roots_env_sha256"], env_sha)
+            self.assertEqual(fit_b["verity_roots_env_sha256"], env_sha)
+            self.assertEqual(fit_a["dm_verity"]["verity_hash_offset_bytes"], hoff_a)
+            self.assertEqual(fit_b["dm_verity"]["verity_hash_offset_bytes"], hoff_b)
+
+            ok_a, r_a = ab.verify_fit_manifest(
+                fit_a,
+                0,
+                2,
+                expected_root_hash=rh_a,
+                expected_hash_offset_bytes=hoff_a,
+                verity_roots_env_bytes=env_bytes,
+            )
             self.assertTrue(ok_a, r_a)
-            ok_b, r_b = ab.verify_fit_manifest(fit_b, 1, 3, expected_root_hash=rh_b)
+            ok_b, r_b = ab.verify_fit_manifest(
+                fit_b,
+                1,
+                3,
+                expected_root_hash=rh_b,
+                expected_hash_offset_bytes=hoff_b,
+                verity_roots_env_bytes=env_bytes,
+            )
             self.assertTrue(ok_b, r_b)
 
-            # Verify verity-roots.env exact keys and values
-            env_text = (out / "verity-roots.env").read_text(encoding="utf-8")
-            env_kv = {}
-            for line in env_text.splitlines():
-                line = line.strip()
-                if not line or line.startswith("#"):
-                    continue
-                k, v = line.split("=", 1)
-                env_kv[k] = v
+            # Exact verity-roots.env keys
+            env_kv = ab.parse_verity_roots_env(env_bytes)
             self.assertEqual(env_kv["ROOT_HASH_A"], rh_a)
             self.assertEqual(env_kv["ROOT_HASH_B"], rh_b)
             self.assertEqual(env_kv["VERITY_SALT"], ab.DEFAULT_VERITY_SALT.hex())
             self.assertEqual(env_kv["VERITY_DATA_BLOCKS_A"], str(ab.DEFAULT_ROOT_IMAGE_BLOCKS))
             self.assertEqual(env_kv["VERITY_DATA_BLOCKS_B"], str(ab.DEFAULT_ROOT_IMAGE_BLOCKS))
-            self.assertEqual(env_kv["VERITY_HASH_OFFSET"], "4096")
+            self.assertEqual(env_kv["VERITY_HASH_OFFSET_A"], str(hoff_a))
+            self.assertEqual(env_kv["VERITY_HASH_OFFSET_B"], str(hoff_b))
 
-            # Negative 1: missing manifest / missing signature
+            # Negatives
             bad_missing = dict(fit_a)
             del bad_missing["signature"]
-            ok, reason = ab.verify_fit_manifest(bad_missing, 0, 2)
-            self.assertFalse(ok)
-            self.assertEqual(reason, "missing_signature")
+            self.assertEqual(ab.verify_fit_manifest(bad_missing, 0, 2), (False, "missing_signature"))
+            self.assertEqual(ab.verify_fit_manifest(fit_a, 1, 2), (False, "slot_mismatch"))
+            self.assertEqual(ab.verify_fit_manifest(fit_b, 0, 2), (False, "slot_mismatch"))
+            self.assertEqual(ab.verify_fit_manifest(fit_a, 0, 3), (False, "rollback_rejected"))
+            self.assertEqual(
+                ab.verify_fit_manifest(fit_b, 1, 3, key=ab.sha256_bytes(b"other-key")),
+                (False, "bad_signature"),
+            )
 
-            # Negative 2: swapped Slot A manifest presented as Slot B (and vice versa)
-            ok, reason = ab.verify_fit_manifest(fit_a, 1, 2)
-            self.assertFalse(ok)
-            self.assertEqual(reason, "slot_mismatch")
-            ok, reason = ab.verify_fit_manifest(fit_b, 0, 2)
-            self.assertFalse(ok)
-            self.assertEqual(reason, "slot_mismatch")
-
-            # Negative 3: rollback counter below floor
-            ok, reason = ab.verify_fit_manifest(fit_a, 0, 3)
-            self.assertFalse(ok)
-            self.assertEqual(reason, "rollback_rejected")
-
-            # Negative 4: wrong key
-            ok, reason = ab.verify_fit_manifest(fit_b, 1, 3, key=ab.sha256_bytes(b"other-key"))
-            self.assertFalse(ok)
-            self.assertEqual(reason, "bad_signature")
-
-            # Negative 5: changed root_hash inside manifest
             tampered_rh = json.loads(json.dumps(fit_b))
             tampered_rh["dm_verity"]["root_hash"] = "0" * 64
-            ok, reason = ab.verify_fit_manifest(tampered_rh, 1, 3)
-            self.assertFalse(ok)
-            self.assertEqual(reason, "manifest_sha256_mismatch")
+            self.assertEqual(ab.verify_fit_manifest(tampered_rh, 1, 3), (False, "manifest_sha256_mismatch"))
+            self.assertEqual(
+                ab.verify_fit_manifest(fit_b, 1, 3, expected_root_hash=rh_a),
+                (False, "root_hash_mismatch"),
+            )
 
-            # Negative 6: expected_root_hash mismatch
-            ok, reason = ab.verify_fit_manifest(fit_b, 1, 3, expected_root_hash=rh_a)
-            self.assertFalse(ok)
-            self.assertEqual(reason, "root_hash_mismatch")
+            # Tampered verity-roots.env bytes rejected via real SHA-256 binding
+            tampered_env = env_bytes + b"# tampered\n"
+            self.assertEqual(
+                ab.verify_fit_manifest(fit_b, 1, 3, verity_roots_env_bytes=tampered_env),
+                (False, "verity_roots_env_sha256_mismatch"),
+            )
 
-    def test_independent_rot_monotonic_floor_advances_only_on_ack_boot_ok(self) -> None:
-        # Scenario A: Pending OTA B (rb=3) over healthy A (rb=2) with rot_floor=2.
-        # Pending boots MUST NOT advance rot_floor; after 3 failed tries, rollback to A (rb=2) succeeds!
+    def test_boot_nor_only_ota_post_ack_independent_mc0_mc1(self) -> None:
+        # NEW-2 / B02: IDB=2, A=2, B=5, MC0=5, MC1=2, opem.min_rb=5 -> boots boot_nor_b (slot=1), NOT halt!
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "nor_only_ota"
+            ab.build_ab_images(
+                out,
+                active_slot=1,
+                slot_a_rollback_counter=2,
+                slot_b_rollback_counter=5,
+                idb_rollback_counter=2,
+                min_rollback_counter=5,
+                sequence=20,
+                tries=3,
+                boot_ok=1,
+                last_good_slot=1,
+            )
+            nor = bytearray((out / "u24-nor.bin").read_bytes())
+            target, slot, detail = simulate_boot_step(
+                nor,
+                ab.DEFAULT_TEST_KEY,
+                rot_monotonic_floor=5,
+                rot_idb_monotonic_floor=2,
+            )
+            self.assertEqual((target, slot, detail), ("boot_nor_b", 1, "active_verified"))
+
+            # Independent MC1 downgrade: IDB=1 with MC1=2 -> halts boot_idb_failed:rollback_rejected!
+            out_bad_idb = Path(tmp) / "idb_downgrade"
+            ab.build_ab_images(
+                out_bad_idb,
+                active_slot=1,
+                slot_a_rollback_counter=2,
+                slot_b_rollback_counter=5,
+                idb_rollback_counter=1,
+                min_rollback_counter=5,
+                sequence=20,
+                tries=3,
+                boot_ok=1,
+                last_good_slot=1,
+            )
+            nor_bad = bytearray((out_bad_idb / "u24-nor.bin").read_bytes())
+            t2, s2, d2 = simulate_boot_step(
+                nor_bad,
+                ab.DEFAULT_TEST_KEY,
+                rot_monotonic_floor=5,
+                rot_idb_monotonic_floor=2,
+            )
+            self.assertEqual((t2, s2, d2), ("halt", -1, "boot_idb_failed:rollback_rejected"))
+
+    def test_independent_rot_floors_revert_keeps_boot_ok_zero_alt_writes_and_ack_manifest_binding(self) -> None:
+        # Scenario A: Pending OTA B (rb=3) over healthy A (rb=2), IDB=2, MC0=2, MC1=2.
+        # Pending boots write ONLY alternate env_meta and never advance floors; revert keeps boot_ok=0!
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "ota_fail_floor"
             ab.build_ab_images(
@@ -687,6 +992,7 @@ class TestFitManifestsAndRollback(unittest.TestCase):
                 active_slot=1,
                 slot_a_rollback_counter=2,
                 slot_b_rollback_counter=3,
+                idb_rollback_counter=2,
                 min_rollback_counter=2,
                 sequence=5,
                 tries=3,
@@ -694,39 +1000,65 @@ class TestFitManifestsAndRollback(unittest.TestCase):
                 last_good_slot=0,
             )
             nor = bytearray((out / "u24-nor.bin").read_bytes())
-            rot_floor = 2
+            mc0, mc1 = 2, 2
+            ea_off, ea_size = ab.PARTITION_MAP["env_meta_a"]
+            eb_off, eb_size = ab.PARTITION_MAP["env_meta_b"]
 
-            for expected_tries_after in (2, 1, 0):
-                target, slot, detail = simulate_boot_step(nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=rot_floor)
-                self.assertEqual(target, "boot_nor_b")
-                self.assertEqual(slot, 1)
-                self.assertEqual(detail, "active_verified")
-                # rot_floor has NOT advanced before ACK_BOOT_OK!
-                self.assertEqual(rot_floor, 2)
-                ea_off, ea_size = ab.PARTITION_MAP["env_meta_a"]
-                eb_off, eb_size = ab.PARTITION_MAP["env_meta_b"]
-                _, rec = ab.select_valid_env_meta(
+            for expected_tries_after, expected_src in ((2, "env_meta_b"), (1, "env_meta_a"), (0, "env_meta_b")):
+                target, slot, detail = simulate_boot_step(
+                    nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1
+                )
+                self.assertEqual((target, slot, detail), ("boot_nor_b", 1, "active_verified"))
+                src, rec = ab.select_valid_env_meta(
                     bytes(nor[ea_off : ea_off + ea_size]),
                     bytes(nor[eb_off : eb_off + eb_size]),
                 )
+                self.assertEqual(src, expected_src)
                 self.assertEqual(rec["tries_remaining"], expected_tries_after)
+                # Alternate copy preserves prior sequence (crash-safe redundancy!)
+                _, rec_a = ab.verify_opem_record(bytes(nor[ea_off : ea_off + ea_size]))[0], ab.unpack_opem_record(bytes(nor[ea_off : ea_off + ab.OPEM_RECORD_SIZE]))
+                _, rec_b = ab.verify_opem_record(bytes(nor[eb_off : eb_off + eb_size]))[0], ab.unpack_opem_record(bytes(nor[eb_off : eb_off + ab.OPEM_RECORD_SIZE]))
+                self.assertEqual(abs(rec_a["sequence"] - rec_b["sequence"]), 1)
 
-            # 4th boot reverts to Slot A (rb=2) and SUCCEEDS because rot_floor stayed 2!
-            target, slot, detail = simulate_boot_step(nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=rot_floor)
-            self.assertEqual(target, "boot_nor_a")
-            self.assertEqual(slot, 0)
-            self.assertEqual(detail, "auto_reverted_to_last_good")
+            # 4th boot reverts to Slot A (rb=2), writes ONLY alternate env_meta, and KEEPS boot_ok=0 (watchdog armed)!
+            target, slot, detail = simulate_boot_step(
+                nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1
+            )
+            self.assertEqual((target, slot, detail), ("boot_nor_a", 0, "auto_reverted_to_last_good"))
+            src, rec = ab.select_valid_env_meta(
+                bytes(nor[ea_off : ea_off + ea_size]),
+                bytes(nor[eb_off : eb_off + eb_size]),
+            )
+            self.assertEqual(src, "env_meta_a")
+            self.assertEqual(rec["active_slot"], 0)
+            self.assertEqual(rec["boot_ok"], 0)  # Watchdog STILL armed until real ACK_BOOT_OK!
 
-        # Scenario B: Confirmed ACK_BOOT_OK on Slot B (rb=3) advances rot_floor to 3.
-        # Even if an attacker replays an old OPEM record pointing to Slot A (rb=2) with opem.min_rb=2,
-        # the independent trusted RoT floor (3) REJECTS Slot A!
+            # Real ACK_BOOT_OK on reverted Slot A marks boot_ok=1, tries=3
+            fit_a = json.loads((out / "boot_a.fit-manifest.json").read_text(encoding="utf-8"))
+            env_bytes = (out / "verity-roots.env").read_bytes()
+            committed_a, mc0, mc1 = simulate_ack_boot_ok(
+                nor,
+                ab.DEFAULT_TEST_KEY,
+                rot_monotonic_floor=mc0,
+                rot_idb_monotonic_floor=mc1,
+                fit_manifest=fit_a,
+                verity_roots_env_bytes=env_bytes,
+            )
+            self.assertEqual(committed_a["active_slot"], 0)
+            self.assertEqual(committed_a["boot_ok"], 1)
+            self.assertEqual(committed_a["tries_remaining"], 3)
+            self.assertEqual((mc0, mc1), (2, 2))
+
+        # Scenario B: Confirmed ACK on Slot B (rb=5) with unchanged IDB (rb=2) advances MC0=5 while keeping MC1=2!
+        # Also verify missing/swapped FIT manifest or tampered verity-roots.env BLOCKS ACK!
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "ota_ack_floor"
             ab.build_ab_images(
                 out,
                 active_slot=1,
                 slot_a_rollback_counter=2,
-                slot_b_rollback_counter=3,
+                slot_b_rollback_counter=5,
+                idb_rollback_counter=2,
                 min_rollback_counter=2,
                 sequence=10,
                 tries=3,
@@ -734,32 +1066,85 @@ class TestFitManifestsAndRollback(unittest.TestCase):
                 last_good_slot=0,
             )
             nor = bytearray((out / "u24-nor.bin").read_bytes())
-            rot_floor = 2
+            fit_a = json.loads((out / "boot_a.fit-manifest.json").read_text(encoding="utf-8"))
+            fit_b = json.loads((out / "boot_b.fit-manifest.json").read_text(encoding="utf-8"))
+            env_bytes = (out / "verity-roots.env").read_bytes()
+            mc0, mc1 = 2, 2
 
-            target, slot, _ = simulate_boot_step(nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=rot_floor)
+            target, slot, _ = simulate_boot_step(
+                nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1
+            )
             self.assertEqual((target, slot), ("boot_nor_b", 1))
-            committed, rot_floor = simulate_ack_boot_ok(nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=rot_floor)
-            self.assertEqual(rot_floor, 3)
-            self.assertEqual(committed["min_rollback_counter"], 3)
+
+            # Negative ACK checks: missing manifest, swapped manifest, tampered verity-roots.env, boot_verified=False
+            with self.assertRaises(RuntimeError):
+                simulate_ack_boot_ok(nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1, verity_roots_env_bytes=env_bytes)
+            with self.assertRaises(RuntimeError):
+                simulate_ack_boot_ok(nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1, fit_manifest=fit_a, verity_roots_env_bytes=env_bytes)
+            with self.assertRaises(RuntimeError):
+                simulate_ack_boot_ok(nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1, fit_manifest=fit_b, verity_roots_env_bytes=env_bytes + b"\n# bad\n")
+            with self.assertRaises(RuntimeError):
+                simulate_ack_boot_ok(nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1, fit_manifest=fit_b, verity_roots_env_bytes=env_bytes, boot_verified=False)
+
+            # Valid ACK advances MC0 -> 5 while keeping MC1 == 2!
+            committed, mc0, mc1 = simulate_ack_boot_ok(
+                nor,
+                ab.DEFAULT_TEST_KEY,
+                rot_monotonic_floor=mc0,
+                rot_idb_monotonic_floor=mc1,
+                fit_manifest=fit_b,
+                verity_roots_env_bytes=env_bytes,
+            )
+            self.assertEqual((mc0, mc1), (5, 2))
+            self.assertEqual(committed["min_rollback_counter"], 5)
             self.assertEqual(committed["last_good_slot"], 1)
             self.assertEqual(committed["boot_ok"], 1)
 
-            # Attacker replays old OPEM with active_slot=0 and min_rollback_counter=2
-            ea_off, _ = ab.PARTITION_MAP["env_meta_a"]
-            eb_off, _ = ab.PARTITION_MAP["env_meta_b"]
+            # Subsequent boot with MC0=5, MC1=2 still succeeds cleanly!
+            t_post, s_post, d_post = simulate_boot_step(
+                nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1
+            )
+            self.assertEqual((t_post, s_post, d_post), ("boot_nor_b", 1, "active_verified"))
+
+            # Attacker replays old OPEM with active_slot=0 and min_rollback_counter=2:
+            # Slot A (rb=2) rejected by MC0=5 -> falls back to valid Slot B (rb=5), persists alt env_meta with active=1, boot_ok=0!
+            ea_off, ea_size = ab.PARTITION_MAP["env_meta_a"]
+            eb_off, eb_size = ab.PARTITION_MAP["env_meta_b"]
             replayed_opem = ab.pack_opem_record(
                 sequence=99, active_slot=0, tries_remaining=3, boot_ok=1, min_rollback_counter=2, last_good_slot=0
             )
             nor[ea_off : ea_off + ab.OPEM_RECORD_SIZE] = replayed_opem
             nor[eb_off : eb_off + ab.OPEM_RECORD_SIZE] = replayed_opem
 
-            # Slot A (rb=2) is REJECTED by rot_floor=3; EC falls back to valid Slot B (rb=3)!
-            target2, slot2, detail2 = simulate_boot_step(nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=rot_floor)
-            self.assertEqual(target2, "boot_nor_b")
-            self.assertEqual(slot2, 1)
-            self.assertEqual(detail2, "fallback_from_rollback_rejected")
+            t2, s2, d2 = simulate_boot_step(
+                nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=mc0, rot_idb_monotonic_floor=mc1
+            )
+            self.assertEqual((t2, s2, d2), ("boot_nor_b", 1, "fallback_from_rollback_rejected"))
+            fb_src, fb_rec = ab.select_valid_env_meta(
+                bytes(nor[ea_off : ea_off + ea_size]),
+                bytes(nor[eb_off : eb_off + eb_size]),
+            )
+            self.assertEqual(fb_src, "env_meta_b")
+            self.assertEqual(fb_rec["active_slot"], 1)
+            self.assertEqual(fb_rec["boot_ok"], 0)
+            self.assertEqual(fb_rec["sequence"], 100)
+            # Alternate env_meta_a still holds sequence 99
+            self.assertEqual(ab.unpack_opem_record(bytes(nor[ea_off : ea_off + ab.OPEM_RECORD_SIZE]))["sequence"], 99)
 
-    def test_env_meta_redundant_failover_and_recovery_bootable(self) -> None:
+            # Because fallback persisted active_slot=1, ACK now binds strictly to Slot B and succeeds!
+            ack_fb, mc0_fb, mc1_fb = simulate_ack_boot_ok(
+                nor,
+                ab.DEFAULT_TEST_KEY,
+                rot_monotonic_floor=mc0,
+                rot_idb_monotonic_floor=mc1,
+                fit_manifest=fit_b,
+                verity_roots_env_bytes=env_bytes,
+            )
+            self.assertEqual(ack_fb["active_slot"], 1)
+            self.assertEqual(ack_fb["boot_ok"], 1)
+            self.assertEqual((mc0_fb, mc1_fb), (5, 2))
+
+    def test_env_meta_failover_and_both_bad_halts_by_default_recovery_explicit_only(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "failover"
             ab.build_ab_images(
@@ -790,13 +1175,28 @@ class TestFitManifestsAndRollback(unittest.TestCase):
         self.assertEqual(chosen2, "env_meta_b")
         self.assertEqual(rec2["sequence"], 11)
 
-        # Both normal slots tampered -> U24 recovery (flags=1) still verifies and boots!
+        # Both normal slots tampered -> HALT SAFE by default (allow_recovery=False);
+        # enters recovery ONLY when allow_recovery=True!
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "recovery"
             ab.build_ab_images(out, active_slot=0, rollback_counter=3, tamper_slot_a=True, tamper_slot_b=True)
             nor = bytearray((out / "u24-nor.bin").read_bytes())
-            target, slot, detail = simulate_boot_step(nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=3)
-            self.assertEqual((target, slot, detail), ("recovery", -1, "recovery_verified"))
+
+            t_def, s_def, d_def = simulate_boot_step(
+                nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=3, rot_idb_monotonic_floor=3
+            )
+            self.assertEqual(t_def, "halt")
+            self.assertEqual(s_def, -1)
+            self.assertTrue(d_def.startswith("all_slots_failed:"), d_def)
+
+            t_rec, s_rec, d_rec = simulate_boot_step(
+                nor,
+                ab.DEFAULT_TEST_KEY,
+                rot_monotonic_floor=3,
+                rot_idb_monotonic_floor=3,
+                allow_recovery=True,
+            )
+            self.assertEqual((t_rec, s_rec, d_rec), ("recovery", -1, "recovery_verified"))
 
     def test_byte_for_byte_determinism_and_cli_flags(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -815,6 +1215,8 @@ class TestFitManifestsAndRollback(unittest.TestCase):
                         "1",
                         "--rollback-counter",
                         "4",
+                        "--idb-rollback-counter",
+                        "2",
                         "--sequence",
                         "9",
                         "--tries",
@@ -859,9 +1261,10 @@ class TestPmosPackageAndShellHooks(unittest.TestCase):
         self.assertIn("CONFIG_FIT_SIGNATURE=y", deviceinfo)
         self.assertIn("CONFIG_LEGACY_IMAGE_FORMAT=n", deviceinfo)
         self.assertIn("/dev/i2c-2", deviceinfo)
+        # N10: i2c_dev must be included in initfs modules
+        self.assertRegex(deviceinfo, r'deviceinfo_modules_initfs="[^"]*\bi2c_dev\b[^"]*"')
 
         apkbuild = (PMOS_DIR / "APKBUILD").read_text(encoding="utf-8")
-        # Extract depends="..." block and verify waydroid is strictly absent
         dep_start = apkbuild.index('depends="')
         dep_end = apkbuild.index('"', dep_start + len('depends="'))
         depends_block = apkbuild[dep_start:dep_end].lower()
@@ -872,15 +1275,34 @@ class TestPmosPackageAndShellHooks(unittest.TestCase):
 
         placeholder_env = (PMOS_DIR / "verity-roots.env").read_text(encoding="utf-8")
         self.assertIn("PRE-BUILD PLACEHOLDER", placeholder_env)
+        for key in (
+            "ROOT_HASH_A=",
+            "ROOT_HASH_B=",
+            "VERITY_SALT=",
+            "VERITY_DATA_BLOCKS_A=",
+            "VERITY_DATA_BLOCKS_B=",
+            "VERITY_HASH_OFFSET_A=",
+            "VERITY_HASH_OFFSET_B=",
+        ):
+            self.assertIn(key, placeholder_env)
 
     def _run_boot_ack(
         self,
         tmp: Path,
         *,
+        verified_slot: int = 0,
+        verified_root_hash: str = "a" * 64,
+        verified_data_sectors: int = 512,
+        verified_root_dev: str = "/dev/disk/by-partlabel/root_a",
+        verified_hash_offset: int | None = None,
+        create_verified_root_file: bool = True,
+        verified_root_file_path: Path | None = None,
         mountinfo_line: str = "24 1 253:0 / / ro,relatime shared:1 - squashfs /dev/mapper/openphone-root ro\n",
         stat_output: str = "fd:0",
-        dmsetup_output: str | None = "0 524288 verity V",
-        i2c_output: str = "0x00 0x00 0x01 0x00 0x03",
+        dmsetup_status_output: str | None = "0 512 verity V",
+        dmsetup_table_output: str | None = None,
+        ec_status_output: str | None = None,
+        i2c_ack_output: str | None = None,
         i2c_rc: int = 0,
         sysfs_bus: str | None = "i2c-2",
         sysfs_of_node_target: str = "../../../firmware/devicetree/base/i2c@feaa0000",
@@ -890,18 +1312,57 @@ class TestPmosPackageAndShellHooks(unittest.TestCase):
         shim_dir.mkdir(exist_ok=True)
         log_file = tmp / "i2c.log"
 
+        hoff = verified_data_sectors * 512 if verified_hash_offset is None else verified_hash_offset
+        data_blocks = verified_data_sectors // 8
+        if dmsetup_table_output is None and dmsetup_status_output is not None:
+            dmsetup_table_output = (
+                f"0 {verified_data_sectors} verity 1 {verified_root_dev} {verified_root_dev} "
+                f"4096 4096 {data_blocks} {data_blocks + 1} sha256 {verified_root_hash} {'11' * 32} 1 panic_on_corruption"
+            )
+        if ec_status_output is None:
+            ec_status_output = _make_ec_boot_status_resp(verified_slot)
+        if i2c_ack_output is None:
+            i2c_ack_output = f"0x00 0x{verified_slot:02x} 0x01 0x00 0x03"
+
         _make_exec_script(shim_dir / "stat", f"echo '{stat_output}'\n")
-        if dmsetup_output is not None:
-            _make_exec_script(shim_dir / "dmsetup", f"echo '{dmsetup_output}'\n")
+        if dmsetup_status_output is not None or dmsetup_table_output is not None:
+            st_file = tmp / "dm_status.txt"
+            tb_file = tmp / "dm_table.txt"
+            st_file.write_text((dmsetup_status_output or "") + ("\n" if dmsetup_status_output else ""), encoding="utf-8")
+            tb_file.write_text((dmsetup_table_output or "") + ("\n" if dmsetup_table_output else ""), encoding="utf-8")
+            _make_exec_script(
+                shim_dir / "dmsetup",
+                f'if [ "$1" = "status" ]; then cat "{st_file}"; exit 0; fi\n'
+                f'if [ "$1" = "table" ]; then cat "{tb_file}"; exit 0; fi\n'
+                "exit 1\n",
+            )
         _make_exec_script(
             shim_dir / "i2ctransfer",
             f'printf "%s\\n" "$*" >> "{log_file}"\n'
-            f"echo '{i2c_output}'\n"
+            'case " $* " in\n'
+            f'  *" 0x04 "*) echo "{ec_status_output}" ;;\n'
+            f'  *" 0x05 "*) echo "{i2c_ack_output}" ;;\n'
+            '  *) exit 1 ;;\n'
+            'esac\n'
             f"exit {i2c_rc}\n",
         )
 
         mountinfo = tmp / "mountinfo"
         mountinfo.write_text(mountinfo_line, encoding="utf-8")
+
+        if verified_root_file_path is not None:
+            vr_file = verified_root_file_path
+        else:
+            vr_file = tmp / "verified-root.env"
+            if create_verified_root_file:
+                vr_file.write_text(
+                    f"VERIFIED_SLOT={verified_slot}\n"
+                    f"VERIFIED_ROOT_HASH={verified_root_hash}\n"
+                    f"VERIFIED_DATA_SECTORS={verified_data_sectors}\n"
+                    f"VERIFIED_ROOT_DEV={verified_root_dev}\n"
+                    f"VERIFIED_HASH_OFFSET={hoff}\n",
+                    encoding="utf-8",
+                )
 
         sysfs = tmp / "sysfs_i2c"
         sysfs.mkdir(exist_ok=True)
@@ -913,12 +1374,12 @@ class TestPmosPackageAndShellHooks(unittest.TestCase):
                 of_link.unlink()
             os.symlink(sysfs_of_node_target, of_link)
 
-        # Restrict PATH to shim_dir + /usr/bin:/bin (excluding any host dmsetup)
         env = {
             "PATH": f"{shim_dir}:/usr/bin:/bin",
             "OPENPHONE_MOUNTINFO": str(mountinfo),
             "OPENPHONE_VERITY_DEV": str(tmp / "fake_mapper"),
             "OPENPHONE_I2C_SYSFS_DIR": str(sysfs),
+            "OPENPHONE_VERIFIED_ROOT_FILE": str(vr_file),
             "OPENPHONE_ALLOW_NONCHAR_I2C": "1",
         }
         if extra_env:
@@ -934,93 +1395,26 @@ class TestPmosPackageAndShellHooks(unittest.TestCase):
         )
         return proc, log_file
 
-    def test_boot_ack_shell_unit_cases(self) -> None:
-        # 1. Valid pass: sysfs resolves i2c-2 (i2c@feaa0000), exact i2ctransfer args & 5-byte ACK OK
-        with tempfile.TemporaryDirectory() as td:
-            proc, log_file = self._run_boot_ack(Path(td))
-            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
-            self.assertEqual(log_file.read_text(encoding="utf-8").strip(), "-y 2 w1@0x38 0x05 r5@0x38")
-
-        # 2. Valid pass on dynamically discovered bus i2c-4 via openphone,bus-id=ap_ec_i2c + Slot B ACK
-        with tempfile.TemporaryDirectory() as td:
-            tmp = Path(td)
-            sysfs = tmp / "sysfs_i2c"
-            node_dir = sysfs / "i2c-4" / "of_node"
-            node_dir.mkdir(parents=True)
-            (node_dir / "openphone,bus-id").write_bytes(b"ap_ec_i2c\x00")
-            proc, log_file = self._run_boot_ack(
-                tmp,
-                sysfs_bus=None,
-                i2c_output="0x00 0x01 0x01 0x00 0x03",
-            )
-            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
-            self.assertEqual(log_file.read_text(encoding="utf-8").strip(), "-y 4 w1@0x38 0x05 r5@0x38")
-
-        # 3. Default fallback when sysfs is empty MUST be /dev/i2c-2 (NOT /dev/i2c-1!)
-        with tempfile.TemporaryDirectory() as td:
-            proc, log_file = self._run_boot_ack(Path(td), sysfs_bus=None)
-            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
-            self.assertEqual(log_file.read_text(encoding="utf-8").strip(), "-y 2 w1@0x38 0x05 r5@0x38")
-
-        # 4. Mismatched '/' device major:minor rejected (mountinfo 253:0 vs stat fd:1 -> 253:1)
-        with tempfile.TemporaryDirectory() as td:
-            proc, log_file = self._run_boot_ack(Path(td), stat_output="fd:1")
-            self.assertNotEqual(proc.returncode, 0)
-            self.assertFalse(log_file.exists(), "i2ctransfer must NOT run on mismatched '/' device")
-
-        # 5. rw root mount rejected
-        with tempfile.TemporaryDirectory() as td:
-            proc, log_file = self._run_boot_ack(
-                Path(td),
-                mountinfo_line="24 1 253:0 / / rw,relatime shared:1 - ext4 /dev/mapper/openphone-root rw\n",
-            )
-            self.assertNotEqual(proc.returncode, 0)
-            self.assertFalse(log_file.exists(), "i2ctransfer must NOT run on rw root")
-
-        # 6. Missing dmsetup rejected (fail closed)
-        with tempfile.TemporaryDirectory() as td:
-            proc, log_file = self._run_boot_ack(Path(td), dmsetup_output=None)
-            self.assertNotEqual(proc.returncode, 0)
-            self.assertFalse(log_file.exists(), "i2ctransfer must NOT run when dmsetup is missing")
-
-        # 7. Corrupt / non-V dm-verity status rejected
-        for bad_status in ("0 524288 verity C", "0 524288 linear 8:1 0", ""):
-            with tempfile.TemporaryDirectory() as td:
-                proc, log_file = self._run_boot_ack(Path(td), dmsetup_output=bad_status)
-                self.assertNotEqual(proc.returncode, 0, f"should reject dmsetup status {bad_status!r}")
-                self.assertFalse(log_file.exists())
-
-        # 8. EC_ERR_BAD_STATE (0xFC) rejected
-        with tempfile.TemporaryDirectory() as td:
-            proc, _ = self._run_boot_ack(Path(td), i2c_output="0xfc 0x00 0x00 0x01 0x03")
-            self.assertNotEqual(proc.returncode, 0)
-
-        # 9. Non-zero watchdog_armed (byte[3] == 0x01) rejected
-        with tempfile.TemporaryDirectory() as td:
-            proc, _ = self._run_boot_ack(Path(td), i2c_output="0x00 0x00 0x01 0x01 0x03")
-            self.assertNotEqual(proc.returncode, 0)
-
-        # 10. Zero boot_ok (byte[2] == 0x00) rejected
-        with tempfile.TemporaryDirectory() as td:
-            proc, _ = self._run_boot_ack(Path(td), i2c_output="0x00 0x00 0x00 0x00 0x03")
-            self.assertNotEqual(proc.returncode, 0)
-
     def _run_initfs_hook(
         self,
         tmp: Path,
         *,
-        cmdline: str,
-        slot_marker: str = "0",
+        cmdline: str = "console=ttyS2,1500000n8",
+        slot_marker: str | None = "0",
+        roots_env_bytes: bytes | None = None,
         provide_tropic_dev: bool = True,
         provide_unseal_bin: bool = True,
         unseal_rc: int = 0,
         ec_boot_status_resp: str | None = None,
+        sysfs_bus: str | None = None,
+        sysfs_of_node_target: str = "../../../firmware/devicetree/base/i2c@feaa0000",
         extra_env: dict[str, str] | None = None,
-    ) -> tuple[subprocess.CompletedProcess[str], Path, Path]:
+    ) -> tuple[subprocess.CompletedProcess[str], Path, Path, Path]:
         shim_dir = tmp / "bin"
         shim_dir.mkdir(exist_ok=True)
         verity_log = tmp / "verity.log"
         crypt_log = tmp / "crypt.log"
+        verified_root_file = tmp / "run" / "verified-root.env"
 
         _make_exec_script(
             shim_dir / "veritysetup",
@@ -1039,20 +1433,25 @@ class TestPmosPackageAndShellHooks(unittest.TestCase):
             )
 
         roots_file = tmp / "verity-roots.env"
-        hash_a = "a" * 64
-        hash_b = "b" * 64
-        roots_file.write_text(
-            f"ROOT_HASH_A={hash_a}\n"
-            f"ROOT_HASH_B={hash_b}\n"
-            f"VERITY_SALT={'11' * 32}\n"
-            f"VERITY_DATA_BLOCKS_A=64\n"
-            f"VERITY_DATA_BLOCKS_B=64\n"
-            f"VERITY_HASH_OFFSET=4096\n",
-            encoding="utf-8",
-        )
+        if roots_env_bytes is not None:
+            roots_file.write_bytes(roots_env_bytes)
+        else:
+            hash_a = "a" * 64
+            hash_b = "b" * 64
+            roots_file.write_text(
+                f"ROOT_HASH_A={hash_a}\n"
+                f"ROOT_HASH_B={hash_b}\n"
+                f"VERITY_SALT={'11' * 32}\n"
+                f"VERITY_DATA_BLOCKS_A=64\n"
+                f"VERITY_DATA_BLOCKS_B=64\n"
+                f"VERITY_HASH_OFFSET_A={64 * 4096}\n"
+                f"VERITY_HASH_OFFSET_B={64 * 4096}\n",
+                encoding="utf-8",
+            )
 
         slot_file = tmp / "fit-slot"
-        slot_file.write_text(slot_marker + "\n", encoding="utf-8")
+        if slot_marker is not None:
+            slot_file.write_text(slot_marker + "\n", encoding="utf-8")
 
         cmdline_file = tmp / "cmdline"
         cmdline_file.write_text(cmdline + "\n", encoding="utf-8")
@@ -1065,19 +1464,31 @@ class TestPmosPackageAndShellHooks(unittest.TestCase):
         if provide_unseal_bin:
             _make_exec_script(unseal_bin, f"echo 'derived-key-material'\nexit {unseal_rc}\n")
 
+        sysfs = tmp / "sysfs_i2c"
+        sysfs.mkdir(exist_ok=True)
+        if sysfs_bus is not None:
+            bus_dir = sysfs / sysfs_bus
+            bus_dir.mkdir(exist_ok=True)
+            of_link = bus_dir / "of_node"
+            if of_link.exists() or of_link.is_symlink():
+                of_link.unlink()
+            os.symlink(sysfs_of_node_target, of_link)
+
         env = {
             "PATH": f"{shim_dir}:/usr/bin:/bin",
             "OPENPHONE_VERITY_ROOTS_FILE": str(roots_file),
+            "OPENPHONE_VERIFIED_ROOT_FILE": str(verified_root_file),
             "OPENPHONE_PROC_CMDLINE": str(cmdline_file),
             "OPENPHONE_SLOT_FILE": str(slot_file),
             "OPENPHONE_TROPIC01_DEV": str(tropic_dev),
             "OPENPHONE_TROPIC_UNSEAL_BIN": str(unseal_bin),
             "OPENPHONE_BREAK_GLASS_FLAG_FILE": str(tmp / "no-break-glass"),
-            "OPENPHONE_I2C_SYSFS_DIR": str(tmp / "empty_sysfs"),
+            "OPENPHONE_I2C_SYSFS_DIR": str(sysfs),
         }
         if ec_boot_status_resp is not None:
             env["OPENPHONE_ALLOW_NONCHAR_I2C"] = "1"
-            env["OPENPHONE_EC_I2C_BUS"] = "/dev/i2c-2"
+            if sysfs_bus is None:
+                env["OPENPHONE_EC_I2C_BUS"] = "/dev/i2c-2"
         if extra_env:
             env.update(extra_env)
 
@@ -1091,61 +1502,322 @@ class TestPmosPackageAndShellHooks(unittest.TestCase):
             check=False,
             timeout=10,
         )
-        return proc, verity_log, crypt_log
+        return proc, verity_log, crypt_log, verified_root_file
 
-    def test_initfs_hook_shell_unit_cases(self) -> None:
-        # 1. Happy path (Slot B via EC GET_BOOT_STATUS 0x04) + TROPIC01 unseal
+    def test_end_to_end_build_manifest_hook_and_boot_ack_both_slots(self) -> None:
+        # B05 + B09: build_ab_images -> verify_fit_manifest -> initfs-hook -> verified-root.env -> boot-ack!
+        for slot in (0, 1):
+            with self.subTest(slot=slot), tempfile.TemporaryDirectory() as td:
+                tmp = Path(td)
+                build_dir = tmp / "build"
+                manifest = ab.build_ab_images(
+                    build_dir,
+                    active_slot=slot,
+                    slot_a_rollback_counter=2,
+                    slot_b_rollback_counter=3,
+                    min_rollback_counter=2,
+                    root_a_blocks=64,
+                    root_b_blocks=129,
+                )
+                slot_key = "root_a" if slot == 0 else "root_b"
+                fit_name = "boot_a.fit-manifest.json" if slot == 0 else "boot_b.fit-manifest.json"
+                fit = json.loads((build_dir / fit_name).read_text(encoding="utf-8"))
+                env_bytes = (build_dir / "verity-roots.env").read_bytes()
+                expected_root = manifest["dm_verity"][slot_key]["root_hash"]
+                expected_blocks = manifest["dm_verity"][slot_key]["data_blocks"]
+                expected_hoff = manifest["dm_verity"][slot_key]["hash_offset_bytes"]
+                expected_dev = f"/dev/disk/by-partlabel/{slot_key}"
+
+                ok_fit, r_fit = ab.verify_fit_manifest(
+                    fit,
+                    expected_slot_id=slot,
+                    min_rollback_counter=2,
+                    expected_root_hash=expected_root,
+                    expected_data_blocks=expected_blocks,
+                    expected_hash_offset_bytes=expected_hoff,
+                    verity_roots_env_bytes=env_bytes,
+                )
+                self.assertTrue(ok_fit, r_fit)
+
+                # Run initfs hook with BOTH EC GET_BOOT_STATUS and FIT slot agreeing
+                hook_dir = tmp / "hook"
+                hook_dir.mkdir()
+                proc_h, v_log, _, vr_file = self._run_initfs_hook(
+                    hook_dir,
+                    cmdline="console=ttyS2,1500000n8",
+                    slot_marker=str(slot),
+                    roots_env_bytes=env_bytes,
+                    ec_boot_status_resp=_make_ec_boot_status_resp(slot),
+                    sysfs_bus="i2c-2",
+                )
+                self.assertEqual(proc_h.returncode, 0, proc_h.stderr + proc_h.stdout)
+                v_args = v_log.read_text(encoding="utf-8").strip()
+                self.assertEqual(
+                    v_args,
+                    f"open --panic-on-corruption --hash-offset={expected_hoff} {expected_dev} openphone-root {expected_dev} {expected_root}",
+                )
+                self.assertTrue(vr_file.is_file())
+
+                # Feed emitted verified-root.env directly into openphone-boot-ack.initd!
+                ack_dir = tmp / "ack"
+                ack_dir.mkdir()
+                expected_sectors = expected_blocks * 8
+                proc_a, i2c_log = self._run_boot_ack(
+                    ack_dir,
+                    verified_slot=slot,
+                    verified_root_hash=expected_root,
+                    verified_data_sectors=expected_sectors,
+                    verified_root_dev=expected_dev,
+                    verified_root_file_path=vr_file,
+                    dmsetup_status_output=f"0 {expected_sectors} verity V",
+                )
+                self.assertEqual(proc_a.returncode, 0, proc_a.stderr + proc_a.stdout)
+                lines = i2c_log.read_text(encoding="utf-8").strip().splitlines()
+                self.assertEqual(
+                    lines,
+                    [
+                        "-y 2 w1@0x38 0x04 r49@0x38",
+                        "-y 2 w1@0x38 0x05 r5@0x38",
+                    ],
+                )
+
+    def test_boot_ack_shell_unit_cases_and_b05_negatives(self) -> None:
+        # 1. Valid pass: sysfs resolves i2c-2 (i2c@feaa0000), GET_BOOT_STATUS (0x04) BEFORE ACK_BOOT_OK (0x05)
         with tempfile.TemporaryDirectory() as td:
-            # 49-byte GET_BOOT_STATUS: byte0=0x00(OK), byte1=0x01(slot B), byte2=0x03, byte3=0x01, byte4=0x01(rot_verified)
-            resp_49 = " ".join(["0x00", "0x01", "0x03", "0x01", "0x01"] + ["0x00"] * 44)
-            proc, v_log, c_log = self._run_initfs_hook(
+            proc, log_file = self._run_boot_ack(Path(td))
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            self.assertEqual(
+                log_file.read_text(encoding="utf-8").strip().splitlines(),
+                ["-y 2 w1@0x38 0x04 r49@0x38", "-y 2 w1@0x38 0x05 r5@0x38"],
+            )
+
+        # 2. Dynamically discovered bus i2c-4 via openphone,bus-id=ap_ec_i2c + Slot B ACK
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            sysfs = tmp / "sysfs_i2c"
+            node_dir = sysfs / "i2c-4" / "of_node"
+            node_dir.mkdir(parents=True)
+            (node_dir / "openphone,bus-id").write_bytes(b"ap_ec_i2c\x00")
+            proc, log_file = self._run_boot_ack(
+                tmp,
+                verified_slot=1,
+                verified_root_hash="b" * 64,
+                verified_root_dev="/dev/disk/by-partlabel/root_b",
+                sysfs_bus=None,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            self.assertEqual(
+                log_file.read_text(encoding="utf-8").strip().splitlines(),
+                ["-y 4 w1@0x38 0x04 r49@0x38", "-y 4 w1@0x38 0x05 r5@0x38"],
+            )
+
+        # 3. Default fallback ONLY when NO OF nodes exist in sysfs -> /dev/i2c-2
+        with tempfile.TemporaryDirectory() as td:
+            proc, log_file = self._run_boot_ack(Path(td), sysfs_bus=None)
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            self.assertEqual(
+                log_file.read_text(encoding="utf-8").strip().splitlines(),
+                ["-y 2 w1@0x38 0x04 r49@0x38", "-y 2 w1@0x38 0x05 r5@0x38"],
+            )
+
+        # 4. Contradictory OF I2C adapter discovery (OF node exists but does NOT match ap_ec_i2c / feaa0000) -> FAIL CLOSED!
+        with tempfile.TemporaryDirectory() as td:
+            proc, log_file = self._run_boot_ack(
                 Path(td),
-                cmdline="console=ttyS2,1500000n8 openphone.root_dev=/dev/mmcblk0p4 openphone.verity_dev=/dev/mmcblk0p4v openphone.userdata_dev=/dev/mmcblk0p5",
-                ec_boot_status_resp=resp_49,
+                sysfs_bus="i2c-1",
+                sysfs_of_node_target="../../../firmware/devicetree/base/i2c@fea90000",
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse(log_file.exists(), "must never talk to I2C on contradictory OF discovery")
+
+        # 5. Missing verified-root.env -> FAIL CLOSED!
+        with tempfile.TemporaryDirectory() as td:
+            proc, log_file = self._run_boot_ack(Path(td), create_verified_root_file=False)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse(log_file.exists())
+
+        # 6. Mixed dmsetup status (0 4096 verity V + 4096 4096 linear) -> REJECTED (never issues 0x05!)
+        with tempfile.TemporaryDirectory() as td:
+            proc, log_file = self._run_boot_ack(
+                Path(td),
+                verified_data_sectors=4096,
+                dmsetup_status_output="0 4096 verity V\n4096 4096 linear",
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse(log_file.exists(), "mixed dmsetup status must NEVER issue 0x05")
+
+        # 7. Truncated dmsetup status (extent smaller than VERIFIED_DATA_SECTORS) -> REJECTED!
+        with tempfile.TemporaryDirectory() as td:
+            proc, log_file = self._run_boot_ack(
+                Path(td),
+                verified_data_sectors=512,
+                dmsetup_status_output="0 256 verity V",
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse(log_file.exists())
+
+        # 8. dmsetup table root hash mismatch -> REJECTED!
+        with tempfile.TemporaryDirectory() as td:
+            bad_table = (
+                f"0 512 verity 1 /dev/disk/by-partlabel/root_a /dev/disk/by-partlabel/root_a "
+                f"4096 4096 64 65 sha256 {'f' * 64} {'11' * 32}"
+            )
+            proc, log_file = self._run_boot_ack(Path(td), dmsetup_table_output=bad_table)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse(log_file.exists(), "dmsetup table root mismatch must NEVER issue 0x05")
+
+        # 9. Wrong EC slot in GET_BOOT_STATUS before 0x05 -> REJECTED (issues ONLY 0x04, NEVER 0x05!)
+        with tempfile.TemporaryDirectory() as td:
+            proc, log_file = self._run_boot_ack(
+                Path(td),
+                verified_slot=0,
+                ec_status_output=_make_ec_boot_status_resp(1),
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertEqual(
+                log_file.read_text(encoding="utf-8").strip().splitlines(),
+                ["-y 2 w1@0x38 0x04 r49@0x38"],
+                "wrong EC slot in GET_BOOT_STATUS must NEVER issue mutating 0x05",
+            )
+
+        # 10. Wrong EC slot in 0x05 reply -> REJECTED!
+        with tempfile.TemporaryDirectory() as td:
+            proc, _ = self._run_boot_ack(
+                Path(td),
+                verified_slot=0,
+                ec_status_output=_make_ec_boot_status_resp(0),
+                i2c_ack_output="0x00 0x01 0x01 0x00 0x03",
+            )
+            self.assertNotEqual(proc.returncode, 0)
+
+        # 11. Mismatched '/' device major:minor, rw mount, missing dmsetup, corrupt/linear status, EC error responses
+        with tempfile.TemporaryDirectory() as td:
+            proc, log_file = self._run_boot_ack(Path(td), stat_output="fd:1")
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse(log_file.exists())
+
+        with tempfile.TemporaryDirectory() as td:
+            proc, log_file = self._run_boot_ack(
+                Path(td),
+                mountinfo_line="24 1 253:0 / / rw,relatime shared:1 - ext4 /dev/mapper/openphone-root rw\n",
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse(log_file.exists())
+
+        with tempfile.TemporaryDirectory() as td:
+            proc, log_file = self._run_boot_ack(Path(td), dmsetup_status_output=None, dmsetup_table_output=None)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse(log_file.exists())
+
+        for bad_status in ("0 512 verity C", "0 512 verity V C", "0 512 linear 8:1 0", ""):
+            with tempfile.TemporaryDirectory() as td:
+                proc, log_file = self._run_boot_ack(Path(td), dmsetup_status_output=bad_status)
+                self.assertNotEqual(proc.returncode, 0, f"should reject dmsetup status {bad_status!r}")
+                self.assertFalse(log_file.exists())
+
+        for bad_ack in (
+            "0xfc 0x00 0x00 0x01 0x03",  # EC_ERR_BAD_STATE
+            "0x00 0x00 0x01 0x01 0x03",  # watchdog_armed != 0
+            "0x00 0x00 0x00 0x00 0x03",  # boot_ok == 0
+        ):
+            with tempfile.TemporaryDirectory() as td:
+                proc, _ = self._run_boot_ack(Path(td), i2c_ack_output=bad_ack)
+                self.assertNotEqual(proc.returncode, 0)
+
+    def test_initfs_hook_shell_unit_cases_and_b05_b06_b09_negatives(self) -> None:
+        # 1. Happy path (Slot B via EC GET_BOOT_STATUS + agreeing FIT marker) + appended hash-offset + TROPIC01 unseal
+        with tempfile.TemporaryDirectory() as td:
+            proc, v_log, c_log, vr_file = self._run_initfs_hook(
+                Path(td),
+                cmdline="console=ttyS2,1500000n8 openphone.userdata_dev=/dev/mmcblk0p5",
+                slot_marker="1",
+                ec_boot_status_resp=_make_ec_boot_status_resp(1),
             )
             self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
             v_args = v_log.read_text(encoding="utf-8").strip()
-            self.assertIn("--panic-on-corruption", v_args)
-            self.assertIn("--hash-offset=0", v_args)
-            self.assertIn("b" * 64, v_args)
+            self.assertEqual(
+                v_args,
+                f"open --panic-on-corruption --hash-offset={64 * 4096} /dev/disk/by-partlabel/root_b openphone-root /dev/disk/by-partlabel/root_b {'b' * 64}",
+            )
             c_args = c_log.read_text(encoding="utf-8").strip()
             self.assertIn("--key-file=-", c_args)
+            vr_kv = ab.parse_verity_roots_env(vr_file.read_bytes())
+            self.assertEqual(vr_kv["VERIFIED_SLOT"], "1")
+            self.assertEqual(vr_kv["VERIFIED_ROOT_HASH"], "b" * 64)
+            self.assertEqual(vr_kv["VERIFIED_DATA_SECTORS"], "512")
+            self.assertEqual(vr_kv["VERIFIED_ROOT_DEV"], "/dev/disk/by-partlabel/root_b")
+            self.assertEqual(vr_kv["VERIFIED_HASH_OFFSET"], str(64 * 4096))
 
-        # 2. Forged /proc/cmdline openphone.verity_root_hash MUST be rejected!
+        # 2. EC GET_BOOT_STATUS vs FIT slot marker disagreement -> FAIL CLOSED!
         with tempfile.TemporaryDirectory() as td:
-            forged = "f" * 64
-            proc, v_log, _ = self._run_initfs_hook(
+            proc, v_log, _, _ = self._run_initfs_hook(
                 Path(td),
-                cmdline=f"console=ttyS2,1500000n8 openphone.root_dev=/dev/mmcblk0p3 openphone.verity_dev=/dev/mmcblk0p3v openphone.verity_root_hash={forged}",
+                slot_marker="0",
+                ec_boot_status_resp=_make_ec_boot_status_resp(1),
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse(v_log.exists(), "must fail closed on EC vs FIT slot disagreement")
+
+        # 3. Contradictory OF I2C adapter discovery in initfs hook -> FAIL CLOSED!
+        with tempfile.TemporaryDirectory() as td:
+            proc, v_log, _, _ = self._run_initfs_hook(
+                Path(td),
+                slot_marker="0",
+                sysfs_bus="i2c-1",
+                sysfs_of_node_target="../../../firmware/devicetree/base/i2c@fea90000",
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse(v_log.exists(), "must fail closed on contradictory OF I2C discovery")
+
+        # 4. Missing / non-numeric / unaligned VERITY_HASH_OFFSET rejected!
+        for bad_hoff in ("", "abc", "4097", "0", str(65 * 4096)):
+            with tempfile.TemporaryDirectory() as td:
+                bad_env = (
+                    f"ROOT_HASH_A={'a' * 64}\n"
+                    f"ROOT_HASH_B={'b' * 64}\n"
+                    f"VERITY_SALT={'11' * 32}\n"
+                    f"VERITY_DATA_BLOCKS_A=64\n"
+                    f"VERITY_DATA_BLOCKS_B=64\n"
+                    f"VERITY_HASH_OFFSET_A={bad_hoff}\n"
+                    f"VERITY_HASH_OFFSET_B={64 * 4096}\n"
+                ).encode("utf-8")
+                proc, v_log, _, _ = self._run_initfs_hook(Path(td), slot_marker="0", roots_env_bytes=bad_env)
+                self.assertNotEqual(proc.returncode, 0, f"should reject VERITY_HASH_OFFSET_A={bad_hoff!r}")
+                self.assertFalse(v_log.exists())
+
+        # 5. Forged /proc/cmdline openphone.verity_root_hash MUST be rejected!
+        with tempfile.TemporaryDirectory() as td:
+            proc, v_log, _, _ = self._run_initfs_hook(
+                Path(td),
+                cmdline=f"console=ttyS2,1500000n8 openphone.verity_root_hash={'f' * 64}",
                 slot_marker="0",
             )
             self.assertNotEqual(proc.returncode, 0)
-            self.assertFalse(v_log.exists(), "veritysetup must NOT run on forged /proc/cmdline root hash")
+            self.assertFalse(v_log.exists())
 
-        # 3. Missing openphone-tropic-unseal MUST fail closed (zero silent downgrade!)
+        # 6. Missing / failing openphone-tropic-unseal MUST fail closed!
         with tempfile.TemporaryDirectory() as td:
-            proc, _, c_log = self._run_initfs_hook(
+            proc, _, c_log, _ = self._run_initfs_hook(
                 Path(td),
-                cmdline="openphone.root_dev=/dev/mmcblk0p3 openphone.verity_dev=/dev/mmcblk0p3v openphone.userdata_dev=/dev/mmcblk0p5",
+                cmdline="openphone.userdata_dev=/dev/mmcblk0p5",
                 provide_unseal_bin=False,
             )
             self.assertNotEqual(proc.returncode, 0)
-            self.assertFalse(c_log.exists(), "cryptsetup must NOT silently fall back to passphrase")
+            self.assertFalse(c_log.exists())
 
-        # 4. Failing openphone-tropic-unseal (rc=1) MUST fail closed!
         with tempfile.TemporaryDirectory() as td:
-            proc, _, _ = self._run_initfs_hook(
+            proc, _, _, _ = self._run_initfs_hook(
                 Path(td),
-                cmdline="openphone.root_dev=/dev/mmcblk0p3 openphone.verity_dev=/dev/mmcblk0p3v openphone.userdata_dev=/dev/mmcblk0p5",
+                cmdline="openphone.userdata_dev=/dev/mmcblk0p5",
                 unseal_rc=1,
             )
             self.assertNotEqual(proc.returncode, 0)
 
-        # 5. Explicit break-glass opt-in clearly labels 24-word recovery passphrase
+        # 7. Explicit break-glass opt-in labels 24-word recovery passphrase
         with tempfile.TemporaryDirectory() as td:
-            proc, _, c_log = self._run_initfs_hook(
+            proc, _, c_log, _ = self._run_initfs_hook(
                 Path(td),
-                cmdline="openphone.root_dev=/dev/mmcblk0p3 openphone.verity_dev=/dev/mmcblk0p3v openphone.userdata_dev=/dev/mmcblk0p5",
+                cmdline="openphone.userdata_dev=/dev/mmcblk0p5",
                 provide_tropic_dev=False,
                 provide_unseal_bin=False,
                 extra_env={"OPENPHONE_BREAK_GLASS": "1"},
@@ -1154,7 +1826,7 @@ class TestPmosPackageAndShellHooks(unittest.TestCase):
             self.assertIn("24-word break-glass recovery passphrase (NOT your daily PIN)", proc.stdout)
             self.assertTrue(c_log.exists())
 
-        # 6. OPENPHONE_HOOK_SOURCE_ONLY=1 sources cleanly without running main
+        # 8. OPENPHONE_HOOK_SOURCE_ONLY=1 sources cleanly without running main
         proc_src = subprocess.run(
             ["/bin/sh", "-c", 'OPENPHONE_HOOK_SOURCE_ONLY=1; . "$1"; type setup_dm_verity_root >/dev/null', "_", str(PMOS_DIR / "initfs-hook-verity-tropic.sh")],
             capture_output=True,

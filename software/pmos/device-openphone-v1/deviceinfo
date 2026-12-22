@@ -35,7 +35,7 @@ deviceinfo_cgpt_kpart="false"
 # Graphics & display (mainline panthor Mali-G610 + Phosh Wayland)
 deviceinfo_gpu_accelerated="true"
 deviceinfo_mesa_driver="panthor"
-deviceinfo_modules_initfs="dm_verity dm_crypt aes xts sha256 rockchip_drm i2c_rk3x"
+deviceinfo_modules_initfs="dm_verity dm_crypt aes xts sha256 rockchip_drm i2c_rk3x i2c_dev"
 
 # Hardware telephony / audio / EC interface constants
 # AP_EC_I2C on RK3588S I2C2_M0 (i2c@feaa0000, default /dev/i2c-2) -> U3 STM32U575 @ 0x38
