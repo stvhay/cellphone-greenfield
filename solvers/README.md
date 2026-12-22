@@ -21,3 +21,22 @@ make smoke-remote
 # Ad-hoc remote run with optional local workdir staging
 scripts/run_remote_solver.sh --workdir ./path/to/case -- ElmerSolver case.sif
 ```
+
+## Firmware / OS / Userspace Builder Image (`cellphone-sw-builder:v0.1.0`)
+
+Companion headless `x86_64` builder image (`solvers/Dockerfile.sw-builder`) for Zephyr `v4.2.0` (`STM32U575`), U-Boot/kernel cross-compilation, `dm-verity`/LUKS2 image tooling, `qemu-system-aarch64`, ALSA UCM, and headless GTK4/libadwaita testing under `xvfb-run` (`M1`).
+
+- **Ephemeral CLI execution only:** runs as caller UID/GID with `HOME=/tmp`, no daemon, no web UI, no exposed ports (`auto_update: false`).
+- **Locked image digest & tool versions:** see [SW_BUILDER_IMAGE_LOCK.json](SW_BUILDER_IMAGE_LOCK.json).
+- **Minimal Zephyr SDK & modules:** `zephyr-sdk-0.17.0` (`arm-zephyr-eabi` only, SHA-256 verified) plus `cmsis`, `cmsis_6`, and `hal_stm32`.
+- **Host override:** `CG_SW_BUILDER_HOST` (falls back to `CG_SOLVER_HOST`).
+
+```sh
+export CG_SW_BUILDER_HOST=<your-x86_64-docker-host>
+
+# Functional smoke test (includes live Zephyr nucleo_u575zi_q hello_world build)
+scripts/run_remote_sw_builder.sh --smoke
+
+# Ad-hoc remote build with staged workdir and artifact pull-back
+scripts/run_remote_sw_builder.sh --workdir ./firmware/ec --pull-dir ./build-out -- west build -b nucleo_u575zi_q -d out
+```
