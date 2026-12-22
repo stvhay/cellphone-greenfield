@@ -82,7 +82,121 @@ def main() -> int:
 
     emitted_subs = sorted({d["subcode"] for d in fail_report.get("errors", []) if "subcode" in d})
 
-    # 3. Rev B passing + failing bundles with --boot-nor-mux & --ec-protocol
+    # 3. Rev B passing + failing bundles with self-contained Rev B intent, --boot-nor-mux & --ec-protocol
+    revb_intent = json.loads((EXAMPLES / "sample-electrical-intent.json").read_text(encoding="utf-8"))
+    revb_intent["instances"].extend(
+        [
+            {
+                "hierarchical_id": "memory.boot_nor.U24",
+                "refdes": "U24",
+                "uuid": "00000000-0000-5000-8000-000000000024",
+                "mpn": "W25Q256JWEIQ",
+                "trust_domain": "dom_rot",
+                "power_mw_sustained": 5.0,
+                "power_mw_burst": 35.0,
+            },
+            {
+                "hierarchical_id": "security.nor_mux.U43",
+                "refdes": "U43",
+                "uuid": "00000000-0000-5000-8000-000000000043",
+                "mpn": "TMUX1574PWR",
+                "trust_domain": "dom_rot",
+                "power_mw_sustained": 0.5,
+                "power_mw_burst": 4.0,
+            },
+        ]
+    )
+    revb_intent["bus_links"].extend(
+        [
+            {
+                "link_id": "link_ec_nor_spi",
+                "from_domain": "dom_ec",
+                "to_domain": "dom_rot",
+                "bus_type": "spi",
+                "dma_capable": False,
+                "iommu_gated": False,
+                "layer_class": "buried_shielded",
+            },
+            {
+                "link_id": "link_ap_nor_fspi",
+                "from_domain": "dom_ap",
+                "to_domain": "dom_rot",
+                "bus_type": "spi",
+                "dma_capable": False,
+                "iommu_gated": False,
+                "layer_class": "buried_shielded",
+            },
+            {
+                "link_id": "link_ap_ec_i2c",
+                "from_domain": "dom_ap",
+                "to_domain": "dom_ec",
+                "bus_type": "i2c",
+                "dma_capable": False,
+                "iommu_gated": False,
+                "layer_class": "inner",
+                "shared_bus_address": "0x38",
+            },
+        ]
+    )
+    revb_intent["pinmux_assignments"].extend(
+        [
+            {
+                "pad_id": "EC_PA15_SPI3_NSS",
+                "peripheral": "security.nor_mux.U43",
+                "signal": "S1A_CS_N",
+                "bank_rail": "1V8_AON",
+                "peer_io_v": 1.8,
+                "mux_mode": "AF6_SPI3",
+                "bus_id": "ec_spi3",
+            },
+            {
+                "pad_id": "AP_AV38_FSPI_CLK_M2",
+                "peripheral": "memory.boot_nor.U24",
+                "signal": "CLK",
+                "bank_rail": "1V8_AON",
+                "peer_io_v": 1.8,
+                "mux_mode": "FSPI_M2",
+                "bus_id": "ap_fspi_m2",
+            },
+            {
+                "pad_id": "EC_PB3_NOR_MUX_SEL",
+                "peripheral": "security.nor_mux.U43",
+                "signal": "SEL",
+                "bank_rail": "1V8_AON",
+                "peer_io_v": 1.8,
+                "mux_mode": "GPIO_PP",
+            },
+            {
+                "pad_id": "EC_PB4_NOR_MUX_EN_N",
+                "peripheral": "security.nor_mux.U43",
+                "signal": "EN_N",
+                "bank_rail": "1V8_AON",
+                "peer_io_v": 1.8,
+                "mux_mode": "GPIO_PP",
+            },
+            {
+                "pad_id": "EC_PB13_I2C2_SCL",
+                "peripheral": "ec.ctrl.U3",
+                "signal": "PB13",
+                "bank_rail": "1V8_AON",
+                "peer_io_v": 1.8,
+                "mux_mode": "AF4_I2C2",
+                "bus_id": "ap_ec_i2c",
+                "i2c_addr_7bit": "0x38",
+            },
+            {
+                "pad_id": "EC_PB14_I2C2_SDA",
+                "peripheral": "ec.ctrl.U3",
+                "signal": "PB14",
+                "bank_rail": "1V8_AON",
+                "peer_io_v": 1.8,
+                "mux_mode": "AF4_I2C2",
+                "bus_id": "ap_ec_i2c",
+                "i2c_addr_7bit": "0x38",
+            },
+        ]
+    )
+
     valid_mux = {
         "schema_version": "0.1.0",
         "flash_ref": "memory.boot_nor.U24",
@@ -98,6 +212,19 @@ def main() -> int:
         "ec_spi_bus": "ec_spi3",
         "ap_fspi_bus": "ap_fspi_m2",
     }
+
+    def _op(hex_code: str, name: str, direction: str, desc: str) -> dict:
+        return {
+            "opcode_hex": hex_code,
+            "name": name,
+            "direction": direction,
+            "actuates_kill_switch": False,
+            "relaxes_jeita_ovp": False,
+            "bypasses_rot_verify": False,
+            "mutates_boot_policy": False,
+            "description": desc,
+        }
+
     valid_proto = {
         "schema_version": "0.1.0",
         "bus_id": "ap_ec_i2c",
@@ -105,33 +232,23 @@ def main() -> int:
         "io_voltage_v": 1.8,
         "ec_i2c1_sda_hold_ns": 150,
         "opcodes": [
-            {
-                "opcode_hex": "0x01",
-                "name": "GET_SWITCH_STATE",
-                "direction": "read",
-                "actuates_kill_switch": False,
-                "relaxes_jeita_ovp": False,
-                "bypasses_rot_verify": False,
-                "mutates_boot_policy": False,
-                "description": "Read-only hardware kill-switch telemetry",
-            },
-            {
-                "opcode_hex": "0x10",
-                "name": "ACK_BOOT_OK",
-                "direction": "write",
-                "actuates_kill_switch": False,
-                "relaxes_jeita_ovp": False,
-                "bypasses_rot_verify": False,
-                "mutates_boot_policy": False,
-                "description": "Acknowledge verified boot completion",
-            },
+            _op("0x01", "GET_SWITCH_STATE", "read", "Read-only hardware kill-switch telemetry"),
+            _op("0x02", "GET_RAIL_TELEMETRY", "read", "Read INA232 rail telemetry"),
+            _op("0x03", "GET_BATTERY_PD", "read", "Read BQ25890 and FUSB302B status"),
+            _op("0x04", "GET_BOOT_STATUS", "read", "Read active NOR slot and RoT measurement"),
+            _op("0x05", "ACK_BOOT_OK", "write", "Acknowledge verified boot completion"),
+            _op("0x06", "GET_WAKE_REASON", "read", "Read latched EC_AP_INT_N wake-reason bitmask"),
+            _op("0x07", "SET_RTC_ALARM", "write", "Program XTAL_32K RTC wake alarm"),
+            _op("0x08", "SET_CHARGE_LIMIT_CONSERVATIVE", "write", "Tighten charge caps within ceiling"),
         ],
     }
 
     with tempfile.TemporaryDirectory(prefix="sec-arch-revb-oracle-") as td:
         td_path = Path(td)
+        revb_intent_path = td_path / "electrical-intent-revb.json"
         mux_ok = td_path / "boot-nor-mux.json"
         proto_ok = td_path / "ap_ec_i2c_protocol.json"
+        revb_intent_path.write_text(json.dumps(revb_intent), encoding="utf-8")
         mux_ok.write_text(json.dumps(valid_mux), encoding="utf-8")
         proto_ok.write_text(json.dumps(valid_proto), encoding="utf-8")
 
@@ -139,7 +256,7 @@ def main() -> int:
             [
                 str(BIN_PATH),
                 "eval",
-                str(EXAMPLES / "sample-electrical-intent.json"),
+                str(revb_intent_path),
                 "--budget",
                 str(EXAMPLES / "phone-v1.budget.json"),
                 "--truth",
@@ -156,7 +273,7 @@ def main() -> int:
         )
         if revb_ok_proc.returncode != 0:
             print(
-                f"ERROR: Rev B passing bundle exited {revb_ok_proc.returncode}: {revb_ok_proc.stderr}",
+                f"ERROR: Rev B passing bundle exited {revb_ok_proc.returncode}: {revb_ok_proc.stdout} {revb_ok_proc.stderr}",
                 file=sys.stderr,
             )
             return 1
@@ -173,8 +290,8 @@ def main() -> int:
             print("ERROR: Rev B passing report missing ec_protocol_verified=true", file=sys.stderr)
             return 1
 
-        # Failing Rev B bundle: non-FSPI bus + SDA hold < 100 ns + disallowed write opcode
-        bad_mux = dict(valid_mux, ap_fspi_bus="ap_spi1")
+        # Failing Rev B bundle: non-canonical FSPI bus + SDA hold < 100 ns + disallowed write opcode
+        bad_mux = dict(valid_mux, ap_fspi_bus="fake_fspi_spi1")
         bad_proto = dict(
             valid_proto,
             ec_i2c1_sda_hold_ns=99,
@@ -201,7 +318,7 @@ def main() -> int:
             [
                 str(BIN_PATH),
                 "eval",
-                str(EXAMPLES / "sample-electrical-intent.json"),
+                str(revb_intent_path),
                 "--budget",
                 str(EXAMPLES / "phone-v1.budget.json"),
                 "--truth",
