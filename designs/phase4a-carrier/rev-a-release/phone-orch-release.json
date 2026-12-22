@@ -67,7 +67,7 @@
       },
       {
         "cached": false,
-        "elapsed_ms": 7,
+        "elapsed_ms": 6,
         "errors": 0,
         "fingerprint_sha256": "b0b3ce89b879edb46482aa7375cf64ccbc186c888711681effc6a2da6448da78",
         "status": "ran",
@@ -121,7 +121,7 @@
     "ok": true,
     "strict_failed": false,
     "summary": {
-      "elapsed_ms": 119,
+      "elapsed_ms": 121,
       "errors": 0,
       "warnings": 32
     },

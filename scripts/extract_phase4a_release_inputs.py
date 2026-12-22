@@ -5,7 +5,7 @@ Reads finished READ-ONLY KiCad 9, BOM lock, placement, mechanical-contract, netl
 and PartRecord inputs and deterministically emits 5 JSON files into `--out-dir` (default:
 `designs/phase4a-carrier/rev-a-release`):
   - pcb-metrics.json         (100% extracted from actual .kicad_pcb & .kicad_pro)
-  - compliance.json          (9/9 esd_ports derived & verified directly from .kicad_pcb D1-D4 TVS pads/copper)
+  - compliance.json          (9/9 esd_ports verified via layer-aware connected-copper BFS on .kicad_pcb)
   - bom-manifest-rows.json   (80 Rev A.2 BOM lines / 213 placements bound to bom.lock & PartRecords)
   - cpl-manifest-rows.json   (213 real CPL rows bound to KiCad live CPL & placement-plan <= 0.01 mm)
   - fab-artifacts-input.json (28 real KiCad fab artifacts + generated bom + explicit odbpp unavailable)
@@ -14,6 +14,7 @@ and PartRecord inputs and deterministically emits 5 JSON files into `--out-dir` 
 from __future__ import annotations
 
 import argparse
+from collections import deque
 import hashlib
 import json
 import math
@@ -40,6 +41,21 @@ EXPECTED_BOM_LINES = 80
 EXPECTED_PLACEMENTS = 213
 EXPECTED_PART_RECORDS = 29
 EXPECTED_FAB_ARTIFACTS = 28
+EXPECTED_ACTIVE_NETS = 277
+EXPECTED_NC_PINS = 54
+EXPECTED_DC_IR_SCHEMA = "0.3.0"
+EXPECTED_DC_IR_METHOD = "connected_conductor_2d_fd_mesh_kirchhoff_G_V_eq_I"
+CONTINUOUS_GND_PLANE_MIN_MM2 = 10000.0
+CU_LAYER_ORDER_DEFAULT: tuple[str, ...] = (
+    "F.Cu",
+    "In1.Cu",
+    "In2.Cu",
+    "In3.Cu",
+    "In4.Cu",
+    "In5.Cu",
+    "In6.Cu",
+    "B.Cu",
+)
 
 HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 ARTIFACT_FORMAT_BY_KIND = {
@@ -321,17 +337,174 @@ def extract_pcb_metrics(
     }
 
 
-def _parse_pcb_connectivity(
-    tree: list[Any],
-) -> tuple[
-    dict[str, dict[str, Any]],
-    dict[str, list[tuple[float, float]]],
-    dict[str, list[tuple[float, float]]],
-]:
-    """Extract footprint values/pads (with world coordinates & sizes) and copper endpoints by net."""
+def poly_area_mm2(pts: list[tuple[float, float]]) -> float:
+    n = len(pts)
+    if n < 3:
+        return 0.0
+    return abs(sum(pts[i][0] * pts[(i + 1) % n][1] - pts[(i + 1) % n][0] * pts[i][1] for i in range(n))) * 0.5
+
+
+def point_in_polygon(
+    x: float,
+    y: float,
+    pts: list[tuple[float, float]],
+    bbox: tuple[float, float, float, float] | None = None,
+) -> bool:
+    """Strict even-odd ray-cast test for point (x, y) inside a filled polygon."""
+    if bbox is not None:
+        min_x, min_y, max_x, max_y = bbox
+        if x < min_x or x > max_x or y < min_y or y > max_y:
+            return False
+    inside = False
+    x1, y1 = pts[-1]
+    for x2, y2 in pts:
+        if (y1 > y) != (y2 > y):
+            if x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+                inside = not inside
+        x1, y1 = x2, y2
+    return inside
+
+
+def point_to_segment_dist(
+    px: float,
+    py: float,
+    x1: float,
+    y1: float,
+    x2: float,
+    y2: float,
+) -> float:
+    dx = x2 - x1
+    dy = y2 - y1
+    len_sq = dx * dx + dy * dy
+    if len_sq <= 1e-18:
+        return math.hypot(px - x1, py - y1)
+    t = ((px - x1) * dx + (py - y1) * dy) / len_sq
+    if t < 0.0:
+        t = 0.0
+    elif t > 1.0:
+        t = 1.0
+    return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+
+
+def segments_intersect_2d(
+    x1: float,
+    y1: float,
+    x2: float,
+    y2: float,
+    x3: float,
+    y3: float,
+    x4: float,
+    y4: float,
+    eps: float = 1e-9,
+) -> bool:
+    if max(x1, x2) + eps < min(x3, x4) or max(x3, x4) + eps < min(x1, x2):
+        return False
+    if max(y1, y2) + eps < min(y3, y4) or max(y3, y4) + eps < min(y1, y2):
+        return False
+
+    def cross(ax: float, ay: float, bx: float, by: float, cx: float, cy: float) -> float:
+        return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+
+    d1 = cross(x3, y3, x4, y4, x1, y1)
+    d2 = cross(x3, y3, x4, y4, x2, y2)
+    d3 = cross(x1, y1, x2, y2, x3, y3)
+    d4 = cross(x1, y1, x2, y2, x4, y4)
+    if ((d1 > eps and d2 < -eps) or (d1 < -eps and d2 > eps)) and (
+        (d3 > eps and d4 < -eps) or (d3 < -eps and d4 > eps)
+    ):
+        return True
+    if abs(d1) <= eps and min(x3, x4) - eps <= x1 <= max(x3, x4) + eps and min(y3, y4) - eps <= y1 <= max(y3, y4) + eps:
+        return True
+    if abs(d2) <= eps and min(x3, x4) - eps <= x2 <= max(x3, x4) + eps and min(y3, y4) - eps <= y2 <= max(y3, y4) + eps:
+        return True
+    if abs(d3) <= eps and min(x1, x2) - eps <= x3 <= max(x1, x2) + eps and min(y1, y2) - eps <= y3 <= max(y1, y2) + eps:
+        return True
+    if abs(d4) <= eps and min(x1, x2) - eps <= x4 <= max(x1, x2) + eps and min(y1, y2) - eps <= y4 <= max(y1, y2) + eps:
+        return True
+    return False
+
+
+def point_in_rotated_pad(
+    x: float,
+    y: float,
+    px: float,
+    py: float,
+    sx: float,
+    sy: float,
+    angle_deg: float,
+    tol: float = 0.04,
+) -> bool:
+    """Test whether (x, y) lies inside rotated pad half-extents + tol (in KiCad board frame)."""
+    rad = math.radians(angle_deg)
+    c, s = math.cos(rad), math.sin(rad)
+    dx = x - px
+    dy = y - py
+    ux = dx * c - dy * s
+    uy = dx * s + dy * c
+    return abs(ux) <= sx / 2.0 + tol and abs(uy) <= sy / 2.0 + tol
+
+
+def segment_hits_rotated_pad(
+    x1: float,
+    y1: float,
+    x2: float,
+    y2: float,
+    px: float,
+    py: float,
+    sx: float,
+    sy: float,
+    angle_deg: float,
+    tol: float = 0.04,
+) -> bool:
+    """Liang-Barsky test for a same-layer segment intersecting a rotated pad rectangle + tol."""
+    rad = math.radians(angle_deg)
+    c, s = math.cos(rad), math.sin(rad)
+    dx1, dy1 = x1 - px, y1 - py
+    dx2, dy2 = x2 - px, y2 - py
+    u1, v1 = dx1 * c - dy1 * s, dx1 * s + dy1 * c
+    u2, v2 = dx2 * c - dy2 * s, dx2 * s + dy2 * c
+    hx, hy = sx / 2.0 + tol, sy / 2.0 + tol
+    du, dv = u2 - u1, v2 - v1
+    t0, t1 = 0.0, 1.0
+    for p, q in ((-du, u1 + hx), (du, hx - u1), (-dv, v1 + hy), (dv, hy - v1)):
+        if abs(p) <= 1e-12:
+            if q < 0.0:
+                return False
+        else:
+            r = q / p
+            if p < 0.0:
+                if r > t1:
+                    return False
+                if r > t0:
+                    t0 = r
+            else:
+                if r < t0:
+                    return False
+                if r < t1:
+                    t1 = r
+    return True
+
+
+def _parse_pcb_connectivity(tree: list[Any]) -> dict[str, Any]:
+    """Extract layer-aware footprints/pads, segments, via layer spans, and zone filled_polygons."""
+    cu_layers: list[str] = []
+    for node in tree[1:]:
+        if isinstance(node, list) and node and str(node[0]) == "layers":
+            for ch in node[1:]:
+                if isinstance(ch, list) and len(ch) >= 3 and str(ch[2]) in ("signal", "power", "mixed"):
+                    cu_layers.append(str(ch[1]))
+            break
+    if not cu_layers:
+        cu_layers = list(CU_LAYER_ORDER_DEFAULT)
+    cu_layer_tuple = tuple(cu_layers)
+    cu_idx = {lname: i for i, lname in enumerate(cu_layers)}
+    cu_set = set(cu_layers)
+
     net_id_to_name: dict[int, str] = {}
-    seg_pts_by_net_id: dict[int, list[tuple[float, float]]] = {}
-    via_pts_by_net_id: dict[int, list[tuple[float, float]]] = {}
+    segs_by_net_id: dict[int, list[tuple[str, float, float, float, float, float]]] = {}
+    vias_by_net_id: dict[int, list[tuple[float, float, tuple[str, ...]]]] = {}
+    zones_by_net: dict[str, list[tuple[str, list[tuple[float, float]], tuple[float, float, float, float], float]]] = {}
+    pads_by_net: dict[str, list[dict[str, Any]]] = {}
     fp_info: dict[str, dict[str, Any]] = {}
 
     for node in tree[1:]:
@@ -341,7 +514,8 @@ def _parse_pcb_connectivity(
         if tag == "net" and len(node) >= 3:
             net_id_to_name[int(node[1])] = str(node[2])
         elif tag == "segment":
-            sx = sy = ex_ = ey = 0.0
+            sx = sy = ex_ = ey = w = 0.0
+            lay = ""
             nid = 0
             for ch in node[1:]:
                 if isinstance(ch, list) and ch:
@@ -350,20 +524,54 @@ def _parse_pcb_connectivity(
                         sx, sy = float(ch[1]), float(ch[2])
                     elif ct == "end" and len(ch) >= 3:
                         ex_, ey = float(ch[1]), float(ch[2])
+                    elif ct == "width" and len(ch) >= 2:
+                        w = float(ch[1])
+                    elif ct == "layer" and len(ch) >= 2:
+                        lay = str(ch[1])
                     elif ct == "net" and len(ch) >= 2:
                         nid = int(ch[1])
-            seg_pts_by_net_id.setdefault(nid, []).extend([(sx, sy), (ex_, ey)])
+            if lay in cu_set and nid > 0:
+                segs_by_net_id.setdefault(nid, []).append((lay, sx, sy, ex_, ey, w))
         elif tag == "via":
             vx = vy = 0.0
+            lays: list[str] = []
             nid = 0
             for ch in node[1:]:
                 if isinstance(ch, list) and ch:
                     ct = str(ch[0])
                     if ct == "at" and len(ch) >= 3:
                         vx, vy = float(ch[1]), float(ch[2])
+                    elif ct == "layers" and len(ch) >= 3:
+                        lays = [str(a) for a in ch[1:]]
                     elif ct == "net" and len(ch) >= 2:
                         nid = int(ch[1])
-            via_pts_by_net_id.setdefault(nid, []).append((vx, vy))
+            if nid > 0 and len(lays) == 2 and lays[0] in cu_idx and lays[1] in cu_idx:
+                i1, i2 = sorted((cu_idx[lays[0]], cu_idx[lays[1]]))
+                span = cu_layer_tuple[i1 : i2 + 1]
+                vias_by_net_id.setdefault(nid, []).append((vx, vy, span))
+        elif tag == "zone":
+            zn = ""
+            zl = ""
+            for ch in node[1:]:
+                if isinstance(ch, list) and ch:
+                    ct = str(ch[0])
+                    if ct == "net_name" and len(ch) >= 2:
+                        zn = str(ch[1])
+                    elif ct == "layer" and len(ch) >= 2:
+                        zl = str(ch[1])
+                    elif ct == "filled_polygon" and zn and zl in cu_set:
+                        pts = [
+                            (float(pt[1]), float(pt[2]))
+                            for sub in ch[1:]
+                            if isinstance(sub, list) and sub and str(sub[0]) == "pts"
+                            for pt in sub[1:]
+                            if isinstance(pt, list) and len(pt) >= 3 and str(pt[0]) == "xy"
+                        ]
+                        if len(pts) >= 3:
+                            xs = [p[0] for p in pts]
+                            ys = [p[1] for p in pts]
+                            bbox = (min(xs), min(ys), max(xs), max(ys))
+                            zones_by_net.setdefault(zn, []).append((zl, pts, bbox, poly_area_mm2(pts)))
         elif tag == "footprint":
             ref = ""
             val = ""
@@ -386,32 +594,231 @@ def _parse_pcb_connectivity(
                         frot = float(ch[3]) if len(ch) > 3 else 0.0
             if not ref:
                 continue
-            pads: dict[str, list[tuple[str, float, float, float, float]]] = {}
+            pads: dict[str, list[dict[str, Any]]] = {}
             for ch in node[2:]:
                 if isinstance(ch, list) and len(ch) >= 4 and str(ch[0]) == "pad":
                     pnum = str(ch[1])
+                    ptype = str(ch[2])
                     lx = ly = sx = sy = 0.0
+                    angle_deg = frot
+                    lays_raw: list[str] = []
                     net_name = ""
                     for pch in ch[4:]:
                         if isinstance(pch, list) and pch:
                             pct = str(pch[0])
                             if pct == "at" and len(pch) >= 3:
                                 lx, ly = float(pch[1]), float(pch[2])
+                                if len(pch) > 3:
+                                    angle_deg = float(pch[3])
                             elif pct == "size" and len(pch) >= 3:
                                 sx, sy = float(pch[1]), float(pch[2])
+                            elif pct == "layers":
+                                lays_raw = [str(a) for a in pch[1:]]
                             elif pct == "net" and len(pch) >= 3:
                                 net_name = str(pch[2])
+                    if ptype == "np_thru_hole":
+                        pad_cu: tuple[str, ...] = ()
+                    elif ptype == "thru_hole" or "*.Cu" in lays_raw:
+                        pad_cu = cu_layer_tuple
+                    else:
+                        pad_cu = tuple(l for l in lays_raw if l in cu_set)
                     px, py = xform_kicad(fx, fy, frot, lx, ly)
-                    pads.setdefault(pnum, []).append((net_name, px, py, sx, sy))
+                    pad_rec = {
+                        "ref": ref,
+                        "pnum": pnum,
+                        "ptype": ptype,
+                        "net": net_name,
+                        "px": px,
+                        "py": py,
+                        "sx": sx,
+                        "sy": sy,
+                        "angle_deg": angle_deg,
+                        "cu_layers": pad_cu,
+                    }
+                    pads.setdefault(pnum, []).append(pad_rec)
+                    if net_name and pad_cu:
+                        pads_by_net.setdefault(net_name, []).append(pad_rec)
             fp_info[ref] = {"value": val, "pads": pads}
 
-    seg_pts_by_net = {
-        net_id_to_name[nid]: pts for nid, pts in seg_pts_by_net_id.items() if nid in net_id_to_name
+    segs_by_net = {
+        net_id_to_name[nid]: segs for nid, segs in segs_by_net_id.items() if nid in net_id_to_name
     }
-    via_pts_by_net = {
-        net_id_to_name[nid]: pts for nid, pts in via_pts_by_net_id.items() if nid in net_id_to_name
+    vias_by_net = {
+        net_id_to_name[nid]: vias for nid, vias in vias_by_net_id.items() if nid in net_id_to_name
     }
-    return fp_info, seg_pts_by_net, via_pts_by_net
+    return {
+        "cu_layers": cu_layer_tuple,
+        "fp_info": fp_info,
+        "pads_by_net": pads_by_net,
+        "segs_by_net": segs_by_net,
+        "vias_by_net": vias_by_net,
+        "zones_by_net": zones_by_net,
+    }
+
+
+class _NetCopperGraph:
+    """Layer-aware connected-copper undirected graph for a single PCB net (R3-4)."""
+
+    def __init__(self, net_name: str, pcb_conn: dict[str, Any]) -> None:
+        self.net_name = net_name
+        self.adj: list[list[int]] = []
+        self.node_pt: dict[int, tuple[str, float, float]] = {}
+        self.node_pad: dict[int, dict[str, Any]] = {}
+        self.pts_by_layer: dict[str, list[tuple[int, float, float]]] = {}
+        self.pads_by_layer: dict[str, list[tuple[int, float, float]]] = {}
+        self.pad_nodes: dict[tuple[str, str], list[int]] = {}
+        self.polys_by_layer: dict[
+            str,
+            list[tuple[int, list[tuple[float, float]], tuple[float, float, float, float], float]],
+        ] = {}
+
+        pt_map: dict[tuple[str, float, float], int] = {}
+
+        def get_pt(layer: str, x: float, y: float) -> int:
+            key = (layer, round(x, 4), round(y, 4))
+            idx = pt_map.get(key)
+            if idx is None:
+                idx = len(self.adj)
+                self.adj.append([])
+                pt_map[key] = idx
+                self.node_pt[idx] = (layer, x, y)
+            return idx
+
+        def add_edge(a: int, b: int) -> None:
+            if a != b:
+                self.adj[a].append(b)
+                self.adj[b].append(a)
+
+        # 1. Same-layer copper segments
+        segs_by_layer: dict[str, list[tuple[int, int, float, float, float, float, float]]] = {}
+        for lay, sx, sy, ex_, ey, w in pcb_conn["segs_by_net"].get(net_name, ()):
+            u = get_pt(lay, sx, sy)
+            v = get_pt(lay, ex_, ey)
+            add_edge(u, v)
+            segs_by_layer.setdefault(lay, []).append((u, v, sx, sy, ex_, ey, w))
+
+        # 2. Vias connecting strictly consecutive layers in their declared span
+        for vx, vy, span in pcb_conn["vias_by_net"].get(net_name, ()):
+            prev: int | None = None
+            for lay in span:
+                cur = get_pt(lay, vx, vy)
+                if prev is not None:
+                    add_edge(prev, cur)
+                prev = cur
+
+        for idx, (lay, x, y) in self.node_pt.items():
+            self.pts_by_layer.setdefault(lay, []).append((idx, x, y))
+
+        # 3. Same-layer coincident points (<= 0.02 mm rounding tolerance), on-segment T-junctions/vias,
+        #    and same-layer segment crossings without jumping air gaps or crossing layers
+        for lay, lpts in self.pts_by_layer.items():
+            n_pts = len(lpts)
+            for i in range(n_pts):
+                i_idx, ix, iy = lpts[i]
+                for j in range(i + 1, n_pts):
+                    j_idx, jx, jy = lpts[j]
+                    if abs(ix - jx) <= 0.02 and abs(iy - jy) <= 0.02 and math.hypot(ix - jx, iy - jy) <= 0.02:
+                        add_edge(i_idx, j_idx)
+
+        for lay, lsegs in segs_by_layer.items():
+            lpts = self.pts_by_layer.get(lay, ())
+            for u, v, sx, sy, ex_, ey, w in lsegs:
+                thresh = max(w / 2.0 + 0.05, 0.06)
+                min_x, max_x = min(sx, ex_) - thresh, max(sx, ex_) + thresh
+                min_y, max_y = min(sy, ey) - thresh, max(sy, ey) + thresh
+                for idx, qx, qy in lpts:
+                    if idx == u or idx == v:
+                        continue
+                    if min_x <= qx <= max_x and min_y <= qy <= max_y:
+                        if point_to_segment_dist(qx, qy, sx, sy, ex_, ey) <= thresh:
+                            add_edge(idx, u)
+            n_segs = len(lsegs)
+            for i in range(n_segs):
+                u1, _, ax1, ay1, ax2, ay2, _ = lsegs[i]
+                for j in range(i + 1, n_segs):
+                    u2, _, bx1, by1, bx2, by2, _ = lsegs[j]
+                    if segments_intersect_2d(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2):
+                        add_edge(u1, u2)
+
+        # 4. Pads connected strictly to same-layer copper within rotated pad half-extents + 0.04 mm
+        for pad in pcb_conn["pads_by_net"].get(net_name, ()):
+            pidx = len(self.adj)
+            self.adj.append([])
+            self.node_pad[pidx] = pad
+            self.pad_nodes.setdefault((pad["ref"], pad["pnum"]), []).append(pidx)
+            px, py = pad["px"], pad["py"]
+            sx, sy = pad["sx"], pad["sy"]
+            angle = pad["angle_deg"]
+            max_r = max(sx, sy) / 2.0 + 0.05
+            for lay in pad["cu_layers"]:
+                self.pads_by_layer.setdefault(lay, []).append((pidx, px, py))
+                for idx, qx, qy in self.pts_by_layer.get(lay, ()):
+                    if abs(qx - px) <= max_r and abs(qy - py) <= max_r:
+                        if point_in_rotated_pad(qx, qy, px, py, sx, sy, angle, tol=0.04):
+                            add_edge(pidx, idx)
+                for u, _, x1, y1, x2, y2, _ in segs_by_layer.get(lay, ()):
+                    if segment_hits_rotated_pad(x1, y1, x2, y2, px, py, sx, sy, angle, tol=0.04):
+                        add_edge(pidx, u)
+
+        # 5. Zone filled_polygons (indexed per layer; expanded lazily during BFS for exact same-layer pours)
+        for poly_idx, (lay, pts, bbox, area) in enumerate(pcb_conn["zones_by_net"].get(net_name, ())):
+            self.polys_by_layer.setdefault(lay, []).append((poly_idx, pts, bbox, area))
+
+    def pad_nodes_for(self, ref: str, pnum: str) -> list[int]:
+        return list(self.pad_nodes.get((ref, pnum), ()))
+
+    def bfs_reachable(
+        self,
+        start_nodes: list[int],
+        *,
+        stop_on_continuous_gnd_plane: bool = False,
+    ) -> tuple[set[int], bool]:
+        """Run layer-aware BFS from start_nodes; expands same-layer filled_polygons on touch."""
+        visited: set[int] = set(start_nodes)
+        q: deque[int] = deque(start_nodes)
+        expanded_polys: set[int] = set()
+        reached_continuous_gnd = False
+
+        while q:
+            cur = q.popleft()
+            for nxt in self.adj[cur]:
+                if nxt not in visited:
+                    visited.add(nxt)
+                    q.append(nxt)
+
+            # Check if current node touches any same-layer filled_polygon for this net
+            probes: list[tuple[str, float, float]] = []
+            if cur in self.node_pt:
+                probes.append(self.node_pt[cur])
+            elif cur in self.node_pad:
+                pad = self.node_pad[cur]
+                for lay in pad["cu_layers"]:
+                    probes.append((lay, pad["px"], pad["py"]))
+
+            for lay, x, y in probes:
+                for poly_idx, pts, bbox, area in self.polys_by_layer.get(lay, ()):
+                    if poly_idx in expanded_polys:
+                        continue
+                    if point_in_polygon(x, y, pts, bbox):
+                        if (
+                            self.net_name == "GND"
+                            and lay in ("In1.Cu", "In6.Cu")
+                            and area >= CONTINUOUS_GND_PLANE_MIN_MM2
+                        ):
+                            reached_continuous_gnd = True
+                            if stop_on_continuous_gnd_plane:
+                                return visited, True
+                        expanded_polys.add(poly_idx)
+                        for idx, qx, qy in self.pts_by_layer.get(lay, ()):
+                            if idx not in visited and point_in_polygon(qx, qy, pts, bbox):
+                                visited.add(idx)
+                                q.append(idx)
+                        for pidx, qx, qy in self.pads_by_layer.get(lay, ()):
+                            if pidx not in visited and point_in_polygon(qx, qy, pts, bbox):
+                                visited.add(pidx)
+                                q.append(pidx)
+
+        return visited, reached_continuous_gnd
 
 
 def extract_compliance_from_pcb(
@@ -420,11 +827,12 @@ def extract_compliance_from_pcb(
     netlist: dict[str, Any],
     parts_by_mpn: dict[str, dict[str, Any]],
 ) -> dict[str, Any]:
-    """Derive and verify all 9 esd_ports directly from .kicad_pcb TVS D1-D4 physical copper.
+    """Derive and verify all 9 esd_ports via layer-aware connected-copper BFS in .kicad_pcb (R3-4).
 
-    Never copies declared `has_tvs` / `contact_kv` / `air_kv` from netlist-spec.json; fails
-    loudly if any declared exposed port lacks TVS channel copper on D1-D4 or if any TVS pad
-    carries an unrelated net or lacks GND return copper.
+    Never copies declared `has_tvs` / `contact_kv` / `air_kv` from netlist-spec.json; proves
+    continuous layer-aware connected copper from every exposed port pad to both pass-through pads
+    `(p_in, p_out)` of its assigned TVS array (`D1`-`D4`) AND from every TVS GND return pad to the
+    continuous `In1.Cu`/`In6.Cu` `GND` `filled_polygon`, while strictly rejecting unrelated nets.
     """
     block = netlist.get("compliance_dfm_block")
     if not isinstance(block, dict):
@@ -457,20 +865,23 @@ def extract_compliance_from_pcb(
             f"[R2-7] netlist-spec.json declared esd_ports {declared_id_kinds} != exposed datums {spec_ports}"
         )
 
-    fp_info, seg_pts_by_net, via_pts_by_net = _parse_pcb_connectivity(pcb_tree)
+    pcb_conn = _parse_pcb_connectivity(pcb_tree)
+    fp_info = pcb_conn["fp_info"]
+    segs_by_net = pcb_conn["segs_by_net"]
 
-    def pad_has_copper(net_name: str, px: float, py: float, sx: float, sy: float) -> bool:
-        tol = max(sx, sy) / 2.0 + 0.05
-        for x, y in seg_pts_by_net.get(net_name, ()):
-            if abs(x - px) <= tol and abs(y - py) <= tol:
-                return True
-        for x, y in via_pts_by_net.get(net_name, ()):
-            if abs(x - px) <= tol and abs(y - py) <= tol:
-                return True
-        return False
+    net_graphs: dict[str, _NetCopperGraph] = {}
+
+    def get_graph(net_name: str) -> _NetCopperGraph:
+        g = net_graphs.get(net_name)
+        if g is None:
+            g = _NetCopperGraph(net_name, pcb_conn)
+            net_graphs[net_name] = g
+        return g
+
+    gnd_graph = get_graph("GND")
 
     # Inspect every TVS array D1-D4 directly in .kicad_pcb
-    tvs_active_nets: dict[str, set[str]] = {}
+    tvs_active_channels: dict[str, dict[str, tuple[str, str]]] = {}
     expected_pad_nums = set(TVS_GND_PADS) | {p for pair in TVS_CHANNEL_PAD_PAIRS for p in pair}
     for tvs_ref, allowed_nets in ALLOWED_TVS_NETS_BY_REF.items():
         if tvs_ref not in fp_info:
@@ -483,24 +894,28 @@ def extract_compliance_from_pcb(
         if extra_pads:
             raise RuntimeError(f"[R2-7] TVS {tvs_ref} has unexpected pad numbers: {sorted(extra_pads)}")
 
-        # Both GND return pads (3 & 8) must be wired to GND with physical copper
+        # Both GND return pads (3 & 8) must reach continuous In1.Cu or In6.Cu GND filled_polygon via BFS
         for gp in TVS_GND_PADS:
             g_entries = pads.get(gp, [])
-            if len(g_entries) != 1 or g_entries[0][0] != "GND":
+            if len(g_entries) != 1 or g_entries[0]["net"] != "GND":
                 raise RuntimeError(f"[R2-7] TVS {tvs_ref} GND pad {gp} not tied to GND: {g_entries}")
-            _, px, py, sx, sy = g_entries[0]
-            if not pad_has_copper("GND", px, py, sx, sy):
-                raise RuntimeError(f"[R2-7] TVS {tvs_ref} GND pad {gp} lacks copper/via return in .kicad_pcb")
+            g_nodes = gnd_graph.pad_nodes_for(tvs_ref, gp)
+            _, reached_gnd = gnd_graph.bfs_reachable(g_nodes, stop_on_continuous_gnd_plane=True)
+            if not reached_gnd:
+                raise RuntimeError(
+                    f"[R2-7][R3-4] TVS {tvs_ref} GND pad {gp} lacks continuous layer-aware copper "
+                    f"to In1.Cu/In6.Cu GND filled_polygon in .kicad_pcb"
+                )
 
         # All 4 flow-through channels must be coherent, copper-connected, and free of unrelated nets
-        clamped: set[str] = set()
+        clamped_channels: dict[str, tuple[str, str]] = {}
         for p_in, p_out in TVS_CHANNEL_PAD_PAIRS:
             e_in = pads.get(p_in, [])
             e_out = pads.get(p_out, [])
             if len(e_in) != 1 or len(e_out) != 1:
                 raise RuntimeError(f"[R2-7] TVS {tvs_ref} channel ({p_in},{p_out}) missing pad in .kicad_pcb")
-            net_in, px_in, py_in, sx_in, sy_in = e_in[0]
-            net_out, px_out, py_out, sx_out, sy_out = e_out[0]
+            net_in = e_in[0]["net"]
+            net_out = e_out[0]["net"]
             if net_in != net_out:
                 raise RuntimeError(
                     f"[R2-7] TVS {tvs_ref} channel ({p_in},{p_out}) pass-through mismatch: "
@@ -511,12 +926,18 @@ def extract_compliance_from_pcb(
                     f"[R2-7] TVS {tvs_ref} channel ({p_in},{p_out}) disconnected/unwired ({net_in!r})"
                 )
             if net_in == "GND":
-                if not (
-                    pad_has_copper("GND", px_in, py_in, sx_in, sy_in)
-                    and pad_has_copper("GND", px_out, py_out, sx_out, sy_out)
-                ):
+                _, ok_in = gnd_graph.bfs_reachable(
+                    gnd_graph.pad_nodes_for(tvs_ref, p_in),
+                    stop_on_continuous_gnd_plane=True,
+                )
+                _, ok_out = gnd_graph.bfs_reachable(
+                    gnd_graph.pad_nodes_for(tvs_ref, p_out),
+                    stop_on_continuous_gnd_plane=True,
+                )
+                if not (ok_in and ok_out):
                     raise RuntimeError(
-                        f"[R2-7] TVS {tvs_ref} grounded spare channel ({p_in},{p_out}) lacks GND copper"
+                        f"[R2-7][R3-4] TVS {tvs_ref} grounded spare channel ({p_in},{p_out}) lacks "
+                        f"continuous layer-aware copper to In1.Cu/In6.Cu GND filled_polygon"
                     )
                 continue
             if net_in not in allowed_nets:
@@ -524,46 +945,84 @@ def extract_compliance_from_pcb(
                     f"[R2-7] TVS {tvs_ref} channel ({p_in},{p_out}) carries unrelated net {net_in!r} "
                     f"(allowed on {tvs_ref}: {sorted(allowed_nets)})"
                 )
-            if not seg_pts_by_net.get(net_in):
+            if not segs_by_net.get(net_in):
                 raise RuntimeError(f"[R2-7] TVS {tvs_ref} net {net_in!r} has zero copper segments in .kicad_pcb")
-            if not (
-                pad_has_copper(net_in, px_in, py_in, sx_in, sy_in)
-                and pad_has_copper(net_in, px_out, py_out, sx_out, sy_out)
-            ):
-                raise RuntimeError(
-                    f"[R2-7] TVS {tvs_ref} channel ({p_in},{p_out}) net {net_in!r} lacks copper touching TVS pads"
-                )
-            clamped.add(net_in)
 
-        missing_on_tvs = sorted(allowed_nets - clamped)
+            ng = get_graph(net_in)
+            in_nodes = ng.pad_nodes_for(tvs_ref, p_in)
+            out_nodes = ng.pad_nodes_for(tvs_ref, p_out)
+            if not in_nodes or not out_nodes:
+                raise RuntimeError(
+                    f"[R2-7][R3-4] TVS {tvs_ref} channel ({p_in},{p_out}) missing copper-layer pad nodes for {net_in!r}"
+                )
+            vis_from_in, _ = ng.bfs_reachable(in_nodes)
+            if not all(n in vis_from_in for n in out_nodes):
+                raise RuntimeError(
+                    f"[R2-7][R3-4] TVS {tvs_ref} channel ({p_in},{p_out}) net {net_in!r} lacks "
+                    f"continuous layer-aware connected copper between pass-through pads"
+                )
+            clamped_channels[net_in] = (p_in, p_out)
+
+        missing_on_tvs = sorted(allowed_nets - set(clamped_channels.keys()))
         if missing_on_tvs:
             raise RuntimeError(
                 f"[R2-7] TVS {tvs_ref} missing physical channel clamping for net(s): {missing_on_tvs}"
             )
-        tvs_active_nets[tvs_ref] = clamped
+        tvs_active_channels[tvs_ref] = clamped_channels
 
-    # Derive all 9 esd_ports strictly from physical port-to-TVS connectivity in .kicad_pcb
+    # Derive all 9 esd_ports strictly from continuous layer-aware port-to-TVS copper BFS in .kicad_pcb
     derived_esd_ports: list[dict[str, Any]] = []
     for port_id, kind, port_refdes, req_nets, expected_tvs_refs in EXPOSED_ESD_PORT_SPEC:
         if port_refdes not in fp_info:
             raise RuntimeError(f"[R2-7] exposed port {port_id} footprint {port_refdes} missing from .kicad_pcb")
-        port_nets = {
-            net_name
-            for entries in fp_info[port_refdes]["pads"].values()
-            for (net_name, _, _, _, _) in entries
-            if net_name and not net_name.startswith("unconnected-(")
-        }
-        tvs_union = set().union(*(tvs_active_nets[r] for r in expected_tvs_refs))
+        port_pads_by_net: dict[str, list[dict[str, Any]]] = {}
+        for entries in fp_info[port_refdes]["pads"].values():
+            for pad in entries:
+                nn = pad["net"]
+                if nn and not nn.startswith("unconnected-("):
+                    port_pads_by_net.setdefault(nn, []).append(pad)
+
         for net_name in req_nets:
-            if net_name not in port_nets:
+            port_pads = port_pads_by_net.get(net_name, [])
+            if not port_pads:
                 raise RuntimeError(
                     f"[R2-7] exposed port {port_id} ({port_refdes}) missing physical net {net_name!r} in .kicad_pcb"
                 )
-            if net_name not in tvs_union:
+            matched_tvs = [
+                (tr, tvs_active_channels[tr][net_name])
+                for tr in expected_tvs_refs
+                if net_name in tvs_active_channels[tr]
+            ]
+            if not matched_tvs:
                 raise RuntimeError(
                     f"[R2-7] exposed port {port_id} ({port_refdes}) net {net_name!r} lacks physical TVS channel "
                     f"copper on {expected_tvs_refs}"
                 )
+            ng = get_graph(net_name)
+            for port_pad in port_pads:
+                start_nodes = [
+                    idx
+                    for idx in ng.pad_nodes_for(port_refdes, port_pad["pnum"])
+                    if ng.node_pad[idx] is port_pad
+                ]
+                if not start_nodes:
+                    raise RuntimeError(
+                        f"[R2-7][R3-4] exposed port {port_id} ({port_refdes}.{port_pad['pnum']}) "
+                        f"has no copper pad node on net {net_name!r}"
+                    )
+                vis, _ = ng.bfs_reachable(start_nodes)
+                for tvs_ref, (p_in, p_out) in matched_tvs:
+                    in_nodes = ng.pad_nodes_for(tvs_ref, p_in)
+                    out_nodes = ng.pad_nodes_for(tvs_ref, p_out)
+                    ok_in = bool(in_nodes) and all(n in vis for n in in_nodes)
+                    ok_out = bool(out_nodes) and all(n in vis for n in out_nodes)
+                    if not (ok_in and ok_out):
+                        raise RuntimeError(
+                            f"[R2-7][R3-4] exposed port {port_id} ({port_refdes}.{port_pad['pnum']}) lacks "
+                            f"continuous layer-aware connected copper on net {net_name!r} to TVS "
+                            f"{tvs_ref}.({p_in}={ok_in},{p_out}={ok_out})"
+                        )
+
         derived_esd_ports.append(
             {
                 "port_id": port_id,
@@ -770,22 +1229,60 @@ def extract_fab_artifacts(
     return entries
 
 
+def validate_dc_ir_report(dc_ir: dict[str, Any], pcb_sha: str, *, verify_pcb_hashes: bool = True) -> None:
+    """Validate pcb-dc-ir-report.json against schema 0.3.0 / 2D FD mesh Kirchhoff G*V=I."""
+    if dc_ir.get("schema_version") != EXPECTED_DC_IR_SCHEMA:
+        raise RuntimeError(
+            f"pcb-dc-ir-report.json schema_version={dc_ir.get('schema_version')!r}, "
+            f"expected {EXPECTED_DC_IR_SCHEMA!r}"
+        )
+    if dc_ir.get("method") != EXPECTED_DC_IR_METHOD:
+        raise RuntimeError(
+            f"pcb-dc-ir-report.json method={dc_ir.get('method')!r}, expected {EXPECTED_DC_IR_METHOD!r}"
+        )
+    if dc_ir.get("all_pass") is not True:
+        raise RuntimeError("pcb-dc-ir-report.json all_pass is not True")
+    paths = dc_ir.get("paths", [])
+    if len(paths) != 4 or {p.get("shunt") for p in paths} != {"RS1", "RS2", "RS3", "RS4"}:
+        raise RuntimeError("pcb-dc-ir-report.json must contain all 4 shunt paths RS1-RS4")
+    if not all(p.get("pass") is True for p in paths):
+        raise RuntimeError("pcb-dc-ir-report.json has failing shunt path(s)")
+    kelvin = dc_ir.get("kelvin_pairs", [])
+    if len(kelvin) != 4 or not all(kp.get("pass") is True for kp in kelvin):
+        raise RuntimeError("pcb-dc-ir-report.json failed 4/4 kelvin_pairs pass check")
+    mv = dc_ir.get("mesh_validation")
+    if not isinstance(mv, dict) or mv.get("all_pass") is not True:
+        raise RuntimeError("pcb-dc-ir-report.json missing passing mesh_validation block")
+    rects = mv.get("analytical_rectangles", [])
+    if len(rects) < 2 or not all(r.get("pass") is True for r in rects):
+        raise RuntimeError("pcb-dc-ir-report.json failed analytical_rectangles mesh validation")
+    conv = mv.get("mesh_convergence", [])
+    path_by_shunt = {str(p["shunt"]): p for p in paths}
+    if len(conv) != 2 or {str(c.get("shunt")) for c in conv} != {"RS3", "RS4"}:
+        raise RuntimeError("pcb-dc-ir-report.json mesh_convergence must cover RS3 and RS4")
+    for c in conv:
+        if c.get("pass") is not True:
+            raise RuntimeError(f"pcb-dc-ir-report.json mesh_convergence failed on {c.get('shunt')}")
+        sh = str(c["shunt"])
+        if float(c["r_1x_mohm"]) != float(path_by_shunt[sh]["r_pcb_total_mohm"]):
+            raise RuntimeError(
+                f"pcb-dc-ir-report.json mesh_convergence {sh} r_1x_mohm={c['r_1x_mohm']} != "
+                f"path r_pcb_total_mohm={path_by_shunt[sh]['r_pcb_total_mohm']}"
+            )
+    if verify_pcb_hashes and dc_ir.get("source_pcb_sha256") != pcb_sha:
+        raise RuntimeError("pcb-dc-ir-report.json failed source_pcb_sha256 parity check")
+
+
 def extract_all(
     out_dir: Path,
     *,
     pcb_path: Path = PCB_PATH,
     verify_pcb_hashes: bool = True,
 ) -> dict[str, Path]:
-    # Verify read-only DC IR report (schema 0.2.0, Kirchhoff G*V=I + Kelvin pairs) & fab manifest parity
+    # Verify read-only DC IR report (schema 0.3.0, 2D FD mesh Kirchhoff G*V=I + mesh_validation) & fab manifest parity
     pcb_sha = sha256_file(pcb_path)
     dc_ir = json.loads(DC_IR_REPORT_PATH.read_text(encoding="utf-8"))
-    if dc_ir.get("schema_version") != "0.2.0" or not dc_ir.get("all_pass"):
-        raise RuntimeError("pcb-dc-ir-report.json failed schema_version=='0.2.0' or all_pass check")
-    kelvin = dc_ir.get("kelvin_pairs", [])
-    if len(kelvin) != 4 or not all(kp.get("pass") is True for kp in kelvin):
-        raise RuntimeError("pcb-dc-ir-report.json failed 4/4 kelvin_pairs pass check")
-    if verify_pcb_hashes and dc_ir.get("source_pcb_sha256") != pcb_sha:
-        raise RuntimeError("pcb-dc-ir-report.json failed source_pcb_sha256 parity check")
+    validate_dc_ir_report(dc_ir, pcb_sha, verify_pcb_hashes=verify_pcb_hashes)
 
     fab_manifest = json.loads(FAB_MANIFEST_PATH.read_text(encoding="utf-8"))
     if verify_pcb_hashes and fab_manifest.get("source_files", {}).get("openphone-v1-phase4a.kicad_pcb", {}).get("sha256") != pcb_sha:
@@ -794,6 +1291,13 @@ def extract_all(
     plan = json.loads(PLACEMENT_PLAN_PATH.read_text(encoding="utf-8"))
     mech = json.loads(MECHANICAL_CONTRACT_PATH.read_text(encoding="utf-8"))
     netlist = json.loads(NETLIST_SPEC_PATH.read_text(encoding="utf-8"))
+    if int(netlist.get("net_count", -1)) != EXPECTED_ACTIVE_NETS or len(netlist.get("nets", [])) != EXPECTED_ACTIVE_NETS:
+        raise RuntimeError(
+            f"netlist-spec.json net_count={netlist.get('net_count')} / len(nets)={len(netlist.get('nets', []))} "
+            f"!= {EXPECTED_ACTIVE_NETS}"
+        )
+    if int(netlist.get("nc_pin_count", -1)) != EXPECTED_NC_PINS:
+        raise RuntimeError(f"netlist-spec.json nc_pin_count={netlist.get('nc_pin_count')} != {EXPECTED_NC_PINS}")
     parts_by_mpn = load_part_records()
 
     pcb_tree = parse_sexpr(pcb_path.read_text(encoding="utf-8"))

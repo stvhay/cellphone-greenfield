@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Hardened pure-stdlib verification gate for Phase 4a Rev A.2 finalized release bundle.
 
-Closes F4, F5, F8, F9, F12, and R2-7:
+Closes F4, F5, F8, F9, F12, R2-7, and R3-4:
   1. Re-runs `scripts/extract_phase4a_release_inputs.py` into a temporary directory and asserts
      exact byte-for-byte equality against committed:
        pcb-metrics.json, compliance.json, bom-manifest-rows.json,
        cpl-manifest-rows.json, fab-artifacts-input.json.
-  2. Directly verifies all 9/9 `esd_ports` from `.kicad_pcb` physical pad/net/copper connectivity
-     on TVS diodes D1-D4 (`TPD4E05U06DQAR`), failing loudly on missing TVS copper, missing GND
-     return, or unrelated nets on D1-D4 pads (R2-7).
+  2. Directly verifies all 9/9 `esd_ports` via layer-aware connected-copper BFS on `.kicad_pcb`
+     from every exposed port pad (`J1`, `J2`, `SW1`-`SW7`) to both pass-through pads of TVS arrays
+     `D1`-`D4` (`TPD4E05U06DQAR`) AND from every TVS GND return pad to continuous `In1.Cu`/`In6.Cu`
+     `GND` `filled_polygon`s, failing loudly on missing vias, severed traces, missing GND return,
+     or unrelated nets on D1-D4 pads (R2-7, R3-4).
   3. Re-runs live `dfm-compliance-mcp eval` (with committed lockfile -> exit 0,
      lockfile_verified=true, schema+subcode valid) AND `dfm-compliance-mcp export` into a temp
      dir, asserting exact byte-for-byte equality against committed:
@@ -25,11 +27,12 @@ Closes F4, F5, F8, F9, F12, and R2-7:
      67 exact 3-field Keepout3D records in both .sculta-meta.json v1.0 sidecars, 4 blob
      disclosures incl. brcmfmac43455-sdio.bin via live sec-arch-mcp (all 28 truths),
      esd_ports_checked==9 and exposed_datums_checked==9, continuous L2/L7 GND filled_polygon zones
-     in .kicad_pcb, ADR 0008 §3 9-item split (Phase 4 Exit #1-#5,#9 vs Phase 5 Bench #6-#8),
-     exact numeric counts & partial qty-100 BOM label in SLICE-4A-4-REPORT.md, zero tracked
-     kicad/out/ files, and zero private-path leaks or trailing whitespace.
+     in .kicad_pcb, pcb-dc-ir-report.json schema 0.3.0 / connected_conductor_2d_fd_mesh_kirchhoff_G_V_eq_I
+     (`mesh_validation`, `RS1`-`RS4` numbers matching report), ADR 0008 §3 9-item split (Phase 4 Exit
+     #1-#5,#9 vs Phase 5 Bench #6-#8), exact numeric counts & partial qty-100 BOM label in
+     SLICE-4A-4-REPORT.md, zero tracked kicad/out/ files, and zero private-path leaks or trailing whitespace.
 
-`--self-test` mode runs all 8 negative mutation suites in isolated temp copies and proves every
+`--self-test` mode runs all 9 negative mutation suites in isolated temp copies and proves every
 single one fails cleanly:
   1. F8-1: erasing stored dfm-release.json report content
   2. F8-2: removing all keepouts_3d from phone-orch-release.json.sculta-meta.json
@@ -39,6 +42,8 @@ single one fails cleanly:
   6. LOCKFILE_DRIFT: mutating budget, CPL row, and artifact digest against committed lockfile -> exit 3
   7. F9:   removing U25 ComponentTruth (loses brcmfmac43455-sdio.bin) AND zeroing esd_ports -> FAIL
   8. R2-7: disconnecting KILL_SW_CELL from TVS D3 AND injecting unrelated net onto TVS D4 in temp .kicad_pcb -> FAIL
+  9. R3-4: layer-aware BFS mutations on BTN_POWER_N (remove D4.2/D4.9 microvias, remove SW6.1 microvia,
+           remove interior In3.Cu segment with endpoint microvias intact) -> BOTH extractor & release gate FAIL
 """
 
 from __future__ import annotations
@@ -286,39 +291,53 @@ def check_pcb_esd_and_gnd_zones(
     release_dir: Path,
     pcb_path: Path,
     errors: list[str],
-) -> dict[str, float]:
-    """Parse .kicad_pcb directly to verify continuous L2/L7 GND zones AND R2-7 PCB-derived ESD ports."""
+) -> tuple[dict[str, float], dict[str, int]]:
+    """Parse .kicad_pcb directly to verify continuous L2/L7 GND zones, primitive counts, AND R3-4 BFS ESD ports."""
     tree = extractor.parse_sexpr(pcb_path.read_text(encoding="utf-8"))
     areas: dict[str, float] = {}
+    counts: dict[str, int] = {"uV": 0, "coreV": 0, "thruV": 0, "segs": 0, "zones": 0}
     for node in tree[1:]:
-        if not isinstance(node, list) or not node or str(node[0]) != "zone":
+        if not isinstance(node, list) or not node:
             continue
-        zn = zl = ""
-        zone_area = 0.0
-        for ch in node[1:]:
-            if isinstance(ch, list) and ch:
-                ct = str(ch[0])
-                if ct == "net_name":
-                    zn = str(ch[1])
-                elif ct == "layer":
-                    zl = str(ch[1])
-                elif ct == "filled_polygon":
-                    pts = [
-                        (float(pt[1]), float(pt[2]))
-                        for sub in ch[1:]
-                        if isinstance(sub, list) and sub and str(sub[0]) == "pts"
-                        for pt in sub[1:]
-                        if isinstance(pt, list) and len(pt) >= 3 and str(pt[0]) == "xy"
-                    ]
-                    if pts:
-                        zone_area += poly_area_mm2(pts)
-        if zn == "GND" and zl in ("In1.Cu", "In6.Cu"):
-            areas[zl] = round(areas.get(zl, 0.0) + zone_area, 2)
+        tag = str(node[0])
+        if tag == "segment":
+            counts["segs"] += 1
+        elif tag == "via":
+            kind = str(node[1]) if len(node) > 1 and not isinstance(node[1], list) else "through"
+            if kind == "micro":
+                counts["uV"] += 1
+            elif kind == "blind":
+                counts["coreV"] += 1
+            else:
+                counts["thruV"] += 1
+        elif tag == "zone":
+            counts["zones"] += 1
+            zn = zl = ""
+            zone_area = 0.0
+            for ch in node[1:]:
+                if isinstance(ch, list) and ch:
+                    ct = str(ch[0])
+                    if ct == "net_name":
+                        zn = str(ch[1])
+                    elif ct == "layer":
+                        zl = str(ch[1])
+                    elif ct == "filled_polygon":
+                        pts = [
+                            (float(pt[1]), float(pt[2]))
+                            for sub in ch[1:]
+                            if isinstance(sub, list) and sub and str(sub[0]) == "pts"
+                            for pt in sub[1:]
+                            if isinstance(pt, list) and len(pt) >= 3 and str(pt[0]) == "xy"
+                        ]
+                        if pts:
+                            zone_area += poly_area_mm2(pts)
+            if zn == "GND" and zl in ("In1.Cu", "In6.Cu"):
+                areas[zl] = round(areas.get(zl, 0.0) + zone_area, 2)
     for lay in ("In1.Cu", "In6.Cu"):
         if areas.get(lay, 0.0) < 10000.0:
             errors.append(f".kicad_pcb missing continuous filled GND zone on {lay} (area={areas.get(lay, 0.0)} mm2)")
 
-    # R2-7: Independently derive compliance.json from .kicad_pcb TVS D1-D4 pads & copper
+    # R2-7 / R3-4: Independently derive compliance.json via layer-aware connected-copper BFS on .kicad_pcb
     mech = json.loads((release_dir / "mechanical-contract.json").read_text(encoding="utf-8"))
     netlist = json.loads((release_dir / "netlist-spec.json").read_text(encoding="utf-8"))
     parts_by_mpn = extractor.load_part_records()
@@ -332,7 +351,7 @@ def check_pcb_esd_and_gnd_zones(
             committed_comp = json.loads(comp_path.read_text(encoding="utf-8"))
             if committed_comp != derived_comp:
                 errors.append("[R2-7] compliance.json disagrees with .kicad_pcb-derived D1-D4 ESD ports")
-    return areas
+    return areas, counts
 
 
 def check_adr_0008_checklist(errors: list[str]) -> None:
@@ -648,7 +667,14 @@ def check_live_orch(
     }
 
 
-def check_report_counts(release_dir: Path, errors: list[str]) -> None:
+def check_report_counts(
+    release_dir: Path,
+    pcb_path: Path,
+    pcb_counts: dict[str, int],
+    *,
+    verify_pcb_hashes: bool,
+    errors: list[str],
+) -> None:
     report_path = release_dir / "SLICE-4A-4-REPORT.md"
     if not report_path.is_file():
         errors.append("missing SLICE-4A-4-REPORT.md")
@@ -686,8 +712,25 @@ def check_report_counts(release_dir: Path, errors: list[str]) -> None:
             f"footprint-provenance.json expected {EXPECTED_OFFICIAL_FPS}/{EXPECTED_CUSTOM_FPS}, "
             f"got {fp_prov.get('official_count')}/{fp_prov.get('custom_count')}"
         )
-    if dcir.get("schema_version") != "0.2.0":
-        errors.append(f"pcb-dc-ir-report.json expected schema_version=='0.2.0', got {dcir.get('schema_version')!r}")
+
+    # Validate netlist-spec.json active net count and NC pin count (R3-1)
+    if int(nl.get("net_count", -1)) != len(nl.get("nets", [])) or int(nl.get("net_count", -1)) != extractor.EXPECTED_ACTIVE_NETS:
+        errors.append(
+            f"netlist-spec.json net_count={nl.get('net_count')} / len(nets)={len(nl.get('nets', []))} "
+            f"!= {extractor.EXPECTED_ACTIVE_NETS}"
+        )
+    if int(nl.get("nc_pin_count", -1)) != extractor.EXPECTED_NC_PINS:
+        errors.append(f"netlist-spec.json nc_pin_count={nl.get('nc_pin_count')} != {extractor.EXPECTED_NC_PINS}")
+
+    # Validate pcb-dc-ir-report.json against schema 0.3.0 / 2D FD mesh Kirchhoff G*V=I (R3-3)
+    try:
+        extractor.validate_dc_ir_report(
+            dcir,
+            extractor.sha256_file(pcb_path),
+            verify_pcb_hashes=verify_pcb_hashes,
+        )
+    except RuntimeError as exc:
+        errors.append(f"pcb-dc-ir-report.json validation failed: {exc}")
 
     bom_lines = len(bl["lines"])
     bom_placements = sum(int(ln["qty_per_board"]) for ln in bl["lines"])
@@ -702,7 +745,7 @@ def check_report_counts(release_dir: Path, errors: list[str]) -> None:
         f"`{len(ei['kill_switches'])}` kill switches",
         f"`{len(ei['pinmux_assignments'])}` pinmux assignments",
         f"`{len(mc['keepouts_3d'])}` `Keepout3D` / `{len(mc['external_datums'])}` external datums",
-        f"`{nl['component_count']}` components / `{nl['net_count']}` nets",
+        f"`{nl['component_count']}` components / `{nl['net_count']}` nets (`{nl['nc_pin_count']}` NC pins)",
         "`28` truths (`14` Slice `4a-1` + `14` `rev-a-release/`)",
         "`29` PartRecords (`15` Slice `4a-1` + `14` `rev-a-release/`)",
         "`4` blob disclosures",
@@ -710,11 +753,14 @@ def check_report_counts(release_dir: Path, errors: list[str]) -> None:
         f"`esd_ports={dfm_proof.get('esd_ports_checked')}` / `exposed_datums={dfm_proof.get('exposed_datums_checked')}`",
         f"`{fp_prov['official_count']}` official KiCad 9 footprints + `{fp_prov['custom_count']}` custom Phase 4a footprints",
         "`1,253/1,253` Rev 1.1",
-        "`uV=1084`",
-        "`coreV=2059`",
-        "`thruV=54`",
-        "`segs=6838`",
-        "`zones=14`",
+        f"`uV={pcb_counts['uV']}`",
+        f"`coreV={pcb_counts['coreV']}`",
+        f"`thruV={pcb_counts['thruV']}`",
+        f"`segs={pcb_counts['segs']}`",
+        f"`zones={pcb_counts['zones']}`",
+        "`schema_version=0.3.0`",
+        "`method=connected_conductor_2d_fd_mesh_kirchhoff_G_V_eq_I`",
+        "`mesh_validation.all_pass=true`",
         f"`{len(kman['artifacts'])}` real artifacts",
         f"`{len(man['artifacts'])}` artifact entries",
         f"`{len(dfm_report.get('errors', []))}` L1 errors, `{len(dfm_report.get('warnings', []))}` honest L2",
@@ -725,12 +771,18 @@ def check_report_counts(release_dir: Path, errors: list[str]) -> None:
         str(olk.get("assets_sha256", "")),
         f"`{dcir['gnd_return_planes_mm2']['In1.Cu']} mm²`",
         f"`{dcir['gnd_return_planes_mm2']['In6.Cu']} mm²`",
+        "`R3-1`",
+        "`R3-2`",
+        "`R3-3`",
+        "`R3-4`",
         "Phase 4 Exit / Gate 1 Pre-Fab (`#1–#5, #9`",
         "Phase 5 Physical Bench Qualification (`#6–#8`",
     ]
     for path in dcir["paths"]:
         required_snippets.append(f"`R_pcb = {path['r_pcb_total_mohm']} mΩ`")
         required_snippets.append(f"`{path['v_drop_mv']} mV` (`{path['v_drop_pct']}%`)")
+    for conv in dcir.get("mesh_validation", {}).get("mesh_convergence", []):
+        required_snippets.append(f"`0.5×` refined `{conv['r_0p5x_mohm']} mΩ`")
     for kp in dcir.get("kelvin_pairs", []):
         required_snippets.append(f"Kelvin `{kp['shunt']}→{kp['ina']}` `F.Cu` delta `{kp['length_delta_mm']} mm`")
 
@@ -756,7 +808,7 @@ def verify_release(
     if check_extraction:
         check_extraction_byte_parity(release_dir, errors)
     active_pcb = pcb_path if pcb_path is not None else (KICAD_DIR / "openphone-v1-phase4a.kicad_pcb")
-    gnd_areas = check_pcb_esd_and_gnd_zones(release_dir, active_pcb, errors)
+    gnd_areas, pcb_counts = check_pcb_esd_and_gnd_zones(release_dir, active_pcb, errors)
     check_adr_0008_checklist(errors)
 
     orch_bin, dfm_bin, sec_bin = ensure_binaries()
@@ -770,9 +822,22 @@ def verify_release(
     dfm_stats = check_live_dfm_and_manifest(release_dir, dfm_bin, parts, report_schema, subcodes, errors)
     orch_stats = check_live_orch(release_dir, orch_bin, truths, parts, report_schema, subcodes, errors)
     blob_count = check_live_sec_arch(release_dir, sec_bin, truths, errors)
-    check_report_counts(release_dir, errors)
+    check_report_counts(
+        release_dir,
+        active_pcb,
+        pcb_counts,
+        verify_pcb_hashes=(pcb_path is None),
+        errors=errors,
+    )
 
-    summary = {"scanned_files": scanned, "gnd_areas": gnd_areas, "blob_disclosures": blob_count, **dfm_stats, **orch_stats}
+    summary = {
+        "scanned_files": scanned,
+        "gnd_areas": gnd_areas,
+        "pcb_counts": pcb_counts,
+        "blob_disclosures": blob_count,
+        **dfm_stats,
+        **orch_stats,
+    }
     return errors, summary
 
 
@@ -1003,7 +1068,80 @@ def run_self_test() -> int:
             )
         )
 
-    print(f"[PASS] Phase 4a release --self-test: {len(results)}/8 negative mutation suites caught cleanly:")
+        # 9. R3-4: 3 layer-aware connected-copper BFS mutations on BTN_POWER_N (BOTH extractor & release gate reject)
+        btn_net_m = re.search(r'\(net (\d+) "BTN_POWER_N"\)', src_pcb_text)
+        assert btn_net_m is not None, "R3-4 setup: BTN_POWER_N net id missing"
+        btn_nid = btn_net_m.group(1)
+        mech_obj = json.loads((base / "mechanical-contract.json").read_text(encoding="utf-8"))
+        netlist_obj = json.loads((base / "netlist-spec.json").read_text(encoding="utf-8"))
+        parts_by_mpn = extractor.load_part_records()
+        src_lines = src_pcb_text.splitlines(keepends=True)
+
+        def assert_r34_rejected(label: str, mut_pcb: Path, expected_token: str) -> None:
+            mut_tree = extractor.parse_sexpr(mut_pcb.read_text(encoding="utf-8"))
+            caught_direct = ""
+            try:
+                extractor.extract_compliance_from_pcb(mut_tree, mech_obj, netlist_obj, parts_by_mpn)
+            except RuntimeError as exc:
+                caught_direct = str(exc)
+            assert "[R3-4]" in caught_direct and expected_token in caught_direct, (
+                f"{label} extract_compliance_from_pcb missed mutation: {caught_direct!r}"
+            )
+            gate_errs: list[str] = []
+            check_pcb_esd_and_gnd_zones(base, mut_pcb, gate_errs)
+            assert any("[R3-4]" in x and expected_token in x for x in gate_errs), (
+                f"{label} check_pcb_esd_and_gnd_zones missed mutation: {gate_errs}"
+            )
+            rel_errs, _ = verify_release(base, pcb_path=mut_pcb, check_extraction=False)
+            assert any("[R3-4]" in x and expected_token in x for x in rel_errs), (
+                f"{label} verify_release missed mutation: {rel_errs}"
+            )
+
+        # 9a. Remove D4.2 (169.115 90.5) and D4.9 (169.885 90.5) BTN_POWER_N microvias
+        d4_uv_re = re.compile(
+            rf"\(via micro \(at (?:169\.115|169\.885) 90\.5\).*\(net {btn_nid}\)"
+        )
+        lines_9a = [ln for ln in src_lines if not d4_uv_re.search(ln)]
+        assert len(src_lines) - len(lines_9a) == 2, (
+            f"R3-4a expected removing 2 D4.2/D4.9 microvias, removed {len(src_lines) - len(lines_9a)}"
+        )
+        pcb9a = td_path / "mutated_r34a_drop_d4_microvias.kicad_pcb"
+        pcb9a.write_text("".join(lines_9a), encoding="utf-8")
+        assert_r34_rejected("R3-4a:drop_D4.2_D4.9_microvias", pcb9a, "BTN_POWER_N")
+
+        # 9b. Remove SW6.1 (172.5 83.3) BTN_POWER_N microvia
+        sw6_uv_re = re.compile(rf"\(via micro \(at 172\.5 83\.3\).*\(net {btn_nid}\)")
+        lines_9b = [ln for ln in src_lines if not sw6_uv_re.search(ln)]
+        assert len(src_lines) - len(lines_9b) == 1, (
+            f"R3-4b expected removing 1 SW6.1 microvia, removed {len(src_lines) - len(lines_9b)}"
+        )
+        pcb9b = td_path / "mutated_r34b_drop_sw6_microvia.kicad_pcb"
+        pcb9b.write_text("".join(lines_9b), encoding="utf-8")
+        assert_r34_rejected("R3-4b:drop_SW6.1_microvia", pcb9b, "SW6")
+
+        # 9c. Remove interior BTN_POWER_N In3.Cu trace segment while keeping SW6.1 & D4.2/D4.9 microvias intact
+        interior_seg_re = re.compile(
+            rf'\(segment \(start 171 85\.4\) \(end 171 91\).*\(layer "In3\.Cu"\).*\(net {btn_nid}\)'
+        )
+        lines_9c = [ln for ln in src_lines if not interior_seg_re.search(ln)]
+        assert len(src_lines) - len(lines_9c) == 1, (
+            f"R3-4c expected removing 1 interior In3.Cu segment, removed {len(src_lines) - len(lines_9c)}"
+        )
+        text_9c = "".join(lines_9c)
+        assert len([ln for ln in lines_9c if d4_uv_re.search(ln)]) == 2, "R3-4c must keep D4.2/D4.9 microvias intact"
+        assert len([ln for ln in lines_9c if sw6_uv_re.search(ln)]) == 1, "R3-4c must keep SW6.1 microvia intact"
+        pcb9c = td_path / "mutated_r34c_drop_interior_seg.kicad_pcb"
+        pcb9c.write_text(text_9c, encoding="utf-8")
+        assert_r34_rejected("R3-4c:drop_interior_BTN_POWER_N_seg", pcb9c, "BTN_POWER_N")
+
+        results.append(
+            (
+                "R3-4:layer_aware_esd_bfs_BTN_POWER_N",
+                "3/3 caught (D4.2/D4.9 uV drop, SW6.1 uV drop, interior In3.Cu seg drop; both extractor & gate reject)",
+            )
+        )
+
+    print(f"[PASS] Phase 4a release --self-test: {len(results)}/9 negative mutation suites caught cleanly:")
     for name, detail in results:
         print(f"  - {name}: {detail}")
     return 0
@@ -1011,7 +1149,7 @@ def run_self_test() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--self-test", action="store_true", help="Run all 8 negative mutation self-tests")
+    parser.add_argument("--self-test", action="store_true", help="Run all 9 negative mutation self-tests")
     args = parser.parse_args()
 
     if args.self_test:
@@ -1026,7 +1164,7 @@ def main() -> int:
 
     print(
         "[PASS] Phase 4a Rev A.2 release gate: extractor 5/5 byte-identical, "
-        "R2-7 9/9 ESD ports derived from .kicad_pcb D1-D4 copper, "
+        "R3-4 9/9 ESD ports verified via layer-aware connected-copper BFS on .kicad_pcb, "
         f"dfm-compliance-mcp 4/4 byte-identical (0 L1 errors, {summary['dfm_warnings']} L2 warnings, "
         f"lockfile=verified, esd_ports={summary['esd_ports_checked']}, "
         f"exposed_datums={summary['exposed_datums_checked']}, "
@@ -1035,7 +1173,7 @@ def main() -> int:
         f"phone-orch 3/3 parity ({summary['verifiers_run']}/6 verifiers, 0 L1 errors, "
         f"{summary['orch_warnings']} L2 warnings, lockfile=verified), "
         f"sec-arch {summary['blob_disclosures']} blob disclosures incl. brcmfmac43455-sdio.bin, "
-        f"{EXPECTED_KEEPOUTS}/{EXPECTED_KEEPOUTS} Keepout3D v1.0 sidecars, L2/L7 GND filled_polygon verified, "
+        f"{EXPECTED_KEEPOUTS}/{EXPECTED_KEEPOUTS} Keepout3D v1.0 sidecars, L2/L7 GND filled_polygon & 0.3.0 DC-IR verified, "
         f"ADR 0008 §3 9-item Phase 4/5 split & SLICE-4A-4-REPORT.md counts verified, "
         f"{summary['scanned_files']} files clean."
     )
