@@ -2,9 +2,10 @@
  * Copyright (c) 2026 cellphone-greenfield contributors
  * SPDX-License-Identifier: Apache-2.0
  *
- * EC-verified SPI NOR boot chain (OPEM env_meta + OPBN boot_nor),
- * strict break-before-make TMUX1574 mux switching, AP_NPOR gating,
- * Slot A <-> B fallback, anti-rollback, and 60 s x try=3 rollback watchdog.
+ * EC-verified SPI NOR boot chain (OPEM env_meta + boot_idb + OPBN boot_nor),
+ * strict break-before-make U43 TMUX1574 & U2 RoT TXU0304 OE mux switching,
+ * single-gate AP_NPOR release, trusted TROPIC01 monotonic floor, durable
+ * alternating OPEM commits, Slot A <-> B fallback, and 60 s x try=3 watchdog.
  *
  * Zero dynamic allocation; safe for bare-metal / Zephyr RTOS.
  */
@@ -56,6 +57,12 @@ const char *ec_rc_str(int rc)
         return "err_i2c_hold";
     case EC_RC_ERR_I2C_RANGE:
         return "err_i2c_range";
+    case EC_RC_ERR_SEQ_OVERFLOW:
+        return "err_seq_overflow";
+    case EC_RC_ERR_BAD_STATE:
+        return "err_bad_state";
+    case EC_RC_ERR_IDB_VERIFY:
+        return "err_idb_verify";
     default:
         return "err_unknown";
     }
@@ -66,7 +73,8 @@ void ec_core_state_init(ec_core_state_t *state, const ec_hal_t *hal)
     memset(state, 0, sizeof(*state));
     state->hal = hal;
     state->watchdog_timeout_ms = EC_BOOT_WATCHDOG_TIMEOUT_MS;
-    state->ec_i2c1_sda_hold_ns = EC_I2C1_TARGET_SDA_HOLD_NS;
+    /* Withheld (0) until ec_i2c1_configure_and_verify() passes TIMINGR readback. */
+    state->ec_i2c1_sda_hold_ns = 0U;
     state->battery_pd.charge_cap_mv = EC_CHARGE_MAX_VOLTAGE_MV;
     state->battery_pd.charge_cap_ma = EC_CHARGE_MAX_CURRENT_MA;
     ec_mux_tracker_init(&state->mux);
@@ -76,14 +84,16 @@ void ec_core_state_init(ec_core_state_t *state, const ec_hal_t *hal)
 }
 
 /* ============================================================================
- * Break-before-make U43 TMUX1574 tracker
+ * Break-before-make U43 TMUX1574 & U2 TROPIC01 TXU0304 OE trackers
  * ============================================================================ */
 void ec_mux_tracker_init(ec_mux_tracker_t *t)
 {
     memset(t, 0, sizeof(*t));
-    /* Reset pull resistors: PB4 EN_N ext 10k PU -> Hi-Z; PB3 SEL ext 10k PD -> EC. */
+    /* Reset pull resistors: PB4 EN_N ext 10k PU -> Hi-Z; PB3 SEL ext 10k PD -> EC; PB1/PB2 OEs LOW. */
     t->en_n = true;
     t->sel = EC_NOR_MUX_OWNER_EC;
+    t->rot_ec_oe = false;
+    t->rot_ap_oe = false;
 }
 
 int ec_mux_set_isolated(ec_mux_tracker_t *t, const ec_hal_t *hal)
@@ -121,6 +131,8 @@ int ec_mux_bbm_switch(ec_mux_tracker_t *t,
         return EC_RC_ERR_MUX_BBM;
     }
     if (hal->mux_set_sel(hal->ctx, target_owner) != 0) {
+        (void)hal->mux_set_en_n(hal->ctx, true);
+        t->en_n = true;
         return EC_RC_ERR_IO;
     }
     t->sel = target_owner;
@@ -128,6 +140,8 @@ int ec_mux_bbm_switch(ec_mux_tracker_t *t,
 
     /* Step 3: Make (EN_N = 0 -> connect selected bus). */
     if (hal->mux_set_en_n(hal->ctx, false) != 0) {
+        (void)hal->mux_set_en_n(hal->ctx, true);
+        t->en_n = true;
         return EC_RC_ERR_IO;
     }
     t->en_n = false;
@@ -136,8 +150,56 @@ int ec_mux_bbm_switch(ec_mux_tracker_t *t,
     return EC_RC_OK;
 }
 
+int ec_rot_mux_isolate(ec_mux_tracker_t *t, const ec_hal_t *hal)
+{
+    if (t == NULL || hal == NULL || hal->rot_set_mux_oe == NULL) {
+        return EC_RC_ERR_ARG;
+    }
+    if (hal->rot_set_mux_oe(hal->ctx, false, false) != 0) {
+        return EC_RC_ERR_IO;
+    }
+    t->rot_ec_oe = false;
+    t->rot_ap_oe = false;
+    t->transition_count++;
+    return EC_RC_OK;
+}
+
+int ec_rot_mux_bbm_switch(ec_mux_tracker_t *t, const ec_hal_t *hal, bool to_ap)
+{
+    bool next_ec = !to_ap;
+    bool next_ap = to_ap;
+
+    if (t == NULL || hal == NULL || hal->rot_set_mux_oe == NULL) {
+        return EC_RC_ERR_ARG;
+    }
+
+    /* Step 1: Break (disable BOTH PB1 EC_OE and PB2 AP_OE). */
+    if (hal->rot_set_mux_oe(hal->ctx, false, false) != 0) {
+        return EC_RC_ERR_IO;
+    }
+    t->rot_ec_oe = false;
+    t->rot_ap_oe = false;
+    t->transition_count++;
+
+    /* Step 2: Make (enable strictly one side). */
+    if (t->rot_ec_oe || t->rot_ap_oe) {
+        t->rot_bbm_violation = true;
+        return EC_RC_ERR_MUX_BBM;
+    }
+    if (hal->rot_set_mux_oe(hal->ctx, next_ec, next_ap) != 0) {
+        (void)hal->rot_set_mux_oe(hal->ctx, false, false);
+        t->rot_ec_oe = false;
+        t->rot_ap_oe = false;
+        return EC_RC_ERR_IO;
+    }
+    t->rot_ec_oe = next_ec;
+    t->rot_ap_oe = next_ap;
+    t->transition_count++;
+    return EC_RC_OK;
+}
+
 /* ============================================================================
- * OPEM 64-byte LE env_meta record
+ * D3-R2: OPEM 64-byte LE env_meta record
  * ============================================================================ */
 int ec_opem_decode(const uint8_t raw[EC_OPEM_RECORD_SIZE], ec_opem_record_t *out)
 {
@@ -159,11 +221,13 @@ int ec_opem_decode(const uint8_t raw[EC_OPEM_RECORD_SIZE], ec_opem_record_t *out
     r.header_crc32 = ec_read_le32(&raw[28]);
     memcpy(r.record_sha256, &raw[32], 32U);
 
+    /* D3-R2: min_rollback_counter MUST be >= 1 (0 is rejected). */
     if (r.magic != EC_OPEM_MAGIC ||
         r.active_slot > 1U ||
         r.last_good_slot > 1U ||
         r.tries_remaining > EC_OPEM_MAX_TRIES ||
-        r.boot_ok > 1U) {
+        r.boot_ok > 1U ||
+        r.min_rollback_counter == 0U) {
         return EC_RC_ERR_FORMAT;
     }
 
@@ -243,12 +307,77 @@ int ec_opem_select_best(const uint8_t raw_a[EC_OPEM_RECORD_SIZE],
     return EC_RC_OK;
 }
 
+static int opem_next_sequence(uint32_t current, uint32_t *next_out)
+{
+    /* Reject UINT32_MAX wraparound instead of wrapping to 0. */
+    if (current == UINT32_MAX || next_out == NULL) {
+        return EC_RC_ERR_SEQ_OVERFLOW;
+    }
+    *next_out = current + 1U;
+    return EC_RC_OK;
+}
+
+static int opem_commit_alt(const ec_hal_t *hal,
+                           ec_env_source_t current_src,
+                           const ec_opem_record_t *rec,
+                           ec_env_source_t *new_src_out)
+{
+    ec_env_source_t target_src = (current_src == EC_ENV_SOURCE_A)
+                                     ? EC_ENV_SOURCE_B
+                                     : EC_ENV_SOURCE_A;
+    uint32_t target_offset = (target_src == EC_ENV_SOURCE_B)
+                                 ? EC_NOR_ENV_META_B_OFFSET
+                                 : EC_NOR_ENV_META_A_OFFSET;
+    uint8_t encoded[EC_OPEM_RECORD_SIZE];
+    uint8_t readback[EC_OPEM_RECORD_SIZE];
+
+    if (hal == NULL || hal->nor_erase_sector == NULL ||
+        hal->nor_program == NULL || hal->nor_read == NULL || rec == NULL) {
+        return EC_RC_ERR_ARG;
+    }
+
+    ec_opem_encode(rec, encoded);
+
+    if (hal->nor_erase_sector(hal->ctx, target_offset) != 0) {
+        return EC_RC_ERR_IO;
+    }
+    if (hal->nor_program(hal->ctx, target_offset, encoded, sizeof(encoded)) != 0) {
+        return EC_RC_ERR_IO;
+    }
+    if (hal->nor_read(hal->ctx, target_offset, readback, sizeof(readback)) != 0) {
+        return EC_RC_ERR_IO;
+    }
+    if (!ec_ct_equal(encoded, readback, sizeof(encoded))) {
+        return EC_RC_ERR_IO;
+    }
+
+    if (new_src_out != NULL) {
+        *new_src_out = target_src;
+    }
+    return EC_RC_OK;
+}
+
 /* ============================================================================
- * OPBN 128-byte LE boot_nor header
+ * D2-R2: OPBN 128-byte LE header (boot_idb, boot_nor_a/b, recovery)
  * ============================================================================ */
+static uint32_t opbn_max_payload_for_flags(uint32_t flags)
+{
+    switch (flags) {
+    case EC_OPBN_FLAG_NORMAL:
+        return EC_OPBN_SLOT_MAX_PAYLOAD_SIZE;
+    case EC_OPBN_FLAG_RECOVERY:
+        return EC_OPBN_RECOVERY_MAX_PAYLOAD_SIZE;
+    case EC_OPBN_FLAG_IDB:
+        return EC_OPBN_IDB_MAX_PAYLOAD_SIZE;
+    default:
+        return 0U;
+    }
+}
+
 int ec_opbn_decode(const uint8_t raw[EC_OPBN_HEADER_SIZE], ec_opbn_header_t *out)
 {
     ec_opbn_header_t h;
+    uint32_t max_payload;
     size_t i;
 
     if (raw == NULL || out == NULL) {
@@ -265,13 +394,20 @@ int ec_opbn_decode(const uint8_t raw[EC_OPBN_HEADER_SIZE], ec_opbn_header_t *out
     memcpy(h.tropic01_sig, &raw[56], 64U);
     memcpy(h.reserved, &raw[120], 8U);
 
+    max_payload = opbn_max_payload_for_flags(h.flags);
+
     if (h.magic != EC_OPBN_MAGIC ||
         h.header_version != EC_OPBN_HEADER_VERSION ||
         h.slot_id > 1U ||
         h.rollback_counter == 0U ||
         h.payload_size == 0U ||
-        h.payload_size > EC_OPBN_MAX_PAYLOAD_SIZE ||
-        (h.flags & ~EC_OPBN_FLAG_RECOVERY) != 0U) {
+        max_payload == 0U ||
+        h.payload_size > max_payload) {
+        return EC_RC_ERR_FORMAT;
+    }
+
+    /* boot_idb and recovery strictly require slot_id == 0. */
+    if ((h.flags == EC_OPBN_FLAG_IDB || h.flags == EC_OPBN_FLAG_RECOVERY) && h.slot_id != 0U) {
         return EC_RC_ERR_FORMAT;
     }
 
@@ -281,6 +417,28 @@ int ec_opbn_decode(const uint8_t raw[EC_OPBN_HEADER_SIZE], ec_opbn_header_t *out
         }
     }
 
+    *out = h;
+    return EC_RC_OK;
+}
+
+int ec_opbn_decode_region(const uint8_t raw[EC_OPBN_HEADER_SIZE],
+                          uint32_t expected_slot,
+                          uint32_t expected_flags,
+                          uint32_t max_payload_size,
+                          ec_opbn_header_t *out)
+{
+    ec_opbn_header_t h;
+    int rc;
+
+    rc = ec_opbn_decode(raw, &h);
+    if (rc != EC_RC_OK) {
+        return rc;
+    }
+    if (h.slot_id != expected_slot ||
+        h.flags != expected_flags ||
+        h.payload_size > max_payload_size) {
+        return EC_RC_ERR_FORMAT;
+    }
     *out = h;
     return EC_RC_OK;
 }
@@ -299,15 +457,17 @@ void ec_opbn_encode(const ec_opbn_header_t *hdr, uint8_t out[EC_OPBN_HEADER_SIZE
 }
 
 /* ============================================================================
- * Slot verification & EC boot orchestrator
+ * Region verification & single EC boot gate (SOLE caller of AP_NPOR=1)
  * ============================================================================ */
-static int verify_single_slot(const ec_hal_t *hal,
+static int verify_opbn_region(const ec_hal_t *hal,
+                              uint32_t region_offset,
+                              uint32_t region_size,
                               uint32_t expected_slot,
+                              uint32_t expected_flags,
                               uint32_t min_rollback_counter,
                               ec_opbn_header_t *hdr_out,
                               uint8_t measurement_out[32])
 {
-    uint32_t slot_offset = (expected_slot == 0U) ? EC_NOR_BOOT_A_OFFSET : EC_NOR_BOOT_B_OFFSET;
     uint8_t raw_hdr[EC_OPBN_HEADER_SIZE];
     uint8_t chunk[NOR_STREAM_CHUNK_SIZE];
     uint8_t digest[32];
@@ -317,16 +477,20 @@ static int verify_single_slot(const ec_hal_t *hal,
     uint32_t cur_off;
     int rc;
 
-    if (hal->nor_read(hal->ctx, slot_offset, raw_hdr, sizeof(raw_hdr)) != 0) {
+    if (region_size <= EC_OPBN_HEADER_SIZE) {
+        return EC_RC_ERR_ARG;
+    }
+    if (hal->nor_read(hal->ctx, region_offset, raw_hdr, sizeof(raw_hdr)) != 0) {
         return EC_RC_ERR_IO;
     }
 
-    rc = ec_opbn_decode(raw_hdr, &hdr);
+    rc = ec_opbn_decode_region(raw_hdr,
+                               expected_slot,
+                               expected_flags,
+                               region_size - EC_OPBN_HEADER_SIZE,
+                               &hdr);
     if (rc != EC_RC_OK) {
         return rc;
-    }
-    if (hdr.slot_id != expected_slot) {
-        return EC_RC_ERR_FORMAT;
     }
     if (hdr.rollback_counter < min_rollback_counter) {
         return EC_RC_ERR_ROLLBACK;
@@ -335,7 +499,7 @@ static int verify_single_slot(const ec_hal_t *hal,
     /* Stream payload hash in fixed 4 KiB stack chunks (zero dynamic allocation). */
     ec_sha256_init(&sha_ctx);
     remaining = hdr.payload_size;
-    cur_off = slot_offset + EC_OPBN_HEADER_SIZE;
+    cur_off = region_offset + EC_OPBN_HEADER_SIZE;
     while (remaining > 0U) {
         size_t to_read = (remaining > sizeof(chunk)) ? sizeof(chunk) : (size_t)remaining;
         if (hal->nor_read(hal->ctx, cur_off, chunk, to_read) != 0) {
@@ -356,7 +520,7 @@ static int verify_single_slot(const ec_hal_t *hal,
         return EC_RC_ERR_SIG;
     }
 
-    /* Compute boot measurement = SHA256(raw_hdr[0..56] || payload_sha256[0..32]). */
+    /* Measurement = SHA256(raw_hdr[0..56] || payload_sha256[0..32]). */
     ec_sha256_init(&sha_ctx);
     ec_sha256_update(&sha_ctx, raw_hdr, EC_OPBN_SIGNED_LEN);
     ec_sha256_update(&sha_ctx, digest, 32U);
@@ -366,30 +530,55 @@ static int verify_single_slot(const ec_hal_t *hal,
     return EC_RC_OK;
 }
 
-int ec_boot_verify_and_release(ec_core_state_t *state,
-                               const ec_hal_t *hal,
-                               ec_boot_result_t *result_out)
+int ec_boot_gate_release(ec_core_state_t *state,
+                         const ec_hal_t *hal,
+                         ec_boot_result_t *result_out)
 {
     uint8_t raw_env_a[EC_OPEM_RECORD_SIZE];
     uint8_t raw_env_b[EC_OPEM_RECORD_SIZE];
     ec_opem_record_t env;
     ec_env_source_t env_src = EC_ENV_SOURCE_NONE;
+    uint32_t trusted_floor = 0U;
+    uint32_t effective_floor = 0U;
+    ec_opbn_header_t idb_hdr;
+    uint8_t idb_measurement[32];
     uint32_t candidates[2];
+    bool rolled_back_now = false;
     int last_err = EC_RC_ERR_NO_VALID_SLOT;
     size_t i;
-    int rc;
+    int rc = EC_RC_ERR_ARG;
+
+    memset(&env, 0, sizeof(env));
+    memset(idb_measurement, 0, sizeof(idb_measurement));
+
+    if (result_out != NULL) {
+        memset(result_out, 0, sizeof(*result_out));
+        result_out->env_source = EC_ENV_SOURCE_NONE;
+    }
 
     if (state == NULL || hal == NULL ||
         hal->nor_read == NULL ||
         hal->rot_verify_sig == NULL ||
         hal->rot_extend_measurement == NULL ||
+        hal->rot_get_monotonic_floor == NULL ||
+        hal->rot_set_mux_oe == NULL ||
         hal->mux_set_en_n == NULL ||
         hal->mux_set_sel == NULL ||
         hal->ap_set_npor_released == NULL) {
+        if (state != NULL) {
+            state->halted_safe = true;
+            state->rot_verified = false;
+            state->ap_npor_released = false;
+            state->watchdog_armed = false;
+        }
+        if (result_out != NULL) {
+            result_out->last_error = EC_RC_ERR_ARG;
+        }
         return EC_RC_ERR_ARG;
     }
 
     state->hal = hal;
+    state->idb_verified = false;
     state->rot_verified = false;
     state->halted_safe = false;
     state->watchdog_armed = false;
@@ -397,119 +586,202 @@ int ec_boot_verify_and_release(ec_core_state_t *state,
     state->ap_npor_released = false;
     state->mux.ap_npor_released = false;
     state->mux.npor_before_verify = false;
+    memset(state->idb_measurement_sha256, 0, sizeof(state->idb_measurement_sha256));
     memset(state->measurement_sha256, 0, sizeof(state->measurement_sha256));
 
-    if (result_out != NULL) {
-        memset(result_out, 0, sizeof(*result_out));
-        result_out->env_source = EC_ENV_SOURCE_NONE;
-    }
-
-    /* Strictly hold AP_NPOR LOW before touching U24. */
+    /* 1. Strictly hold AP_NPOR=0 before touching U2 RoT mux or U43/U24 NOR. */
     if (hal->ap_set_npor_released(hal->ctx, false) != 0) {
-        state->halted_safe = true;
-        return EC_RC_ERR_IO;
+        rc = EC_RC_ERR_IO;
+        goto fail_closed;
     }
 
-    /* Strictly acquire U24 NOR bus for EC using break-before-make. */
+    /* 2. Switch U2 TROPIC01 TXU0304 mux to EC using strict break-before-make. */
+    rc = ec_rot_mux_bbm_switch(&state->mux, hal, false);
+    if (rc != EC_RC_OK) {
+        goto fail_closed;
+    }
+
+    /* 3. Acquire U43 TMUX1574 NOR bus for EC using strict break-before-make. */
     rc = ec_mux_bbm_switch(&state->mux, hal, EC_NOR_MUX_OWNER_EC);
     if (rc != EC_RC_OK) {
-        state->halted_safe = true;
-        if (result_out != NULL) {
-            result_out->last_error = rc;
-        }
-        return rc;
+        goto fail_closed;
     }
 
-    /* Read redundant OPEM records from env_meta_a and env_meta_b. */
-    rc = hal->nor_read(hal->ctx, EC_NOR_ENV_META_A_OFFSET, raw_env_a, sizeof(raw_env_a));
-    if (rc != 0) {
+    /* 4. Read authoritative monotonic rollback floor from TROPIC01 (fail closed on error/0). */
+    if (hal->rot_get_monotonic_floor(hal->ctx, &trusted_floor) != 0) {
+        rc = EC_RC_ERR_IO;
+        goto fail_closed;
+    }
+    if (trusted_floor == 0U) {
+        rc = EC_RC_ERR_ROLLBACK;
+        goto fail_closed;
+    }
+    state->trusted_monotonic_floor = trusted_floor;
+
+    /* 5. Read redundant OPEM records from env_meta_a (0x01F00000) & env_meta_b (0x01F40000). */
+    if (hal->nor_read(hal->ctx, EC_NOR_ENV_META_A_OFFSET, raw_env_a, sizeof(raw_env_a)) != 0) {
         memset(raw_env_a, 0, sizeof(raw_env_a));
     }
-    rc = hal->nor_read(hal->ctx, EC_NOR_ENV_META_B_OFFSET, raw_env_b, sizeof(raw_env_b));
-    if (rc != 0) {
+    if (hal->nor_read(hal->ctx, EC_NOR_ENV_META_B_OFFSET, raw_env_b, sizeof(raw_env_b)) != 0) {
         memset(raw_env_b, 0, sizeof(raw_env_b));
     }
 
     rc = ec_opem_select_best(raw_env_a, raw_env_b, &env, &env_src);
     if (rc != EC_RC_OK) {
-        (void)ec_mux_set_isolated(&state->mux, hal);
-        state->halted_safe = true;
-        state->env_source = EC_ENV_SOURCE_NONE;
-        if (result_out != NULL) {
-            result_out->env_source = EC_ENV_SOURCE_NONE;
-            result_out->bbm_ok = !state->mux.bbm_violation;
-            result_out->last_error = rc;
-        }
-        return rc;
+        goto fail_closed;
     }
 
     state->env = env;
     state->env_source = env_src;
 
+    /* Authoritative effective_floor = max(trusted_floor, env.min_rollback_counter). */
+    effective_floor = (trusted_floor > env.min_rollback_counter)
+                          ? trusted_floor
+                          : env.min_rollback_counter;
+
+    /* 6. Verify boot_idb (0x00000000, slot_id=0, flags=EC_OPBN_FLAG_IDB) FIRST! */
+    rc = verify_opbn_region(hal,
+                            EC_NOR_BOOT_IDB_OFFSET,
+                            EC_NOR_BOOT_IDB_SIZE,
+                            0U,
+                            EC_OPBN_FLAG_IDB,
+                            trusted_floor,
+                            &idb_hdr,
+                            idb_measurement);
+    if (rc != EC_RC_OK) {
+        goto fail_closed;
+    }
+    state->idb_verified = true;
+    memcpy(state->idb_measurement_sha256, idb_measurement, 32U);
+
+    /* 7. Pending slot accounting (boot_ok == 0) + durable OPEM commit BEFORE AP_NPOR release. */
+    if (env.boot_ok == 0U) {
+        ec_opem_record_t next_env = env;
+        uint32_t next_seq = 0U;
+
+        rc = opem_next_sequence(env.sequence, &next_seq);
+        if (rc != EC_RC_OK) {
+            goto fail_closed;
+        }
+        next_env.sequence = next_seq;
+
+        if (env.tries_remaining == 0U) {
+            /* Exhausted tries: immediately revert candidate to last_good_slot, leaving boot_ok=0. */
+            next_env.active_slot = env.last_good_slot;
+            next_env.boot_ok = 0U;
+            rolled_back_now = true;
+        } else {
+            next_env.tries_remaining = env.tries_remaining - 1U;
+        }
+
+        rc = opem_commit_alt(hal, env_src, &next_env, &env_src);
+        if (rc != EC_RC_OK) {
+            goto fail_closed;
+        }
+        env = next_env;
+        state->env = env;
+        state->env_source = env_src;
+        state->env_dirty = false;
+        if (rolled_back_now) {
+            state->rolled_back = true;
+        }
+    }
+
+    /* 8. Verify candidate boot_nor_{a,b} (flags == 0) against effective_floor. */
     candidates[0] = env.active_slot;
     candidates[1] = 1U - env.active_slot;
 
     for (i = 0U; i < 2U; ++i) {
         uint32_t slot = candidates[i];
+        uint32_t slot_offset = (slot == 0U) ? EC_NOR_BOOT_A_OFFSET : EC_NOR_BOOT_B_OFFSET;
+        uint32_t slot_size = (slot == 0U) ? EC_NOR_BOOT_A_SIZE : EC_NOR_BOOT_B_SIZE;
         ec_opbn_header_t hdr;
-        uint8_t measurement[32];
+        uint8_t slot_measurement[32];
 
-        rc = verify_single_slot(hal, slot, env.min_rollback_counter, &hdr, measurement);
+        rc = verify_opbn_region(hal,
+                                slot_offset,
+                                slot_size,
+                                slot,
+                                EC_OPBN_FLAG_NORMAL,
+                                effective_floor,
+                                &hdr,
+                                slot_measurement);
         if (rc != EC_RC_OK) {
             last_err = rc;
             continue;
         }
 
-        /* Extend TROPIC01 measurement BEFORE handing off SPI bus or releasing AP. */
-        if (hal->rot_extend_measurement(hal->ctx, slot, measurement) != 0) {
-            last_err = EC_RC_ERR_IO;
-            continue;
+        /* Fallback to alternate slot requires real ACK_BOOT_OK (boot_ok = 0) & durable OPEM update. */
+        if (i > 0U) {
+            ec_opem_record_t fb_env = env;
+            uint32_t next_seq = 0U;
+
+            rc = opem_next_sequence(env.sequence, &next_seq);
+            if (rc != EC_RC_OK) {
+                goto fail_closed;
+            }
+            fb_env.sequence = next_seq;
+            fb_env.active_slot = slot;
+            fb_env.boot_ok = 0U;
+
+            rc = opem_commit_alt(hal, env_src, &fb_env, &env_src);
+            if (rc != EC_RC_OK) {
+                goto fail_closed;
+            }
+            env = fb_env;
+            state->env = env;
+            state->env_source = env_src;
+            state->env_dirty = false;
+        }
+
+        /* 9. Extend TROPIC01 measurement with BOTH boot_idb and selected boot_nor digests. */
+        if (hal->rot_extend_measurement(hal->ctx, EC_ROT_MEAS_SLOT_IDB, idb_measurement) != 0) {
+            rc = EC_RC_ERR_IO;
+            goto fail_closed;
+        }
+        if (hal->rot_extend_measurement(hal->ctx, slot, slot_measurement) != 0) {
+            rc = EC_RC_ERR_IO;
+            goto fail_closed;
         }
 
         /* Guard invariant: AP_NPOR MUST still be LOW prior to mux handoff. */
         if (state->ap_npor_released || state->mux.ap_npor_released) {
             state->mux.npor_before_verify = true;
-            state->halted_safe = true;
-            return EC_RC_ERR_MUX_BBM;
+            rc = EC_RC_ERR_MUX_BBM;
+            goto fail_closed;
         }
 
-        /* Break-before-make handoff of U24 SPI mux to AP (U1). */
+        /* 10. Break-before-make handoff of U2 RoT mux to AP (PB1/PB2). */
+        rc = ec_rot_mux_bbm_switch(&state->mux, hal, true);
+        if (rc != EC_RC_OK) {
+            goto fail_closed;
+        }
+
+        /* 11. Break-before-make handoff of U43 SPI NOR mux to AP (PB3/PB4). */
         rc = ec_mux_bbm_switch(&state->mux, hal, EC_NOR_MUX_OWNER_AP);
         if (rc != EC_RC_OK) {
-            state->halted_safe = true;
-            if (result_out != NULL) {
-                result_out->last_error = rc;
-            }
-            return rc;
+            goto fail_closed;
         }
 
-        if (state->mux.bbm_violation) {
-            (void)ec_mux_set_isolated(&state->mux, hal);
-            state->halted_safe = true;
-            return EC_RC_ERR_MUX_BBM;
+        if (state->mux.bbm_violation || state->mux.rot_bbm_violation) {
+            rc = EC_RC_ERR_MUX_BBM;
+            goto fail_closed;
         }
 
-        /* Commit verified state and release AP_NPOR HIGH. */
+        /* Commit verified state (NEVER advance min_rollback_counter or trusted_floor before ACK_BOOT_OK!). */
         state->rot_verified = true;
         state->active_rollback_counter = hdr.rollback_counter;
-        memcpy(state->measurement_sha256, measurement, 32U);
-        if (slot != env.active_slot) {
-            state->env.active_slot = slot;
-            state->env_dirty = true;
-        }
-        if (hdr.rollback_counter > state->env.min_rollback_counter) {
-            state->env.min_rollback_counter = hdr.rollback_counter;
-            state->env_dirty = true;
-        }
+        memcpy(state->measurement_sha256, slot_measurement, 32U);
 
+        /* 12. SOLE caller of ap_set_npor_released(ctx, true). */
         if (hal->ap_set_npor_released(hal->ctx, true) != 0) {
-            state->halted_safe = true;
-            return EC_RC_ERR_IO;
+            rc = EC_RC_ERR_IO;
+            goto fail_closed;
         }
         state->ap_npor_released = true;
         state->mux.ap_npor_released = true;
 
-        /* Arm 60 s boot-health watchdog if slot is pending ACK_BOOT_OK. */
+        /* 13. Arm 60 s boot-health watchdog whenever slot is pending ACK_BOOT_OK. */
         if (state->env.boot_ok == 0U) {
             state->watchdog_armed = true;
             state->watchdog_elapsed_ms = 0U;
@@ -518,49 +790,152 @@ int ec_boot_verify_and_release(ec_core_state_t *state,
 
         if (result_out != NULL) {
             result_out->ok = true;
+            result_out->idb_verified = true;
             result_out->selected_slot = slot;
             result_out->rollback_counter = hdr.rollback_counter;
+            result_out->trusted_floor = trusted_floor;
             result_out->fallback_used = (i > 0U);
+            result_out->rolled_back = rolled_back_now;
             result_out->ap_npor_released = true;
-            result_out->bbm_ok = (!state->mux.bbm_violation && !state->mux.npor_before_verify);
+            result_out->bbm_ok = (!state->mux.bbm_violation &&
+                                  !state->mux.rot_bbm_violation &&
+                                  !state->mux.npor_before_verify);
             result_out->env_source = env_src;
             result_out->env_sequence = env.sequence;
-            memcpy(result_out->measurement_sha256, measurement, 32U);
+            memcpy(result_out->idb_measurement_sha256, idb_measurement, 32U);
+            memcpy(result_out->measurement_sha256, slot_measurement, 32U);
             result_out->last_error = EC_RC_OK;
         }
         return EC_RC_OK;
     }
 
-    /* Both slots failed: isolate mux Hi-Z and keep AP_NPOR strictly LOW. */
+    rc = last_err;
+
+fail_closed:
+    (void)hal->ap_set_npor_released(hal->ctx, false);
     (void)ec_mux_set_isolated(&state->mux, hal);
+    (void)ec_rot_mux_isolate(&state->mux, hal);
+    state->ap_npor_released = false;
+    state->mux.ap_npor_released = false;
+    state->rot_verified = false;
+    state->watchdog_armed = false;
     state->halted_safe = true;
+
     if (result_out != NULL) {
         result_out->ok = false;
+        result_out->idb_verified = state->idb_verified;
+        result_out->trusted_floor = trusted_floor;
         result_out->ap_npor_released = false;
-        result_out->bbm_ok = (!state->mux.bbm_violation && !state->mux.npor_before_verify);
+        result_out->bbm_ok = (!state->mux.bbm_violation &&
+                              !state->mux.rot_bbm_violation &&
+                              !state->mux.npor_before_verify);
         result_out->env_source = env_src;
         result_out->env_sequence = env.sequence;
-        result_out->last_error = last_err;
+        result_out->last_error = rc;
     }
-    return last_err;
+    return rc;
+}
+
+int ec_boot_verify_and_release(ec_core_state_t *state,
+                               const ec_hal_t *hal,
+                               ec_boot_result_t *result_out)
+{
+    return ec_boot_gate_release(state, hal, result_out);
 }
 
 int ec_boot_ack_ok(ec_core_state_t *state)
 {
+    uint32_t next_seq = 0U;
+    uint32_t new_floor;
+    int rc;
+
     if (state == NULL) {
         return EC_RC_ERR_ARG;
     }
-    if (!state->rot_verified) {
-        return EC_RC_ERR_SIG;
+    if (!state->rot_verified || !state->ap_npor_released || state->halted_safe) {
+        return EC_RC_ERR_BAD_STATE;
     }
 
+    /* Idempotent when already marked healthy. */
+    if (state->env.boot_ok == 1U) {
+        state->watchdog_armed = false;
+        state->watchdog_elapsed_ms = 0U;
+        return EC_RC_OK;
+    }
+
+    rc = opem_next_sequence(state->env.sequence, &next_seq);
+    if (rc != EC_RC_OK) {
+        return rc;
+    }
+
+    new_floor = state->trusted_monotonic_floor;
+    if (state->env.min_rollback_counter > new_floor) {
+        new_floor = state->env.min_rollback_counter;
+    }
+    if (state->active_rollback_counter > new_floor) {
+        new_floor = state->active_rollback_counter;
+    }
+    if (new_floor == 0U) {
+        new_floor = 1U;
+    }
+
+    /* Advance TROPIC01 monotonic rollback floor ONLY on real ACK_BOOT_OK. */
+    if (state->hal == NULL || state->hal->rot_commit_monotonic_floor == NULL) {
+        return EC_RC_ERR_BAD_STATE;
+    }
+    if (state->hal->rot_commit_monotonic_floor(state->hal->ctx, new_floor) != 0) {
+        return EC_RC_ERR_IO;
+    }
+
+    state->trusted_monotonic_floor = new_floor;
+    state->env.min_rollback_counter = new_floor;
     state->env.boot_ok = 1U;
     state->env.last_good_slot = state->env.active_slot;
     state->env.tries_remaining = EC_OPEM_MAX_TRIES;
-    state->env.sequence += 1U;
-    state->env_dirty = true;
+    state->env.sequence = next_seq;
     state->watchdog_armed = false;
     state->watchdog_elapsed_ms = 0U;
+    state->env_dirty = true;
+
+    /* NEVER write AP-owned NOR! Commit immediately ONLY if EC currently owns U24. */
+    if (!state->ap_npor_released &&
+        state->mux.sel == EC_NOR_MUX_OWNER_EC &&
+        !state->mux.en_n) {
+        ec_env_source_t new_src = state->env_source;
+        if (opem_commit_alt(state->hal, state->env_source, &state->env, &new_src) == EC_RC_OK) {
+            state->env_source = new_src;
+            state->env_dirty = false;
+        }
+    }
+
+    return EC_RC_OK;
+}
+
+int ec_boot_flush_env(ec_core_state_t *state)
+{
+    ec_env_source_t new_src;
+    int rc;
+
+    if (state == NULL || state->hal == NULL) {
+        return EC_RC_ERR_ARG;
+    }
+    if (!state->env_dirty) {
+        return EC_RC_OK;
+    }
+    /* Refuse to touch U24 while AP is released or owns U43. */
+    if (state->ap_npor_released ||
+        state->mux.en_n ||
+        state->mux.sel != EC_NOR_MUX_OWNER_EC) {
+        return EC_RC_ERR_BAD_STATE;
+    }
+
+    new_src = state->env_source;
+    rc = opem_commit_alt(state->hal, state->env_source, &state->env, &new_src);
+    if (rc != EC_RC_OK) {
+        return rc;
+    }
+    state->env_source = new_src;
+    state->env_dirty = false;
     return EC_RC_OK;
 }
 
@@ -571,7 +946,7 @@ int ec_watchdog_tick(ec_core_state_t *state, uint32_t delta_ms)
     if (state == NULL) {
         return EC_RC_ERR_ARG;
     }
-    if (!state->watchdog_armed || state->env.boot_ok != 0U) {
+    if (!state->watchdog_armed || state->env.boot_ok != 0U || state->halted_safe) {
         return EC_RC_OK;
     }
 
@@ -585,37 +960,28 @@ int ec_watchdog_tick(ec_core_state_t *state, uint32_t delta_ms)
         state->watchdog_elapsed_ms += delta_ms;
     }
 
-    while (state->watchdog_armed && state->watchdog_elapsed_ms >= timeout) {
-        state->watchdog_elapsed_ms -= timeout;
+    while (state->watchdog_armed && !state->halted_safe && state->watchdog_elapsed_ms >= timeout) {
+        uint32_t leftover = state->watchdog_elapsed_ms - timeout;
+        int rc;
+
         state->reset_count += 1U;
 
+        /* ALWAYS hold AP_NPOR=0 and invalidate prior verification before re-entering boot gate. */
         if (state->hal != NULL && state->hal->ap_set_npor_released != NULL) {
             (void)state->hal->ap_set_npor_released(state->hal->ctx, false);
         }
         state->ap_npor_released = false;
         state->mux.ap_npor_released = false;
+        state->rot_verified = false;
+        state->watchdog_elapsed_ms = 0U;
 
-        if (state->env.tries_remaining > 0U) {
-            state->env.tries_remaining -= 1U;
-            state->env.sequence += 1U;
-            state->env_dirty = true;
+        rc = ec_boot_gate_release(state, state->hal, NULL);
+        if (rc != EC_RC_OK) {
+            return rc;
         }
 
-        if (state->env.tries_remaining == 0U) {
-            /* Exhausted all 3 tries -> auto-rollback to last_good_slot. */
-            state->env.active_slot = state->env.last_good_slot;
-            state->env.boot_ok = 1U;
-            state->rolled_back = true;
-            state->watchdog_armed = false;
-            state->watchdog_elapsed_ms = 0U;
-            state->env_dirty = true;
-        } else {
-            /* Retry same slot after reset pulse. */
-            if (state->hal != NULL && state->hal->ap_set_npor_released != NULL) {
-                (void)state->hal->ap_set_npor_released(state->hal->ctx, true);
-            }
-            state->ap_npor_released = true;
-            state->mux.ap_npor_released = true;
+        if (state->watchdog_armed) {
+            state->watchdog_elapsed_ms = leftover;
         }
     }
 

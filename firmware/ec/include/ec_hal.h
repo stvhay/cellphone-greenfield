@@ -16,7 +16,12 @@
 extern "C" {
 #endif
 
-/* U43 TMUX1574 NOR SPI mux ownership (PB3 SEL, ext 10k PD -> EC owns at reset). */
+/* U43 TMUX1574PWR NOR SPI mux ownership (TI Table 1 physical levels):
+ *   PB3 SEL = 0 -> A-side (EC SPI3, ext 10k PD -> EC owns at reset)
+ *   PB3 SEL = 1 -> B-side (AP FSPI_M2)
+ *   PB4 EN_N = 1 -> Hi-Z isolated (ext 10k PU -> Hi-Z at reset)
+ *   PB4 EN_N = 0 -> connected
+ */
 typedef enum ec_nor_mux_owner {
     EC_NOR_MUX_OWNER_EC = 0,
     EC_NOR_MUX_OWNER_AP = 1
@@ -25,10 +30,16 @@ typedef enum ec_nor_mux_owner {
 typedef struct ec_hal {
     void *ctx;
 
-    /* Read bytes from U24 (W25Q256JWEIQ) SPI NOR starting at byte offset. Returns 0 on success. */
+    /* Read bytes from U24 (W25Q256JWEIQ) SPI NOR starting at 25-bit byte offset. Returns 0 on success. */
     int (*nor_read)(void *ctx, uint32_t offset, uint8_t *buf, size_t len);
 
-    /* Read the 32-byte RoT verification key or verify a 64-byte TROPIC01 signature over msg[0..msg_len].
+    /* Erase a 4 KiB sector in U24 SPI NOR at 4 KiB-aligned byte offset (0x21 4-byte command). Returns 0 on success. */
+    int (*nor_erase_sector)(void *ctx, uint32_t offset);
+
+    /* Program bytes into erased U24 SPI NOR starting at byte offset (0x12 4-byte page program). Returns 0 on success. */
+    int (*nor_program)(void *ctx, uint32_t offset, const uint8_t *data, size_t len);
+
+    /* Verify a 64-byte TROPIC01 signature over msg[0..msg_len].
      * Returns 0 if signature is VALID, non-zero if invalid or transport error. */
     int (*rot_verify_sig)(void *ctx,
                           const uint8_t *msg,
@@ -38,22 +49,35 @@ typedef struct ec_hal {
     /* Extend TROPIC01 PCR/boot measurement with 32-byte digest. Returns 0 on success. */
     int (*rot_extend_measurement)(void *ctx, uint32_t slot_id, const uint8_t digest[32]);
 
-    /* U43 TMUX1574 EN_N control (PB4, active LOW). en_n=true -> Hi-Z isolated; en_n=false -> enabled. */
+    /* Read authoritative TROPIC01 monotonic rollback floor (>= 1). Returns 0 on success. */
+    int (*rot_get_monotonic_floor)(void *ctx, uint32_t *out_floor);
+
+    /* Advance TROPIC01 monotonic rollback floor (only invoked after ACK_BOOT_OK). Returns 0 on success. */
+    int (*rot_commit_monotonic_floor)(void *ctx, uint32_t new_floor);
+
+    /* Control U2 TROPIC01 TXU0304 bus-mux OEs (PB1 EC_OE, PB2 AP_OE) with break-before-make:
+     * callers must disable both (false, false) before enabling one side. Both true is forbidden. */
+    int (*rot_set_mux_oe)(void *ctx, bool ec_oe, bool ap_oe);
+
+    /* U43 TMUX1574 EN_N physical level (PB4). en_n=true (HIGH) -> Hi-Z isolated; en_n=false (LOW) -> enabled. */
     int (*mux_set_en_n)(void *ctx, bool en_n);
 
-    /* U43 TMUX1574 SEL control (PB3). Must only be toggled while EN_N is true (break-before-make). */
+    /* U43 TMUX1574 SEL physical level (PB3). Must only change while EN_N is true (break-before-make). */
     int (*mux_set_sel)(void *ctx, ec_nor_mux_owner_t owner);
 
-    /* EC_AP_RST_REL_H / AP_NPOR release (PB0). released=false holds AP in reset; true releases AP. */
+    /* EC_AP_RST_REL_H / AP_NPOR physical level (PB0). released=false holds AP in reset; true releases AP. */
     int (*ap_set_npor_released)(void *ctx, bool released);
 
     /* EC_AP_INT_N open-drain interrupt output (PB12). asserted=true pulls line LOW. */
     int (*ap_set_int_n_asserted)(void *ctx, bool asserted);
 
-    /* Optional hook invoked when conservative charge limit changes (never exceeds BQ25890 ceilings). */
+    /* Program STM32U575 I2C1->TIMINGR and read back + validate against >= 100 ns t_HD;DAT. Returns 0 on success. */
+    int (*i2c1_apply_and_verify_timingr)(void *ctx, uint32_t timingr, uint32_t pclk_hz);
+
+    /* Program BQ25890 conservative charge limit (never exceeds hardware ceilings). Returns 0 on success. */
     int (*charger_set_conservative_limit)(void *ctx, uint16_t max_voltage_mv, uint16_t max_current_ma);
 
-    /* Optional hook invoked when XTAL_32K RTC alarm offset is programmed (0 cancels). */
+    /* Program XTAL_32K RTC wake alarm offset in seconds (0 cancels). Returns 0 on success. */
     int (*rtc_set_alarm_s)(void *ctx, uint32_t seconds_from_now);
 } ec_hal_t;
 

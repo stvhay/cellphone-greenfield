@@ -2,10 +2,9 @@
  * Copyright (c) 2026 cellphone-greenfield contributors
  * SPDX-License-Identifier: Apache-2.0
  *
- * Exhaustive ASan/UBSan host test suite for OpenPhone STM32U575 EC core.
+ * Exhaustive ASan/UBSan host closure suite for OpenPhone STM32U575 EC core.
  */
 
-#include <assert.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -13,6 +12,14 @@
 #include <string.h>
 
 #include "ec_core.h"
+
+#define CHECK(cond)                                                              \
+    do {                                                                         \
+        if (!(cond)) {                                                           \
+            fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);      \
+            abort();                                                             \
+        }                                                                        \
+    } while (0)
 
 static void bytes_to_hex(const uint8_t *in, size_t len, char *out)
 {
@@ -26,37 +33,64 @@ static void bytes_to_hex(const uint8_t *in, size_t len, char *out)
 }
 
 /* ============================================================================
- * Mock HAL for NOR, TROPIC01, U43 TMUX1574 BBM mux, AP_NPOR, EC_AP_INT_N
+ * Mock HAL for U24 NOR, TROPIC01, U43 TMUX1574, U2 RoT OEs, AP_NPOR, I2C1
  * ============================================================================ */
 typedef struct mux_event {
-    char kind; /* 'E'=EN_N, 'S'=SEL, 'N'=NPOR, 'X'=extend */
+    char kind; /* 'E'=EN_N, 'S'=SEL, 'R'=RoT_OE, 'N'=NPOR, 'X'=extend */
     int  val;
 } mux_event_t;
 
 typedef struct mock_hw {
     uint8_t           *nor;
     uint8_t            rot_key[32];
+    uint32_t           trusted_floor;
+    uint32_t           floor_commit_count;
+
     bool               en_n;
     ec_nor_mux_owner_t sel;
+    bool               rot_ec_oe;
+    bool               rot_ap_oe;
     bool               ap_npor_released;
     bool               int_n_asserted;
+
     bool               bbm_violation;
+    bool               rot_bbm_violation;
     bool               npor_seen_high_before_extend;
-    bool               extend_called;
+    bool               nor_written_while_ap_owned;
+
+    uint32_t           extend_count;
+    bool               idb_extended;
+    bool               slot_extended;
     uint32_t           extended_slot;
-    uint8_t            extended_digest[32];
+    uint8_t            extended_idb_digest[32];
+    uint8_t            extended_slot_digest[32];
+
     uint32_t           npor_low_count;
     uint32_t           npor_high_count;
+    uint32_t           erase_count;
+    uint32_t           program_count;
+
+    /* Fault injection knobs */
+    bool               fail_mux_set_sel;
+    bool               fail_mux_set_en_n_on_make;
+    bool               fail_rot_set_mux_oe;
+    bool               fail_rot_get_floor;
+    bool               fail_nor_program_partial;
+    bool               fail_charger_hook;
+    bool               fail_rtc_hook;
+    uint32_t           i2c1_readback_override;
+    bool               use_i2c1_readback_override;
+
     uint16_t           last_cap_mv;
     uint16_t           last_cap_ma;
     uint32_t           last_rtc_s;
-    mux_event_t        events[64];
+    mux_event_t        events[128];
     size_t             event_count;
 } mock_hw_t;
 
 static void mock_log_event(mock_hw_t *hw, char kind, int val)
 {
-    if (hw->event_count < 64U) {
+    if (hw->event_count < 128U) {
         hw->events[hw->event_count].kind = kind;
         hw->events[hw->event_count].val = val;
         hw->event_count++;
@@ -73,6 +107,49 @@ static int mock_nor_read(void *ctx, uint32_t offset, uint8_t *buf, size_t len)
     return 0;
 }
 
+static int mock_nor_erase_sector(void *ctx, uint32_t offset)
+{
+    mock_hw_t *hw = (mock_hw_t *)ctx;
+    if (hw->ap_npor_released || (!hw->en_n && hw->sel == EC_NOR_MUX_OWNER_AP)) {
+        hw->nor_written_while_ap_owned = true;
+        return -1;
+    }
+    if ((offset & (EC_W25Q_SECTOR_SIZE - 1U)) != 0U ||
+        (uint64_t)offset + EC_W25Q_SECTOR_SIZE > EC_NOR_TOTAL_SIZE) {
+        return -1;
+    }
+    memset(hw->nor + offset, 0xFF, EC_W25Q_SECTOR_SIZE);
+    hw->erase_count++;
+    return 0;
+}
+
+static int mock_nor_program(void *ctx, uint32_t offset, const uint8_t *data, size_t len)
+{
+    mock_hw_t *hw = (mock_hw_t *)ctx;
+    size_t i;
+
+    if (hw->ap_npor_released || (!hw->en_n && hw->sel == EC_NOR_MUX_OWNER_AP)) {
+        hw->nor_written_while_ap_owned = true;
+        return -1;
+    }
+    if ((uint64_t)offset + (uint64_t)len > EC_NOR_TOTAL_SIZE) {
+        return -1;
+    }
+    if (hw->fail_nor_program_partial) {
+        /* Simulate power loss halfway through programming: corrupts target sector! */
+        size_t half = len / 2U;
+        for (i = 0U; i < half; ++i) {
+            hw->nor[offset + i] &= data[i];
+        }
+        return -1;
+    }
+    for (i = 0U; i < len; ++i) {
+        hw->nor[offset + i] &= data[i];
+    }
+    hw->program_count++;
+    return 0;
+}
+
 static int mock_rot_verify_sig(void *ctx, const uint8_t *msg, size_t msg_len, const uint8_t sig[64])
 {
     mock_hw_t *hw = (mock_hw_t *)ctx;
@@ -85,16 +162,65 @@ static int mock_rot_extend(void *ctx, uint32_t slot_id, const uint8_t digest[32]
     if (hw->ap_npor_released) {
         hw->npor_seen_high_before_extend = true;
     }
-    hw->extend_called = true;
-    hw->extended_slot = slot_id;
-    memcpy(hw->extended_digest, digest, 32U);
+    hw->extend_count++;
+    if (slot_id == EC_ROT_MEAS_SLOT_IDB) {
+        hw->idb_extended = true;
+        memcpy(hw->extended_idb_digest, digest, 32U);
+    } else {
+        hw->slot_extended = true;
+        hw->extended_slot = slot_id;
+        memcpy(hw->extended_slot_digest, digest, 32U);
+    }
     mock_log_event(hw, 'X', (int)slot_id);
+    return 0;
+}
+
+static int mock_rot_get_floor(void *ctx, uint32_t *out_floor)
+{
+    mock_hw_t *hw = (mock_hw_t *)ctx;
+    if (hw->fail_rot_get_floor) {
+        return -1;
+    }
+    *out_floor = hw->trusted_floor;
+    return 0;
+}
+
+static int mock_rot_commit_floor(void *ctx, uint32_t new_floor)
+{
+    mock_hw_t *hw = (mock_hw_t *)ctx;
+    if (new_floor < hw->trusted_floor) {
+        return -1;
+    }
+    hw->trusted_floor = new_floor;
+    hw->floor_commit_count++;
+    return 0;
+}
+
+static int mock_rot_set_mux_oe(void *ctx, bool ec_oe, bool ap_oe)
+{
+    mock_hw_t *hw = (mock_hw_t *)ctx;
+    if (ec_oe && ap_oe) {
+        hw->rot_bbm_violation = true;
+        return -1;
+    }
+    if ((ec_oe && hw->rot_ap_oe) || (ap_oe && hw->rot_ec_oe)) {
+        hw->rot_bbm_violation = true;
+    }
+    if (hw->fail_rot_set_mux_oe && (ec_oe || ap_oe)) {
+        return -1;
+    }
+    hw->rot_ec_oe = ec_oe;
+    hw->rot_ap_oe = ap_oe;
+    mock_log_event(hw, 'R', (ec_oe ? 1 : 0) | (ap_oe ? 2 : 0));
     return 0;
 }
 
 static int mock_mux_set_en_n(void *ctx, bool en_n)
 {
     mock_hw_t *hw = (mock_hw_t *)ctx;
+    if (hw->fail_mux_set_en_n_on_make && !en_n) {
+        return -1;
+    }
     hw->en_n = en_n;
     mock_log_event(hw, 'E', en_n ? 1 : 0);
     return 0;
@@ -105,6 +231,9 @@ static int mock_mux_set_sel(void *ctx, ec_nor_mux_owner_t owner)
     mock_hw_t *hw = (mock_hw_t *)ctx;
     if (!hw->en_n) {
         hw->bbm_violation = true;
+    }
+    if (hw->fail_mux_set_sel) {
+        return -1;
     }
     hw->sel = owner;
     mock_log_event(hw, 'S', (int)owner);
@@ -131,9 +260,27 @@ static int mock_ap_set_int_n(void *ctx, bool asserted)
     return 0;
 }
 
+static int mock_i2c1_apply_verify(void *ctx, uint32_t timingr, uint32_t pclk_hz)
+{
+    mock_hw_t *hw = (mock_hw_t *)ctx;
+    uint32_t readback = hw->use_i2c1_readback_override ? hw->i2c1_readback_override : timingr;
+    ec_i2c_timing_result_t verified;
+
+    if (readback != timingr) {
+        return -1;
+    }
+    if (ec_i2c_validate_timingr(pclk_hz, 400000U, readback, EC_I2C1_MIN_SDA_HOLD_NS, &verified) != EC_RC_OK) {
+        return -1;
+    }
+    return 0;
+}
+
 static int mock_charger_cap(void *ctx, uint16_t max_mv, uint16_t max_ma)
 {
     mock_hw_t *hw = (mock_hw_t *)ctx;
+    if (hw->fail_charger_hook) {
+        return -1;
+    }
     hw->last_cap_mv = max_mv;
     hw->last_cap_ma = max_ma;
     return 0;
@@ -142,6 +289,9 @@ static int mock_charger_cap(void *ctx, uint16_t max_mv, uint16_t max_ma)
 static int mock_rtc_set(void *ctx, uint32_t s)
 {
     mock_hw_t *hw = (mock_hw_t *)ctx;
+    if (hw->fail_rtc_hook) {
+        return -1;
+    }
     hw->last_rtc_s = s;
     return 0;
 }
@@ -151,6 +301,7 @@ static void mock_hw_init(mock_hw_t *hw, uint8_t *nor_buf)
     memset(hw, 0, sizeof(*hw));
     memset(nor_buf, 0xFF, EC_NOR_TOTAL_SIZE);
     hw->nor = nor_buf;
+    hw->trusted_floor = 1U;
     hw->en_n = true;
     hw->sel = EC_NOR_MUX_OWNER_EC;
     hw->ap_npor_released = false;
@@ -163,12 +314,18 @@ static ec_hal_t mock_make_hal(mock_hw_t *hw)
     memset(&hal, 0, sizeof(hal));
     hal.ctx = hw;
     hal.nor_read = mock_nor_read;
+    hal.nor_erase_sector = mock_nor_erase_sector;
+    hal.nor_program = mock_nor_program;
     hal.rot_verify_sig = mock_rot_verify_sig;
     hal.rot_extend_measurement = mock_rot_extend;
+    hal.rot_get_monotonic_floor = mock_rot_get_floor;
+    hal.rot_commit_monotonic_floor = mock_rot_commit_floor;
+    hal.rot_set_mux_oe = mock_rot_set_mux_oe;
     hal.mux_set_en_n = mock_mux_set_en_n;
     hal.mux_set_sel = mock_mux_set_sel;
     hal.ap_set_npor_released = mock_ap_set_npor;
     hal.ap_set_int_n_asserted = mock_ap_set_int_n;
+    hal.i2c1_apply_and_verify_timingr = mock_i2c1_apply_verify;
     hal.charger_set_conservative_limit = mock_charger_cap;
     hal.rtc_set_alarm_s = mock_rtc_set;
     return hal;
@@ -194,14 +351,14 @@ static void write_env_record(uint8_t *nor,
     ec_opem_encode(&rec, nor + offset);
 }
 
-static void write_boot_slot(mock_hw_t *hw,
-                            uint32_t slot_id,
-                            uint32_t rollback_counter,
-                            uint32_t flags,
-                            const uint8_t *payload,
-                            uint32_t payload_len)
+static void write_opbn_region(mock_hw_t *hw,
+                              uint32_t offset,
+                              uint32_t slot_id,
+                              uint32_t rollback_counter,
+                              uint32_t flags,
+                              const uint8_t *payload,
+                              uint32_t payload_len)
 {
-    uint32_t slot_off = (slot_id == 0U) ? EC_NOR_BOOT_A_OFFSET : EC_NOR_BOOT_B_OFFSET;
     uint8_t hdr_raw[EC_OPBN_HEADER_SIZE];
     ec_opbn_header_t hdr;
 
@@ -217,8 +374,166 @@ static void write_boot_slot(mock_hw_t *hw,
     ec_mock_rot_sign(hw->rot_key, hdr_raw, EC_OPBN_SIGNED_LEN, &hdr_raw[56]);
     memset(&hdr_raw[120], 0, 8U);
 
-    memcpy(hw->nor + slot_off, hdr_raw, EC_OPBN_HEADER_SIZE);
-    memcpy(hw->nor + slot_off + EC_OPBN_HEADER_SIZE, payload, payload_len);
+    memcpy(hw->nor + offset, hdr_raw, EC_OPBN_HEADER_SIZE);
+    memcpy(hw->nor + offset + EC_OPBN_HEADER_SIZE, payload, payload_len);
+}
+
+static void write_boot_idb(mock_hw_t *hw, uint32_t rollback_counter)
+{
+    /* Include RKNS magic at 0x00008000 inside the EC-hashed boot_idb payload! */
+    static uint8_t idb_payload[0x8100U];
+    memset(idb_payload, 0xCC, sizeof(idb_payload));
+    idb_payload[0x8000U - EC_OPBN_HEADER_SIZE + 0U] = 'R';
+    idb_payload[0x8000U - EC_OPBN_HEADER_SIZE + 1U] = 'K';
+    idb_payload[0x8000U - EC_OPBN_HEADER_SIZE + 2U] = 'N';
+    idb_payload[0x8000U - EC_OPBN_HEADER_SIZE + 3U] = 'S';
+
+    write_opbn_region(hw,
+                      EC_NOR_BOOT_IDB_OFFSET,
+                      0U,
+                      rollback_counter,
+                      EC_OPBN_FLAG_IDB,
+                      idb_payload,
+                      (uint32_t)sizeof(idb_payload));
+}
+
+static void write_boot_slot(mock_hw_t *hw,
+                            uint32_t slot_id,
+                            uint32_t rollback_counter,
+                            uint32_t flags,
+                            const uint8_t *payload,
+                            uint32_t payload_len)
+{
+    uint32_t slot_off = (slot_id == 0U) ? EC_NOR_BOOT_A_OFFSET : EC_NOR_BOOT_B_OFFSET;
+    write_opbn_region(hw, slot_off, slot_id, rollback_counter, flags, payload, payload_len);
+}
+
+/* ============================================================================
+ * Command-level W25Q256JWEIQ SPI Wire Simulator (3B wrap vs 4B full 25-bit)
+ * ============================================================================ */
+typedef struct w25q_sim {
+    uint8_t *mem;
+    bool     wel;
+    bool     mode_4b;       /* Must stay false (default 3-byte mode for RK3588S BootROM) */
+    uint32_t wip_polls_left;
+    uint32_t cmd_03_count;
+    uint32_t cmd_13_count;
+    uint32_t cmd_21_count;
+    uint32_t cmd_12_count;
+    uint32_t cmd_06_count;
+    uint32_t cmd_05_count;
+} w25q_sim_t;
+
+static int w25q_sim_xfer(void *spi_ctx,
+                         const uint8_t *tx_hdr,
+                         size_t tx_hdr_len,
+                         const uint8_t *tx_payload,
+                         size_t tx_payload_len,
+                         uint8_t *rx_payload,
+                         size_t rx_payload_len)
+{
+    w25q_sim_t *sim = (w25q_sim_t *)spi_ctx;
+    uint8_t op;
+    size_t i;
+
+    (void)tx_payload;
+    (void)tx_payload_len;
+    CHECK(tx_hdr != NULL && tx_hdr_len >= 1U);
+    op = tx_hdr[0];
+
+    switch (op) {
+    case EC_W25Q_CMD_WRITE_ENABLE:
+        CHECK(tx_hdr_len == 1U && rx_payload_len == 0U);
+        sim->wel = true;
+        sim->cmd_06_count++;
+        return 0;
+
+    case EC_W25Q_CMD_READ_SR1: {
+        uint8_t sr1 = 0U;
+        CHECK(tx_hdr_len == 1U && rx_payload != NULL && rx_payload_len == 1U);
+        if (sim->wip_polls_left > 0U) {
+            sr1 |= EC_W25Q_SR1_WIP_MASK;
+            sim->wip_polls_left--;
+        }
+        if (sim->wel) {
+            sr1 |= EC_W25Q_SR1_WEL_MASK;
+        }
+        rx_payload[0] = sr1;
+        sim->cmd_05_count++;
+        return 0;
+    }
+
+    case EC_W25Q_CMD_READ_3B: {
+        /* 3-byte READ wraps at 16 MiB (24-bit address space) when in default 3-byte mode! */
+        uint32_t addr24;
+        CHECK(tx_hdr_len == 4U && rx_payload != NULL);
+        addr24 = ((uint32_t)tx_hdr[1] << 16) | ((uint32_t)tx_hdr[2] << 8) | (uint32_t)tx_hdr[3];
+        for (i = 0U; i < rx_payload_len; ++i) {
+            rx_payload[i] = sim->mem[(addr24 + (uint32_t)i) & 0x00FFFFFFU];
+        }
+        sim->cmd_03_count++;
+        return 0;
+    }
+
+    case EC_W25Q_CMD_READ_4B: {
+        uint32_t addr32;
+        CHECK(tx_hdr_len == 5U && rx_payload != NULL);
+        addr32 = ((uint32_t)tx_hdr[1] << 24) |
+                 ((uint32_t)tx_hdr[2] << 16) |
+                 ((uint32_t)tx_hdr[3] << 8) |
+                 (uint32_t)tx_hdr[4];
+        CHECK(addr32 < EC_NOR_TOTAL_SIZE);
+        for (i = 0U; i < rx_payload_len; ++i) {
+            rx_payload[i] = sim->mem[(addr32 + (uint32_t)i) & (EC_NOR_TOTAL_SIZE - 1U)];
+        }
+        sim->cmd_13_count++;
+        return 0;
+    }
+
+    case EC_W25Q_CMD_SECTOR_ERASE_4B: {
+        uint32_t addr32;
+        CHECK(tx_hdr_len == 5U && rx_payload_len == 0U);
+        if (!sim->wel) {
+            return -1;
+        }
+        addr32 = ((uint32_t)tx_hdr[1] << 24) |
+                 ((uint32_t)tx_hdr[2] << 16) |
+                 ((uint32_t)tx_hdr[3] << 8) |
+                 (uint32_t)tx_hdr[4];
+        CHECK((addr32 & (EC_W25Q_SECTOR_SIZE - 1U)) == 0U && addr32 < EC_NOR_TOTAL_SIZE);
+        memset(sim->mem + addr32, 0xFF, EC_W25Q_SECTOR_SIZE);
+        sim->wel = false;
+        sim->wip_polls_left = 2U; /* Exercise WIP polling */
+        sim->cmd_21_count++;
+        return 0;
+    }
+
+    case EC_W25Q_CMD_PAGE_PROGRAM_4B: {
+        uint32_t addr32;
+        size_t data_len;
+        CHECK(tx_hdr_len > 5U && tx_hdr_len <= EC_W25Q_MAX_PP_FRAME_LEN && rx_payload_len == 0U);
+        if (!sim->wel) {
+            return -1;
+        }
+        addr32 = ((uint32_t)tx_hdr[1] << 24) |
+                 ((uint32_t)tx_hdr[2] << 16) |
+                 ((uint32_t)tx_hdr[3] << 8) |
+                 (uint32_t)tx_hdr[4];
+        data_len = tx_hdr_len - 5U;
+        CHECK((addr32 & 0xFFU) + data_len <= EC_W25Q_PAGE_SIZE);
+        CHECK((uint64_t)addr32 + data_len <= EC_NOR_TOTAL_SIZE);
+        for (i = 0U; i < data_len; ++i) {
+            sim->mem[addr32 + i] &= tx_hdr[5U + i];
+        }
+        sim->wel = false;
+        sim->wip_polls_left = 1U;
+        sim->cmd_12_count++;
+        return 0;
+    }
+
+    default:
+        return -1;
+    }
 }
 
 /* ============================================================================
@@ -237,29 +552,33 @@ static void test_sha256_and_crc32_vectors(void)
 
     ec_sha256((const uint8_t *)v1, 0U, out);
     bytes_to_hex(out, 32U, hex);
-    assert(strcmp(hex, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855") == 0);
+    CHECK(strcmp(hex, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855") == 0);
 
     ec_sha256((const uint8_t *)v2, strlen(v2), out);
     bytes_to_hex(out, 32U, hex);
-    assert(strcmp(hex, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") == 0);
+    CHECK(strcmp(hex, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") == 0);
 
     ec_sha256((const uint8_t *)v3, strlen(v3), out);
     bytes_to_hex(out, 32U, hex);
-    assert(strcmp(hex, "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1") == 0);
+    CHECK(strcmp(hex, "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1") == 0);
 
     ec_sha256((const uint8_t *)v4, strlen(v4), out);
     bytes_to_hex(out, 32U, hex);
-    assert(strcmp(hex, "cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1") == 0);
+    CHECK(strcmp(hex, "cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1") == 0);
 
-    assert(ec_crc32_ieee((const uint8_t *)crc_vec, strlen(crc_vec)) == 0xCBF43926U);
+    CHECK(ec_crc32_ieee((const uint8_t *)crc_vec, strlen(crc_vec)) == 0xCBF43926U);
     printf("[PASS] test_sha256_and_crc32_vectors\n");
 }
 
-static void test_i2c_timingr(void)
+static void test_i2c_timingr_and_readback_rejection(void)
 {
     const uint32_t pclks[3] = { 16000000U, 48000000U, 160000000U };
     const uint32_t freqs[2] = { 100000U, 400000U };
     size_t i, j;
+    mock_hw_t hw;
+    ec_hal_t hal;
+    ec_core_state_t st;
+    ec_i2c_timing_result_t tr;
 
     for (i = 0U; i < 3U; ++i) {
         for (j = 0U; j < 2U; ++j) {
@@ -272,186 +591,455 @@ static void test_i2c_timingr(void)
             p.min_hd_dat_ns = EC_I2C1_MIN_SDA_HOLD_NS;
             p.target_hd_dat_ns = EC_I2C1_TARGET_SDA_HOLD_NS;
 
-            assert(ec_i2c_calc_timingr(&p, &r) == EC_RC_OK);
-            assert(r.t_hd_dat_ns >= 100U);
-            assert(r.t_hd_dat_ns >= 150U);
-            assert(ec_i2c_validate_timingr(p.pclk_hz, p.bus_freq_hz, r.timingr, 100U, &vr) == EC_RC_OK);
-            assert(vr.timingr == r.timingr);
+            CHECK(ec_i2c_calc_timingr(&p, &r) == EC_RC_OK);
+            CHECK(r.t_hd_dat_ns >= 100U);
+            CHECK(r.t_hd_dat_ns >= 150U);
+            CHECK(ec_i2c_validate_timingr(p.pclk_hz, p.bus_freq_hz, r.timingr, 100U, &vr) == EC_RC_OK);
+            CHECK(vr.timingr == r.timingr);
 
-            /* Reject timing with SDADEL = 0 (0 ns conservative hold). */
+            /* 160 MHz / 400 kHz exact match with openphone_ec_revb.overlay */
+            if (p.pclk_hz == 160000000U && p.bus_freq_hz == 400000U) {
+                CHECK(r.timingr == 0x30962939U);
+                CHECK(r.t_hd_dat_ns == 150U);
+            }
+
             {
                 uint32_t bad_zero = r.timingr & ~(0x0FU << 16);
-                assert(ec_i2c_validate_timingr(p.pclk_hz, p.bus_freq_hz, bad_zero, 100U, NULL) == EC_RC_ERR_I2C_HOLD);
+                CHECK(ec_i2c_validate_timingr(p.pclk_hz, p.bus_freq_hz, bad_zero, 100U, NULL) == EC_RC_ERR_I2C_HOLD);
             }
-            /* Reject timing with SDADEL = 1 (< 100 ns at 16/48/160 MHz with chosen PRESC). */
             {
                 uint32_t bad_one = (r.timingr & ~(0x0FU << 16)) | (1U << 16);
                 if (r.t_presc_ns < 100U) {
-                    assert(ec_i2c_validate_timingr(p.pclk_hz, p.bus_freq_hz, bad_one, 100U, NULL) == EC_RC_ERR_I2C_HOLD);
+                    CHECK(ec_i2c_validate_timingr(p.pclk_hz, p.bus_freq_hz, bad_one, 100U, NULL) == EC_RC_ERR_I2C_HOLD);
                 }
             }
         }
     }
-    /* Explicit 16 MHz SDADEL=1 -> 62.5 ns MUST fail. */
-    assert(ec_i2c_validate_timingr(16000000U, 400000U, (0U << 28) | (3U << 20) | (1U << 16) | (16U << 8) | 22U, 100U, NULL) == EC_RC_ERR_I2C_HOLD);
-    /* Explicit 160 MHz PRESC=0 SDADEL=15 -> 93.75 ns MUST fail. */
-    assert(ec_i2c_validate_timingr(160000000U, 400000U, (0U << 28) | (15U << 16), 100U, NULL) == EC_RC_ERR_I2C_HOLD);
-    /* Invalid zero PCLK rejected. */
-    assert(ec_i2c_validate_timingr(0U, 400000U, 0U, 100U, NULL) == EC_RC_ERR_ARG);
-    printf("[PASS] test_i2c_timingr (16/48/160 MHz SM+FM + <100 ns rejections)\n");
+
+    CHECK(ec_i2c_validate_timingr(16000000U, 400000U, (0U << 28) | (3U << 20) | (1U << 16) | (16U << 8) | 22U, 100U, NULL) == EC_RC_ERR_I2C_HOLD);
+    CHECK(ec_i2c_validate_timingr(160000000U, 400000U, (0U << 28) | (15U << 16), 100U, NULL) == EC_RC_ERR_I2C_HOLD);
+    CHECK(ec_i2c_validate_timingr(0U, 400000U, 0U, 100U, NULL) == EC_RC_ERR_ARG);
+
+    /* Hardware TIMINGR readback verification & telemetry withholding on < 100 ns failure */
+    memset(&hw, 0, sizeof(hw));
+    hal = mock_make_hal(&hw);
+    ec_core_state_init(&st, &hal);
+    CHECK(st.ec_i2c1_sda_hold_ns == 0U); /* Withheld before verification */
+
+    /* Simulate broken hardware readback with SDADEL=2 (50 ns < 100 ns) -> MUST reject & withhold */
+    hw.use_i2c1_readback_override = true;
+    hw.i2c1_readback_override = 0x30922939U;
+    CHECK(ec_i2c1_configure_and_verify(&st, &hal, 160000000U, 400000U, &tr) == EC_RC_ERR_I2C_HOLD);
+    CHECK(st.ec_i2c1_sda_hold_ns == 0U);
+
+    /* Missing HAL hook -> reject & withhold */
+    hal.i2c1_apply_and_verify_timingr = NULL;
+    CHECK(ec_i2c1_configure_and_verify(&st, &hal, 160000000U, 400000U, &tr) == EC_RC_ERR_ARG);
+    CHECK(st.ec_i2c1_sda_hold_ns == 0U);
+
+    /* Clean readback -> succeeds and populates 150 ns telemetry */
+    hal.i2c1_apply_and_verify_timingr = mock_i2c1_apply_verify;
+    hw.use_i2c1_readback_override = false;
+    CHECK(ec_i2c1_configure_and_verify(&st, &hal, 160000000U, 400000U, &tr) == EC_RC_OK);
+    CHECK(tr.timingr == 0x30962939U && st.ec_i2c1_sda_hold_ns == 150U);
+
+    printf("[PASS] test_i2c_timingr_and_readback_rejection (0x30962939 + <100 ns withholding)\n");
 }
 
-static void test_boot_verify_valid_and_bbm(uint8_t *nor_buf)
+static void test_w25q256_wire_4b_vs_3b_wrap(uint8_t *nor_buf)
+{
+    w25q_sim_t sim;
+    uint8_t cmd[5];
+    uint8_t frame[EC_W25Q_MAX_PP_FRAME_LEN];
+    size_t frame_len = 0U;
+    uint8_t rd[16];
+    uint8_t rd_3b[16];
+    const uint32_t addrs[5] = {
+        0x00000000U,
+        0x00F00000U,
+        0x01F00000U,
+        0x01F40000U,
+        0x01FFFFF0U
+    };
+    const uint8_t low_alias_patterns[4] = { 0x11U, 0x22U, 0x33U, 0x44U };
+    const uint8_t high_patterns[5]      = { 0xA0U, 0xB1U, 0xC2U, 0xD3U, 0xE4U };
+    uint8_t multi_page[400];
+    uint8_t multi_read[400];
+    size_t i, k;
+
+    memset(nor_buf, 0xFF, EC_NOR_TOTAL_SIZE);
+    memset(&sim, 0, sizeof(sim));
+    sim.mem = nor_buf;
+    sim.mode_4b = false;
+
+    /* Plant DISTINCT low-16MiB alias data at 24-bit folded offsets for high addresses! */
+    memset(nor_buf + 0x00F00000U, low_alias_patterns[0], 16U);
+    memset(nor_buf + 0x00F40000U, low_alias_patterns[1], 16U);
+    memset(nor_buf + 0x00FFFFF0U, low_alias_patterns[2], 16U);
+
+    /* Plant distinct data at all 5 test addresses (Note: 0x00F00000 gets high_patterns[1]). */
+    for (i = 0U; i < 5U; ++i) {
+        for (k = 0U; k < 16U; ++k) {
+            nor_buf[addrs[i] + k] = (uint8_t)(high_patterns[i] ^ (uint8_t)k);
+        }
+    }
+    /* Re-ensure 0x00F40000 and 0x00FFFFF0 are distinctly different from 0x01F40000 and 0x01FFFFF0. */
+    memset(nor_buf + 0x00F40000U, low_alias_patterns[1], 16U);
+    memset(nor_buf + 0x00FFFFF0U, low_alias_patterns[2], 16U);
+
+    /* Verify exact 0x13 4-byte command frame encoding */
+    CHECK(ec_w25q_build_read_4b(0x01F00000U, cmd) == EC_RC_OK);
+    CHECK(cmd[0] == 0x13U && cmd[1] == 0x01U && cmd[2] == 0xF0U && cmd[3] == 0x00U && cmd[4] == 0x00U);
+    CHECK(ec_w25q_build_read_4b(EC_NOR_TOTAL_SIZE, cmd) == EC_RC_ERR_ARG);
+
+    /* Verify 0x21 sector erase alignment enforcement */
+    CHECK(ec_w25q_build_sector_erase_4b(0x01F00000U, cmd) == EC_RC_OK);
+    CHECK(cmd[0] == 0x21U && cmd[1] == 0x01U && cmd[2] == 0xF0U && cmd[3] == 0x00U && cmd[4] == 0x00U);
+    CHECK(ec_w25q_build_sector_erase_4b(0x01F00100U, cmd) == EC_RC_ERR_ARG);
+
+    /* Verify 0x12 page program boundary check */
+    CHECK(ec_w25q_build_page_program_4b(0x01F000F0U, multi_page, 32U, frame, sizeof(frame), &frame_len) == EC_RC_ERR_ARG);
+
+    /* Demonstrate 3-byte 0x03 read wraps at 16 MiB (0x01F40000 -> reads 0x00F40000!) */
+    {
+        uint8_t cmd3b[4] = { EC_W25Q_CMD_READ_3B, 0xF4U, 0x00U, 0x00U };
+        CHECK(w25q_sim_xfer(&sim, cmd3b, 4U, NULL, 0U, rd_3b, 16U) == 0);
+        CHECK(rd_3b[0] == low_alias_patterns[1]); /* Wrapped to 0x00F40000! */
+    }
+
+    /* Verify 4-byte 0x13 reads exact unaliased data at ALL 5 addresses across 16 MiB boundary */
+    for (i = 0U; i < 5U; ++i) {
+        CHECK(ec_w25q_read(w25q_sim_xfer, &sim, addrs[i], rd, 16U) == EC_RC_OK);
+        for (k = 0U; k < 16U; ++k) {
+            CHECK(rd[k] == (uint8_t)(high_patterns[i] ^ (uint8_t)k));
+        }
+    }
+    CHECK(sim.cmd_13_count == 5U);
+    CHECK(!sim.mode_4b); /* Flash stayed in default 3-byte mode for BootROM! */
+
+    /* Verify 0x21 erase + 0x12 multi-page program across 256 B page boundary at 0x01F400F0 */
+    for (i = 0U; i < sizeof(multi_page); ++i) {
+        multi_page[i] = (uint8_t)((i * 37U + 13U) & 0xFFU);
+    }
+    CHECK(ec_w25q_erase_sector(w25q_sim_xfer, &sim, 0x01F40000U) == EC_RC_OK);
+    CHECK(sim.cmd_21_count == 1U && sim.cmd_06_count >= 1U && sim.cmd_05_count >= 3U);
+    /* Low-16MiB alias 0x00F40000 MUST be untouched! */
+    CHECK(nor_buf[0x00F40000U] == low_alias_patterns[1]);
+
+    CHECK(ec_w25q_program(w25q_sim_xfer, &sim, 0x01F400F0U, multi_page, sizeof(multi_page)) == EC_RC_OK);
+    CHECK(sim.cmd_12_count == 3U); /* 16 B + 256 B + 128 B across 3 pages */
+    CHECK(ec_w25q_read(w25q_sim_xfer, &sim, 0x01F400F0U, multi_read, sizeof(multi_read)) == EC_RC_OK);
+    CHECK(memcmp(multi_page, multi_read, sizeof(multi_page)) == 0);
+    /* Low-16MiB alias STILL untouched! */
+    CHECK(nor_buf[0x00F40000U] == low_alias_patterns[1]);
+    CHECK(!sim.mode_4b);
+
+    printf("[PASS] test_w25q256_wire_4b_vs_3b_wrap (0x03 wrap vs 0x13/0x21/0x12 across 16 MiB)\n");
+}
+
+static void test_boot_idb_and_bbm_and_gpio_faults(uint8_t *nor_buf)
 {
     mock_hw_t hw;
     ec_hal_t hal;
     ec_core_state_t st;
     ec_boot_result_t res;
-    static const uint8_t payload_a[5000] = { 0xA5 }; /* > 1 chunk (4096 B) */
+    static const uint8_t payload_a[5000] = { 0xA5 };
     static const uint8_t payload_b[128] = { 0x5A };
     size_t i;
 
+    /* 1. Valid boot_idb + Slot A: verify BBM on both U43 & PB1/PB2 RoT OEs and dual extend */
     mock_hw_init(&hw, nor_buf);
     hal = mock_make_hal(&hw);
+    write_boot_idb(&hw, 2U);
     write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 10U, 0U, 3U, 1U, 2U, 0U);
     write_env_record(hw.nor, EC_NOR_ENV_META_B_OFFSET, 9U, 0U, 3U, 1U, 1U, 0U);
-    write_boot_slot(&hw, 0U, 2U, 0U, payload_a, (uint32_t)sizeof(payload_a));
-    write_boot_slot(&hw, 1U, 2U, 0U, payload_b, (uint32_t)sizeof(payload_b));
+    write_boot_slot(&hw, 0U, 2U, EC_OPBN_FLAG_NORMAL, payload_a, (uint32_t)sizeof(payload_a));
+    write_boot_slot(&hw, 1U, 2U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
 
     ec_core_state_init(&st, &hal);
-    assert(ec_boot_verify_and_release(&st, &hal, &res) == EC_RC_OK);
-    assert(res.ok);
-    assert(res.selected_slot == 0U);
-    assert(res.rollback_counter == 2U);
-    assert(!res.fallback_used);
-    assert(res.ap_npor_released);
-    assert(res.bbm_ok);
-    assert(res.env_source == EC_ENV_SOURCE_A);
-    assert(res.env_sequence == 10U);
-    assert(hw.extend_called && hw.extended_slot == 0U);
-    assert(!hw.bbm_violation);
-    assert(!hw.npor_seen_high_before_extend);
-    assert(hw.sel == EC_NOR_MUX_OWNER_AP);
-    assert(!hw.en_n);
-    assert(hw.ap_npor_released);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(res.ok && res.idb_verified && res.selected_slot == 0U && res.rollback_counter == 2U);
+    CHECK(!res.fallback_used && res.ap_npor_released && res.bbm_ok);
+    CHECK(res.env_source == EC_ENV_SOURCE_A && res.env_sequence == 10U);
+    CHECK(hw.extend_count == 2U && hw.idb_extended && hw.slot_extended && hw.extended_slot == 0U);
+    CHECK(!hw.bbm_violation && !hw.rot_bbm_violation && !hw.npor_seen_high_before_extend);
+    CHECK(hw.sel == EC_NOR_MUX_OWNER_AP && !hw.en_n);
+    CHECK(!hw.rot_ec_oe && hw.rot_ap_oe);
+    CHECK(hw.ap_npor_released);
 
-    /* Ensure AP_NPOR was never released before measurement extend event 'X'. */
+    /* Ensure AP_NPOR=1 occurred strictly after BOTH extend events */
     {
-        bool seen_x = false;
+        uint32_t x_seen = 0U;
         for (i = 0U; i < hw.event_count; ++i) {
             if (hw.events[i].kind == 'X') {
-                seen_x = true;
+                x_seen++;
             }
             if (hw.events[i].kind == 'N' && hw.events[i].val == 1) {
-                assert(seen_x);
+                CHECK(x_seen == 2U);
             }
         }
-        assert(seen_x);
+        CHECK(x_seen == 2U);
     }
-    printf("[PASS] test_boot_verify_valid_and_bbm\n");
+
+    /* 2. Tampered boot_idb payload -> REJECTED even when BOTH boot_nor_a and boot_nor_b are valid! */
+    hw.nor[EC_NOR_BOOT_IDB_OFFSET + 0x8000U] ^= 0xFFU; /* tamper RKNS idblock */
+    hw.extend_count = 0U;
+    ec_core_state_init(&st, &hal);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_HASH);
+    CHECK(!res.ok && !res.idb_verified && !res.ap_npor_released && !hw.ap_npor_released);
+    CHECK(hw.en_n && !hw.rot_ec_oe && !hw.rot_ap_oe && st.halted_safe && hw.extend_count == 0U);
+
+    /* 3. Wrong flags on boot_idb (flags == 0 instead of EC_OPBN_FLAG_IDB) -> REJECTED! */
+    write_opbn_region(&hw, EC_NOR_BOOT_IDB_OFFSET, 0U, 2U, EC_OPBN_FLAG_NORMAL, payload_a, 128U);
+    ec_core_state_init(&st, &hal);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_FORMAT);
+    CHECK(!res.ok && !hw.ap_npor_released && hw.en_n);
+
+    /* 4. Failed GPIO writes (mux_set_sel, mux_set_en_n, rot_set_mux_oe) isolate fail-closed! */
+    write_boot_idb(&hw, 2U);
+    hw.fail_mux_set_sel = true;
+    ec_core_state_init(&st, &hal);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_IO);
+    CHECK(!hw.ap_npor_released && hw.en_n && !hw.rot_ec_oe && !hw.rot_ap_oe && st.halted_safe);
+    hw.fail_mux_set_sel = false;
+
+    hw.fail_mux_set_en_n_on_make = true;
+    ec_core_state_init(&st, &hal);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_IO);
+    CHECK(!hw.ap_npor_released && hw.en_n && !hw.rot_ec_oe && !hw.rot_ap_oe && st.halted_safe);
+    hw.fail_mux_set_en_n_on_make = false;
+
+    hw.fail_rot_set_mux_oe = true;
+    ec_core_state_init(&st, &hal);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_IO);
+    CHECK(!hw.ap_npor_released && hw.en_n && !hw.rot_ec_oe && !hw.rot_ap_oe && st.halted_safe);
+    hw.fail_rot_set_mux_oe = false;
+
+    printf("[PASS] test_boot_idb_and_bbm_and_gpio_faults\n");
 }
 
-static void test_boot_verify_fallbacks_and_tamper(uint8_t *nor_buf)
+static void test_strict_opbn_opem_and_trusted_floor(uint8_t *nor_buf)
 {
     mock_hw_t hw;
     ec_hal_t hal;
     ec_core_state_t st;
     ec_boot_result_t res;
-    static const uint8_t payload_a[256] = { 0x11, 0x22, 0x33 };
-    static const uint8_t payload_b[256] = { 0x44, 0x55, 0x66 };
+    uint8_t raw_opem[EC_OPEM_RECORD_SIZE];
+    ec_opem_record_t opem_dec;
+    ec_opbn_header_t opbn_dec;
+    uint8_t raw_opbn[EC_OPBN_HEADER_SIZE];
+    static const uint8_t payload_a[256] = { 0x11 };
+    static const uint8_t payload_b[256] = { 0x22 };
 
-    /* 1. Tampered Slot A payload -> fallback to Slot B. */
+    /* 1. OPEM min_rollback_counter == 0 MUST be rejected! */
+    memset(&opem_dec, 0, sizeof(opem_dec));
+    opem_dec.sequence = 1U;
+    opem_dec.active_slot = 0U;
+    opem_dec.tries_remaining = 3U;
+    opem_dec.boot_ok = 1U;
+    opem_dec.min_rollback_counter = 0U;
+    opem_dec.last_good_slot = 0U;
+    ec_opem_encode(&opem_dec, raw_opem);
+    CHECK(ec_opem_decode(raw_opem, &opem_dec) == EC_RC_ERR_FORMAT);
+
+    /* 2. OPBN flags == 2 / flags == 3 / flags == 1 on normal slot MUST be rejected! */
     mock_hw_init(&hw, nor_buf);
     hal = mock_make_hal(&hw);
-    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 1U, 0U, 3U, 0U, 1U, 1U);
-    write_boot_slot(&hw, 0U, 1U, 0U, payload_a, (uint32_t)sizeof(payload_a));
-    write_boot_slot(&hw, 1U, 1U, 0U, payload_b, (uint32_t)sizeof(payload_b));
-    hw.nor[EC_NOR_BOOT_A_OFFSET + EC_OPBN_HEADER_SIZE + 5U] ^= 0x01U;
+    write_boot_idb(&hw, 5U);
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 1U, 0U, 3U, 1U, 1U, 0U);
+    write_boot_slot(&hw, 0U, 5U, EC_OPBN_FLAG_IDB, payload_a, (uint32_t)sizeof(payload_a)); /* flags==2! */
+    write_boot_slot(&hw, 1U, 5U, 3U, payload_b, (uint32_t)sizeof(payload_b));               /* flags==3! */
 
     ec_core_state_init(&st, &hal);
-    assert(ec_boot_verify_and_release(&st, &hal, &res) == EC_RC_OK);
-    assert(res.ok && res.selected_slot == 1U && res.fallback_used && res.ap_npor_released && res.bbm_ok);
-    assert(st.watchdog_armed);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_FORMAT);
+    CHECK(!res.ok && !hw.ap_npor_released && hw.en_n);
 
-    /* 2. Tampered Slot A signature -> fallback to Slot B. */
+    /* Verify direct ec_opbn_decode rejects flags == 3 and oversized payload */
+    memset(&opbn_dec, 0, sizeof(opbn_dec));
+    opbn_dec.header_version = EC_OPBN_HEADER_VERSION;
+    opbn_dec.slot_id = 0U;
+    opbn_dec.rollback_counter = 1U;
+    opbn_dec.payload_size = EC_OPBN_IDB_MAX_PAYLOAD_SIZE + 1U;
+    opbn_dec.flags = EC_OPBN_FLAG_IDB;
+    ec_opbn_encode(&opbn_dec, raw_opbn);
+    CHECK(ec_opbn_decode(raw_opbn, &opbn_dec) == EC_RC_ERR_FORMAT);
+
+    opbn_dec.payload_size = 64U;
+    opbn_dec.flags = 3U;
+    ec_opbn_encode(&opbn_dec, raw_opbn);
+    CHECK(ec_opbn_decode(raw_opbn, &opbn_dec) == EC_RC_ERR_FORMAT);
+
+    /* 3. Forged OPEM min_rollback_counter=1 rejected when trusted_floor=5! */
+    mock_hw_init(&hw, nor_buf);
+    hw.trusted_floor = 5U;
+    hal = mock_make_hal(&hw);
+    write_boot_idb(&hw, 5U);
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 10U, 0U, 3U, 1U, 1U, 0U); /* forged low floor=1 */
+    write_boot_slot(&hw, 0U, 4U, EC_OPBN_FLAG_NORMAL, payload_a, (uint32_t)sizeof(payload_a));
+    write_boot_slot(&hw, 1U, 4U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
+
+    ec_core_state_init(&st, &hal);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_ROLLBACK);
+    CHECK(!res.ok && !hw.ap_npor_released && hw.en_n);
+
+    /* Also fail closed if rot_get_monotonic_floor is NULL or fails */
+    hw.fail_rot_get_floor = true;
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_IO);
+    hw.fail_rot_get_floor = false;
+    hal.rot_get_monotonic_floor = NULL;
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_ARG);
+    hal.rot_get_monotonic_floor = mock_rot_get_floor;
+
+    /* 4. trusted_floor advances ONLY after ACK_BOOT_OK (NOT during pending B boot)! */
+    mock_hw_init(&hw, nor_buf);
+    hw.trusted_floor = 2U;
+    hal = mock_make_hal(&hw);
+    write_boot_idb(&hw, 2U);
+    /* Slot A = v2 (last_good), pending OTA Slot B = v5 (boot_ok=0, tries=3) */
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 20U, 1U, 3U, 0U, 2U, 0U);
+    write_boot_slot(&hw, 0U, 2U, EC_OPBN_FLAG_NORMAL, payload_a, (uint32_t)sizeof(payload_a));
+    write_boot_slot(&hw, 1U, 5U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
+
+    ec_core_state_init(&st, &hal);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(res.selected_slot == 1U && res.rollback_counter == 5U);
+    CHECK(hw.trusted_floor == 2U && hw.floor_commit_count == 0U); /* NOT advanced yet! */
+    CHECK(st.env.min_rollback_counter == 2U && st.watchdog_armed);
+
+    /* ACK_BOOT_OK advances trusted_floor to 5, disarms watchdog, does NOT touch AP-owned NOR! */
+    CHECK(ec_boot_ack_ok(&st) == EC_RC_OK);
+    CHECK(hw.trusted_floor == 5U && hw.floor_commit_count == 1U);
+    CHECK(st.env.boot_ok == 1U && st.env.min_rollback_counter == 5U && !st.watchdog_armed);
+    CHECK(st.env_dirty && !hw.nor_written_while_ap_owned);
+
+    /* Second ACK_BOOT_OK is idempotent (no double sequence bump, no extra commit) */
+    {
+        uint32_t seq_before = st.env.sequence;
+        CHECK(ec_boot_ack_ok(&st) == EC_RC_OK);
+        CHECK(st.env.sequence == seq_before && hw.floor_commit_count == 1U);
+    }
+
+    /* 5. UINT32_MAX sequence wrap rejected (both boot commit and ACK_BOOT_OK) */
     mock_hw_init(&hw, nor_buf);
     hal = mock_make_hal(&hw);
-    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 2U, 0U, 3U, 1U, 1U, 1U);
-    write_boot_slot(&hw, 0U, 1U, 0U, payload_a, (uint32_t)sizeof(payload_a));
-    write_boot_slot(&hw, 1U, 1U, 0U, payload_b, (uint32_t)sizeof(payload_b));
-    hw.nor[EC_NOR_BOOT_A_OFFSET + 60U] ^= 0x80U;
-
+    write_boot_idb(&hw, 1U);
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, UINT32_MAX, 1U, 3U, 0U, 1U, 0U);
+    write_boot_slot(&hw, 0U, 1U, EC_OPBN_FLAG_NORMAL, payload_a, (uint32_t)sizeof(payload_a));
+    write_boot_slot(&hw, 1U, 1U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
     ec_core_state_init(&st, &hal);
-    assert(ec_boot_verify_and_release(&st, &hal, &res) == EC_RC_OK);
-    assert(res.ok && res.selected_slot == 1U && res.fallback_used);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_SEQ_OVERFLOW);
+    CHECK(!res.ok && !hw.ap_npor_released && hw.en_n);
 
-    /* 3. Non-zero reserved byte in Slot A -> fallback to Slot B. */
-    mock_hw_init(&hw, nor_buf);
-    hal = mock_make_hal(&hw);
-    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 3U, 0U, 3U, 1U, 1U, 1U);
-    write_boot_slot(&hw, 0U, 1U, 0U, payload_a, (uint32_t)sizeof(payload_a));
-    write_boot_slot(&hw, 1U, 1U, 0U, payload_b, (uint32_t)sizeof(payload_b));
-    hw.nor[EC_NOR_BOOT_A_OFFSET + 127U] = 0x01U;
-
+    /* Also reject UINT32_MAX wrap on ACK_BOOT_OK */
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, UINT32_MAX - 1U, 1U, 3U, 0U, 1U, 0U);
     ec_core_state_init(&st, &hal);
-    assert(ec_boot_verify_and_release(&st, &hal, &res) == EC_RC_OK);
-    assert(res.ok && res.selected_slot == 1U && res.fallback_used);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(st.env.sequence == UINT32_MAX);
+    CHECK(ec_boot_ack_ok(&st) == EC_RC_ERR_SEQ_OVERFLOW);
+    CHECK(st.env.sequence == UINT32_MAX && st.env.boot_ok == 0U);
 
-    /* 4. Both slots tampered -> AP_NPOR strictly LOW, mux Hi-Z isolated. */
-    mock_hw_init(&hw, nor_buf);
-    hal = mock_make_hal(&hw);
-    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 4U, 0U, 3U, 1U, 1U, 0U);
-    write_boot_slot(&hw, 0U, 1U, 0U, payload_a, (uint32_t)sizeof(payload_a));
-    write_boot_slot(&hw, 1U, 1U, 0U, payload_b, (uint32_t)sizeof(payload_b));
-    hw.nor[EC_NOR_BOOT_A_OFFSET + EC_OPBN_HEADER_SIZE] ^= 0xFFU;
-    hw.nor[EC_NOR_BOOT_B_OFFSET + EC_OPBN_HEADER_SIZE] ^= 0xFFU;
-
-    ec_core_state_init(&st, &hal);
-    assert(ec_boot_verify_and_release(&st, &hal, &res) != EC_RC_OK);
-    assert(!res.ok && !res.ap_npor_released && !hw.ap_npor_released);
-    assert(hw.en_n && st.halted_safe && !st.rot_verified && !hw.bbm_violation);
-
-    /* 5. Corrupted env_meta_a -> failover to env_meta_b. */
-    mock_hw_init(&hw, nor_buf);
-    hal = mock_make_hal(&hw);
-    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 99U, 0U, 3U, 1U, 1U, 0U);
-    hw.nor[EC_NOR_ENV_META_A_OFFSET + 10U] ^= 0x04U; /* break CRC & SHA-256 */
-    write_env_record(hw.nor, EC_NOR_ENV_META_B_OFFSET, 5U, 1U, 3U, 1U, 1U, 1U);
-    write_boot_slot(&hw, 0U, 1U, 0U, payload_a, (uint32_t)sizeof(payload_a));
-    write_boot_slot(&hw, 1U, 1U, 0U, payload_b, (uint32_t)sizeof(payload_b));
-
-    ec_core_state_init(&st, &hal);
-    assert(ec_boot_verify_and_release(&st, &hal, &res) == EC_RC_OK);
-    assert(res.env_source == EC_ENV_SOURCE_B && res.selected_slot == 1U && res.env_sequence == 5U);
-
-    /* 6. Rollback counter regression rejected. */
-    mock_hw_init(&hw, nor_buf);
-    hal = mock_make_hal(&hw);
-    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 6U, 0U, 3U, 1U, 5U, 1U);
-    write_boot_slot(&hw, 0U, 4U, 0U, payload_a, (uint32_t)sizeof(payload_a)); /* regressed! */
-    write_boot_slot(&hw, 1U, 5U, 0U, payload_b, (uint32_t)sizeof(payload_b)); /* valid! */
-
-    ec_core_state_init(&st, &hal);
-    assert(ec_boot_verify_and_release(&st, &hal, &res) == EC_RC_OK);
-    assert(res.selected_slot == 1U && res.fallback_used && res.rollback_counter == 5U);
-
-    /* 7. Both slots regressed -> fail closed with EC_RC_ERR_ROLLBACK. */
-    write_boot_slot(&hw, 1U, 3U, 0U, payload_b, (uint32_t)sizeof(payload_b));
-    ec_core_state_init(&st, &hal);
-    assert(ec_boot_verify_and_release(&st, &hal, &res) == EC_RC_ERR_ROLLBACK);
-    assert(!res.ok && !hw.ap_npor_released && st.halted_safe);
-
-    /* 8. Both env_meta corrupt -> fail closed with EC_RC_ERR_NO_VALID_ENV. */
-    mock_hw_init(&hw, nor_buf);
-    hal = mock_make_hal(&hw);
-    ec_core_state_init(&st, &hal);
-    assert(ec_boot_verify_and_release(&st, &hal, &res) == EC_RC_ERR_NO_VALID_ENV);
-    assert(!res.ok && res.env_source == EC_ENV_SOURCE_NONE && !hw.ap_npor_released && st.halted_safe);
-
-    printf("[PASS] test_boot_verify_fallbacks_and_tamper\n");
+    printf("[PASS] test_strict_opbn_opem_and_trusted_floor (flags/floor/UINT32_MAX/deferred-advance)\n");
 }
 
-static void test_protocol_all_opcodes_and_limits(void)
+static void test_watchdog_durable_rollback_powerloss_and_reverify(uint8_t *nor_buf)
+{
+    mock_hw_t hw;
+    ec_hal_t hal;
+    ec_core_state_t st;
+    ec_boot_result_t res;
+    static const uint8_t payload_a[256] = { 0xA1 };
+    static const uint8_t payload_b[256] = { 0xB2 };
+
+    /* 1. Full 3-attempt watchdog -> durable alternating OPEM -> actual rollback boots last_good_slot with boot_ok=0! */
+    mock_hw_init(&hw, nor_buf);
+    hw.trusted_floor = 2U;
+    hal = mock_make_hal(&hw);
+    write_boot_idb(&hw, 2U);
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 10U, 1U, 3U, 0U, 2U, 0U);
+    write_boot_slot(&hw, 0U, 2U, EC_OPBN_FLAG_NORMAL, payload_a, (uint32_t)sizeof(payload_a));
+    write_boot_slot(&hw, 1U, 5U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
+
+    ec_core_state_init(&st, &hal);
+    /* Attempt #1: consumes try 3->2, commits seq=11 to env_meta_b */
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(res.selected_slot == 1U && st.env.tries_remaining == 2U && st.env.sequence == 11U);
+    CHECK(st.env_source == EC_ENV_SOURCE_B && st.watchdog_armed && !st.rolled_back);
+
+    /* 59,999 ms MUST NOT trigger! */
+    CHECK(ec_watchdog_tick(&st, 59999U) == EC_RC_OK);
+    CHECK(st.reset_count == 0U && st.env.tries_remaining == 2U && st.env.active_slot == 1U);
+
+    /* +1 ms (60,000 ms): Attempt #2 -> consumes try 2->1, commits seq=12 to env_meta_a */
+    CHECK(ec_watchdog_tick(&st, 1U) == EC_RC_OK);
+    CHECK(st.reset_count == 1U && st.env.tries_remaining == 1U && st.env.sequence == 12U);
+    CHECK(st.env_source == EC_ENV_SOURCE_A && st.env.active_slot == 1U && hw.ap_npor_released);
+
+    /* +60,000 ms: Attempt #3 -> consumes try 1->0, commits seq=13 to env_meta_b */
+    CHECK(ec_watchdog_tick(&st, 60000U) == EC_RC_OK);
+    CHECK(st.reset_count == 2U && st.env.tries_remaining == 0U && st.env.sequence == 13U);
+    CHECK(st.env_source == EC_ENV_SOURCE_B && st.env.active_slot == 1U && hw.ap_npor_released);
+
+    /* +60,000 ms: 3rd attempt failed -> durable rollback ACTUALLY boots last_good_slot (0) with boot_ok=0! */
+    CHECK(ec_watchdog_tick(&st, 60000U) == EC_RC_OK);
+    CHECK(st.reset_count == 3U && st.rolled_back);
+    CHECK(st.env.active_slot == 0U && st.env.boot_ok == 0U && st.env.sequence == 14U);
+    CHECK(st.env_source == EC_ENV_SOURCE_A && hw.ap_npor_released && st.watchdog_armed);
+    CHECK(hw.extended_slot == 0U && hw.trusted_floor == 2U); /* Floor still 2 so Slot 0 v2 booted cleanly! */
+    /* Real ACK_BOOT_OK on rolled-back Slot 0 disarms watchdog and sets boot_ok=1 */
+    CHECK(ec_boot_ack_ok(&st) == EC_RC_OK);
+    CHECK(st.env.boot_ok == 1U && !st.watchdog_armed && st.env.last_good_slot == 0U);
+
+    /* 2. Watchdog retry MUST re-verify NOR (tampered Slot B + tampered Slot A -> refuses AP_NPOR=1!) */
+    mock_hw_init(&hw, nor_buf);
+    hal = mock_make_hal(&hw);
+    write_boot_idb(&hw, 1U);
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 1U, 1U, 3U, 0U, 1U, 0U);
+    write_boot_slot(&hw, 0U, 1U, EC_OPBN_FLAG_NORMAL, payload_a, (uint32_t)sizeof(payload_a));
+    write_boot_slot(&hw, 1U, 1U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
+    ec_core_state_init(&st, &hal);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(hw.ap_npor_released);
+
+    /* Tamper BOTH slots before retry fires -> watchdog MUST fail closed (AP_NPOR=0, U43 isolated)! */
+    hw.nor[EC_NOR_BOOT_A_OFFSET + EC_OPBN_HEADER_SIZE] ^= 0xFFU;
+    hw.nor[EC_NOR_BOOT_B_OFFSET + EC_OPBN_HEADER_SIZE] ^= 0xFFU;
+    CHECK(ec_watchdog_tick(&st, 60000U) == EC_RC_ERR_HASH);
+    CHECK(!hw.ap_npor_released && hw.en_n && st.halted_safe && !st.watchdog_armed);
+
+    /* 3. tries_remaining == 0 at startup reverts immediately to last_good_slot (boot_ok=0) */
+    mock_hw_init(&hw, nor_buf);
+    hal = mock_make_hal(&hw);
+    write_boot_idb(&hw, 1U);
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 50U, 1U, 0U, 0U, 1U, 0U);
+    write_boot_slot(&hw, 0U, 1U, EC_OPBN_FLAG_NORMAL, payload_a, (uint32_t)sizeof(payload_a));
+    write_boot_slot(&hw, 1U, 1U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
+    ec_core_state_init(&st, &hal);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(res.selected_slot == 0U && res.rolled_back && st.env.boot_ok == 0U && st.watchdog_armed);
+
+    /* 4. Power loss mid-env_meta commit leaves intact copy selectable on next boot! */
+    mock_hw_init(&hw, nor_buf);
+    hal = mock_make_hal(&hw);
+    write_boot_idb(&hw, 1U);
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 30U, 1U, 3U, 0U, 1U, 0U);
+    write_boot_slot(&hw, 0U, 1U, EC_OPBN_FLAG_NORMAL, payload_a, (uint32_t)sizeof(payload_a));
+    write_boot_slot(&hw, 1U, 1U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
+
+    hw.fail_nor_program_partial = true; /* Power cut midway writing env_meta_b! */
+    ec_core_state_init(&st, &hal);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_IO);
+    CHECK(!hw.ap_npor_released && hw.en_n);
+
+    /* Power restored: half-written env_meta_b is rejected, intact env_meta_a (seq=30) boots cleanly! */
+    hw.fail_nor_program_partial = false;
+    ec_core_state_init(&st, &hal);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(res.selected_slot == 1U && res.env_sequence == 31U && res.env_source == EC_ENV_SOURCE_B);
+
+    printf("[PASS] test_watchdog_durable_rollback_powerloss_and_reverify\n");
+}
+
+static void test_protocol_wake_null_hooks_and_i2c_combined(void)
 {
     mock_hw_t hw;
     uint8_t dummy_nor[16];
@@ -465,102 +1053,187 @@ static void test_protocol_all_opcodes_and_limits(void)
 
     memset(&hw, 0, sizeof(hw));
     hw.nor = dummy_nor;
+    hw.trusted_floor = 1U;
     hal = mock_make_hal(&hw);
     ec_core_state_init(&st, &hal);
 
     st.rails[0].voltage_mv = 3850U;
     st.rails[0].current_ma = 420;
     st.rails[0].power_mw = 1617U;
+    st.ec_i2c1_sda_hold_ns = 150U;
     st.battery_pd.vbat_mv = 3920U;
     st.battery_pd.ibat_ma = -350;
     st.battery_pd.pd_contract_mv = 9000U;
     st.battery_pd.pd_contract_ma = 2000U;
     st.battery_pd.pd_attached = 1U;
     st.rot_verified = true;
+    st.ap_npor_released = true;
     st.env.active_slot = 0U;
     st.env.last_good_slot = 1U;
     st.env.tries_remaining = 3U;
     st.env.boot_ok = 0U;
+    st.env.min_rollback_counter = 1U;
+    st.active_rollback_counter = 1U;
     st.watchdog_armed = true;
 
     /* 0x01 GET_SWITCH_STATE */
-    assert(ec_protocol_handle_cmd(&st, EC_OP_GET_SWITCH_STATE, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
-    assert(resp_len == EC_RESP_LEN_SWITCH_STATE && resp[0] == 0x1FU);
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_GET_SWITCH_STATE, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
+    CHECK(resp_len == EC_RESP_LEN_SWITCH_STATE && resp[0] == 0x1FU);
 
     /* 0x02 GET_RAIL_TELEMETRY */
-    assert(ec_protocol_handle_cmd(&st, EC_OP_GET_RAIL_TELEMETRY, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
-    assert(resp_len == EC_RESP_LEN_RAIL_TELEMETRY);
-    assert(ec_read_le16(&resp[0]) == 3850U);
-    assert(ec_read_le32(&resp[24]) == EC_I2C1_TARGET_SDA_HOLD_NS);
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_GET_RAIL_TELEMETRY, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
+    CHECK(resp_len == EC_RESP_LEN_RAIL_TELEMETRY && ec_read_le16(&resp[0]) == 3850U && ec_read_le32(&resp[24]) == 150U);
 
     /* 0x03 GET_BATTERY_PD */
-    assert(ec_protocol_handle_cmd(&st, EC_OP_GET_BATTERY_PD, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
-    assert(resp_len == EC_RESP_LEN_BATTERY_PD && ec_read_le16(&resp[0]) == 3920U);
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_GET_BATTERY_PD, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
+    CHECK(resp_len == EC_RESP_LEN_BATTERY_PD && ec_read_le16(&resp[0]) == 3920U);
 
     /* 0x04 GET_BOOT_STATUS */
-    assert(ec_protocol_handle_cmd(&st, EC_OP_GET_BOOT_STATUS, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
-    assert(resp_len == EC_RESP_LEN_BOOT_STATUS && resp[0] == 0U && resp[1] == 3U && resp[2] == 0U && resp[3] == 1U);
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_GET_BOOT_STATUS, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
+    CHECK(resp_len == EC_RESP_LEN_BOOT_STATUS && resp[0] == 0U && resp[1] == 3U && resp[2] == 0U && resp[3] == 1U);
 
-    /* 0x05 ACK_BOOT_OK */
-    assert(ec_protocol_handle_cmd(&st, EC_OP_ACK_BOOT_OK, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
-    assert(resp_len == EC_RESP_LEN_ACK_BOOT_OK && resp[1] == 1U && resp[2] == 0U);
-    assert(!st.watchdog_armed && st.env.last_good_slot == 0U);
+    /* 0x05 ACK_BOOT_OK rejects !ap_npor_released and halted_safe */
+    st.ap_npor_released = false;
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_ACK_BOOT_OK, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_ERR_BAD_STATE);
+    st.ap_npor_released = true;
+    st.halted_safe = true;
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_ACK_BOOT_OK, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_ERR_BAD_STATE);
+    st.halted_safe = false;
 
-    /* 0x06 GET_WAKE_REASON */
-    assert(ec_protocol_handle_cmd(&st, EC_OP_GET_WAKE_REASON, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
-    assert(resp_len == EC_RESP_LEN_WAKE_REASON && ec_read_le32(&resp[0]) == 0U);
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_ACK_BOOT_OK, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
+    CHECK(resp_len == EC_RESP_LEN_ACK_BOOT_OK && resp[1] == 1U && resp[2] == 0U && !st.watchdog_armed);
 
-    /* 0x07 SET_RTC_ALARM */
-    ec_write_le32(req, 3600U);
-    assert(ec_protocol_handle_cmd(&st, EC_OP_SET_RTC_ALARM, req, 4U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
-    assert(st.rtc_alarm_s == 3600U && hw.last_rtc_s == 3600U);
-    ec_write_le32(req, EC_RTC_ALARM_MAX_SECONDS + 1U);
-    assert(ec_protocol_handle_cmd(&st, EC_OP_SET_RTC_ALARM, req, 4U, resp, sizeof(resp), &resp_len) == EC_ERR_INVALID_ARG);
-    assert(st.rtc_alarm_s == 3600U);
+    /* 0x06 GET_WAKE_REASON: atomic read-to-clear + preserving concurrent new bit! */
+    ec_wake_set_button(&st, true, true);
+    CHECK(hw.int_n_asserted && (st.wake.wake_reason_mask & EC_WAKE_BTN_POWER) != 0U);
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_GET_WAKE_REASON, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
+    CHECK(resp_len == EC_RESP_LEN_WAKE_REASON && ec_read_le32(&resp[0]) == EC_WAKE_BTN_POWER && resp[4] == 0U);
+    CHECK(!hw.int_n_asserted && st.wake.wake_reason_mask == 0U);
+    /* Second read returns 0 */
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_GET_WAKE_REASON, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
+    CHECK(ec_read_le32(&resp[0]) == 0U);
 
-    /* 0x08 SET_CHARGE_LIMIT_CONSERVATIVE: valid tighten */
+    /* Concurrent new wake bit arriving between snapshot and pop MUST be preserved! */
+    ec_wake_signal_fusb302b(&st);
+    {
+        uint32_t snap_mask = st.wake.wake_reason_mask;
+        uint8_t snap_sw = st.wake.sw_transition_flags;
+        ec_wake_signal_modem_ri(&st); /* Arrives concurrently! */
+        ec_wake_pop_mask(&st, snap_mask, snap_sw);
+        CHECK(st.wake.wake_reason_mask == EC_WAKE_MODEM_RI);
+        CHECK(hw.int_n_asserted); /* Still asserted for preserved RI bit! */
+    }
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_GET_WAKE_REASON, NULL, 0U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
+    CHECK(ec_read_le32(&resp[0]) == EC_WAKE_MODEM_RI && !hw.int_n_asserted);
+
+    /* 0x07 SET_RTC_ALARM & 0x08 SET_CHARGE_LIMIT_CONSERVATIVE: NULL or failing HAL -> EC_ERR_BAD_STATE! */
+    hal.rtc_set_alarm_s = NULL;
+    hal.charger_set_conservative_limit = NULL;
+    snapshot = st;
+    ec_write_le32(req, 600U);
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_SET_RTC_ALARM, req, 4U, resp, sizeof(resp), &resp_len) == EC_ERR_BAD_STATE);
+    CHECK(memcmp(&st, &snapshot, sizeof(st)) == 0);
     ec_write_le16(&req[0], 4100U);
     ec_write_le16(&req[2], 1024U);
-    assert(ec_protocol_handle_cmd(&st, EC_OP_SET_CHARGE_LIMIT_CONSERVATIVE, req, 4U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
-    assert(st.battery_pd.charge_cap_mv == 4100U && st.battery_pd.charge_cap_ma == 1024U);
-    assert(hw.last_cap_mv == 4100U && hw.last_cap_ma == 1024U);
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_SET_CHARGE_LIMIT_CONSERVATIVE, req, 4U, resp, sizeof(resp), &resp_len) == EC_ERR_BAD_STATE);
+    CHECK(memcmp(&st, &snapshot, sizeof(st)) == 0);
 
-    /* 0x08 reject exceeding ceilings, zero, or nonsense low values with zero mutation */
+    /* Failing HAL hooks also return EC_ERR_BAD_STATE with zero mutation */
+    hal.rtc_set_alarm_s = mock_rtc_set;
+    hal.charger_set_conservative_limit = mock_charger_cap;
+    hw.fail_rtc_hook = true;
+    hw.fail_charger_hook = true;
+    ec_write_le32(req, 600U);
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_SET_RTC_ALARM, req, 4U, resp, sizeof(resp), &resp_len) == EC_ERR_BAD_STATE);
+    ec_write_le16(&req[0], 4100U);
+    ec_write_le16(&req[2], 1024U);
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_SET_CHARGE_LIMIT_CONSERVATIVE, req, 4U, resp, sizeof(resp), &resp_len) == EC_ERR_BAD_STATE);
+    CHECK(memcmp(&st, &snapshot, sizeof(st)) == 0);
+
+    /* Working hooks succeed and enforce ceilings */
+    hw.fail_rtc_hook = false;
+    hw.fail_charger_hook = false;
+    ec_write_le32(req, 3600U);
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_SET_RTC_ALARM, req, 4U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
+    CHECK(st.rtc_alarm_s == 3600U && hw.last_rtc_s == 3600U);
+    ec_write_le16(&req[0], 4100U);
+    ec_write_le16(&req[2], 1024U);
+    CHECK(ec_protocol_handle_cmd(&st, EC_OP_SET_CHARGE_LIMIT_CONSERVATIVE, req, 4U, resp, sizeof(resp), &resp_len) == EC_STATUS_OK);
+    CHECK(st.battery_pd.charge_cap_mv == 4100U && st.battery_pd.charge_cap_ma == 1024U);
+
+    /* Ceilings rejected with zero mutation */
     snapshot = st;
     {
         const uint16_t bad_cases[][2] = {
-            { 4209U, 1024U },
-            { 4400U, 2000U },
-            { 4100U, 2049U },
-            { 0U,    1024U },
-            { 4100U, 0U    },
-            { 3000U, 1024U },
-            { 4100U, 32U   },
+            { 4209U, 1024U }, { 4400U, 2000U }, { 4100U, 2049U },
+            { 0U, 1024U }, { 4100U, 0U }, { 3000U, 1024U }, { 4100U, 32U },
         };
         size_t k;
         for (k = 0U; k < sizeof(bad_cases) / sizeof(bad_cases[0]); ++k) {
             ec_write_le16(&req[0], bad_cases[k][0]);
             ec_write_le16(&req[2], bad_cases[k][1]);
-            assert(ec_protocol_handle_cmd(&st, EC_OP_SET_CHARGE_LIMIT_CONSERVATIVE, req, 4U, resp, sizeof(resp), &resp_len) == EC_ERR_POLICY_DENIED);
-            assert(memcmp(&st, &snapshot, sizeof(st)) == 0);
+            CHECK(ec_protocol_handle_cmd(&st, EC_OP_SET_CHARGE_LIMIT_CONSERVATIVE, req, 4U, resp, sizeof(resp), &resp_len) == EC_ERR_POLICY_DENIED);
+            CHECK(memcmp(&st, &snapshot, sizeof(st)) == 0);
         }
     }
 
-    /* ALL 248 unassigned opcodes (0x00, 0x09..0xFF) MUST return 0xFE with ZERO mutation */
+    /* ALL 248 unassigned opcodes return 0xFE with ZERO mutation */
     snapshot = st;
     for (op = 0; op <= 255; ++op) {
         if (op >= 0x01 && op <= 0x08) {
             continue;
         }
-        assert(ec_protocol_handle_cmd(&st, (uint8_t)op, req, 4U, resp, sizeof(resp), &resp_len) == EC_ERR_UNSUPPORTED);
-        assert(resp_len == 0U);
-        assert(memcmp(&st, &snapshot, sizeof(st)) == 0);
+        CHECK(ec_protocol_handle_cmd(&st, (uint8_t)op, req, 4U, resp, sizeof(resp), &resp_len) == EC_ERR_UNSUPPORTED);
+        CHECK(resp_len == 0U && memcmp(&st, &snapshot, sizeof(st)) == 0);
     }
 
-    printf("[PASS] test_protocol_all_opcodes_and_limits (8 allowed + 248 rejected w/ 0 mutation)\n");
+    /* Combined I2C write->repeated-START->read framing (dispatches ONCE, no stale bytes!) */
+    {
+        ec_i2c_target_ctx_t i2c;
+        uint8_t wire[9];
+        size_t k;
+
+        ec_i2c_target_init(&i2c);
+        ec_wake_signal_rtc_alarm(&st);
+        CHECK(st.wake.wake_reason_mask == EC_WAKE_RTC_ALARM);
+
+        /* Write opcode 0x06, then repeated-START + read 9 bytes, then STOP */
+        CHECK(ec_i2c_target_on_write_requested(&i2c) == EC_RC_OK);
+        CHECK(ec_i2c_target_on_write_received(&i2c, EC_OP_GET_WAKE_REASON) == EC_RC_OK);
+        CHECK(ec_i2c_target_on_read_requested(&i2c, &st, &wire[0]) == EC_RC_OK);
+        for (k = 1U; k < 9U; ++k) {
+            CHECK(ec_i2c_target_on_read_processed(&i2c, &wire[k]) == EC_RC_OK);
+        }
+        CHECK(wire[0] == EC_STATUS_OK);
+        CHECK(ec_read_le32(&wire[1]) == EC_WAKE_RTC_ALARM);
+        CHECK(st.wake.wake_reason_mask == 0U);
+
+        /* Latch a new wake bit BEFORE STOP: stop() MUST NOT double-dispatch 0x06 and eat it! */
+        ec_wake_signal_fusb302b(&st);
+        CHECK(ec_i2c_target_on_stop(&i2c, &st) == EC_RC_OK);
+        CHECK(st.wake.wake_reason_mask == EC_WAKE_FUSB302B_PD); /* Preserved! */
+
+        /* Stray read with no preceding write MUST NOT return stale bytes! */
+        CHECK(ec_i2c_target_on_read_requested(&i2c, &st, &wire[0]) == EC_RC_OK);
+        CHECK(wire[0] == EC_ERR_UNSUPPORTED);
+        CHECK(ec_i2c_target_on_stop(&i2c, &st) == EC_RC_OK);
+
+        /* Split write-STOP then separate read-STOP also works cleanly */
+        CHECK(ec_i2c_target_on_write_requested(&i2c) == EC_RC_OK);
+        CHECK(ec_i2c_target_on_write_received(&i2c, EC_OP_GET_WAKE_REASON) == EC_RC_OK);
+        CHECK(ec_i2c_target_on_stop(&i2c, &st) == EC_RC_OK);
+        CHECK(ec_i2c_target_on_read_requested(&i2c, &st, &wire[0]) == EC_RC_OK);
+        for (k = 1U; k < 9U; ++k) {
+            CHECK(ec_i2c_target_on_read_processed(&i2c, &wire[k]) == EC_RC_OK);
+        }
+        CHECK(ec_i2c_target_on_stop(&i2c, &st) == EC_RC_OK);
+        CHECK(wire[0] == EC_STATUS_OK && ec_read_le32(&wire[1]) == EC_WAKE_FUSB302B_PD);
+    }
+
+    printf("[PASS] test_protocol_wake_null_hooks_and_i2c_combined\n");
 }
 
-static void test_wake_latch_and_clear(void)
+static void test_wake_sw1_gating_and_all_sources(void)
 {
     mock_hw_t hw;
     ec_hal_t hal;
@@ -570,91 +1243,31 @@ static void test_wake_latch_and_clear(void)
     hal = mock_make_hal(&hw);
     ec_core_state_init(&st, &hal);
 
-    assert(!hw.int_n_asserted && st.wake.wake_reason_mask == 0U);
+    CHECK(!hw.int_n_asserted && st.wake.wake_reason_mask == 0U);
+    ec_wake_update_switches(&st, 0x1EU); /* Kill SW1 */
+    CHECK((st.wake.wake_reason_mask & EC_WAKE_SW1_CELL) != 0U && hw.int_n_asserted);
 
-    /* Kill SW1 (cellular) -> latches EC_WAKE_SW1_CELL and asserts EC_AP_INT_N. */
-    ec_wake_update_switches(&st, 0x1EU);
-    assert((st.wake.wake_reason_mask & EC_WAKE_SW1_CELL) != 0U);
-    assert(hw.int_n_asserted);
-
-    /* Spurious RI while SW1 is killed MUST be ignored. */
+    /* Spurious RI while SW1 is killed MUST be ignored */
     ec_wake_signal_modem_ri(&st);
-    assert((st.wake.wake_reason_mask & EC_WAKE_MODEM_RI) == 0U);
+    CHECK((st.wake.wake_reason_mask & EC_WAKE_MODEM_RI) == 0U);
 
-    /* Re-enable SW1 -> RI now latches cleanly. */
-    ec_wake_update_switches(&st, 0x1FU);
+    ec_wake_update_switches(&st, 0x1FU); /* Re-enable SW1 */
     ec_wake_signal_modem_ri(&st);
-    assert((st.wake.wake_reason_mask & EC_WAKE_MODEM_RI) != 0U);
+    CHECK((st.wake.wake_reason_mask & EC_WAKE_MODEM_RI) != 0U);
 
-    /* Buttons, FUSB302B, RTC alarm, SW2-SW5. */
     ec_wake_set_button(&st, true, true);
     ec_wake_set_button(&st, false, true);
     ec_wake_signal_fusb302b(&st);
     ec_wake_signal_rtc_alarm(&st);
-    ec_wake_update_switches(&st, 0x01U); /* kill SW2..SW5 */
-    assert(st.wake.wake_reason_mask == EC_WAKE_ALL_MASK);
+    ec_wake_update_switches(&st, 0x01U); /* Kill SW2..SW5 */
+    CHECK(st.wake.wake_reason_mask == EC_WAKE_ALL_MASK);
 
-    /* Partial clear keeps EC_AP_INT_N asserted. */
     ec_wake_clear(&st, EC_WAKE_MODEM_RI | EC_WAKE_BTN_POWER);
-    assert(hw.int_n_asserted);
-
-    /* Full clear deasserts EC_AP_INT_N. */
+    CHECK(hw.int_n_asserted);
     ec_wake_clear(&st, EC_WAKE_ALL_MASK);
-    assert(!hw.int_n_asserted && st.wake.wake_reason_mask == 0U && st.wake.sw_transition_flags == 0U);
+    CHECK(!hw.int_n_asserted && st.wake.wake_reason_mask == 0U && st.wake.sw_transition_flags == 0U);
 
-    printf("[PASS] test_wake_latch_and_clear\n");
-}
-
-static void test_watchdog_rollback_and_ack(void)
-{
-    mock_hw_t hw;
-    ec_hal_t hal;
-    ec_core_state_t st;
-
-    memset(&hw, 0, sizeof(hw));
-    hal = mock_make_hal(&hw);
-    ec_core_state_init(&st, &hal);
-
-    st.rot_verified = true;
-    st.env.active_slot = 1U;
-    st.env.last_good_slot = 0U;
-    st.env.tries_remaining = 3U;
-    st.env.boot_ok = 0U;
-    st.watchdog_armed = true;
-    st.ap_npor_released = true;
-
-    /* 59.999 s -> still armed, 3 tries remaining. */
-    assert(ec_watchdog_tick(&st, 59999U) == EC_RC_OK);
-    assert(st.watchdog_armed && st.env.tries_remaining == 3U && st.reset_count == 0U && !st.rolled_back);
-
-    /* +1 ms -> try 3->2, reset #1. */
-    assert(ec_watchdog_tick(&st, 1U) == EC_RC_OK);
-    assert(st.watchdog_armed && st.env.tries_remaining == 2U && st.reset_count == 1U && !st.rolled_back);
-
-    /* +60 s -> try 2->1, reset #2. */
-    assert(ec_watchdog_tick(&st, 60000U) == EC_RC_OK);
-    assert(st.watchdog_armed && st.env.tries_remaining == 1U && st.reset_count == 2U && !st.rolled_back);
-
-    /* +60 s -> try 1->0, reset #3, auto-rollback to last_good_slot (0). */
-    assert(ec_watchdog_tick(&st, 60000U) == EC_RC_OK);
-    assert(!st.watchdog_armed && st.rolled_back && st.reset_count == 3U);
-    assert(st.env.active_slot == 0U && st.env.boot_ok == 1U && !hw.ap_npor_released);
-
-    /* Verify ACK_BOOT_OK disarms watchdog before expiry. */
-    ec_core_state_init(&st, &hal);
-    st.rot_verified = true;
-    st.env.active_slot = 1U;
-    st.env.last_good_slot = 0U;
-    st.env.tries_remaining = 3U;
-    st.env.boot_ok = 0U;
-    st.watchdog_armed = true;
-    assert(ec_watchdog_tick(&st, 30000U) == EC_RC_OK);
-    assert(ec_boot_ack_ok(&st) == EC_RC_OK);
-    assert(!st.watchdog_armed && st.env.boot_ok == 1U && st.env.last_good_slot == 1U);
-    assert(ec_watchdog_tick(&st, 240000U) == EC_RC_OK);
-    assert(st.reset_count == 0U && !st.rolled_back);
-
-    printf("[PASS] test_watchdog_rollback_and_ack\n");
+    printf("[PASS] test_wake_sw1_gating_and_all_sources\n");
 }
 
 int main(void)
@@ -666,14 +1279,15 @@ int main(void)
     }
 
     test_sha256_and_crc32_vectors();
-    test_i2c_timingr();
-    test_boot_verify_valid_and_bbm(nor_buf);
-    test_boot_verify_fallbacks_and_tamper(nor_buf);
-    test_protocol_all_opcodes_and_limits();
-    test_wake_latch_and_clear();
-    test_watchdog_rollback_and_ack();
+    test_i2c_timingr_and_readback_rejection();
+    test_w25q256_wire_4b_vs_3b_wrap(nor_buf);
+    test_boot_idb_and_bbm_and_gpio_faults(nor_buf);
+    test_strict_opbn_opem_and_trusted_floor(nor_buf);
+    test_watchdog_durable_rollback_powerloss_and_reverify(nor_buf);
+    test_protocol_wake_null_hooks_and_i2c_combined();
+    test_wake_sw1_gating_and_all_sources();
 
     free(nor_buf);
-    printf("[PASS] All test_ec_core suites passed.\n");
+    printf("[PASS] All test_ec_core closure suites passed.\n");
     return 0;
 }

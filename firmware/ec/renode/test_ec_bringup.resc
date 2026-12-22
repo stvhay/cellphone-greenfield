@@ -1,20 +1,28 @@
 :name: OpenPhone Rev B EC (STM32U575RIT6) Pre-Silicon Bring-Up
-:description: Loads the STM32U575 EC platform model for Renode 1.17.1 verification.
+:description: Loads the Renode 1.17.1 STM32 peripheral scaffold and verifies Rev B bus attachments.
 
 using sysbus
 $name?="openphone-ec-revb"
 mach create $name
 machine LoadPlatformDescription $ORIGIN/openphone_ec_stm32u575.repl
 
-# If $elf is provided (Zephyr build output), load it and verify console banners.
-# Example:
-#   renode --disable-xwt -e '$elf=@build/zephyr/zephyr.elf; i @test_ec_bringup.resc; start'
+macro verify_platform
+"""
+    peripherals
+    sysbus.i2c1
+    sysbus.i2c2
+    sysbus.i2c3
+    sysbus.spi3
+    sysbus.spi3.u24_nor
+    echo "OPENPHONE_EC_RENODE_BRINGUP_OK"
+"""
+
+# Optional ELF loader macro when running with a compiled firmware image:
+#   renode --disable-xwt -e '$elf=@build/zephyr/zephyr.elf; i @test_ec_bringup.resc; runMacro $reset; start'
 macro reset
 """
     sysbus LoadELF $elf
 """
 
 showAnalyzer usart1
-
-echo "OpenPhone Rev B STM32U575 Renode platform loaded successfully."
-echo "Peripherals: i2c1 (bq25890@0x6a, ina232@0x40/41/44/4a), i2c2 (AP_EC_I2C@0x38), i2c3 (fusb302b@0x22), u24_nor_mem (32 MiB)"
+runMacro $verify_platform

@@ -2,17 +2,19 @@
  * OpenPhone Rev B Zephyr Devicetree Overlay — U3 STM32U575RIT6 (LQFP-64)
  * SPDX-License-Identifier: Apache-2.0
  *
- * Pin assignments match ADR 0009 Rev B delta & Phase 4a U3 netlist:
- *   I2C1 (charger 0x6a, INA232 0x40/0x41/0x44/0x4a): PB6 (58 SCL), PB7 (59 SDA)
+ * Pin assignments & hardware contracts (ADR 0009, D1-R2 / D4-R2 / D6-R2):
+ *   I2C1 (BQ25890 0x6a, INA232 U27=0x48, U28=0x49, U30=0x4a, U31=0x4b): PB6 (58 SCL), PB7 (59 SDA)
  *   I2C2 (AP_EC_I2C target 0x38):                    PB13 (34 SCL), PB14 (35 SDA)
  *   I2C3 (FUSB302B 0x22):                            PC0 (8 SCL), PC1 (9 SDA)
- *   SPI1 (TROPIC01 RoT):                             PA4 (20), PA5 (21), PA6 (22), PA7 (23)
- *   SPI3 (U24 W25Q256 32 MiB NOR):                   PA15 (50), PC10 (51), PC11 (52), PC12 (53)
+ *   SPI1 (TROPIC01 RoT behind TXU0304 PB1/PB2 OEs):  PA4 (20), PA5 (21), PA6 (22), PA7 (23)
+ *   SPI3 (U24 W25Q256 32 MiB NOR behind U43):        PA15 (50 CS), PC10 (51), PC11 (52), PC12 (53)
  *   USART1 (EC debug console, 1.8 V):                PA9 (42), PA10 (43)
  *   SWD (1.8 V):                                     PA13 (46), PA14 (49), NRST (7)
- *   EC_AP_INT_N (OD):                                PB12 (33)
+ *   EC_AP_INT_N (OD active-LOW):                     PB12 (33)
  *   EC_AP_RST_REL_H / AP_NPOR (ext 10k PD):          PB0 (26)
- *   U43 TMUX1574 NOR mux:                            PB3 (55 SEL, 10k PD->EC), PB4 (56 EN_N, 10k PU->Hi-Z)
+ *   U2 TROPIC01 TXU0304 BBM OEs (ext 10k PD):        PB1 (27 EC_OE), PB2 (28 AP_OE)
+ *   U43 TMUX1574PWR NOR mux (physical levels):       PB3 (55 SEL: 0=A/EC SPI3, 1=B/AP FSPI_M2),
+ *                                                    PB4 (56 EN_N: 1=Hi-Z isolated, 0=enabled)
  *   U45 TMUX1574 audio mux:                          PB5 (57 SEL, 10k PD->U1)
  *   Y3 12.288 MHz osc enable (ext 10k PD):           PB8 (61)
  *   SW1-isolated EG25-G RI wake (WKUP5):             PC5 (25)
@@ -21,126 +23,95 @@
  */
 
 / {
-    aliases {
-        ap-rst-rel = &ec_ap_rst_rel;
-        ap-int-n = &ec_ap_int_n;
-        nor-mux-sel = &u43_nor_mux_sel;
-        nor-mux-en-n = &u43_nor_mux_en_n;
-        audio-mux-sel = &u45_audio_mux_sel;
-        osc-12m288-en = &y3_osc_en;
-    };
-
     chosen {
         zephyr,console = &usart1;
         zephyr,shell-uart = &usart1;
     };
 
-    ec_control_gpios {
+    /* D6-R2: EC output control pins use physical GPIO_ACTIVE_HIGH so logical 1 == physical HIGH.
+     * Only PB12 EC_AP_INT_N remains active-LOW open-drain. */
+    zephyr,user {
+        ap-rst-rel-gpios    = <&gpiob 0 GPIO_ACTIVE_HIGH>;                     /* pin 26, ext 10k PD */
+        rot-ec-oe-gpios     = <&gpiob 1 GPIO_ACTIVE_HIGH>;                     /* pin 27, U2 EC->RoT OE */
+        rot-ap-oe-gpios     = <&gpiob 2 GPIO_ACTIVE_HIGH>;                     /* pin 28, U2 AP->RoT OE */
+        nor-mux-sel-gpios   = <&gpiob 3 GPIO_ACTIVE_HIGH>;                     /* pin 55, U43 SEL: 0=EC, 1=AP */
+        nor-mux-en-n-gpios  = <&gpiob 4 GPIO_ACTIVE_HIGH>;                     /* pin 56, U43 EN_N: 1=Hi-Z, 0=ON */
+        audio-mux-sel-gpios = <&gpiob 5 GPIO_ACTIVE_HIGH>;                     /* pin 57, U45 SEL */
+        osc-12m288-en-gpios = <&gpiob 8 GPIO_ACTIVE_HIGH>;                     /* pin 61, Y3 12.288 MHz EN */
+        ap-int-n-gpios      = <&gpiob 12 (GPIO_OPEN_DRAIN | GPIO_ACTIVE_LOW)>; /* pin 33, EC_AP_INT_N */
+    };
+
+    /* Physical input switches, buttons, and SW1-isolated modem RI wake. */
+    ec_input_gpios {
         compatible = "gpio-keys";
-
-        ec_ap_rst_rel: ap_rst_rel {
-            gpios = <&gpiob 0 GPIO_ACTIVE_HIGH>; /* pin 26, ext 10k PD */
-            label = "EC_AP_RST_REL_H";
-        };
-
-        ec_ap_int_n: ap_int_n {
-            gpios = <&gpiob 12 (GPIO_OPEN_DRAIN | GPIO_ACTIVE_LOW)>; /* pin 33 */
-            label = "EC_AP_INT_N";
-        };
-
-        u43_nor_mux_sel: nor_mux_sel {
-            gpios = <&gpiob 3 GPIO_ACTIVE_HIGH>; /* pin 55, ext 10k PD -> U3 owns at reset */
-            label = "U43_NOR_MUX_SEL";
-        };
-
-        u43_nor_mux_en_n: nor_mux_en_n {
-            gpios = <&gpiob 4 GPIO_ACTIVE_LOW>; /* pin 56, ext 10k PU -> Hi-Z BBM at reset */
-            label = "U43_NOR_MUX_EN_N";
-        };
-
-        u45_audio_mux_sel: audio_mux_sel {
-            gpios = <&gpiob 5 GPIO_ACTIVE_HIGH>; /* pin 57, ext 10k PD -> U1 I2S0 default */
-            label = "U45_AUDIO_MUX_SEL";
-        };
-
-        y3_osc_en: osc_12m288_en {
-            gpios = <&gpiob 8 GPIO_ACTIVE_HIGH>; /* pin 61, ext 10k PD */
-            label = "Y3_12M288_EN";
-        };
 
         modem_ri_wake: modem_ri {
             gpios = <&gpioc 5 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>; /* pin 25 WKUP5 */
-            label = "EG25G_RI_ISOLATED";
         };
 
         btn_volume_n: btn_volume {
             gpios = <&gpioa 0 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>; /* pin 14 */
-            label = "BTN_VOLUME_N";
         };
 
         btn_power_n: btn_power {
             gpios = <&gpioa 3 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>; /* pin 17 */
-            label = "BTN_POWER_N";
         };
 
         kill_sw_cell: kill_sw_cell {
             gpios = <&gpioc 6 GPIO_ACTIVE_HIGH>; /* pin 37 */
-            label = "KILL_SW_CELL";
         };
 
         kill_sw_wifi: kill_sw_wifi {
             gpios = <&gpioc 7 GPIO_ACTIVE_HIGH>; /* pin 38 */
-            label = "KILL_SW_WIFI";
         };
 
         kill_sw_mic_n: kill_sw_mic_n {
             gpios = <&gpioc 8 GPIO_ACTIVE_LOW>; /* pin 39 */
-            label = "EC_KILL_SW_MIC_N";
         };
 
         kill_sw_cam: kill_sw_cam {
             gpios = <&gpioc 9 GPIO_ACTIVE_HIGH>; /* pin 40 */
-            label = "KILL_SW_CAM";
         };
 
         kill_sw_gnss: kill_sw_gnss {
             gpios = <&gpioa 8 GPIO_ACTIVE_HIGH>; /* pin 41 */
-            label = "KILL_SW_GNSS";
         };
     };
 };
 
-/* ec_i2c1: BQ25890 (0x6a) + INA232 (0x40, 0x41, 0x44, 0x4a).
- * Enforce TI >= 100 ns t_HD;DAT (150 ns target) for U30 (0x4a, A0=SDA). */
+/* D4-R2 ec_i2c1: BQ25890 (0x6a) + INA232 (U27=0x48, U28=0x49, U30=0x4a, U31=0x4b).
+ * Enforce TI >= 100 ns t_HD;DAT (150 ns target) for U30 (0x4a, A0=SDA):
+ *   160 MHz PCLK, 400 kHz FM -> TIMINGR = 0x30962939 (PRESC=3, SCLDEL=9, SDADEL=6 -> 150 ns hold). */
 &i2c1 {
     status = "okay";
     pinctrl-0 = <&i2c1_scl_pb6 &i2c1_sda_pb7>;
     pinctrl-names = "default";
     clock-frequency = <I2C_BITRATE_FAST>;
+    timings = <160000000 400000 0x30962939>;
 
     bq25890: charger@6a {
         compatible = "ti,bq25890";
         reg = <0x6a>;
     };
 
-    ina232_rs1: ina232@40 {
+    ina232_rs1: ina232@48 {
         compatible = "ti,ina232";
-        reg = <0x40>;
+        reg = <0x48>;
     };
 
-    ina232_rs2: ina232@41 {
+    ina232_rs2: ina232@49 {
         compatible = "ti,ina232";
-        reg = <0x41>;
+        reg = <0x49>;
     };
 
-    ina232_rs3: ina232@44 {
-        compatible = "ti,ina232";
-        reg = <0x44>;
-    };
-
-    ina232_rs4: ina232@4a {
+    ina232_rs3: ina232@4a {
         compatible = "ti,ina232";
         reg = <0x4a>;
+    };
+
+    ina232_rs4: ina232@4b {
+        compatible = "ti,ina232";
+        reg = <0x4b>;
     };
 };
 
@@ -165,18 +136,19 @@
     };
 };
 
-/* TROPIC01 Root of Trust (SPI1). */
+/* TROPIC01 Root of Trust (SPI1, behind TXU0304 PB1/PB2 BBM OEs). */
 &spi1 {
     status = "okay";
     pinctrl-0 = <&spi1_nss_pa4 &spi1_sck_pa5 &spi1_miso_pa6 &spi1_mosi_pa7>;
     pinctrl-names = "default";
 };
 
-/* U24 W25Q256JWEIQ 32 MiB SPI NOR (behind U43 TMUX1574 break-before-make mux). */
+/* D1-R2: U24 W25Q256JWEIQ 32 MiB SPI NOR (behind U43 TMUX1574 break-before-make mux). */
 &spi3 {
     status = "okay";
-    pinctrl-0 = <&spi3_nss_pa15 &spi3_sck_pc10 &spi3_miso_pc11 &spi3_mosi_pc12>;
+    pinctrl-0 = <&spi3_sck_pc10 &spi3_miso_pc11 &spi3_mosi_pc12>;
     pinctrl-names = "default";
+    cs-gpios = <&gpioa 15 GPIO_ACTIVE_LOW>;
 
     u24_nor: w25q256@0 {
         compatible = "jedec,spi-nor";
@@ -189,43 +161,43 @@
             #address-cells = <1>;
             #size-cells = <1>;
 
-            nor_header: partition@0 {
-                label = "nor_header";
-                reg = <0x00000000 0x00010000>;
+            boot_idb: partition@0 {
+                label = "boot_idb";
+                reg = <0x00000000 0x00080000>; /* 512 KiB; 0x8000 holds RKNS idblock */
                 read-only;
             };
 
-            boot_nor_a: partition@10000 {
+            boot_nor_a: partition@80000 {
                 label = "boot_nor_a";
-                reg = <0x00010000 0x00400000>;
+                reg = <0x00080000 0x00380000>; /* 3.5 MiB */
                 read-only;
             };
 
-            boot_nor_b: partition@410000 {
+            boot_nor_b: partition@400000 {
                 label = "boot_nor_b";
-                reg = <0x00410000 0x00400000>;
+                reg = <0x00400000 0x00380000>; /* 3.5 MiB */
                 read-only;
             };
 
-            recovery: partition@810000 {
+            recovery: partition@780000 {
                 label = "recovery";
-                reg = <0x00810000 0x01700000>;
+                reg = <0x00780000 0x01780000>; /* 23.5 MiB */
                 read-only;
             };
 
-            env_meta_a: partition@1f10000 {
+            env_meta_a: partition@1f00000 {
                 label = "env_meta_a";
-                reg = <0x01F10000 0x00040000>;
+                reg = <0x01F00000 0x00040000>; /* 256 KiB */
             };
 
-            env_meta_b: partition@1f50000 {
+            env_meta_b: partition@1f40000 {
                 label = "env_meta_b";
-                reg = <0x01F50000 0x00040000>;
+                reg = <0x01F40000 0x00040000>; /* 256 KiB */
             };
 
-            tropic01_nv_reserved: partition@1f90000 {
+            tropic01_nv_reserved: partition@1f80000 {
                 label = "tropic01_nv_reserved";
-                reg = <0x01F90000 0x00070000>;
+                reg = <0x01F80000 0x00080000>; /* 512 KiB */
             };
         };
     };

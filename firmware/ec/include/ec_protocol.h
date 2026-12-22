@@ -9,6 +9,7 @@
 #ifndef OPENPHONE_EC_PROTOCOL_H_
 #define OPENPHONE_EC_PROTOCOL_H_
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -31,6 +32,18 @@ extern "C" {
 #define EC_OP_SET_RTC_ALARM                 0x07U
 #define EC_OP_SET_CHARGE_LIMIT_CONSERVATIVE 0x08U
 
+/* Opcode directions (must match ap_ec_i2c_protocol.json "direction"). */
+#define EC_OP_DIR_READ                          0U
+#define EC_OP_DIR_WRITE                         1U
+#define EC_OP_DIR_GET_SWITCH_STATE              EC_OP_DIR_READ
+#define EC_OP_DIR_GET_RAIL_TELEMETRY            EC_OP_DIR_READ
+#define EC_OP_DIR_GET_BATTERY_PD                EC_OP_DIR_READ
+#define EC_OP_DIR_GET_BOOT_STATUS               EC_OP_DIR_READ
+#define EC_OP_DIR_ACK_BOOT_OK                   EC_OP_DIR_WRITE
+#define EC_OP_DIR_GET_WAKE_REASON               EC_OP_DIR_READ
+#define EC_OP_DIR_SET_RTC_ALARM                 EC_OP_DIR_WRITE
+#define EC_OP_DIR_SET_CHARGE_LIMIT_CONSERVATIVE EC_OP_DIR_WRITE
+
 /* Status codes returned by AP_EC_I2C command handler. */
 #define EC_STATUS_OK                    0x00U
 #define EC_ERR_BAD_LEN                  0xFAU
@@ -50,6 +63,10 @@ extern "C" {
 
 /* Maximum response buffer size (bytes). */
 #define EC_PROTO_MAX_RESP_LEN           64U
+
+/* I2C target transaction framing buffers (zero dynamic allocation). */
+#define EC_I2C_TARGET_RX_CAP            32U
+#define EC_I2C_TARGET_TX_CAP            (1U + EC_PROTO_MAX_RESP_LEN)
 
 /* Wake reason bitmask bits (GET_WAKE_REASON / ec_wake). */
 #define EC_WAKE_BTN_POWER               (1U << 0)
@@ -83,6 +100,18 @@ extern "C" {
 
 struct ec_core_state;
 
+typedef struct ec_i2c_target_ctx {
+    uint8_t rx_buf[EC_I2C_TARGET_RX_CAP];
+    size_t  rx_len;
+    bool    rx_overflow;
+    bool    rx_pending_dispatch;
+    uint8_t tx_buf[EC_I2C_TARGET_TX_CAP];
+    size_t  tx_len;
+    size_t  tx_pos;
+    bool    tx_ready;
+    bool    tx_reading;
+} ec_i2c_target_ctx_t;
+
 uint8_t ec_protocol_handle_cmd(struct ec_core_state *state,
                                uint8_t opcode,
                                const uint8_t *req,
@@ -90,6 +119,16 @@ uint8_t ec_protocol_handle_cmd(struct ec_core_state *state,
                                uint8_t *resp,
                                size_t resp_cap,
                                size_t *resp_len_out);
+
+/* Combined write->repeated-START->read and split write/read I2C target helpers. */
+void ec_i2c_target_init(ec_i2c_target_ctx_t *t);
+int  ec_i2c_target_on_write_requested(ec_i2c_target_ctx_t *t);
+int  ec_i2c_target_on_write_received(ec_i2c_target_ctx_t *t, uint8_t val);
+int  ec_i2c_target_on_read_requested(ec_i2c_target_ctx_t *t,
+                                     struct ec_core_state *state,
+                                     uint8_t *val_out);
+int  ec_i2c_target_on_read_processed(ec_i2c_target_ctx_t *t, uint8_t *val_out);
+int  ec_i2c_target_on_stop(ec_i2c_target_ctx_t *t, struct ec_core_state *state);
 
 #ifdef __cplusplus
 }

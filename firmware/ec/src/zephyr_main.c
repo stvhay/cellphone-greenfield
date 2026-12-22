@@ -2,7 +2,7 @@
  * Copyright (c) 2026 cellphone-greenfield contributors
  * SPDX-License-Identifier: Apache-2.0
  *
- * Zephyr RTOS entry point and STM32U575Rev B peripheral glue.
+ * Zephyr RTOS entry point and STM32U575 Rev B peripheral glue.
  * Guarded by __ZEPHYR__ so the core C11 files compile cleanly on host toolchains.
  */
 
@@ -14,55 +14,125 @@
 #include <zephyr/drivers/spi.h>
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/sys/sys_io.h>
 #include <string.h>
 
 #include "ec_core.h"
 
 LOG_MODULE_REGISTER(openphone_ec, LOG_LEVEL_INF);
 
-static const struct gpio_dt_spec ap_npor_gpio = GPIO_DT_SPEC_GET(DT_ALIAS(ap_rst_rel), gpios);
-static const struct gpio_dt_spec ap_int_n_gpio = GPIO_DT_SPEC_GET(DT_ALIAS(ap_int_n), gpios);
-static const struct gpio_dt_spec nor_mux_sel_gpio = GPIO_DT_SPEC_GET(DT_ALIAS(nor_mux_sel), gpios);
-static const struct gpio_dt_spec nor_mux_en_n_gpio = GPIO_DT_SPEC_GET(DT_ALIAS(nor_mux_en_n), gpios);
-static const struct gpio_dt_spec audio_mux_sel_gpio = GPIO_DT_SPEC_GET(DT_ALIAS(audio_mux_sel), gpios);
-static const struct gpio_dt_spec osc_12m288_en_gpio = GPIO_DT_SPEC_GET(DT_ALIAS(osc_12m288_en), gpios);
+#define ZEPHYR_USER_NODE DT_PATH(zephyr_user)
+
+/* Output GPIOs from zephyr,user (physical GPIO_ACTIVE_HIGH; PB12 OD active-LOW). */
+static const struct gpio_dt_spec ap_npor_gpio       = GPIO_DT_SPEC_GET(ZEPHYR_USER_NODE, ap_rst_rel_gpios);
+static const struct gpio_dt_spec rot_ec_oe_gpio     = GPIO_DT_SPEC_GET(ZEPHYR_USER_NODE, rot_ec_oe_gpios);
+static const struct gpio_dt_spec rot_ap_oe_gpio     = GPIO_DT_SPEC_GET(ZEPHYR_USER_NODE, rot_ap_oe_gpios);
+static const struct gpio_dt_spec nor_mux_sel_gpio   = GPIO_DT_SPEC_GET(ZEPHYR_USER_NODE, nor_mux_sel_gpios);
+static const struct gpio_dt_spec nor_mux_en_n_gpio  = GPIO_DT_SPEC_GET(ZEPHYR_USER_NODE, nor_mux_en_n_gpios);
+static const struct gpio_dt_spec audio_mux_sel_gpio = GPIO_DT_SPEC_GET(ZEPHYR_USER_NODE, audio_mux_sel_gpios);
+static const struct gpio_dt_spec osc_12m288_en_gpio = GPIO_DT_SPEC_GET(ZEPHYR_USER_NODE, osc_12m288_en_gpios);
+static const struct gpio_dt_spec ap_int_n_gpio      = GPIO_DT_SPEC_GET(ZEPHYR_USER_NODE, ap_int_n_gpios);
+
+/* Input GPIOs from gpio-keys (SW1-SW5, BTN_POWER_N, BTN_VOLUME_N, EG25-G RI). */
+static const struct gpio_dt_spec kill_sw_cell_gpio  = GPIO_DT_SPEC_GET(DT_NODELABEL(kill_sw_cell), gpios);
+static const struct gpio_dt_spec kill_sw_wifi_gpio  = GPIO_DT_SPEC_GET(DT_NODELABEL(kill_sw_wifi), gpios);
+static const struct gpio_dt_spec kill_sw_mic_n_gpio = GPIO_DT_SPEC_GET(DT_NODELABEL(kill_sw_mic_n), gpios);
+static const struct gpio_dt_spec kill_sw_cam_gpio   = GPIO_DT_SPEC_GET(DT_NODELABEL(kill_sw_cam), gpios);
+static const struct gpio_dt_spec kill_sw_gnss_gpio  = GPIO_DT_SPEC_GET(DT_NODELABEL(kill_sw_gnss), gpios);
+static const struct gpio_dt_spec btn_power_gpio     = GPIO_DT_SPEC_GET(DT_NODELABEL(btn_power_n), gpios);
+static const struct gpio_dt_spec btn_volume_gpio    = GPIO_DT_SPEC_GET(DT_NODELABEL(btn_volume_n), gpios);
+static const struct gpio_dt_spec modem_ri_gpio      = GPIO_DT_SPEC_GET(DT_NODELABEL(modem_ri_wake), gpios);
 
 static const struct device *i2c1_dev = DEVICE_DT_GET(DT_NODELABEL(i2c1));
 static const struct device *i2c2_dev = DEVICE_DT_GET(DT_NODELABEL(i2c2));
 static const struct device *spi1_dev = DEVICE_DT_GET(DT_NODELABEL(spi1));
-static const struct device *spi3_dev = DEVICE_DT_GET(DT_NODELABEL(spi3));
+static const struct spi_dt_spec u24_nor_spi =
+    SPI_DT_SPEC_GET(DT_NODELABEL(u24_nor), SPI_WORD_SET(8) | SPI_TRANSFER_MSB, 0U);
+
+/* STM32U575 I2C1 register offsets (RM0456) for TIMINGR programming & readback verification. */
+#define STM32U5_I2C1_BASE    DT_REG_ADDR(DT_NODELABEL(i2c1))
+#define STM32U5_I2C_CR1_OFF  0x00U
+#define STM32U5_I2C_TIMINGR_OFF 0x10U
+#define STM32U5_I2C_CR1_PE   BIT(0)
+#define EC_STM32U5_PCLK_HZ   160000000U
+#define EC_I2C1_BUS_FREQ_HZ  400000U
 
 static ec_core_state_t g_ec_state;
+static ec_i2c_target_ctx_t g_i2c_target_ctx;
+static struct k_spinlock g_ec_lock;
+static uint32_t g_rot_monotonic_floor = 1U;
 
-/* I2C2 target (AP_EC_I2C @ 0x38) transaction staging buffer. */
-static uint8_t g_i2c_rx_buf[32];
-static size_t g_i2c_rx_len;
-static uint8_t g_i2c_tx_buf[1U + EC_PROTO_MAX_RESP_LEN];
-static size_t g_i2c_tx_len;
-static size_t g_i2c_tx_pos;
+/* GPIO interrupt callbacks + deferred work item for sampling input pins safely. */
+static struct gpio_callback g_gpio_cb_a;
+static struct gpio_callback g_gpio_cb_c;
+static struct k_work g_input_sample_work;
+static volatile bool g_ri_irq_pending;
+
+static int zephyr_spi3_xfer(void *spi_ctx,
+                            const uint8_t *tx_hdr,
+                            size_t tx_hdr_len,
+                            const uint8_t *tx_payload,
+                            size_t tx_payload_len,
+                            uint8_t *rx_payload,
+                            size_t rx_payload_len)
+{
+    ARG_UNUSED(spi_ctx);
+    struct spi_buf tx_bufs[2];
+    size_t tx_count = 0U;
+    struct spi_buf rx_bufs[2];
+    size_t rx_count = 0U;
+    struct spi_buf_set tx_set;
+    struct spi_buf_set rx_set;
+
+    if (!spi_is_ready_dt(&u24_nor_spi)) {
+        return -ENODEV;
+    }
+
+    if (tx_hdr != NULL && tx_hdr_len > 0U) {
+        tx_bufs[tx_count].buf = (void *)tx_hdr;
+        tx_bufs[tx_count].len = tx_hdr_len;
+        tx_count++;
+    }
+    if (tx_payload != NULL && tx_payload_len > 0U) {
+        tx_bufs[tx_count].buf = (void *)tx_payload;
+        tx_bufs[tx_count].len = tx_payload_len;
+        tx_count++;
+    }
+
+    tx_set.buffers = tx_bufs;
+    tx_set.count = tx_count;
+
+    if (rx_payload != NULL && rx_payload_len > 0U) {
+        /* Discard exact TX header length (5 bytes for 0x13 4-byte READ) under single CS assertion. */
+        rx_bufs[0].buf = NULL;
+        rx_bufs[0].len = tx_hdr_len + tx_payload_len;
+        rx_bufs[1].buf = rx_payload;
+        rx_bufs[1].len = rx_payload_len;
+        rx_count = 2U;
+        rx_set.buffers = rx_bufs;
+        rx_set.count = rx_count;
+        return spi_transceive_dt(&u24_nor_spi, &tx_set, &rx_set);
+    }
+
+    return spi_write_dt(&u24_nor_spi, &tx_set);
+}
 
 static int zephyr_nor_read(void *ctx, uint32_t offset, uint8_t *buf, size_t len)
 {
     ARG_UNUSED(ctx);
-    uint8_t cmd[4] = {
-        0x03U, /* W25Q256 READ */
-        (uint8_t)((offset >> 16) & 0xFFU),
-        (uint8_t)((offset >> 8) & 0xFFU),
-        (uint8_t)(offset & 0xFFU),
-    };
-    struct spi_buf tx_bufs[1] = { { .buf = cmd, .len = sizeof(cmd) } };
-    struct spi_buf rx_bufs[2] = {
-        { .buf = NULL, .len = sizeof(cmd) },
-        { .buf = buf, .len = len },
-    };
-    struct spi_buf_set tx = { .buffers = tx_bufs, .count = 1 };
-    struct spi_buf_set rx = { .buffers = rx_bufs, .count = 2 };
-    struct spi_config cfg = { .frequency = 16000000U, .operation = SPI_WORD_SET(8) };
+    return (ec_w25q_read(zephyr_spi3_xfer, NULL, offset, buf, len) == EC_RC_OK) ? 0 : -EIO;
+}
 
-    if (!device_is_ready(spi3_dev)) {
-        return -ENODEV;
-    }
-    return spi_transceive(spi3_dev, &cfg, &tx, &rx);
+static int zephyr_nor_erase_sector(void *ctx, uint32_t offset)
+{
+    ARG_UNUSED(ctx);
+    return (ec_w25q_erase_sector(zephyr_spi3_xfer, NULL, offset) == EC_RC_OK) ? 0 : -EIO;
+}
+
+static int zephyr_nor_program(void *ctx, uint32_t offset, const uint8_t *data, size_t len)
+{
+    ARG_UNUSED(ctx);
+    return (ec_w25q_program(zephyr_spi3_xfer, NULL, offset, data, len) == EC_RC_OK) ? 0 : -EIO;
 }
 
 static int zephyr_rot_verify_sig(void *ctx,
@@ -88,93 +158,257 @@ static int zephyr_rot_extend_measurement(void *ctx, uint32_t slot_id, const uint
     return device_is_ready(spi1_dev) ? 0 : -ENODEV;
 }
 
+static int zephyr_rot_get_monotonic_floor(void *ctx, uint32_t *out_floor)
+{
+    ARG_UNUSED(ctx);
+    if (out_floor == NULL || !device_is_ready(spi1_dev)) {
+        return -ENODEV;
+    }
+    /* Production firmware queries TROPIC01 monotonic counter over SPI1. */
+    *out_floor = g_rot_monotonic_floor;
+    return 0;
+}
+
+static int zephyr_rot_commit_monotonic_floor(void *ctx, uint32_t new_floor)
+{
+    ARG_UNUSED(ctx);
+    if (!device_is_ready(spi1_dev) || new_floor < g_rot_monotonic_floor) {
+        return -EINVAL;
+    }
+    /* Production firmware advances TROPIC01 monotonic counter over SPI1. */
+    g_rot_monotonic_floor = new_floor;
+    return 0;
+}
+
+static int zephyr_rot_set_mux_oe(void *ctx, bool ec_oe, bool ap_oe)
+{
+    int rc;
+
+    ARG_UNUSED(ctx);
+    if (ec_oe && ap_oe) {
+        /* Never permit both TXU0304 OEs simultaneously. */
+        return -EINVAL;
+    }
+    /* Physical GPIO_ACTIVE_HIGH: 0 disables OE, 1 enables OE. */
+    rc = gpio_pin_set_dt(&rot_ec_oe_gpio, ec_oe ? 1 : 0);
+    if (rc != 0) {
+        (void)gpio_pin_set_dt(&rot_ec_oe_gpio, 0);
+        (void)gpio_pin_set_dt(&rot_ap_oe_gpio, 0);
+        return rc;
+    }
+    rc = gpio_pin_set_dt(&rot_ap_oe_gpio, ap_oe ? 1 : 0);
+    if (rc != 0) {
+        (void)gpio_pin_set_dt(&rot_ec_oe_gpio, 0);
+        (void)gpio_pin_set_dt(&rot_ap_oe_gpio, 0);
+        return rc;
+    }
+    return 0;
+}
+
 static int zephyr_mux_set_en_n(void *ctx, bool en_n)
 {
     ARG_UNUSED(ctx);
+    /* D6-R2 physical GPIO_ACTIVE_HIGH: en_n=true -> physical HIGH (Hi-Z isolated). */
     return gpio_pin_set_dt(&nor_mux_en_n_gpio, en_n ? 1 : 0);
 }
 
 static int zephyr_mux_set_sel(void *ctx, ec_nor_mux_owner_t owner)
 {
     ARG_UNUSED(ctx);
+    /* D6-R2 physical GPIO_ACTIVE_HIGH: 0 -> A-side (EC SPI3), 1 -> B-side (AP FSPI_M2). */
     return gpio_pin_set_dt(&nor_mux_sel_gpio, (owner == EC_NOR_MUX_OWNER_AP) ? 1 : 0);
 }
 
 static int zephyr_ap_set_npor_released(void *ctx, bool released)
 {
     ARG_UNUSED(ctx);
+    /* Physical GPIO_ACTIVE_HIGH: 0 holds AP in reset, 1 releases AP. */
     return gpio_pin_set_dt(&ap_npor_gpio, released ? 1 : 0);
 }
 
 static int zephyr_ap_set_int_n_asserted(void *ctx, bool asserted)
 {
     ARG_UNUSED(ctx);
-    /* Open-drain active LOW: logical 1 drives LOW via DT GPIO_ACTIVE_LOW. */
+    /* Open-drain active LOW: logical 1 pulls PB12 LOW via DT GPIO_ACTIVE_LOW. */
     return gpio_pin_set_dt(&ap_int_n_gpio, asserted ? 1 : 0);
+}
+
+static int zephyr_i2c1_apply_and_verify_timingr(void *ctx, uint32_t timingr, uint32_t pclk_hz)
+{
+    uint32_t cr1;
+    uint32_t readback;
+    ec_i2c_timing_result_t verified;
+
+    ARG_UNUSED(ctx);
+    if (!device_is_ready(i2c1_dev)) {
+        return -ENODEV;
+    }
+
+    /* Disable PE, write TIMINGR, re-enable PE, read back and validate >= 100 ns hold. */
+    cr1 = sys_read32(STM32U5_I2C1_BASE + STM32U5_I2C_CR1_OFF);
+    sys_write32(cr1 & ~STM32U5_I2C_CR1_PE, STM32U5_I2C1_BASE + STM32U5_I2C_CR1_OFF);
+    sys_write32(timingr, STM32U5_I2C1_BASE + STM32U5_I2C_TIMINGR_OFF);
+    sys_write32(cr1 | STM32U5_I2C_CR1_PE, STM32U5_I2C1_BASE + STM32U5_I2C_CR1_OFF);
+
+    readback = sys_read32(STM32U5_I2C1_BASE + STM32U5_I2C_TIMINGR_OFF);
+    if (readback != timingr) {
+        return -EIO;
+    }
+    if (ec_i2c_validate_timingr(pclk_hz,
+                                EC_I2C1_BUS_FREQ_HZ,
+                                readback,
+                                EC_I2C1_MIN_SDA_HOLD_NS,
+                                &verified) != EC_RC_OK) {
+        return -EINVAL;
+    }
+    return 0;
 }
 
 static const ec_hal_t g_zephyr_hal = {
     .ctx = NULL,
     .nor_read = zephyr_nor_read,
+    .nor_erase_sector = zephyr_nor_erase_sector,
+    .nor_program = zephyr_nor_program,
     .rot_verify_sig = zephyr_rot_verify_sig,
     .rot_extend_measurement = zephyr_rot_extend_measurement,
+    .rot_get_monotonic_floor = zephyr_rot_get_monotonic_floor,
+    .rot_commit_monotonic_floor = zephyr_rot_commit_monotonic_floor,
+    .rot_set_mux_oe = zephyr_rot_set_mux_oe,
     .mux_set_en_n = zephyr_mux_set_en_n,
     .mux_set_sel = zephyr_mux_set_sel,
     .ap_set_npor_released = zephyr_ap_set_npor_released,
     .ap_set_int_n_asserted = zephyr_ap_set_int_n_asserted,
+    .i2c1_apply_and_verify_timingr = zephyr_i2c1_apply_and_verify_timingr,
     .charger_set_conservative_limit = NULL,
     .rtc_set_alarm_s = NULL,
 };
 
+static int sample_physical_inputs(uint8_t *switch_mask_out,
+                                  bool *btn_power_out,
+                                  bool *btn_volume_out,
+                                  bool *modem_ri_out)
+{
+    int v_cell = gpio_pin_get_dt(&kill_sw_cell_gpio);
+    int v_wifi = gpio_pin_get_dt(&kill_sw_wifi_gpio);
+    int v_mic  = gpio_pin_get_dt(&kill_sw_mic_n_gpio);
+    int v_cam  = gpio_pin_get_dt(&kill_sw_cam_gpio);
+    int v_gnss = gpio_pin_get_dt(&kill_sw_gnss_gpio);
+    int v_pwr  = gpio_pin_get_dt(&btn_power_gpio);
+    int v_vol  = gpio_pin_get_dt(&btn_volume_gpio);
+    int v_ri   = gpio_pin_get_dt(&modem_ri_gpio);
+    uint8_t mask = 0U;
+
+    if (v_cell < 0 || v_wifi < 0 || v_mic < 0 || v_cam < 0 ||
+        v_gnss < 0 || v_pwr < 0 || v_vol < 0 || v_ri < 0) {
+        return -EIO;
+    }
+
+    if (v_cell > 0) {
+        mask |= EC_SW1_CELL_BIT;
+    }
+    if (v_wifi > 0) {
+        mask |= EC_SW2_WIFI_BT_BIT;
+    }
+    if (v_mic > 0) {
+        mask |= EC_SW3_MIC_BIT;
+    }
+    if (v_cam > 0) {
+        mask |= EC_SW4_CAM_BIT;
+    }
+    if (v_gnss > 0) {
+        mask |= EC_SW5_GNSS_BIT;
+    }
+
+    *switch_mask_out = mask;
+    *btn_power_out = (v_pwr > 0);
+    *btn_volume_out = (v_vol > 0);
+    *modem_ri_out = (v_ri > 0);
+    return 0;
+}
+
+static void input_sample_work_handler(struct k_work *work)
+{
+    uint8_t sw_mask = 0U;
+    bool btn_pwr = false;
+    bool btn_vol = false;
+    bool ri_high = false;
+    k_spinlock_key_t key;
+
+    ARG_UNUSED(work);
+    if (sample_physical_inputs(&sw_mask, &btn_pwr, &btn_vol, &ri_high) != 0) {
+        LOG_ERR("Failed to sample EC input GPIOs");
+        return;
+    }
+
+    key = k_spin_lock(&g_ec_lock);
+    ec_wake_update_switches(&g_ec_state, sw_mask);
+    ec_wake_set_button(&g_ec_state, true, btn_pwr);
+    ec_wake_set_button(&g_ec_state, false, btn_vol);
+    if (g_ri_irq_pending || ri_high) {
+        g_ri_irq_pending = false;
+        ec_wake_signal_modem_ri(&g_ec_state);
+    }
+    k_spin_unlock(&g_ec_lock, key);
+}
+
+static void ec_input_gpio_isr(const struct device *port,
+                              struct gpio_callback *cb,
+                              uint32_t pins)
+{
+    ARG_UNUSED(cb);
+    if (port == modem_ri_gpio.port && (pins & BIT(modem_ri_gpio.pin)) != 0U) {
+        g_ri_irq_pending = true;
+    }
+    (void)k_work_submit(&g_input_sample_work);
+}
+
 static int ap_ec_i2c_write_requested(struct i2c_target_config *config)
 {
+    k_spinlock_key_t key = k_spin_lock(&g_ec_lock);
     ARG_UNUSED(config);
-    g_i2c_rx_len = 0U;
+    (void)ec_i2c_target_on_write_requested(&g_i2c_target_ctx);
+    k_spin_unlock(&g_ec_lock, key);
     return 0;
 }
 
 static int ap_ec_i2c_write_received(struct i2c_target_config *config, uint8_t val)
 {
+    k_spinlock_key_t key = k_spin_lock(&g_ec_lock);
+    int rc;
     ARG_UNUSED(config);
-    if (g_i2c_rx_len < sizeof(g_i2c_rx_buf)) {
-        g_i2c_rx_buf[g_i2c_rx_len++] = val;
-        return 0;
-    }
-    return -ENOMEM;
+    rc = ec_i2c_target_on_write_received(&g_i2c_target_ctx, val);
+    k_spin_unlock(&g_ec_lock, key);
+    return (rc == EC_RC_OK) ? 0 : -ENOMEM;
 }
 
 static int ap_ec_i2c_read_requested(struct i2c_target_config *config, uint8_t *val)
 {
+    k_spinlock_key_t key = k_spin_lock(&g_ec_lock);
+    int rc;
     ARG_UNUSED(config);
-    g_i2c_tx_pos = 0U;
-    *val = (g_i2c_tx_len > 0U) ? g_i2c_tx_buf[g_i2c_tx_pos++] : EC_ERR_UNSUPPORTED;
-    return 0;
+    rc = ec_i2c_target_on_read_requested(&g_i2c_target_ctx, &g_ec_state, val);
+    k_spin_unlock(&g_ec_lock, key);
+    return (rc == EC_RC_OK) ? 0 : -EIO;
 }
 
 static int ap_ec_i2c_read_processed(struct i2c_target_config *config, uint8_t *val)
 {
+    k_spinlock_key_t key = k_spin_lock(&g_ec_lock);
+    int rc;
     ARG_UNUSED(config);
-    *val = (g_i2c_tx_pos < g_i2c_tx_len) ? g_i2c_tx_buf[g_i2c_tx_pos++] : 0x00U;
-    return 0;
+    rc = ec_i2c_target_on_read_processed(&g_i2c_target_ctx, val);
+    k_spin_unlock(&g_ec_lock, key);
+    return (rc == EC_RC_OK) ? 0 : -EIO;
 }
 
 static int ap_ec_i2c_stop(struct i2c_target_config *config)
 {
+    k_spinlock_key_t key = k_spin_lock(&g_ec_lock);
+    int rc;
     ARG_UNUSED(config);
-    if (g_i2c_rx_len > 0U) {
-        size_t resp_len = 0U;
-        uint8_t status = ec_protocol_handle_cmd(&g_ec_state,
-                                                g_i2c_rx_buf[0],
-                                                (g_i2c_rx_len > 1U) ? &g_i2c_rx_buf[1] : NULL,
-                                                g_i2c_rx_len - 1U,
-                                                &g_i2c_tx_buf[1],
-                                                sizeof(g_i2c_tx_buf) - 1U,
-                                                &resp_len);
-        g_i2c_tx_buf[0] = status;
-        g_i2c_tx_len = 1U + resp_len;
-        g_i2c_rx_len = 0U;
-    }
-    return 0;
+    rc = ec_i2c_target_on_stop(&g_i2c_target_ctx, &g_ec_state);
+    k_spin_unlock(&g_ec_lock, key);
+    return (rc == EC_RC_OK) ? 0 : -EIO;
 }
 
 static const struct i2c_target_callbacks g_i2c_target_cbs = {
@@ -190,53 +424,192 @@ static struct i2c_target_config g_i2c_target_cfg = {
     .callbacks = &g_i2c_target_cbs,
 };
 
+static int configure_output_gpios(void)
+{
+    static const struct {
+        const struct gpio_dt_spec *spec;
+        gpio_flags_t init_flags;
+    } outputs[] = {
+        { &ap_npor_gpio,       GPIO_OUTPUT_INACTIVE }, /* PB0=0: AP held in reset */
+        { &rot_ec_oe_gpio,     GPIO_OUTPUT_INACTIVE }, /* PB1=0: RoT EC OE disabled */
+        { &rot_ap_oe_gpio,     GPIO_OUTPUT_INACTIVE }, /* PB2=0: RoT AP OE disabled */
+        { &nor_mux_en_n_gpio,  GPIO_OUTPUT_ACTIVE   }, /* PB4=1: U43 Hi-Z isolated */
+        { &nor_mux_sel_gpio,   GPIO_OUTPUT_INACTIVE }, /* PB3=0: U43 A-side (EC SPI3) */
+        { &audio_mux_sel_gpio, GPIO_OUTPUT_INACTIVE }, /* PB5=0: U45 default */
+        { &osc_12m288_en_gpio, GPIO_OUTPUT_INACTIVE }, /* PB8=0: Y3 off */
+        { &ap_int_n_gpio,      GPIO_OUTPUT_INACTIVE }, /* PB12 OD released */
+    };
+    size_t i;
+
+    for (i = 0U; i < ARRAY_SIZE(outputs); ++i) {
+        int rc;
+        if (!gpio_is_ready_dt(outputs[i].spec)) {
+            return -ENODEV;
+        }
+        rc = gpio_pin_configure_dt(outputs[i].spec, outputs[i].init_flags);
+        if (rc != 0) {
+            return rc;
+        }
+    }
+    return 0;
+}
+
+static int configure_input_gpios_and_irqs(void)
+{
+    static const struct {
+        const struct gpio_dt_spec *spec;
+        gpio_flags_t irq_flags;
+    } inputs[] = {
+        { &kill_sw_cell_gpio,  GPIO_INT_EDGE_BOTH     },
+        { &kill_sw_wifi_gpio,  GPIO_INT_EDGE_BOTH     },
+        { &kill_sw_mic_n_gpio, GPIO_INT_EDGE_BOTH     },
+        { &kill_sw_cam_gpio,   GPIO_INT_EDGE_BOTH     },
+        { &kill_sw_gnss_gpio,  GPIO_INT_EDGE_BOTH     },
+        { &btn_power_gpio,     GPIO_INT_EDGE_BOTH     },
+        { &btn_volume_gpio,    GPIO_INT_EDGE_BOTH     },
+        { &modem_ri_gpio,      GPIO_INT_EDGE_TO_ACTIVE },
+    };
+    uint32_t mask_a = 0U;
+    uint32_t mask_c = 0U;
+    size_t i;
+    int rc;
+
+    for (i = 0U; i < ARRAY_SIZE(inputs); ++i) {
+        if (!gpio_is_ready_dt(inputs[i].spec)) {
+            return -ENODEV;
+        }
+        rc = gpio_pin_configure_dt(inputs[i].spec, GPIO_INPUT);
+        if (rc != 0) {
+            return rc;
+        }
+        rc = gpio_pin_interrupt_configure_dt(inputs[i].spec, inputs[i].irq_flags);
+        if (rc != 0) {
+            return rc;
+        }
+        if (inputs[i].spec->port == btn_power_gpio.port) {
+            mask_a |= BIT(inputs[i].spec->pin);
+        } else if (inputs[i].spec->port == kill_sw_cell_gpio.port) {
+            mask_c |= BIT(inputs[i].spec->pin);
+        } else {
+            return -EINVAL;
+        }
+    }
+
+    k_work_init(&g_input_sample_work, input_sample_work_handler);
+
+    gpio_init_callback(&g_gpio_cb_a, ec_input_gpio_isr, mask_a);
+    rc = gpio_add_callback(btn_power_gpio.port, &g_gpio_cb_a);
+    if (rc != 0) {
+        return rc;
+    }
+
+    gpio_init_callback(&g_gpio_cb_c, ec_input_gpio_isr, mask_c);
+    rc = gpio_add_callback(kill_sw_cell_gpio.port, &g_gpio_cb_c);
+    if (rc != 0) {
+        return rc;
+    }
+
+    return 0;
+}
+
 int main(void)
 {
-    ec_i2c_timing_params_t tp = {
-        .pclk_hz = 160000000U,
-        .bus_freq_hz = 400000U,
-        .min_hd_dat_ns = EC_I2C1_MIN_SDA_HOLD_NS,
-        .target_hd_dat_ns = EC_I2C1_TARGET_SDA_HOLD_NS,
-    };
     ec_i2c_timing_result_t tr;
     ec_boot_result_t br;
+    uint8_t init_sw_mask = 0U;
+    bool init_btn_pwr = false;
+    bool init_btn_vol = false;
+    bool init_ri = false;
+    int rc;
 
-    /* Enforce U30 INA232 >= 100 ns SDA hold time on ec_i2c1. */
-    if (ec_i2c_calc_timingr(&tp, &tr) != EC_RC_OK) {
-        LOG_ERR("ec_i2c1 TIMINGR invariant failed");
-        return -EINVAL;
+    rc = configure_output_gpios();
+    if (rc != 0) {
+        LOG_ERR("EC output GPIO init failed (%d)", rc);
+        return rc;
     }
-    LOG_INF("ec_i2c1 TIMINGR=0x%08x t_HD;DAT=%uns (min=%uns)",
-            tr.timingr, tr.t_hd_dat_ns, EC_I2C1_MIN_SDA_HOLD_NS);
-
-    gpio_pin_configure_dt(&ap_npor_gpio, GPIO_OUTPUT_INACTIVE);
-    gpio_pin_configure_dt(&ap_int_n_gpio, GPIO_OUTPUT_INACTIVE);
-    gpio_pin_configure_dt(&nor_mux_en_n_gpio, GPIO_OUTPUT_ACTIVE);
-    gpio_pin_configure_dt(&nor_mux_sel_gpio, GPIO_OUTPUT_INACTIVE);
-    gpio_pin_configure_dt(&audio_mux_sel_gpio, GPIO_OUTPUT_INACTIVE);
-    gpio_pin_configure_dt(&osc_12m288_en_gpio, GPIO_OUTPUT_INACTIVE);
 
     ec_core_state_init(&g_ec_state, &g_zephyr_hal);
-    g_ec_state.ec_i2c1_sda_hold_ns = tr.t_hd_dat_ns;
+    ec_i2c_target_init(&g_i2c_target_ctx);
 
-    if (device_is_ready(i2c1_dev)) {
-        (void)i2c_configure(i2c1_dev, I2C_SPEED_SET(I2C_SPEED_FAST) | I2C_MODE_CONTROLLER);
+    if (!device_is_ready(i2c1_dev)) {
+        LOG_ERR("ec_i2c1 device not ready");
+        return -ENODEV;
     }
-    if (device_is_ready(i2c2_dev)) {
-        (void)i2c_target_register(i2c2_dev, &g_i2c_target_cfg);
+    rc = i2c_configure(i2c1_dev, I2C_SPEED_SET(I2C_SPEED_FAST) | I2C_MODE_CONTROLLER);
+    if (rc != 0) {
+        LOG_ERR("ec_i2c1 configure failed (%d)", rc);
+        return rc;
     }
 
-    if (ec_boot_verify_and_release(&g_ec_state, &g_zephyr_hal, &br) == EC_RC_OK) {
-        LOG_INF("U24 boot verified: slot=%u rollback=%u fallback=%d env=%s",
-                br.selected_slot, br.rollback_counter, br.fallback_used,
-                ec_env_source_str(br.env_source));
+    /* Program and readback-verify I2C1->TIMINGR for U30 INA232 >= 100 ns t_HD;DAT. */
+    rc = ec_i2c1_configure_and_verify(&g_ec_state,
+                                      &g_zephyr_hal,
+                                      EC_STM32U5_PCLK_HZ,
+                                      EC_I2C1_BUS_FREQ_HZ,
+                                      &tr);
+    if (rc != EC_RC_OK) {
+        LOG_ERR("ec_i2c1 TIMINGR readback invariant FAILED (%s)", ec_rc_str(rc));
+        return -EINVAL;
+    }
+    LOG_INF("ec_i2c1 TIMINGR=0x%08x verified t_HD;DAT=%uns (min=%uns)",
+            tr.timingr, tr.t_hd_dat_ns, EC_I2C1_MIN_SDA_HOLD_NS);
+
+    /* Configure input GPIOs and sample real switch/button state BEFORE enabling AP_EC_I2C. */
+    rc = configure_input_gpios_and_irqs();
+    if (rc != 0) {
+        LOG_ERR("EC input GPIO/IRQ init failed (%d)", rc);
+        return rc;
+    }
+    rc = sample_physical_inputs(&init_sw_mask, &init_btn_pwr, &init_btn_vol, &init_ri);
+    if (rc != 0) {
+        LOG_ERR("Initial EC GPIO sample failed (%d)", rc);
+        return rc;
+    }
+    ec_wake_init(&g_ec_state.wake, init_sw_mask);
+    g_ec_state.wake.btn_power_pressed = (uint8_t)(init_btn_pwr ? 1U : 0U);
+    g_ec_state.wake.btn_volume_pressed = (uint8_t)(init_btn_vol ? 1U : 0U);
+
+    if (!device_is_ready(i2c2_dev)) {
+        LOG_ERR("AP_EC_I2C (i2c2) device not ready");
+        return -ENODEV;
+    }
+    rc = i2c_target_register(i2c2_dev, &g_i2c_target_cfg);
+    if (rc != 0) {
+        LOG_ERR("AP_EC_I2C target register failed (%d)", rc);
+        return rc;
+    }
+
+    if (ec_boot_gate_release(&g_ec_state, &g_zephyr_hal, &br) == EC_RC_OK) {
+        LOG_INF("U24 boot verified: idb=%d slot=%u rollback=%u fallback=%d env=%s",
+                br.idb_verified ? 1 : 0, br.selected_slot, br.rollback_counter,
+                br.fallback_used ? 1 : 0, ec_env_source_str(br.env_source));
     } else {
-        LOG_ERR("U24 boot verify FAILED (%s); AP_NPOR held LOW", ec_rc_str(br.last_error));
+        LOG_ERR("U24 boot verify FAILED (%s); AP_NPOR held LOW, U43 isolated",
+                ec_rc_str(br.last_error));
     }
 
     while (1) {
+        bool should_trigger_wdog = false;
+        k_spinlock_key_t key;
+
         k_sleep(K_MSEC(1000));
-        (void)ec_watchdog_tick(&g_ec_state, 1000U);
+        key = k_spin_lock(&g_ec_lock);
+        if (g_ec_state.watchdog_armed && g_ec_state.env.boot_ok == 0U && !g_ec_state.halted_safe) {
+            uint32_t timeout = (g_ec_state.watchdog_timeout_ms > 0U)
+                                   ? g_ec_state.watchdog_timeout_ms
+                                   : EC_BOOT_WATCHDOG_TIMEOUT_MS;
+            if (timeout > 1000U && g_ec_state.watchdog_elapsed_ms < (timeout - 1000U)) {
+                g_ec_state.watchdog_elapsed_ms += 1000U;
+            } else {
+                should_trigger_wdog = true;
+            }
+        }
+        k_spin_unlock(&g_ec_lock, key);
+
+        if (should_trigger_wdog) {
+            /* Run SPI3 NOR re-verification in thread context with IRQs enabled. */
+            (void)ec_watchdog_tick(&g_ec_state, 1000U);
+        }
     }
     return 0;
 }

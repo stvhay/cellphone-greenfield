@@ -2,11 +2,12 @@
  * Copyright (c) 2026 cellphone-greenfield contributors
  * SPDX-License-Identifier: Apache-2.0
  *
- * Host C11 CLI invoking ec_boot_verify_and_release() against a real 32 MiB
- * U24 (W25Q256JWEIQ) NOR image file.
+ * Host C11 CLI invoking ec_boot_gate_release() against a real 32 MiB
+ * U24 (W25Q256JWEIQ) NOR image file (D1-R2 partition map).
  *
  * Usage:
- *   ec_verify_cli --verify-nor-image <path> [--key-hex <64-hex>] [--expect-slot <0|1>] [--json]
+ *   ec_verify_cli --verify-nor-image <path> [--key-hex <64-hex>] [--floor <n>]
+ *                 [--expect-slot <0|1>] [--json]
  *
  * Exit codes:
  *   0  verified boot succeeded (and matched --expect-slot if provided)
@@ -14,6 +15,8 @@
  *   3  image I/O error, verification failure, or rollback halt
  */
 
+#include <errno.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -23,13 +26,19 @@
 #include "ec_core.h"
 
 typedef struct cli_hw {
-    const uint8_t     *nor;
+    uint8_t           *nor;
     size_t             nor_len;
     uint8_t            rot_key[32];
+    uint32_t           trusted_floor;
     bool               en_n;
     ec_nor_mux_owner_t sel;
+    bool               rot_ec_oe;
+    bool               rot_ap_oe;
     bool               ap_npor_released;
     bool               bbm_violation;
+    bool               rot_bbm_violation;
+    bool               idb_extended;
+    bool               slot_extended;
 } cli_hw_t;
 
 static int cli_nor_read(void *ctx, uint32_t offset, uint8_t *buf, size_t len)
@@ -39,6 +48,31 @@ static int cli_nor_read(void *ctx, uint32_t offset, uint8_t *buf, size_t len)
         return -1;
     }
     memcpy(buf, hw->nor + offset, len);
+    return 0;
+}
+
+static int cli_nor_erase_sector(void *ctx, uint32_t offset)
+{
+    cli_hw_t *hw = (cli_hw_t *)ctx;
+    if ((offset & (EC_W25Q_SECTOR_SIZE - 1U)) != 0U ||
+        (uint64_t)offset + EC_W25Q_SECTOR_SIZE > (uint64_t)hw->nor_len) {
+        return -1;
+    }
+    memset(hw->nor + offset, 0xFF, EC_W25Q_SECTOR_SIZE);
+    return 0;
+}
+
+static int cli_nor_program(void *ctx, uint32_t offset, const uint8_t *data, size_t len)
+{
+    cli_hw_t *hw = (cli_hw_t *)ctx;
+    size_t i;
+    if ((uint64_t)offset + (uint64_t)len > (uint64_t)hw->nor_len) {
+        return -1;
+    }
+    /* Model real NOR flash 1->0 programming semantics. */
+    for (i = 0U; i < len; ++i) {
+        hw->nor[offset + i] &= data[i];
+    }
     return 0;
 }
 
@@ -53,9 +87,45 @@ static int cli_rot_verify_sig(void *ctx,
 
 static int cli_rot_extend(void *ctx, uint32_t slot_id, const uint8_t digest[32])
 {
-    (void)ctx;
-    (void)slot_id;
+    cli_hw_t *hw = (cli_hw_t *)ctx;
     (void)digest;
+    if (slot_id == EC_ROT_MEAS_SLOT_IDB) {
+        hw->idb_extended = true;
+    } else if (slot_id <= 1U) {
+        hw->slot_extended = true;
+    }
+    return 0;
+}
+
+static int cli_rot_get_floor(void *ctx, uint32_t *out_floor)
+{
+    cli_hw_t *hw = (cli_hw_t *)ctx;
+    *out_floor = hw->trusted_floor;
+    return 0;
+}
+
+static int cli_rot_commit_floor(void *ctx, uint32_t new_floor)
+{
+    cli_hw_t *hw = (cli_hw_t *)ctx;
+    if (new_floor < hw->trusted_floor) {
+        return -1;
+    }
+    hw->trusted_floor = new_floor;
+    return 0;
+}
+
+static int cli_rot_set_mux_oe(void *ctx, bool ec_oe, bool ap_oe)
+{
+    cli_hw_t *hw = (cli_hw_t *)ctx;
+    if (ec_oe && ap_oe) {
+        hw->rot_bbm_violation = true;
+        return -1;
+    }
+    if ((ec_oe && hw->rot_ap_oe) || (ap_oe && hw->rot_ec_oe)) {
+        hw->rot_bbm_violation = true;
+    }
+    hw->rot_ec_oe = ec_oe;
+    hw->rot_ap_oe = ap_oe;
     return 0;
 }
 
@@ -114,6 +184,23 @@ static bool parse_key_hex(const char *s, uint8_t out[32])
     return true;
 }
 
+static bool parse_u32_positive(const char *s, uint32_t *out)
+{
+    char *end = NULL;
+    unsigned long val;
+
+    if (s == NULL || s[0] == '\0' || s[0] == '-') {
+        return false;
+    }
+    errno = 0;
+    val = strtoul(s, &end, 10);
+    if (errno != 0 || end == s || *end != '\0' || val == 0UL || val > (unsigned long)UINT32_MAX) {
+        return false;
+    }
+    *out = (uint32_t)val;
+    return true;
+}
+
 static void bytes_to_hex(const uint8_t *in, size_t len, char *out)
 {
     static const char hex[] = "0123456789abcdef";
@@ -134,30 +221,36 @@ static void emit_result(bool json_mode,
     bytes_to_hex(res->measurement_sha256, 32U, digest_hex);
 
     if (json_mode) {
-        printf("{\"ok\":%s,\"selected_slot\":%u,\"rollback_counter\":%u,"
-               "\"ap_npor_released\":%s,\"bbm_ok\":%s,\"env_source\":\"%s\","
-               "\"env_sequence\":%u,\"fallback_used\":%s,"
+        printf("{\"ok\":%s,\"idb_verified\":%s,\"selected_slot\":%u,\"rollback_counter\":%u,"
+               "\"trusted_floor\":%u,\"ap_npor_released\":%s,\"bbm_ok\":%s,\"env_source\":\"%s\","
+               "\"env_sequence\":%u,\"fallback_used\":%s,\"rolled_back\":%s,"
                "\"measurement_sha256\":\"%s\",\"error\":\"%s\"}\n",
                ok ? "true" : "false",
+               res->idb_verified ? "true" : "false",
                res->selected_slot,
                res->rollback_counter,
+               res->trusted_floor,
                res->ap_npor_released ? "true" : "false",
                res->bbm_ok ? "true" : "false",
                ec_env_source_str(res->env_source),
                res->env_sequence,
                res->fallback_used ? "true" : "false",
+               res->rolled_back ? "true" : "false",
                digest_hex,
                err_str);
     } else {
-        printf("ok=%s selected_slot=%u rollback_counter=%u ap_npor_released=%s "
-               "bbm_ok=%s env_source=%s fallback_used=%s error=%s\n",
+        printf("ok=%s idb_verified=%s selected_slot=%u rollback_counter=%u trusted_floor=%u "
+               "ap_npor_released=%s bbm_ok=%s env_source=%s fallback_used=%s rolled_back=%s error=%s\n",
                ok ? "true" : "false",
+               res->idb_verified ? "true" : "false",
                res->selected_slot,
                res->rollback_counter,
+               res->trusted_floor,
                res->ap_npor_released ? "true" : "false",
                res->bbm_ok ? "true" : "false",
                ec_env_source_str(res->env_source),
                res->fallback_used ? "true" : "false",
+               res->rolled_back ? "true" : "false",
                err_str);
     }
 }
@@ -166,6 +259,7 @@ int main(int argc, char **argv)
 {
     const char *img_path = NULL;
     const char *key_hex = NULL;
+    uint32_t trusted_floor = 1U;
     bool have_expect_slot = false;
     uint32_t expect_slot = 0U;
     bool json_mode = false;
@@ -190,6 +284,11 @@ int main(int argc, char **argv)
             img_path = argv[++i];
         } else if (strcmp(argv[i], "--key-hex") == 0 && i + 1 < argc) {
             key_hex = argv[++i];
+        } else if (strcmp(argv[i], "--floor") == 0 && i + 1 < argc) {
+            if (!parse_u32_positive(argv[++i], &trusted_floor)) {
+                fprintf(stderr, "ERROR: --floor must be a positive 32-bit integer (>= 1)\n");
+                return 2;
+            }
         } else if (strcmp(argv[i], "--expect-slot") == 0 && i + 1 < argc) {
             const char *s = argv[++i];
             if (strcmp(s, "0") == 0) {
@@ -205,7 +304,9 @@ int main(int argc, char **argv)
         } else if (strcmp(argv[i], "--json") == 0) {
             json_mode = true;
         } else {
-            fprintf(stderr, "Usage: %s --verify-nor-image <path> [--key-hex <64-hex>] [--expect-slot <0|1>] [--json]\n",
+            fprintf(stderr,
+                    "Usage: %s --verify-nor-image <path> [--key-hex <64-hex>] [--floor <n>] "
+                    "[--expect-slot <0|1>] [--json]\n",
                     argv[0]);
             return 2;
         }
@@ -217,6 +318,7 @@ int main(int argc, char **argv)
     }
 
     memset(&hw, 0, sizeof(hw));
+    hw.trusted_floor = trusted_floor;
     hw.en_n = true;
     hw.sel = EC_NOR_MUX_OWNER_EC;
     if (key_hex != NULL) {
@@ -267,17 +369,23 @@ int main(int argc, char **argv)
     memset(&hal, 0, sizeof(hal));
     hal.ctx = &hw;
     hal.nor_read = cli_nor_read;
+    hal.nor_erase_sector = cli_nor_erase_sector;
+    hal.nor_program = cli_nor_program;
     hal.rot_verify_sig = cli_rot_verify_sig;
     hal.rot_extend_measurement = cli_rot_extend;
+    hal.rot_get_monotonic_floor = cli_rot_get_floor;
+    hal.rot_commit_monotonic_floor = cli_rot_commit_floor;
+    hal.rot_set_mux_oe = cli_rot_set_mux_oe;
     hal.mux_set_en_n = cli_mux_set_en_n;
     hal.mux_set_sel = cli_mux_set_sel;
     hal.ap_set_npor_released = cli_ap_set_npor;
 
     ec_core_state_init(&state, &hal);
-    rc = ec_boot_verify_and_release(&state, &hal, &res);
-    res.bbm_ok = res.bbm_ok && !hw.bbm_violation;
+    rc = ec_boot_gate_release(&state, &hal, &res);
+    res.bbm_ok = res.bbm_ok && !hw.bbm_violation && !hw.rot_bbm_violation;
 
-    ok = (rc == EC_RC_OK) && res.ok && res.bbm_ok && res.ap_npor_released;
+    ok = (rc == EC_RC_OK) && res.ok && res.idb_verified && res.bbm_ok &&
+         res.ap_npor_released && hw.idb_extended && hw.slot_extended;
     err_str = ok ? "none" : ec_rc_str(rc);
 
     if (ok && have_expect_slot && res.selected_slot != expect_slot) {
