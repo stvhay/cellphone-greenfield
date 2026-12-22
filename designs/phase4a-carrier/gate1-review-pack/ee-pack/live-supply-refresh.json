@@ -1,0 +1,1328 @@
+{
+  "schema_version": "0.1.0",
+  "refreshed_at_utc": "2026-12-22T04:19:13Z",
+  "source_bom_lock_path": "designs/phase4a-carrier/bom.lock.json",
+  "source_bom_lock_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1",
+  "adr_gate_item": "ADR 0008 \u00a73 #9",
+  "sources_queried": {
+    "digikey": {
+      "api": "DigiKey v4 via epf search --source digikey --json",
+      "status": "ok",
+      "skus_queried": 15,
+      "alternate_families_queried": 5,
+      "quota_remaining_day": 977,
+      "notes": "Live OAuth2 queries succeeded for all 15 critical SKUs and 5 LPDDR4X alternate queries. DigiKey Cut-Tape (CT) and Digi-Reel (DKR) offers share physical inventory; physical_stock_qty reports the deduplicated single-unit pool rather than double-counting CT+DKR."
+    },
+    "mouser": {
+      "api": "Mouser Search API via epf search --source mouser --json",
+      "status": "auth_error",
+      "error": "Mouser API rejected API key.",
+      "notes": "Live probe failed with HTTP auth rejection (epf exit 4). No Mouser stock or pricing was fabricated; rotate the Mouser Search API key in dev-pass before dual-Western-distributor PO quoting."
+    },
+    "lcsc": {
+      "api": "bom.lock.json locked snapshot (offline reference only)",
+      "status": "snapshot_only",
+      "notes": "China/LCSC-only silicon (RK3588S, H9HCNNNCPMMLXR-NEE, FEMDNN064G-C9A61, RK806S-5) is marked LCSC_ONLY_VERIFY_AT_PO_CHECKOUT alongside locked bom.lock.json quantities and prices."
+    }
+  },
+  "summary": {
+    "total_critical_skus": 15,
+    "status_breakdown": {
+      "LCSC_ONLY_VERIFY_AT_PO_CHECKOUT": 4,
+      "DIGIKEY_IN_STOCK": 10,
+      "DIGIKEY_IN_STOCK_TR_VARIANT": 1
+    },
+    "western_digikey_in_stock_count": 11,
+    "lcsc_only_verify_at_po_checkout_count": 4,
+    "stock_cliff_skus": [
+      "RK3588S (LCSC snapshot: 36; 0 Western bare-IC)",
+      "MIKROE-6559 (DigiKey live: 49; qty-5 OK, Phase 6 moves to bare TROPIC01)",
+      "H9HCNNNCPMMLXR-NEE (LCSC snapshot: 47; 0 Western bare-IC; 2/board)"
+    ],
+    "qty5_bringup_readiness": "READY_WITH_LCSC_CART_CHECK",
+    "qty100_evt1_readiness": "BLOCKED_ON_ALLOCATION_FOR_LPDDR4X_RK3588S_AND_BARE_ROT",
+    "mouser_api_limitation": "Mouser API rejected API key during live refresh; DigiKey v4 live data and bom.lock.json LCSC snapshots cover all 15 SKUs."
+  },
+  "skus": [
+    {
+      "mpn": "RK3588S",
+      "refdes": [
+        "U1"
+      ],
+      "qty_per_board": 1,
+      "role": "Application Processor (FCCSP-1253L, O1)",
+      "manufacturer_norm": "rockchip",
+      "status": "LCSC_ONLY_VERIFY_AT_PO_CHECKOUT",
+      "bom_lock_snapshot": {
+        "provider": "lcsc",
+        "distributor_sku": "C7422743",
+        "stock_qty": 36,
+        "unit_price_qty5_usd": "54.7131",
+        "unit_price_qty100_usd": null,
+        "tier100_provider": null,
+        "tier100_distributor_sku": null,
+        "tier100_stock_qty": null,
+        "fetched_at": "2026-09-21T17:25:53Z",
+        "lead_time_weeks": null,
+        "unpriced_tiers": [
+          "100"
+        ],
+        "risk_flags": [
+          "MISSING_ECAD",
+          "SINGLE_SOURCE",
+          "STALE_COMMERCIAL_DATA",
+          "STOCK_CLIFF"
+        ]
+      },
+      "digikey_live": {
+        "queried_at_utc": "2026-12-22T04:19:13Z",
+        "exact_match_found": false,
+        "distributor_sku": null,
+        "packaging_type": null,
+        "physical_stock_qty": 0,
+        "moq": null,
+        "lead_time_weeks": null,
+        "lifecycle_status": null,
+        "unit_price_qty1_usd": null,
+        "unit_price_qty5_usd": null,
+        "unit_price_qty100_usd": null,
+        "price_breaks": [],
+        "notes": "Zero bare-IC listing on DigiKey v4 (keyword returned only Khadas SBC modules: KEG2-B-001 (Khadas), KEG2-B-002 (Khadas), KEG2-P-001 (Khadas)). China/LCSC-only silicon; bom.lock.json LCSC C7422743 snapshot had 36 units ($54.71 @ qty-5, unpriced @ qty-100)."
+      },
+      "mouser_live": {
+        "status": "auth_error",
+        "error": "Mouser API rejected API key."
+      },
+      "po_action": "Verify live LCSC C7422743 / JLCPCB PCBA allocation (or Rockchip authorized APAC distributor) at PO checkout; qty-5 requires 5\u20137 ICs (36 in snapshot), qty-100 requires direct allocation."
+    },
+    {
+      "mpn": "MIKROE-6559",
+      "refdes": [
+        "U2"
+      ],
+      "qty_per_board": 1,
+      "role": "Staged Open RoT (TROPIC01 Click module, O0)",
+      "manufacturer_norm": "mikroelektronika",
+      "status": "DIGIKEY_IN_STOCK",
+      "bom_lock_snapshot": {
+        "provider": "digikey",
+        "distributor_sku": "1471-MIKROE-6559-ND",
+        "stock_qty": 49,
+        "unit_price_qty5_usd": "19.0",
+        "unit_price_qty100_usd": null,
+        "tier100_provider": null,
+        "tier100_distributor_sku": null,
+        "tier100_stock_qty": null,
+        "fetched_at": "2026-12-21T19:30:28.232298Z",
+        "lead_time_weeks": 4.0,
+        "unpriced_tiers": [
+          "100"
+        ],
+        "risk_flags": [
+          "MISSING_ECAD",
+          "SINGLE_SOURCE",
+          "STALE_COMMERCIAL_DATA",
+          "STOCK_CLIFF",
+          "UNKNOWN_OPENNESS"
+        ]
+      },
+      "digikey_live": {
+        "queried_at_utc": "2026-12-22T04:19:17.786112Z",
+        "exact_match_found": true,
+        "distributor_sku": "1471-MIKROE-6559-ND",
+        "packaging_type": "UNKNOWN",
+        "physical_stock_qty": 49,
+        "moq": 1,
+        "lead_time_weeks": 4.0,
+        "lifecycle_status": "active",
+        "unit_price_qty1_usd": "19.0",
+        "unit_price_qty5_usd": "19.0",
+        "unit_price_qty100_usd": "19.0",
+        "price_breaks": [
+          {
+            "currency": "USD",
+            "qty": 1,
+            "unit_price": "19.0"
+          }
+        ],
+        "notes": "STOCK_CLIFF: 49 units in stock on DigiKey (sufficient for qty-5 bring-up, insufficient for qty-100; Phase 6 transitions to bare TROPIC01 QFN-32 per FU-007)."
+      },
+      "mouser_live": {
+        "status": "auth_error",
+        "error": "Mouser API rejected API key."
+      },
+      "po_action": "Order qty-5 + 2 spares (7 units) immediately upon Gate 1 approval while 49 units remain in DigiKey stock; do not scale MIKROE-6559 to qty-100 (bare TROPIC01 in Phase 6)."
+    },
+    {
+      "mpn": "H9HCNNNCPMMLXR-NEE",
+      "refdes": [
+        "U21",
+        "U22"
+      ],
+      "qty_per_board": 2,
+      "role": "8 GB LPDDR4X-4266 RAM (x2 = 16 GB, 200-FBGA)",
+      "manufacturer_norm": "sk_hynix",
+      "status": "LCSC_ONLY_VERIFY_AT_PO_CHECKOUT",
+      "bom_lock_snapshot": {
+        "provider": "lcsc",
+        "distributor_sku": "C19192462",
+        "stock_qty": 47,
+        "unit_price_qty5_usd": "80.0487",
+        "unit_price_qty100_usd": null,
+        "tier100_provider": null,
+        "tier100_distributor_sku": null,
+        "tier100_stock_qty": null,
+        "fetched_at": "2026-09-29T23:27:29Z",
+        "lead_time_weeks": null,
+        "unpriced_tiers": [
+          "100"
+        ],
+        "risk_flags": [
+          "MISSING_ECAD",
+          "STALE_COMMERCIAL_DATA",
+          "STOCK_CLIFF",
+          "UNKNOWN_OPENNESS"
+        ]
+      },
+      "digikey_live": {
+        "queried_at_utc": "2026-12-22T04:19:13Z",
+        "exact_match_found": false,
+        "distributor_sku": null,
+        "packaging_type": null,
+        "physical_stock_qty": 0,
+        "moq": null,
+        "lead_time_weeks": null,
+        "lifecycle_status": null,
+        "unit_price_qty1_usd": null,
+        "unit_price_qty5_usd": null,
+        "unit_price_qty100_usd": null,
+        "price_breaks": [],
+        "notes": "Zero listing on DigiKey v4 and zero in-stock active Western 8 GB LPDDR4X 200-FBGA drop-in alternates (see lpddr4x_alternates[]). China/LCSC-only silicon; bom.lock.json LCSC C19192462 snapshot had 47 units ($80.05 @ qty-5, unpriced @ qty-100)."
+      },
+      "mouser_live": {
+        "status": "auth_error",
+        "error": "Mouser API rejected API key."
+      },
+      "po_action": "HIGHEST SUPPLY RISK: Verify live LCSC C19192462 stock at PO checkout (qty-5 needs 10\u201312 ICs, 2/board); secure direct Micron MT53E2G32D4DE-046 WT:C or SK Hynix allocation well ahead of Phase 6 qty-100."
+    },
+    {
+      "mpn": "FEMDNN064G-C9A61",
+      "refdes": [
+        "U23"
+      ],
+      "qty_per_board": 1,
+      "role": "64 GB eMMC 5.1 Storage (153-FBGA)",
+      "manufacturer_norm": "foresee",
+      "status": "LCSC_ONLY_VERIFY_AT_PO_CHECKOUT",
+      "bom_lock_snapshot": {
+        "provider": "lcsc",
+        "distributor_sku": "C49284704",
+        "stock_qty": 245,
+        "unit_price_qty5_usd": "38.0419",
+        "unit_price_qty100_usd": "36.0602",
+        "tier100_provider": "lcsc",
+        "tier100_distributor_sku": "C49284704",
+        "tier100_stock_qty": 245,
+        "fetched_at": "2026-10-11T10:09:04Z",
+        "lead_time_weeks": null,
+        "unpriced_tiers": [],
+        "risk_flags": [
+          "MISSING_ECAD",
+          "STALE_COMMERCIAL_DATA",
+          "UNKNOWN_OPENNESS"
+        ]
+      },
+      "digikey_live": {
+        "queried_at_utc": "2026-12-22T04:19:13Z",
+        "exact_match_found": false,
+        "distributor_sku": null,
+        "packaging_type": null,
+        "physical_stock_qty": 0,
+        "moq": null,
+        "lead_time_weeks": null,
+        "lifecycle_status": null,
+        "unit_price_qty1_usd": null,
+        "unit_price_qty5_usd": null,
+        "unit_price_qty100_usd": null,
+        "price_breaks": [],
+        "notes": "Zero listing on DigiKey v4. China/LCSC-only FORESEE eMMC; bom.lock.json LCSC C49284704 snapshot had 245 units ($38.04 @ qty-5, $36.06 @ qty-100)."
+      },
+      "mouser_live": {
+        "status": "auth_error",
+        "error": "Mouser API rejected API key."
+      },
+      "po_action": "Verify live LCSC C49284704 stock at PO checkout (245 in snapshot covers qty-5 and qty-100); qualify JEDEC eMMC 5.1 153-FBGA Western second source (Kioxia/Micron/Kingston) for Phase 6."
+    },
+    {
+      "mpn": "STM32U575RIT6",
+      "refdes": [
+        "U3"
+      ],
+      "qty_per_board": 1,
+      "role": "Embedded Controller (Zephyr EC, LQFP-64, O1)",
+      "manufacturer_norm": "stmicroelectronics",
+      "status": "DIGIKEY_IN_STOCK",
+      "bom_lock_snapshot": {
+        "provider": "digikey",
+        "distributor_sku": "497-STM32U575RIT6-ND",
+        "stock_qty": 3737,
+        "unit_price_qty5_usd": "7.64875",
+        "unit_price_qty100_usd": "7.64875",
+        "tier100_provider": "digikey",
+        "tier100_distributor_sku": "497-STM32U575RIT6-ND",
+        "tier100_stock_qty": 3737,
+        "fetched_at": "2026-12-21T19:33:41.691162Z",
+        "lead_time_weeks": 52.0,
+        "unpriced_tiers": [],
+        "risk_flags": [
+          "LONG_LEAD_TIME",
+          "MISSING_ECAD",
+          "MOQ_PENALTY",
+          "SINGLE_SOURCE",
+          "STALE_COMMERCIAL_DATA",
+          "UNKNOWN_OPENNESS"
+        ]
+      },
+      "digikey_live": {
+        "queried_at_utc": "2026-12-22T04:19:21.895500Z",
+        "exact_match_found": true,
+        "distributor_sku": "497-STM32U575RIT6-ND",
+        "packaging_type": "BULK",
+        "physical_stock_qty": 3737,
+        "moq": 1,
+        "lead_time_weeks": 52.0,
+        "lifecycle_status": "active",
+        "unit_price_qty1_usd": "11.81",
+        "unit_price_qty5_usd": "11.81",
+        "unit_price_qty100_usd": "7.835",
+        "price_breaks": [
+          {
+            "currency": "USD",
+            "qty": 1,
+            "unit_price": "11.81"
+          },
+          {
+            "currency": "USD",
+            "qty": 10,
+            "unit_price": "9.204"
+          },
+          {
+            "currency": "USD",
+            "qty": 50,
+            "unit_price": "8.1586"
+          },
+          {
+            "currency": "USD",
+            "qty": 100,
+            "unit_price": "7.835"
+          },
+          {
+            "currency": "USD",
+            "qty": 160,
+            "unit_price": "7.64875"
+          },
+          {
+            "currency": "USD",
+            "qty": 640,
+            "unit_price": "7.22313"
+          }
+        ],
+        "notes": "DigiKey has 3,737 in stock (active, 52-week factory lead time if depleted)."
+      },
+      "mouser_live": {
+        "status": "auth_error",
+        "error": "Mouser API rejected API key."
+      },
+      "po_action": "Ready for qty-5 and qty-100 PO on DigiKey (and LCSC PCBA where stocked)."
+    },
+    {
+      "mpn": "EG25GGB-MINIPCIE",
+      "refdes": [
+        "U4"
+      ],
+      "qty_per_board": 1,
+      "role": "Isolated 4G LTE Cellular Modem (mPCIe, O2)",
+      "manufacturer_norm": "quectel",
+      "status": "DIGIKEY_IN_STOCK",
+      "bom_lock_snapshot": {
+        "provider": "digikey",
+        "distributor_sku": "2958-EG25GGB-MINIPCIE-ND",
+        "stock_qty": 1907,
+        "unit_price_qty5_usd": "89.063",
+        "unit_price_qty100_usd": "89.063",
+        "tier100_provider": "digikey",
+        "tier100_distributor_sku": "2958-EG25GGB-MINIPCIE-ND",
+        "tier100_stock_qty": 1907,
+        "fetched_at": "2026-12-21T19:30:29.887962Z",
+        "lead_time_weeks": 24.0,
+        "unpriced_tiers": [],
+        "risk_flags": [
+          "LONG_LEAD_TIME",
+          "MISSING_ECAD",
+          "MOQ_PENALTY",
+          "SINGLE_SOURCE",
+          "STALE_COMMERCIAL_DATA",
+          "UNKNOWN_OPENNESS"
+        ]
+      },
+      "digikey_live": {
+        "queried_at_utc": "2026-12-22T04:19:24.403406Z",
+        "exact_match_found": true,
+        "distributor_sku": "2958-EG25GGB-MINIPCIE-ND",
+        "packaging_type": "TRAY",
+        "physical_stock_qty": 1907,
+        "moq": 1,
+        "lead_time_weeks": 24.0,
+        "lifecycle_status": "active",
+        "unit_price_qty1_usd": "113.87",
+        "unit_price_qty5_usd": "113.87",
+        "unit_price_qty100_usd": "89.063",
+        "price_breaks": [
+          {
+            "currency": "USD",
+            "qty": 1,
+            "unit_price": "113.87"
+          },
+          {
+            "currency": "USD",
+            "qty": 10,
+            "unit_price": "100.235"
+          },
+          {
+            "currency": "USD",
+            "qty": 25,
+            "unit_price": "95.5188"
+          },
+          {
+            "currency": "USD",
+            "qty": 100,
+            "unit_price": "89.063"
+          }
+        ],
+        "notes": "DigiKey has 1,907 in stock ($113.87 qty-1 / $100.24 qty-10 / $89.06 qty-100; active, 24-week factory lead time)."
+      },
+      "mouser_live": {
+        "status": "auth_error",
+        "error": "Mouser API rejected API key."
+      },
+      "po_action": "Ready for qty-5 and qty-100 PO on DigiKey (and LCSC PCBA where stocked)."
+    },
+    {
+      "mpn": "RK806S-5",
+      "refdes": [
+        "U5"
+      ],
+      "qty_per_board": 1,
+      "role": "Primary PMIC for RK3588S (QFN-68)",
+      "manufacturer_norm": "rockchip",
+      "status": "LCSC_ONLY_VERIFY_AT_PO_CHECKOUT",
+      "bom_lock_snapshot": {
+        "provider": "lcsc",
+        "distributor_sku": "C49174044",
+        "stock_qty": 1125,
+        "unit_price_qty5_usd": "2.5538",
+        "unit_price_qty100_usd": "1.6588",
+        "tier100_provider": "lcsc",
+        "tier100_distributor_sku": "C49174044",
+        "tier100_stock_qty": 1125,
+        "fetched_at": "2026-10-11T09:52:14Z",
+        "lead_time_weeks": null,
+        "unpriced_tiers": [],
+        "risk_flags": [
+          "MISSING_ECAD",
+          "SINGLE_SOURCE",
+          "STALE_COMMERCIAL_DATA",
+          "UNKNOWN_OPENNESS"
+        ]
+      },
+      "digikey_live": {
+        "queried_at_utc": "2026-12-22T04:19:13Z",
+        "exact_match_found": false,
+        "distributor_sku": null,
+        "packaging_type": null,
+        "physical_stock_qty": 0,
+        "moq": null,
+        "lead_time_weeks": null,
+        "lifecycle_status": null,
+        "unit_price_qty1_usd": null,
+        "unit_price_qty5_usd": null,
+        "unit_price_qty100_usd": null,
+        "price_breaks": [],
+        "notes": "Zero listing on DigiKey v4. China/LCSC-only Rockchip companion PMIC; bom.lock.json LCSC C49174044 snapshot had 1,125 units ($2.55 @ qty-5, $1.66 @ qty-100)."
+      },
+      "mouser_live": {
+        "status": "auth_error",
+        "error": "Mouser API rejected API key."
+      },
+      "po_action": "Verify live LCSC C49174044 stock at PO checkout (1,125 in snapshot comfortably covers qty-5 and qty-100); bundle with RK3588S APAC procurement."
+    },
+    {
+      "mpn": "BQ25890RTWR",
+      "refdes": [
+        "U6"
+      ],
+      "qty_per_board": 1,
+      "role": "USB-PD NVDC Battery Charger IC (WQFN-24)",
+      "manufacturer_norm": "texas_instruments",
+      "status": "DIGIKEY_IN_STOCK",
+      "bom_lock_snapshot": {
+        "provider": "lcsc",
+        "distributor_sku": "C130451",
+        "stock_qty": 7868,
+        "unit_price_qty5_usd": "2.2341",
+        "unit_price_qty100_usd": "1.4736",
+        "tier100_provider": "lcsc",
+        "tier100_distributor_sku": "C130451",
+        "tier100_stock_qty": 7868,
+        "fetched_at": "2026-10-16T08:10:02Z",
+        "lead_time_weeks": null,
+        "unpriced_tiers": [],
+        "risk_flags": [
+          "MISSING_ECAD",
+          "SINGLE_SOURCE",
+          "STALE_COMMERCIAL_DATA",
+          "UNKNOWN_OPENNESS"
+        ]
+      },
+      "digikey_live": {
+        "queried_at_utc": "2026-12-22T04:19:27.487957Z",
+        "exact_match_found": true,
+        "distributor_sku": "296-46074-1-ND",
+        "packaging_type": "CT",
+        "physical_stock_qty": 211,
+        "moq": 1,
+        "lead_time_weeks": 26.0,
+        "lifecycle_status": "active",
+        "unit_price_qty1_usd": "4.33",
+        "unit_price_qty5_usd": "4.33",
+        "unit_price_qty100_usd": "2.7309",
+        "price_breaks": [
+          {
+            "currency": "USD",
+            "qty": 1,
+            "unit_price": "4.33"
+          },
+          {
+            "currency": "USD",
+            "qty": 10,
+            "unit_price": "3.283"
+          },
+          {
+            "currency": "USD",
+            "qty": 25,
+            "unit_price": "3.02"
+          },
+          {
+            "currency": "USD",
+            "qty": 100,
+            "unit_price": "2.7309"
+          },
+          {
+            "currency": "USD",
+            "qty": 250,
+            "unit_price": "2.593"
+          },
+          {
+            "currency": "USD",
+            "qty": 500,
+            "unit_price": "2.5857"
+          }
+        ],
+        "notes": "DigiKey CT/DKR shared pool has 211 units (sufficient for qty-5 and qty-100); LCSC snapshot had 7,868 (C130451)."
+      },
+      "mouser_live": {
+        "status": "auth_error",
+        "error": "Mouser API rejected API key."
+      },
+      "po_action": "Order qty-5 from DigiKey (211 CT) or LCSC C130451; monitor DigiKey stock before qty-100."
+    },
+    {
+      "mpn": "TPS62A06DRLR",
+      "refdes": [
+        "U9"
+      ],
+      "qty_per_board": 1,
+      "role": "6 A Synchronous Buck Converter (3.3 V / modem rail)",
+      "manufacturer_norm": "texas_instruments",
+      "status": "DIGIKEY_IN_STOCK",
+      "bom_lock_snapshot": {
+        "provider": "lcsc",
+        "distributor_sku": "C22365365",
+        "stock_qty": 7607,
+        "unit_price_qty5_usd": "0.5459",
+        "unit_price_qty100_usd": "0.418",
+        "tier100_provider": "lcsc",
+        "tier100_distributor_sku": "C22365365",
+        "tier100_stock_qty": 7607,
+        "fetched_at": "2026-10-08T23:40:57Z",
+        "lead_time_weeks": null,
+        "unpriced_tiers": [],
+        "risk_flags": [
+          "MISSING_ECAD",
+          "SINGLE_SOURCE",
+          "STALE_COMMERCIAL_DATA",
+          "UNKNOWN_OPENNESS"
+        ]
+      },
+      "digikey_live": {
+        "queried_at_utc": "2026-12-22T04:19:29.602579Z",
+        "exact_match_found": true,
+        "distributor_sku": "296-TPS62A06DRLRCT-ND",
+        "packaging_type": "CT",
+        "physical_stock_qty": 3878,
+        "moq": 1,
+        "lead_time_weeks": 26.0,
+        "lifecycle_status": "active",
+        "unit_price_qty1_usd": "1.26",
+        "unit_price_qty5_usd": "1.26",
+        "unit_price_qty100_usd": "0.7309",
+        "price_breaks": [
+          {
+            "currency": "USD",
+            "qty": 1,
+            "unit_price": "1.26"
+          },
+          {
+            "currency": "USD",
+            "qty": 10,
+            "unit_price": "0.913"
+          },
+          {
+            "currency": "USD",
+            "qty": 25,
+            "unit_price": "0.8264"
+          },
+          {
+            "currency": "USD",
+            "qty": 100,
+            "unit_price": "0.7309"
+          },
+          {
+            "currency": "USD",
+            "qty": 250,
+            "unit_price": "0.68536"
+          },
+          {
+            "currency": "USD",
+            "qty": 500,
+            "unit_price": "0.6579"
+          },
+          {
+            "currency": "USD",
+            "qty": 1000,
+            "unit_price": "0.64566"
+          }
+        ],
+        "notes": "Active and in stock on DigiKey (3878 units in CT pool)."
+      },
+      "mouser_live": {
+        "status": "auth_error",
+        "error": "Mouser API rejected API key."
+      },
+      "po_action": "Ready for qty-5 and qty-100 PO on DigiKey (and LCSC PCBA where stocked)."
+    },
+    {
+      "mpn": "LBEE5HY1MW-230",
+      "refdes": [
+        "U25"
+      ],
+      "qty_per_board": 1,
+      "role": "Wi-Fi 5 + BT 5.0 Module (CYW43455, O2)",
+      "manufacturer_norm": "murata",
+      "status": "DIGIKEY_IN_STOCK",
+      "bom_lock_snapshot": {
+        "provider": "digikey",
+        "distributor_sku": "490-18383-1-ND",
+        "stock_qty": 9282,
+        "unit_price_qty5_usd": "18.93",
+        "unit_price_qty100_usd": "14.4724",
+        "tier100_provider": "digikey",
+        "tier100_distributor_sku": "490-18383-1-ND",
+        "tier100_stock_qty": 9282,
+        "fetched_at": "2026-12-21T19:30:15.995676Z",
+        "lead_time_weeks": 41.0,
+        "unpriced_tiers": [],
+        "risk_flags": [
+          "LONG_LEAD_TIME",
+          "MISSING_ECAD",
+          "STALE_COMMERCIAL_DATA",
+          "UNKNOWN_OPENNESS"
+        ]
+      },
+      "digikey_live": {
+        "queried_at_utc": "2026-12-22T04:19:31.657121Z",
+        "exact_match_found": true,
+        "distributor_sku": "490-18383-1-ND",
+        "packaging_type": "CT",
+        "physical_stock_qty": 9282,
+        "moq": 1,
+        "lead_time_weeks": 41.0,
+        "lifecycle_status": "active",
+        "unit_price_qty1_usd": "18.93",
+        "unit_price_qty5_usd": "18.93",
+        "unit_price_qty100_usd": "14.4724",
+        "price_breaks": [
+          {
+            "currency": "USD",
+            "qty": 1,
+            "unit_price": "18.93"
+          },
+          {
+            "currency": "USD",
+            "qty": 10,
+            "unit_price": "16.486"
+          },
+          {
+            "currency": "USD",
+            "qty": 25,
+            "unit_price": "15.6368"
+          },
+          {
+            "currency": "USD",
+            "qty": 100,
+            "unit_price": "14.4724"
+          },
+          {
+            "currency": "USD",
+            "qty": 250,
+            "unit_price": "13.77544"
+          },
+          {
+            "currency": "USD",
+            "qty": 500,
+            "unit_price": "13.30686"
+          }
+        ],
+        "notes": "Active and in stock on DigiKey (9282 units in CT pool)."
+      },
+      "mouser_live": {
+        "status": "auth_error",
+        "error": "Mouser API rejected API key."
+      },
+      "po_action": "Ready for qty-5 and qty-100 PO on DigiKey (and LCSC PCBA where stocked)."
+    },
+    {
+      "mpn": "MAX-M10S-00B",
+      "refdes": [
+        "U26"
+      ],
+      "qty_per_board": 1,
+      "role": "GNSS Receiver Module (O2)",
+      "manufacturer_norm": "u_blox",
+      "status": "DIGIKEY_IN_STOCK",
+      "bom_lock_snapshot": {
+        "provider": "digikey",
+        "distributor_sku": "672-MAX-M10S-00BCT-ND",
+        "stock_qty": 16776,
+        "unit_price_qty5_usd": "11.15",
+        "unit_price_qty100_usd": "10.5427",
+        "tier100_provider": "lcsc",
+        "tier100_distributor_sku": "C4153167",
+        "tier100_stock_qty": 205,
+        "fetched_at": "2026-12-21T19:30:22.238483Z",
+        "lead_time_weeks": 20.0,
+        "unpriced_tiers": [],
+        "risk_flags": [
+          "LONG_LEAD_TIME",
+          "MISSING_ECAD",
+          "STALE_COMMERCIAL_DATA",
+          "UNKNOWN_OPENNESS"
+        ]
+      },
+      "digikey_live": {
+        "queried_at_utc": "2026-12-22T04:19:33.753189Z",
+        "exact_match_found": true,
+        "distributor_sku": "672-MAX-M10S-00BCT-ND",
+        "packaging_type": "CT",
+        "physical_stock_qty": 16766,
+        "moq": 1,
+        "lead_time_weeks": 20.0,
+        "lifecycle_status": "active",
+        "unit_price_qty1_usd": "11.15",
+        "unit_price_qty5_usd": "11.15",
+        "unit_price_qty100_usd": "11.15",
+        "price_breaks": [
+          {
+            "currency": "USD",
+            "qty": 1,
+            "unit_price": "11.15"
+          }
+        ],
+        "notes": "DigiKey CT/DKR has 16,766 units at $11.15 qty-1 (full reel TR has 14,500 at MOQ 500); LCSC C4153167 had 205 in snapshot."
+      },
+      "mouser_live": {
+        "status": "auth_error",
+        "error": "Mouser API rejected API key."
+      },
+      "po_action": "Ready for qty-5 and qty-100 PO on DigiKey (and LCSC PCBA where stocked)."
+    },
+    {
+      "mpn": "W25Q256JWEIQ",
+      "refdes": [
+        "U24"
+      ],
+      "qty_per_board": 1,
+      "role": "256 Mbit 1.8 V SPI NOR Boot Flash (WSON-8)",
+      "manufacturer_norm": "winbond_elec",
+      "status": "DIGIKEY_IN_STOCK_TR_VARIANT",
+      "bom_lock_snapshot": {
+        "provider": "lcsc",
+        "distributor_sku": "C2980994",
+        "stock_qty": 11725,
+        "unit_price_qty5_usd": "6.0549",
+        "unit_price_qty100_usd": "3.9454",
+        "tier100_provider": "lcsc",
+        "tier100_distributor_sku": "C2980994",
+        "tier100_stock_qty": 11725,
+        "fetched_at": "2026-11-20T01:10:08Z",
+        "lead_time_weeks": null,
+        "unpriced_tiers": [],
+        "risk_flags": [
+          "MISSING_ECAD",
+          "STALE_COMMERCIAL_DATA",
+          "UNKNOWN_OPENNESS"
+        ]
+      },
+      "digikey_live": {
+        "queried_at_utc": "2026-12-22T04:19:35.900501Z",
+        "exact_match_found": true,
+        "exact_sku": "256-W25Q256JWEIQ-TRAY-ND",
+        "exact_packaging": "TRAY",
+        "exact_stock_qty": 0,
+        "exact_moq": 480,
+        "tr_variant_mpn": "W25Q256JWEIQ TR",
+        "distributor_sku": "256-W25Q256JWEIQTRCT-ND",
+        "packaging_type": "CT",
+        "physical_stock_qty": 7989,
+        "full_reel_stock_qty": 4000,
+        "moq": 1,
+        "lead_time_weeks": 36.0,
+        "lifecycle_status": "active",
+        "unit_price_qty1_usd": "11.02",
+        "unit_price_qty5_usd": "11.02",
+        "unit_price_qty100_usd": "9.4523",
+        "price_breaks": [
+          {
+            "currency": "USD",
+            "qty": 1,
+            "unit_price": "11.02"
+          },
+          {
+            "currency": "USD",
+            "qty": 10,
+            "unit_price": "10.238"
+          },
+          {
+            "currency": "USD",
+            "qty": 25,
+            "unit_price": "9.9244"
+          },
+          {
+            "currency": "USD",
+            "qty": 50,
+            "unit_price": "9.6878"
+          },
+          {
+            "currency": "USD",
+            "qty": 100,
+            "unit_price": "9.4523"
+          },
+          {
+            "currency": "USD",
+            "qty": 250,
+            "unit_price": "9.14436"
+          },
+          {
+            "currency": "USD",
+            "qty": 500,
+            "unit_price": "8.91486"
+          },
+          {
+            "currency": "USD",
+            "qty": 1000,
+            "unit_price": "8.68905"
+          }
+        ],
+        "notes": "Exact TRAY SKU (W25Q256JWEIQ) is 0 stock / MOQ 480 on DigiKey; identical silicon in Cut-Tape / Tape-and-Reel (W25Q256JWEIQ TR, 256-W25Q256JWEIQTRCT-ND) has 7,989 CT in stock (plus 4,000 TR reel). Also 11,725 in LCSC snapshot (C2980994)."
+      },
+      "mouser_live": {
+        "status": "auth_error",
+        "error": "Mouser API rejected API key."
+      },
+      "po_action": "Order DigiKey W25Q256JWEIQ TR (CT) or LCSC C2980994 for qty-5 bring-up; abundant stock on both."
+    },
+    {
+      "mpn": "INA232BIDDFR",
+      "refdes": [
+        "U27",
+        "U28",
+        "U30",
+        "U31"
+      ],
+      "qty_per_board": 4,
+      "role": "I2C Current/Power Monitors (RS1\u2013RS4 Kelvin sense)",
+      "manufacturer_norm": "texas_instruments",
+      "status": "DIGIKEY_IN_STOCK",
+      "bom_lock_snapshot": {
+        "provider": "lcsc",
+        "distributor_sku": "C19189918",
+        "stock_qty": 2848,
+        "unit_price_qty5_usd": "1.5441",
+        "unit_price_qty100_usd": "1.1654",
+        "tier100_provider": "lcsc",
+        "tier100_distributor_sku": "C19189918",
+        "tier100_stock_qty": 2848,
+        "fetched_at": "2026-09-29T23:25:02Z",
+        "lead_time_weeks": null,
+        "unpriced_tiers": [],
+        "risk_flags": [
+          "MISSING_ECAD",
+          "SINGLE_SOURCE",
+          "STALE_COMMERCIAL_DATA",
+          "UNKNOWN_OPENNESS"
+        ]
+      },
+      "digikey_live": {
+        "queried_at_utc": "2026-12-22T04:19:37.907341Z",
+        "exact_match_found": true,
+        "distributor_sku": "296-INA232BIDDFRCT-ND",
+        "packaging_type": "CT",
+        "physical_stock_qty": 3140,
+        "moq": 1,
+        "lead_time_weeks": 26.0,
+        "lifecycle_status": "active",
+        "unit_price_qty1_usd": "2.3",
+        "unit_price_qty5_usd": "2.3",
+        "unit_price_qty100_usd": "1.3888",
+        "price_breaks": [
+          {
+            "currency": "USD",
+            "qty": 1,
+            "unit_price": "2.3"
+          },
+          {
+            "currency": "USD",
+            "qty": 10,
+            "unit_price": "1.702"
+          },
+          {
+            "currency": "USD",
+            "qty": 25,
+            "unit_price": "1.5528"
+          },
+          {
+            "currency": "USD",
+            "qty": 100,
+            "unit_price": "1.3888"
+          },
+          {
+            "currency": "USD",
+            "qty": 250,
+            "unit_price": "1.31056"
+          },
+          {
+            "currency": "USD",
+            "qty": 500,
+            "unit_price": "1.27144"
+          }
+        ],
+        "notes": "Active and in stock on DigiKey (3140 units in CT pool)."
+      },
+      "mouser_live": {
+        "status": "auth_error",
+        "error": "Mouser API rejected API key."
+      },
+      "po_action": "Ready for qty-5 and qty-100 PO on DigiKey (and LCSC PCBA where stocked)."
+    },
+    {
+      "mpn": "TPS22918DBVR",
+      "refdes": [
+        "U13",
+        "U14",
+        "U15",
+        "U17",
+        "U41"
+      ],
+      "qty_per_board": 5,
+      "role": "Anti-Back-Powering Load Switches (kill switches)",
+      "manufacturer_norm": "texas_instruments",
+      "status": "DIGIKEY_IN_STOCK",
+      "bom_lock_snapshot": {
+        "provider": "lcsc",
+        "distributor_sku": "C131941",
+        "stock_qty": 61234,
+        "unit_price_qty5_usd": "0.3511",
+        "unit_price_qty100_usd": "0.1661",
+        "tier100_provider": "lcsc",
+        "tier100_distributor_sku": "C131941",
+        "tier100_stock_qty": 61234,
+        "fetched_at": "2026-10-16T08:12:21Z",
+        "lead_time_weeks": null,
+        "unpriced_tiers": [],
+        "risk_flags": [
+          "MISSING_ECAD",
+          "SINGLE_SOURCE",
+          "STALE_COMMERCIAL_DATA",
+          "UNKNOWN_OPENNESS"
+        ]
+      },
+      "digikey_live": {
+        "queried_at_utc": "2026-12-22T04:19:40.039363Z",
+        "exact_match_found": true,
+        "distributor_sku": "296-46278-1-ND",
+        "packaging_type": "CT",
+        "physical_stock_qty": 9402,
+        "moq": 1,
+        "lead_time_weeks": 26.0,
+        "lifecycle_status": "active",
+        "unit_price_qty1_usd": "0.59",
+        "unit_price_qty5_usd": "0.59",
+        "unit_price_qty100_usd": "0.3221",
+        "price_breaks": [
+          {
+            "currency": "USD",
+            "qty": 1,
+            "unit_price": "0.59"
+          },
+          {
+            "currency": "USD",
+            "qty": 10,
+            "unit_price": "0.414"
+          },
+          {
+            "currency": "USD",
+            "qty": 25,
+            "unit_price": "0.37"
+          },
+          {
+            "currency": "USD",
+            "qty": 100,
+            "unit_price": "0.3221"
+          },
+          {
+            "currency": "USD",
+            "qty": 250,
+            "unit_price": "0.29916"
+          },
+          {
+            "currency": "USD",
+            "qty": 500,
+            "unit_price": "0.28536"
+          },
+          {
+            "currency": "USD",
+            "qty": 1000,
+            "unit_price": "0.27398"
+          }
+        ],
+        "notes": "Active and in stock on DigiKey (9402 units in CT pool)."
+      },
+      "mouser_live": {
+        "status": "auth_error",
+        "error": "Mouser API rejected API key."
+      },
+      "po_action": "Ready for qty-5 and qty-100 PO on DigiKey (and LCSC PCBA where stocked)."
+    },
+    {
+      "mpn": "TPD4E05U06DQAR",
+      "refdes": [
+        "D1",
+        "D2",
+        "D3",
+        "D4"
+      ],
+      "qty_per_board": 4,
+      "role": "4-Channel IEC 61000-4-2 ESD TVS Arrays (9/9 ports)",
+      "manufacturer_norm": "texas_instruments",
+      "status": "DIGIKEY_IN_STOCK",
+      "bom_lock_snapshot": {
+        "provider": "lcsc",
+        "distributor_sku": "C138714",
+        "stock_qty": 228786,
+        "unit_price_qty5_usd": "0.0836",
+        "unit_price_qty100_usd": "0.0573",
+        "tier100_provider": "lcsc",
+        "tier100_distributor_sku": "C138714",
+        "tier100_stock_qty": 228786,
+        "fetched_at": "2026-10-16T08:37:10Z",
+        "lead_time_weeks": null,
+        "unpriced_tiers": [],
+        "risk_flags": [
+          "MISSING_ECAD",
+          "SINGLE_SOURCE",
+          "STALE_COMMERCIAL_DATA",
+          "UNKNOWN_OPENNESS"
+        ]
+      },
+      "digikey_live": {
+        "queried_at_utc": "2026-12-22T04:19:42.172688Z",
+        "exact_match_found": true,
+        "distributor_sku": "296-35765-1-ND",
+        "packaging_type": "CT",
+        "physical_stock_qty": 580511,
+        "moq": 1,
+        "lead_time_weeks": 26.0,
+        "lifecycle_status": "active",
+        "unit_price_qty1_usd": "0.86",
+        "unit_price_qty5_usd": "0.86",
+        "unit_price_qty100_usd": "0.3432",
+        "price_breaks": [
+          {
+            "currency": "USD",
+            "qty": 1,
+            "unit_price": "0.86"
+          },
+          {
+            "currency": "USD",
+            "qty": 10,
+            "unit_price": "0.531"
+          },
+          {
+            "currency": "USD",
+            "qty": 50,
+            "unit_price": "0.3894"
+          },
+          {
+            "currency": "USD",
+            "qty": 100,
+            "unit_price": "0.3432"
+          },
+          {
+            "currency": "USD",
+            "qty": 500,
+            "unit_price": "0.26204"
+          }
+        ],
+        "notes": "Active and in stock on DigiKey (580511 units in CT pool)."
+      },
+      "mouser_live": {
+        "status": "auth_error",
+        "error": "Mouser API rejected API key."
+      },
+      "po_action": "Ready for qty-5 and qty-100 PO on DigiKey (and LCSC PCBA where stocked)."
+    }
+  ],
+  "lpddr4x_alternates": [
+    {
+      "query_family": "MT53E2G32D4DE",
+      "mpn": "MT53E2G32D4DE-046 AIT:A",
+      "manufacturer": "Micron Technology Inc.",
+      "package_code": "200-TFBGA",
+      "description": "SDRAM - Mobile LPDDR4X Memory IC 64Gbit Parallel 2.133 GHz 3.5 ns 200-TFBGA (10x14.5)",
+      "lifecycle_status": "obsolete",
+      "provider": "digikey",
+      "distributor_sku": "557-MT53E2G32D4DE-046AIT:A-ND",
+      "stock_qty": 0,
+      "moq": 1360,
+      "order_multiple": 1280,
+      "lead_time_weeks": 4.0,
+      "unit_price_qty1_usd": null,
+      "lowest_listed_price_usd": "56.00625",
+      "assessment": "Obsolete, 0 DigiKey stock."
+    },
+    {
+      "query_family": "MT53E2G32D4DE",
+      "mpn": "MT53E2G32D4DE-046 AIT:A TR",
+      "manufacturer": "Micron Technology Inc.",
+      "package_code": "200-TFBGA",
+      "description": "SDRAM - Mobile LPDDR4X Memory IC 64Gbit Parallel 2.133 GHz 3.5 ns 200-TFBGA (10x14.5)",
+      "lifecycle_status": "obsolete",
+      "provider": "digikey",
+      "distributor_sku": "557-MT53E2G32D4DE-046AIT:ATR-ND",
+      "stock_qty": 0,
+      "moq": 2000,
+      "order_multiple": 2000,
+      "lead_time_weeks": 4.0,
+      "unit_price_qty1_usd": null,
+      "lowest_listed_price_usd": "56.00625",
+      "assessment": "Obsolete, 0 DigiKey stock."
+    },
+    {
+      "query_family": "MT53E2G32D4DE",
+      "mpn": "MT53E2G32D4DE-046 WT:A",
+      "manufacturer": "Micron Technology Inc.",
+      "package_code": "200-TFBGA",
+      "description": "SDRAM - Mobile LPDDR4X Memory IC 64Gbit Parallel 2.133 GHz 3.5 ns 200-TFBGA (10x14.5)",
+      "lifecycle_status": "obsolete",
+      "provider": "digikey",
+      "distributor_sku": "557-MT53E2G32D4DE-046WT:A-ND",
+      "stock_qty": 0,
+      "moq": 1360,
+      "order_multiple": 1360,
+      "lead_time_weeks": 6.0,
+      "unit_price_qty1_usd": null,
+      "lowest_listed_price_usd": "40.71075",
+      "assessment": "Obsolete, 0 DigiKey stock."
+    },
+    {
+      "query_family": "MT53E2G32D4DE",
+      "mpn": "MT53E2G32D4DE-046 WT:A TR",
+      "manufacturer": "Micron Technology Inc.",
+      "package_code": "200-TFBGA",
+      "description": "SDRAM - Mobile LPDDR4X Memory IC 64Gbit Parallel 2.133 GHz 3.5 ns 200-TFBGA (10x14.5)",
+      "lifecycle_status": "obsolete",
+      "provider": "digikey",
+      "distributor_sku": "557-MT53E2G32D4DE-046WT:ATR-ND",
+      "stock_qty": 0,
+      "moq": 2000,
+      "order_multiple": 2000,
+      "lead_time_weeks": 6.0,
+      "unit_price_qty1_usd": null,
+      "lowest_listed_price_usd": "40.71075",
+      "assessment": "Obsolete, 0 DigiKey stock."
+    },
+    {
+      "query_family": "MT53E2G32D4DE",
+      "mpn": "MT53E2G32D4DE-046 WT:C",
+      "manufacturer": "Micron Technology Inc.",
+      "package_code": "200-TFBGA",
+      "description": "SDRAM - Mobile LPDDR4X Memory IC 64Gbit Parallel 2.133 GHz 3.5 ns 200-TFBGA (10x14.5)",
+      "lifecycle_status": "active",
+      "provider": "digikey",
+      "distributor_sku": "557-MT53E2G32D4DE-046WT:C-ND",
+      "stock_qty": 0,
+      "moq": 1,
+      "order_multiple": 1280,
+      "lead_time_weeks": 39.0,
+      "unit_price_qty1_usd": "601.67",
+      "lowest_listed_price_usd": "552.94",
+      "assessment": "Active Micron 200-TFBGA 8 GB LPDDR4X candidate, but 0 DigiKey stock, 39-week factory lead time, and $601.67 qty-1 spot quote; viable only via direct Micron distribution allocation."
+    },
+    {
+      "query_family": "MT53E2G32D4NQ",
+      "mpn": "MT53E2G32D4NQ-046HWT:C",
+      "manufacturer": "Micron Technology Inc.",
+      "package_code": null,
+      "description": "Memory IC",
+      "lifecycle_status": "active",
+      "provider": "digikey",
+      "distributor_sku": "557-MT53E2G32D4NQ-046HWT:C-ND",
+      "stock_qty": 0,
+      "moq": 1,
+      "order_multiple": 1,
+      "lead_time_weeks": 39.0,
+      "unit_price_qty1_usd": null,
+      "lowest_listed_price_usd": null,
+      "assessment": "Active Micron 8 GB LPDDR4X variant, 0 DigiKey stock, unpriced on DigiKey."
+    },
+    {
+      "query_family": "MT53E2G32D4NQ",
+      "mpn": "MT53E2G32D4NQ-046HWT:C TR",
+      "manufacturer": "Micron Technology Inc.",
+      "package_code": null,
+      "description": "Memory IC",
+      "lifecycle_status": "active",
+      "provider": "digikey",
+      "distributor_sku": "557-MT53E2G32D4NQ-046HWT:CTR-ND",
+      "stock_qty": 0,
+      "moq": 1,
+      "order_multiple": 1,
+      "lead_time_weeks": 11.0,
+      "unit_price_qty1_usd": null,
+      "lowest_listed_price_usd": null,
+      "assessment": "Active Micron 8 GB LPDDR4X variant, 0 DigiKey stock, unpriced on DigiKey."
+    },
+    {
+      "query_family": "MT53E2G32D4NQ",
+      "mpn": "MT53E2G32D4NQ-046 WT:A",
+      "manufacturer": "Micron Technology Inc.",
+      "package_code": "200-VFBGA",
+      "description": "SDRAM - Mobile LPDDR4 Memory IC 64Gbit 2.133 GHz 200-VFBGA (10x14.5)",
+      "lifecycle_status": "obsolete",
+      "provider": "digikey",
+      "distributor_sku": "557-MT53E2G32D4NQ-046WT:A-ND",
+      "stock_qty": 0,
+      "moq": 1,
+      "order_multiple": 1280,
+      "lead_time_weeks": 36.0,
+      "unit_price_qty1_usd": null,
+      "lowest_listed_price_usd": null,
+      "assessment": "Obsolete, 0 DigiKey stock."
+    },
+    {
+      "query_family": "MT53E2G32D4NQ",
+      "mpn": "MT53E2G32D4NQ-046 WT:A TR",
+      "manufacturer": "Micron Technology Inc.",
+      "package_code": "200-VFBGA",
+      "description": "SDRAM - Mobile LPDDR4 Memory IC 64Gbit 2.133 GHz 200-VFBGA (10x14.5)",
+      "lifecycle_status": "obsolete",
+      "provider": "digikey",
+      "distributor_sku": "557-MT53E2G32D4NQ-046WT:ATR-ND",
+      "stock_qty": 0,
+      "moq": 1,
+      "order_multiple": 2000,
+      "lead_time_weeks": 36.0,
+      "unit_price_qty1_usd": null,
+      "lowest_listed_price_usd": null,
+      "assessment": "Obsolete, 0 DigiKey stock."
+    },
+    {
+      "query_family": "MT53E2G32D4NQ",
+      "mpn": "MT53E2G32D4NQ-046 WT:C",
+      "manufacturer": "Micron Technology Inc.",
+      "package_code": "200-VFBGA",
+      "description": "SDRAM - Mobile LPDDR4 Memory IC 64Gbit 2.133 GHz 200-VFBGA (10x14.5)",
+      "lifecycle_status": "obsolete",
+      "provider": "digikey",
+      "distributor_sku": "557-MT53E2G32D4NQ-046WT:C-ND",
+      "stock_qty": 0,
+      "moq": 1,
+      "order_multiple": 1280,
+      "lead_time_weeks": 39.0,
+      "unit_price_qty1_usd": null,
+      "lowest_listed_price_usd": null,
+      "assessment": "Obsolete, 0 DigiKey stock."
+    },
+    {
+      "query_family": "LPDDR4X 64Gbit (in-stock filter)",
+      "mpn": "Q6422XM3BDGVK-U",
+      "manufacturer": "Kingston Technology",
+      "package_code": "200-VFBGA",
+      "description": "SDRAM - Mobile LPDDR4X Memory IC 64Gbit Parallel 2.133 GHz 3.5 ns 200-FBGA (10x14.5)",
+      "lifecycle_status": "ltb",
+      "provider": "digikey",
+      "distributor_sku": "5625-Q6422XM3BDGVK-U-ND",
+      "stock_qty": 23,
+      "moq": 1,
+      "order_multiple": 50,
+      "lead_time_weeks": 24.0,
+      "unit_price_qty1_usd": "377.45",
+      "lowest_listed_price_usd": "335.4664",
+      "assessment": "Sole in-stock 64 Gbit 200-FBGA LPDDR4X part found on DigiKey, but Last-Time-Buy (LTB), 23 units total, order multiple 50 on tray, and $377.45 qty-1 ($755/board for 16 GB) \u2014 NOT economically viable."
+    },
+    {
+      "query_family": "MT53D2048M32D4",
+      "mpn": "MT53D2048M32D4",
+      "manufacturer": "Micron",
+      "package_code": "200-FBGA",
+      "description": "8 GB LPDDR4X alternate family query",
+      "lifecycle_status": null,
+      "provider": "digikey",
+      "distributor_sku": null,
+      "stock_qty": 0,
+      "moq": null,
+      "order_multiple": null,
+      "lead_time_weeks": null,
+      "unit_price_qty1_usd": null,
+      "lowest_listed_price_usd": null,
+      "assessment": "0 matches returned on DigiKey v4 live query."
+    },
+    {
+      "query_family": "K3LKBKB0BM",
+      "mpn": "K3LKBKB0BM",
+      "manufacturer": "Samsung",
+      "package_code": "200-FBGA",
+      "description": "8 GB LPDDR4X alternate family query",
+      "lifecycle_status": null,
+      "provider": "digikey",
+      "distributor_sku": null,
+      "stock_qty": 0,
+      "moq": null,
+      "order_multiple": null,
+      "lead_time_weeks": null,
+      "unit_price_qty1_usd": null,
+      "lowest_listed_price_usd": null,
+      "assessment": "0 matches returned on DigiKey v4 live query."
+    }
+  ]
+}

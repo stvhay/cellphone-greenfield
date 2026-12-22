@@ -1501,7 +1501,11 @@ def run_remote_checks(errors: list[str], remote_host: str | None = None) -> dict
     # 1. Verify pinned kicad-cli version on remote host
     v_res = subprocess.run([str(RUNNER_SH), *host_args, "--version"], cwd=REPO_ROOT, capture_output=True, text=True)
     if v_res.returncode != 0 or v_res.stdout.strip() != EXPECTED_VERSION:
-        errors.append(f"remote kicad-cli --version failed or mismatch: rc={v_res.returncode} out={v_res.stdout.strip()!r}")
+        err_msg = v_res.stderr.strip()
+        errors.append(
+            f"remote kicad-cli --version failed or mismatch: rc={v_res.returncode} "
+            f"out={v_res.stdout.strip()!r} err={err_msg!r}"
+        )
         return {}
 
     # 2. Verify all 42 official footprints SHA-256 directly against /usr/share/kicad/footprints inside pinned container!
