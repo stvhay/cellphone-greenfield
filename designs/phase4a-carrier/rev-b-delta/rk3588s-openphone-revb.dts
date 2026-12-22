@@ -715,7 +715,7 @@
 			openphone,switch-id = "kill_sw_wifi";
 			openphone,domain = "wifi_bt";
 			openphone,cut-rails = "VDD_WIFI_VBAT_3V7", "VDD_WIFI_VIO_1V8";
-			openphone,isolated-signals = "BT_UART_CTS_N", "BT_UART_RTS_N", "BT_UART_RX", "BT_UART_TX", "WIFI_BT_REG_ON", "WIFI_LPO_32K", "WIFI_SDIO_CLK", "WIFI_SDIO_CMD", "WIFI_SDIO_D0", "WIFI_SDIO_D1", "WIFI_SDIO_D2", "WIFI_SDIO_D3", "WIFI_WL_REG_ON";
+			openphone,isolated-signals = "BT_UART_CTS_N", "BT_UART_RTS_N", "BT_UART_RX", "BT_UART_TX", "SDIO_CLK", "SDIO_CMD", "SDIO_DATA0", "SDIO_DATA1", "SDIO_DATA2", "SDIO_DATA3", "WIFI_BT_REG_ON", "WIFI_LPO_32K", "WIFI_SDIO_CLK", "WIFI_SDIO_CMD", "WIFI_SDIO_D0", "WIFI_SDIO_D1", "WIFI_SDIO_D2", "WIFI_SDIO_D3", "WIFI_WL_REG_ON";
 			openphone,ec-telemetry-readonly = <1>;
 		};
 	};

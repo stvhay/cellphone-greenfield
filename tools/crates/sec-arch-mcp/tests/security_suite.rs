@@ -1152,3 +1152,64 @@ fn cli_boot_nor_mux_and_ec_protocol_flags_round_trip() {
 
     let _ = std::fs::remove_dir_all(&tmp_dir);
 }
+
+#[test]
+fn gpio_ri_matching_uses_token_boundary_not_substring() {
+    let mut bundle = load_baseline_bundle();
+    bundle.intent.bus_links.push(BusLink {
+        link_id: String::from("link_bb_ec_ri"),
+        from_domain: String::from("dom_baseband"),
+        to_domain: String::from("dom_ec"),
+        bus_type: BusType::Gpio,
+        dma_capable: false,
+        iommu_gated: false,
+        layer_class: Some(LayerClass::Inner),
+        shared_bus_address: None,
+    });
+
+    // Unrelated signal containing substring "ri" MUST be rejected
+    let sw = bundle
+        .intent
+        .kill_switches
+        .iter_mut()
+        .find(|s| s.domain == KillSwitchDomain::Cellular)
+        .expect("cellular switch");
+    sw.isolated_signals = vec![String::from("PRIMARY_CLK"), String::from("SERIAL_DATA")];
+    let (bad_rep, _) = evaluate_security(&bundle, true);
+    assert!(
+        bad_rep.errors.iter().any(|d| {
+            d.code == DiagnosticCode::ErcError
+                && d.subcode.as_deref() == Some("KILLSWITCH_BACKPOWER_PATH")
+                && d.target.as_deref() == Some("security.bus.link_bb_ec_ri")
+        }),
+        "expected KILLSWITCH_BACKPOWER_PATH for PRIMARY_CLK/SERIAL_DATA, got: {:#?}",
+        bad_rep.errors
+    );
+
+    // Explicit RI tokens ("BB_RI_WAKE", "EG25_RI") MUST pass cleanly
+    for valid_sig in ["BB_RI_WAKE", "EG25_RI"] {
+        let mut ok_bundle = bundle.clone();
+        ok_bundle
+            .intent
+            .kill_switches
+            .iter_mut()
+            .find(|s| s.domain == KillSwitchDomain::Cellular)
+            .expect("cellular switch")
+            .isolated_signals = vec![
+            String::from("BB_USB_DP"),
+            String::from("BB_USB_DM"),
+            String::from("BB_UART_TX"),
+            String::from("BB_UART_RX"),
+            String::from(valid_sig),
+        ];
+        let (ok_rep, _) = evaluate_security(&ok_bundle, true);
+        assert!(
+            !ok_rep
+                .errors
+                .iter()
+                .any(|d| d.target.as_deref() == Some("security.bus.link_bb_ec_ri")),
+            "expected `{valid_sig}` to satisfy link_bb_ec_ri, got: {:#?}",
+            ok_rep.errors
+        );
+    }
+}

@@ -1491,7 +1491,13 @@
         "BT_UART_RX",
         "BT_UART_RTS_N",
         "BT_UART_CTS_N",
-        "WIFI_LPO_32K"
+        "WIFI_LPO_32K",
+        "SDIO_CLK",
+        "SDIO_CMD",
+        "SDIO_DATA0",
+        "SDIO_DATA1",
+        "SDIO_DATA2",
+        "SDIO_DATA3"
       ],
       "unisolated_signals": [],
       "ec_telemetry_readonly": true

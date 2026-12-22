@@ -259,7 +259,9 @@ fn signal_matches_bus_link(sig: &str, link: &BusLink) -> bool {
     match link.bus_type {
         BusType::I2s => lower.contains("pcm") || lower.contains("i2s"),
         BusType::Gpio => {
-            lower.contains("ri")
+            lower
+                .split(|c: char| !c.is_ascii_alphanumeric())
+                .any(|tok| tok == "ri" || tok == "ring")
                 || lower.contains("wake")
                 || lower.contains("reset")
                 || lower.contains("reg_on")
