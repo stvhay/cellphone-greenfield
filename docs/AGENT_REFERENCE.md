@@ -23,7 +23,7 @@ Detailed milestone status snapshot, full canonical document map, and complete ve
 
 ## Canonical Document Map
 
-1. [README.md](../README.md) — Charter, ecosystem table, quickstart, and document index
+1. [README.md](../README.md) — Concise visual landing page with progressive disclosure and zero-install Gate 1 review links ([docs/DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) holds the full ecosystem, 29 Make targets, scripts & workspace map)
 2. [CONTRACT.md](../CONTRACT.md) — Protocol invariants, Z-up mm frame, IDs, sidecars, `epf` bridge, `25+52` diagnostic registry, and tool I/O matrix
 3. [ARCHITECTURE.md](../ARCHITECTURE.md) — Closed-loop pipeline, locked v1 hardware baseline, threat model, `O0–O4` policy, build-vs-wrap matrix
 4. [ROADMAP.md](../ROADMAP.md) — Phases 0–7 (Gate 1 = Phase 4 Exit, Gate 2 = Phase 6 Exit), entry/exit gates, re-plan triggers, and `effort-calibration` estimates
