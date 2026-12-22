@@ -1,0 +1,84 @@
+#!/sbin/openrc-run
+# Send ACK_BOOT_OK (opcode 0x05) to U3 STM32U575 EC over AP_EC_I2C (target 0x38)
+# ONLY after read-only dm-verity root verification has succeeded.
+# Disarms U3's 60 s A/B boot-health watchdog (SOFTWARE.md sections 2-4).
+
+name="openphone-boot-ack"
+description="Verify dm-verity root integrity and send ACK_BOOT_OK to EC (0x38)"
+
+: "${OPENPHONE_EC_I2C_BUS:=/dev/i2c-1}"
+: "${OPENPHONE_EC_I2C_ADDR:=0x38}"
+: "${OPENPHONE_ACK_BOOT_OK_OPCODE:=0x05}"
+: "${OPENPHONE_VERITY_MAPPER:=openphone-root}"
+
+depend() {
+	need localmount
+	after bootmisc
+}
+
+check_dm_verity_root() {
+	# 1. Confirm dm-verity target is active and reports Verified ("V") status.
+	if command -v dmsetup >/dev/null 2>&1; then
+		local status
+		status="$(dmsetup status "$OPENPHONE_VERITY_MAPPER" 2>/dev/null)" || return 1
+		case "$status" in
+			*" verity V"*) ;;
+			*)
+				eerror "dm-verity mapper '$OPENPHONE_VERITY_MAPPER' is not in Verified (V) state: $status"
+				return 1
+				;;
+		esac
+	elif [ -r /sys/block/dm-0/dm/uuid ]; then
+		case "$(cat /sys/block/dm-0/dm/uuid)" in
+			CRYPT-VERITY-*|VERITY-*) ;;
+			*)
+				eerror "root device-mapper UUID is not dm-verity"
+				return 1
+				;;
+		esac
+	else
+		eerror "neither dmsetup nor dm-0 sysfs UUID available to confirm dm-verity"
+		return 1
+	fi
+
+	# 2. Confirm root filesystem is mounted read-only (immutable A/B contract).
+	awk '$2 == "/" { found=1; if ($4 ~ /(^|,)ro(,|$)/) ro=1 } END { exit (found && ro) ? 0 : 1 }' /proc/mounts
+	if [ $? -ne 0 ]; then
+		eerror "root filesystem '/' is not mounted read-only; refusing ACK_BOOT_OK"
+		return 1
+	fi
+
+	return 0
+}
+
+start() {
+	ebegin "Checking dm-verity root verification before EC ACK_BOOT_OK"
+	if ! check_dm_verity_root; then
+		eend 1 "Refusing to send ACK_BOOT_OK; U3 60 s watchdog will trigger rollback"
+		return 1
+	fi
+
+	if ! [ -c "$OPENPHONE_EC_I2C_BUS" ]; then
+		eend 1 "AP_EC_I2C bus '$OPENPHONE_EC_I2C_BUS' not present"
+		return 1
+	fi
+
+	if ! command -v i2cset >/dev/null 2>&1; then
+		eend 1 "i2cset utility missing; cannot send ACK_BOOT_OK"
+		return 1
+	fi
+
+	# Extract numeric bus index from /dev/i2c-<N>
+	bus_num="${OPENPHONE_EC_I2C_BUS##*/i2c-}"
+	if ! i2cset -y "$bus_num" "$OPENPHONE_EC_I2C_ADDR" "$OPENPHONE_ACK_BOOT_OK_OPCODE" b; then
+		eend 1 "Failed writing ACK_BOOT_OK (${OPENPHONE_ACK_BOOT_OK_OPCODE}) to EC @ ${OPENPHONE_EC_I2C_ADDR}"
+		return 1
+	fi
+
+	eend 0 "Sent ACK_BOOT_OK (${OPENPHONE_ACK_BOOT_OK_OPCODE}) to AP_EC_I2C ${OPENPHONE_EC_I2C_ADDR}"
+}
+
+stop() {
+	# One-shot boot confirmation; nothing to stop.
+	return 0
+}
