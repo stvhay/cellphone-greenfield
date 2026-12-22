@@ -16,8 +16,8 @@
       "sha256": "0a04ddbd414d3988717dac543cdddced7bdd81f6e5b4e116afe5fbd2755e57c7"
     },
     "openphone-v1-phase4a.kicad_pcb": {
-      "bytes": 7556518,
-      "sha256": "a9b2b7c601d57dbec46d9ecdde4f9d2f27e094ecc86afea90d19e22baac84a6e"
+      "bytes": 7587001,
+      "sha256": "21dd7c5d8ea975300b4e0ad0f436cdae15cd92670261f3f99bee703722920865"
     },
     "openphone_phase4a.kicad_sym": {
       "bytes": 628881,
@@ -70,190 +70,190 @@
       "path": "drill/openphone-v1-phase4a-NPTH-drl_map.gbr",
       "kind": "drill_map",
       "bytes": 61246,
-      "sha256": "052bfe1d37e80f5b1ae9520e60d4eaa76be64f201e8070b1ca6b07d34418baa1",
+      "sha256": "9369b55ed0ebbb9f8bd7aca2afea81965a82e9f510fb95a873ad7b5e0e99ad26",
       "canonical_sha256": "cbd6cbec27d5a6950445d848c3da78bc6fa2fbe32f2ab4c3a45fa632aeba1c7a"
     },
     {
       "path": "drill/openphone-v1-phase4a-NPTH.drl",
       "kind": "excellon_drill",
       "bytes": 632,
-      "sha256": "c4675903bfced75d177f825807832962e18b6f4457b8378b22fcfe47c0e53852",
+      "sha256": "82feee51aa6296d5421af01f3b05cc8f74e94ad15b631b03c547c1f04f41af6c",
       "canonical_sha256": "b72a4db3a2085635586bd4c0dc1decd55b23e65a3467541e3941af6572d97eca"
     },
     {
       "path": "drill/openphone-v1-phase4a-PTH-drl_map.gbr",
       "kind": "drill_map",
-      "bytes": 137295,
-      "sha256": "15a97dc451215060e73e4b35ac2fa61e5c5aa31473482c4c54be4324c00e52fa",
-      "canonical_sha256": "44ac809b9732fa6063a7298b7fcb8e0fb9e1af9c97d641181ae944f0b374d01f"
+      "bytes": 157285,
+      "sha256": "94cd96e136021ac3529bbe6a8cded6e4837bc3e564957caf58f63b3b93533c9a",
+      "canonical_sha256": "cdee76bcc6a2d8896040f27063fb0696a2aad98d8d777cc460d26b0b1b5376e2"
     },
     {
       "path": "drill/openphone-v1-phase4a-PTH.drl",
       "kind": "excellon_drill",
-      "bytes": 3950,
-      "sha256": "c21a3dcb84a63f74aeb2b0ccff91d1e6823689ec9276b16991dc126fe9757401",
-      "canonical_sha256": "155c39e9e915526f5142276455acec54f823908265c7a8499983977cd6ef5b41"
+      "bytes": 4282,
+      "sha256": "648fe0af0313aa24004d08307aab5efbf0bf0a0413c39c709fc0e9e0424eb50f",
+      "canonical_sha256": "3a25564180a690ba08ad467258afbfd357c32a8f8438f151ec782ea28c0386dd"
     },
     {
       "path": "drill/openphone-v1-phase4a-front-in1-drl_map.gbr",
       "kind": "drill_map",
-      "bytes": 117193,
-      "sha256": "1174cbe99a6e2512ae82d1ed358d7a6342ffde9fe909bdbdd17942cdd081ab52",
-      "canonical_sha256": "e51c32505dfae556700fee9efd77005754b3880a1a5cf04538f6ac9b98d39880"
+      "bytes": 115721,
+      "sha256": "ec4481f68b3ffb615cfe3c495b5179cdd6839b344f8d61ad114865d973df4e0c",
+      "canonical_sha256": "787b012061a0c783188278f53c2a5dda3cca26d7609a6154baa38f37eb057f2e"
     },
     {
       "path": "drill/openphone-v1-phase4a-front-in1.drl",
       "kind": "excellon_drill",
-      "bytes": 15498,
-      "sha256": "ee8a026c8119a0877237873829237800ef44a9a91d8e51e2c3a581cf6286b251",
-      "canonical_sha256": "8476115cbed7683b7b43838a02df138e62050e86f61bfda056c15e953eeb1367"
+      "bytes": 15556,
+      "sha256": "5c04d34e9fc4c81b7b19d2b477d9ad07976804b795af2fdcc5c80dc27bacf840",
+      "canonical_sha256": "26a4cab4a2b50048fc601323e5b26f4954f0fe24d44c8025eb8a5b2aea53ac3f"
     },
     {
       "path": "drill/openphone-v1-phase4a-in1-in6-drl_map.gbr",
       "kind": "drill_map",
-      "bytes": 206321,
-      "sha256": "505170170f9a1441c10726b212997f47972a5817a75157ea0bbc4381b1871c4d",
-      "canonical_sha256": "dae12cc074b7e463b23df5c55b5ee268bdfcdc4c822c13b9837a922380006da5"
+      "bytes": 201353,
+      "sha256": "6878cd40a205a7b94b50f27fadae52207ea59eee9fb741db41d31f198d1755bb",
+      "canonical_sha256": "548e4ae81f8fb305dda27fa575770a9c8857ffa27c1209037f4b6386555adc03"
     },
     {
       "path": "drill/openphone-v1-phase4a-in1-in6.drl",
       "kind": "excellon_drill",
-      "bytes": 26516,
-      "sha256": "1165f9cc0cd7046a7ef2ab940b0158dc489a3435e718a390f25f4a02907752bb",
-      "canonical_sha256": "724ace2435c02a29c3007b3c442e7898ee6890204ffadacaa102207b3d734ab5"
+      "bytes": 25826,
+      "sha256": "b3648e47694f286ca1daee0e57ab50947803b5f1e624d75a2a0bd47fe9a19b5f",
+      "canonical_sha256": "6165a96635cba4e309f310510e20fb0ecb500e1185367e871fa9431fe5c17dc6"
     },
     {
       "path": "drill/openphone-v1-phase4a-in6-back-drl_map.gbr",
       "kind": "drill_map",
-      "bytes": 19131,
-      "sha256": "e069609ca373c56458a486fcbc7d2a6fbcb59b1b16c3566004c6b7682bac566a",
-      "canonical_sha256": "7d5eac970165ca7ee14dbd656788c4e9e08d5f356b861a79d337599624234539"
+      "bytes": 21123,
+      "sha256": "a7a019bd07fdd847707eb93b3eac5d0b9eb58e79e7243dce552c613d01ae120d",
+      "canonical_sha256": "2c09c8335f7acd9333f884b7d44a4fcd1b26d3b57ad28c02aeb4aea8a34fb6fc"
     },
     {
       "path": "drill/openphone-v1-phase4a-in6-back.drl",
       "kind": "excellon_drill",
-      "bytes": 530,
-      "sha256": "270226f7efd1b7b288ebd4ebbeb5af3c70e6911be6465b5aa2c531c65cd8e48b",
-      "canonical_sha256": "257754c3c0a3c98dc7910171fa0c3670c539489b5f1cee03701a8c907974947f"
+      "bytes": 823,
+      "sha256": "6aaed4d12c916e0b8788ec557b7f1c522e52c34f9d21008689c80dc11deb895e",
+      "canonical_sha256": "75f8d922b7aac9643cef5d7f653eea98f2cd7a528f29f6f526480a9fa91b5759"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-B_Cu.gbl",
       "kind": "gerber",
-      "bytes": 21804,
-      "sha256": "148a977b16bc1790a6f321efa1487d4c6cde8964898f3ba5873ccf826a93ebf0",
-      "canonical_sha256": "7968d74f77ea07d1ec7dfaa9914559cf4f77e11b84969a8ff1bdcfe06e41cb22"
+      "bytes": 21603,
+      "sha256": "606d43793e32aec17fc6e2dea2457855bc52e4b6b981ee2f97aeec30a983cce7",
+      "canonical_sha256": "0367f1f0f1513a0a90d105e9b0e116ca1ebc52e0e64e28922dcca783a15b78be"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-B_Mask.gbs",
       "kind": "gerber",
       "bytes": 4789,
-      "sha256": "0a41260131547437591c8f3107753b6dc87741ff64ded04f07aa76acd4483c09",
+      "sha256": "87dc279fb5fff1bc80cfea8a6a0e3d0d4cd730c7a7b5ff80a50340a87081161b",
       "canonical_sha256": "8e815494acdb609ad30a8eee5fbeeb20b38581ee43e9a27e5b9ea6a76b961bde"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-B_Paste.gbp",
       "kind": "gerber",
       "bytes": 466,
-      "sha256": "b428ac365beac9e975c5e7975fd483077859286aa1aaeb929c2ef86e6e18af6d",
+      "sha256": "0d3e7338ce03af0d4ad873afa7dc551d1f12bf1447eeb983d10f7cd4a01ac10b",
       "canonical_sha256": "01a30b42885922f15da048a21549e87ffba914cf86782e1359c889abb93c6717"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-B_Silkscreen.gbo",
       "kind": "gerber",
       "bytes": 467,
-      "sha256": "763e4151f7802ac644f4f28c87c7b999f115cd0549e036f917878a8519c1b472",
+      "sha256": "22703fce789fdbca9f59c588dc99cc36849d6c9d79fd11c291054dce1893bae6",
       "canonical_sha256": "3ed92be1a4ecafc118c1fdea40bf498777e92f2e51d6bc12badf266e1f9cccb6"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-Edge_Cuts.gm1",
       "kind": "gerber",
       "bytes": 620,
-      "sha256": "63cc5e38c37ab9cda0185dcd1ab55ce5681efe4da19bc434b4f7c52fb1d214eb",
+      "sha256": "d68fccf5691d07ee69f76aed7ab09491c32627684ae64e683cc797dde00e8242",
       "canonical_sha256": "e16313adce0fc3987fdb3af102e975f1199b245b97e56f8c91f093579f5570dd"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-F_Cu.gtl",
       "kind": "gerber",
-      "bytes": 259225,
-      "sha256": "909057101a9e12efb51696d9f1c5238c4251dc4194a5bb7ee1d01812276e0552",
-      "canonical_sha256": "7c4aa4d2edac6adec235c8b94a0d0fb6603b6e406e056908fec4ccc61957c31d"
+      "bytes": 261501,
+      "sha256": "ab3dc54826839b577e988bef84413ccf8aaaffae0f2f794e6c80436f4a9ae082",
+      "canonical_sha256": "f807122dd2d667a089817053463d8cd5f37d7aebfc14a28f49e68cec5c8e8214"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-F_Mask.gts",
       "kind": "gerber",
       "bytes": 87155,
-      "sha256": "10cfd6c2f7941277329ddc33d3d6b9eb4d8ec55cf096b03066fec8e1a74f12f3",
+      "sha256": "0770129a5748f1950b9a591a87a95220ff05f27a09eaad68534a3027a86e05dc",
       "canonical_sha256": "432f539f9513861f849b10975bb92c484c5b64971712ab39f352dad702907a05"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-F_Paste.gtp",
       "kind": "gerber",
       "bytes": 85000,
-      "sha256": "27332c350a044c7e08993600e0bc6bdb6fcb2638f750d367f8ac672c3446ebbe",
+      "sha256": "a342732350e12c77728a5dce3c596c67cc63f30ded5348e09d6ded2667c307e4",
       "canonical_sha256": "0bb31fa5deecc873f0c482baebcc058829a895a109ac8ab74a8cb5c4a1f81075"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-F_Silkscreen.gto",
       "kind": "gerber",
       "bytes": 45185,
-      "sha256": "33dc4c3821047ad17179eb8f94aa2e490d1416d6c7d648e8f7aa51b57f41c9ed",
+      "sha256": "f192354bd8810f8cc4f20dbe56aacb3e53a8e55369cfafde9341e7f08d88c0e1",
       "canonical_sha256": "bb788e2b29a20c5301ee8be6e66772068d0fce5b119af6bff09729524414c756"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-In1_Cu.g1",
       "kind": "gerber",
-      "bytes": 1924703,
-      "sha256": "a3b278aee8fbeca53ee5e5349605ffbda9f73078d8a45837026f4a87851eeaae",
-      "canonical_sha256": "c5e18df67b2637493ef0c216d627898fc91de6a0e32b7a03af21070e84719fad"
+      "bytes": 1893350,
+      "sha256": "f91c15397937be700e7ea256287af09cc5bf4ebfe6076b8e99fc1ee63fce1bea",
+      "canonical_sha256": "91c30bfb63cdb70a2a71ab1f2ae29e1e0bb638bce0d9de7e07c991b420e6b17d"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-In2_Cu.g2",
       "kind": "gerber",
-      "bytes": 167716,
-      "sha256": "3830bafbe633c187993a43d60fdd3e91187d214212c15b93fd1e7def10e98daf",
-      "canonical_sha256": "ca8ad0d26044951f8ccfa2587c5a57c84d258488aad412fef110aa8080b5c38d"
+      "bytes": 166569,
+      "sha256": "a8703a08bba8cb503b95537659db1632babf9662b17ef5833944a8b47de9cbee",
+      "canonical_sha256": "82b56a0c8ec054613d015bc6c135d5ef8fcbb0f3ec4b327e72befa62ef31533d"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-In3_Cu.g3",
       "kind": "gerber",
-      "bytes": 178467,
-      "sha256": "3cef18a158ee9a923053098a5fa402e5cf748d749f6382858ffba9019fbb3a8e",
-      "canonical_sha256": "460b49fd76b5460eb5bdbd29e31257df9f7c9e5a81d5e4d414677e14ba92983f"
+      "bytes": 175504,
+      "sha256": "52552cf0b74f2a0f78eaed195b24741abed9ed3a0fdd82dadd89a921d43452eb",
+      "canonical_sha256": "c58fdf58879187133c352b0ae2420ce67f173ae58d0c98f4be78fd103db66c1c"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-In4_Cu.g4",
       "kind": "gerber",
-      "bytes": 138771,
-      "sha256": "902f643839d02566781400951a10d2e1fcf88d65c9e1ee5e785e2de21e0f57f9",
-      "canonical_sha256": "7269c07e163275a355fc614bcfbba1f8fef94c1f981a5638475e62cbc81c44d6"
+      "bytes": 136743,
+      "sha256": "ffeb104ac164801627bdb12344d7cb808cf9a4ff3eea6dab90cd3a8d7469a014",
+      "canonical_sha256": "b52a81c9cdc6bc5060827ac796fe6d3bb8cac02619db2cd93b427fe1267a39cc"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-In5_Cu.g5",
       "kind": "gerber",
-      "bytes": 814994,
-      "sha256": "a09c096371b2c720359111834bfb6400cee1f1420e05de76e52c99841bbaffe7",
-      "canonical_sha256": "477c9718cce42dadc3be5eaaca4b10041b89f46b60dd49a5259777e9198ec898"
+      "bytes": 900504,
+      "sha256": "f5f1d6ac543c28aa7dadfc3e3c10634129aea0b666bc5f61a2e2b8aa80bd6743",
+      "canonical_sha256": "209bf44a1deb374070ad7e8da3381d9c3b20e8ee75c51a16647fec0347de7d61"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-In6_Cu.g6",
       "kind": "gerber",
-      "bytes": 1489784,
-      "sha256": "14c771e7e1e20ca316d724219cb17614ba7f878754504d278f1c5ecf937a5c1d",
-      "canonical_sha256": "ef732ac1090586bd0fc380eb7cdd51b0d4adfe30ae1c5f6924f2c32bf14e72c7"
+      "bytes": 1476741,
+      "sha256": "cf59b47d5cb29a49a2bd8b26f1944c59f90beca4f4b2e99a364a32a5b1c8e0f1",
+      "canonical_sha256": "913bd6358781e75b9e797987fef3f69ae34f62743827b9cb752710d086d591a4"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-job.gbrjob",
       "kind": "gerber_job",
       "bytes": 6000,
-      "sha256": "2d876e6f7a61184c15403d3d6825ce2bbe24f9be4c7cfa9150c504a499c6ce02",
+      "sha256": "e351dfaa8f4421be0dc143db8fc3a5ccc57ed2ee6aa83a8b47c7fafcb768a532",
       "canonical_sha256": "eeed2fd003a70477ebff9f9a171a00e2413a0bc94b241eaa44c449dcc00f597a"
     },
     {
       "path": "ipc2581/openphone-v1-phase4a.xml",
       "kind": "ipc2581",
-      "bytes": 21563017,
-      "sha256": "b9bafe3fe243cbef9f9a0efafef05dd2a6de05673fac2e53075602e74454d141",
-      "canonical_sha256": "b6f3c9b5a317d0bdb16243cc594ab014a0fd9bf9f5fbd10c814376c8fe3584dd"
+      "bytes": 21657215,
+      "sha256": "d7c57934a16631522db285cb4e23ea7f0d7201b5cd31c904ae5b8c4ebeba6508",
+      "canonical_sha256": "aa3ba133bf37ca31ad3616dad13cbc4b38350c8b012273d6ad57b49771ad5f7f"
     }
   ],
   "cpl_rows": [

@@ -22,11 +22,13 @@ import math
 import shutil
 import subprocess
 import sys
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
+import generate_phase4a_kicad as gen  # noqa: E402
 import validate_schemas as vs  # noqa: E402
 
 CARRIER_DIR = REPO_ROOT / "designs" / "phase4a-carrier"
@@ -206,6 +208,81 @@ def check_netlist_and_truths(
             f"netlist-spec.json BOM mismatch: missing={sorted(bom_refs - set(comps))}, "
             f"extra={sorted(set(comps) - bom_refs)}"
         )
+
+    # [R3-1 & R3-2] Bidirectional netlist graph integrity, NC-contradiction rejection, and universal mandatory IC pad guard
+    expected_active_nets: dict[str, list[str]] = defaultdict(list)
+    actual_nc_count = 0
+    for ref, comp in sorted(comps.items()):
+        wired_pads_by_fp: dict[str, dict[str, Any]] = {}
+        for p in comp.get("pins", []):
+            pid = str(p["pin_id"])
+            fpad = str(p.get("footprint_pad", pid))
+            pname = str(p.get("name", ""))
+            pdir = str(p.get("direction", ""))
+            net = str(p.get("net", ""))
+            raw_nc = bool(p.get("no_connect"))
+            if raw_nc and net and not net.startswith("NC_"):
+                errors.append(
+                    f"[R3-2] netlist-spec.json contradictory no_connect=true with active net {net!r} on {ref}.{pid} (pad {fpad}:{pname})"
+                )
+            is_nc = raw_nc or net.startswith("NC_") or net == ""
+            if is_nc:
+                actual_nc_count += 1
+                if (ref, fpad) not in gen.OPTIONAL_POWER_NC_ALLOWLIST and (
+                    pdir in ("power_in", "power_out", "ground") or gen.MANDATORY_PIN_NAME_RE.search(pname)
+                ):
+                    errors.append(
+                        f"[R3-2] netlist-spec.json mandatory pin {ref}.{fpad} ({pname}, dir={pdir}) marked no_connect/unwired"
+                    )
+            else:
+                if net.startswith("unconnected-("):
+                    errors.append(f"[R3-2] netlist-spec.json unexpected unconnected net {net!r} on {ref}.{fpad}")
+                expected_active_nets[net].append(f"{ref}.{pid}")
+            wired_pads_by_fp[fpad] = {"is_nc": is_nc, "net": net}
+        for req_pad in sorted(gen.MANDATORY_PADS_BY_REF.get(ref, ())):
+            wp = wired_pads_by_fp.get(req_pad)
+            if wp is None or wp["is_nc"] or not wp["net"] or wp["net"].startswith("unconnected-("):
+                errors.append(
+                    f"[R3-2] netlist-spec.json mandatory IC pad {ref}.{req_pad} ({comp.get('mpn')}) omitted, unwired, or marked no_connect"
+                )
+
+    declared_nets_list = netlist.get("nets", [])
+    if netlist.get("net_count") != len(declared_nets_list):
+        errors.append(
+            f"[R3-1] netlist-spec.json net_count={netlist.get('net_count')} != len(nets)={len(declared_nets_list)}"
+        )
+    if not isinstance(netlist.get("nc_pin_count"), int) or netlist.get("nc_pin_count") != actual_nc_count:
+        errors.append(
+            f"[R3-1] netlist-spec.json nc_pin_count={netlist.get('nc_pin_count')!r} != actual NC pin count {actual_nc_count}"
+        )
+    declared_net_names = [str(n.get("name", "")) for n in declared_nets_list]
+    if declared_net_names != sorted(declared_net_names):
+        errors.append("[R3-1] netlist-spec.json nets[] is not sorted by name")
+    if len(declared_net_names) != len(set(declared_net_names)):
+        errors.append("[R3-1] netlist-spec.json nets[] contains duplicate net names")
+    declared_nets_map: dict[str, list[str]] = {}
+    for entry in declared_nets_list:
+        nname = str(entry.get("name", ""))
+        npins = [str(x) for x in entry.get("pins", [])]
+        if not nname or nname.startswith("NC_") or nname == "no_connect":
+            errors.append(f"[R3-1] netlist-spec.json nets[] contains forbidden NC/empty net {nname!r}")
+        if npins != sorted(npins):
+            errors.append(f"[R3-1] netlist-spec.json nets[{nname!r}].pins is not sorted")
+        declared_nets_map[nname] = npins
+    missing_nets = sorted(set(expected_active_nets.keys()) - set(declared_nets_map.keys()))
+    extra_nets = sorted(set(declared_nets_map.keys()) - set(expected_active_nets.keys()))
+    if missing_nets:
+        errors.append(f"[R3-1] netlist-spec.json nets[] missing active nets: {missing_nets[:10]} (total {len(missing_nets)})")
+    if extra_nets:
+        errors.append(f"[R3-1] netlist-spec.json nets[] has stale/extra nets: {extra_nets[:10]} (total {len(extra_nets)})")
+    for nname in sorted(set(expected_active_nets.keys()) & set(declared_nets_map.keys())):
+        exp_pins = sorted(expected_active_nets[nname])
+        got_pins = declared_nets_map[nname]
+        if got_pins != exp_pins:
+            errors.append(
+                f"[R3-1] netlist-spec.json nets[{nname!r}] endpoint mismatch: "
+                f"missing={sorted(set(exp_pins) - set(got_pins))[:5]}, extra={sorted(set(got_pins) - set(exp_pins))[:5]}"
+            )
 
     # Exact rail parity between electrical-intent.json and netlist-spec.json
     intent_rails = [r["rail_id"] for r in intent.get("power_rails", [])]

@@ -32,7 +32,7 @@ Default mode (CI-safe offline):
      fab-export-manifest.json source hashes, 213/213 CPL (<= 0.01 mm), and 64-hex artifact hashes
 
 --self-test mode:
-  Runs 13 negative mutations in temporary copies and asserts every single one is caught:
+  Runs 20 self-tests (18 negative mutations + 2 positive R3-3 mesh accuracy/convergence checks) covering R2-1..R2-7 & R3-1..R3-3:
     (1)  power_pin_not_driven=ignore
     (2)  track_dangling warning in DRC report
     (3)  unjustified PWR_FLAG on directly-driven 1V8_AON
@@ -46,6 +46,13 @@ Default mode (CI-safe offline):
     (11) [R2-2] C7 capacitance inflated to 4.7 uF on VDD_WIFI_VIO_1V8 (> 4.7 uF total / > 1.02 ms discharge)
     (12) [R2-3] U6.14 BAT power terminal disconnected from VBAT_PACK
     (13) [R2-7] KILL_SW_CELL disconnected from TVS D3
+    (14) [R3-1] stale/missing endpoint in netlist["nets"], mismatched nc_pin_count, and NC_* entry in nets[]
+    (15) [R3-2] omit U35.14 (VCCB) in build_resolved_components & validator
+    (16) [R3-2] mark U35.8 (OE) no_connect=true while retaining net WIFI_UART_OE (generator + stage-a + kicad)
+    (17) [R3-2] mark U33.15 (EN_N) no_connect=true with active net AND disconnect U33.15/U34.15 on physical PCB
+    (18) [R3-3] analytical uniform-rectangle 2D FD mesh accuracy (3.0x0.20mm & 10.0x2.0mm within < 1%)
+    (19) [R3-3] 2D FD mesh convergence check (1.0x vs 0.5x on RS3 & RS4 agree within < 10% and both <= 4.50 mOhm)
+    (20) [R3-3] Codex 3.0x0.20mm carved-corridor pour mutation on RS3 B.Cu (segments intact -> R_pcb > 4.50 mOhm)
 
 --knuth mode (opt-in live remote execution via scripts/run_knuth_kicad.sh):
   Runs all offline checks, then verifies on knuth:
@@ -59,6 +66,7 @@ Default mode (CI-safe offline):
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import math
@@ -74,6 +82,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 import generate_phase4a_kicad as gen  # noqa: E402
+import check_phase4a_stage_a as stage_a  # noqa: E402
 
 CARRIER_DIR = REPO_ROOT / "designs" / "phase4a-carrier"
 REL_DIR = CARRIER_DIR / "rev-a-release"
@@ -429,6 +438,96 @@ def _extract_fp_courtyard_board_bbox(fp_node: list[Any], fx: float, fy: float, f
     return [round(min(xs), 4), round(min(ys), 4), round(max(xs), 4), round(max(ys), 4)]
 
 
+def check_netlist_integrity(netlist: dict[str, Any], errors: list[str]) -> None:
+    """[R3-1 & R3-2] Enforce exact bidirectional components[].pins[] <-> nets[] equality, NC-contradiction rejection,
+    and universal mandatory IC pad presence across all 33 modeled active ICs."""
+    pad_map_lookup = {
+        (m["refdes"], str(m["pin_id"])): str(m["footprint_pad"])
+        for m in netlist.get("footprint_pad_mappings", [])
+    }
+    expected_nets: dict[str, list[str]] = defaultdict(list)
+    actual_nc_count = 0
+    seen_pads_by_ref: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
+
+    for comp in netlist.get("components", []):
+        ref = comp["refdes"]
+        for p in comp.get("pins", []):
+            pid = str(p["pin_id"])
+            fpad = pad_map_lookup.get((ref, pid), pid)
+            pnet = str(p.get("net") or "")
+            is_nc = bool(p.get("no_connect"))
+            pname = str(p.get("name") or "")
+            pdir = str(p.get("direction") or "")
+            seen_pads_by_ref[ref][fpad] = p
+
+            # [R3-2] Hard fail contradictory no_connect:true + non-empty active (non-NC_) net
+            if is_nc and pnet and not pnet.startswith("NC_"):
+                errors.append(
+                    f"netlist-spec.json [R3-2] contradictory no_connect=true with active net {pnet!r} on {ref}.{fpad} ({pname})"
+                )
+
+            if is_nc or not pnet or pnet.startswith("NC_"):
+                actual_nc_count += 1
+                # [R3-2] Hard fail power/ground/control pins marked NC outside explicit allowlist
+                if (ref, fpad) not in gen.OPTIONAL_POWER_NC_ALLOWLIST:
+                    if pdir in ("power_in", "power_out", "ground") or gen.MANDATORY_PIN_NAME_RE.match(pname):
+                        errors.append(
+                            f"netlist-spec.json [R3-2] mandatory power/ground/control pin {ref}.{fpad} ({pname}, dir={pdir}) marked no_connect/NC"
+                        )
+            else:
+                expected_nets[pnet].append(f"{ref}.{pid}")
+
+    # [R3-2] Universal mandatory IC pad guard across all 33 modeled active ICs in netlist-spec.json
+    for mref, req_pads in sorted(gen.MANDATORY_PADS_BY_REF.items()):
+        mpads = seen_pads_by_ref.get(mref, {})
+        for rp in sorted(req_pads):
+            if rp not in mpads:
+                errors.append(f"netlist-spec.json [R3-2] mandatory pad {mref}.{rp} omitted from netlist-spec.json")
+            else:
+                p = mpads[rp]
+                pnet = str(p.get("net") or "")
+                if bool(p.get("no_connect")) or not pnet or pnet.startswith("NC_"):
+                    errors.append(
+                        f"netlist-spec.json [R3-2] mandatory pad {mref}.{rp} ({p.get('name')}) marked NC/unwired ({pnet!r})"
+                    )
+
+    # [R3-1] Bidirectional nets[] index, net_count, nc_pin_count, and zero NC_* in nets[]
+    expected_sorted = {k: sorted(v) for k, v in sorted(expected_nets.items())}
+    nets_list = netlist.get("nets", [])
+    if netlist.get("net_count") != len(nets_list) or len(nets_list) != len(expected_sorted):
+        errors.append(
+            f"netlist-spec.json [R3-1] net_count mismatch: net_count={netlist.get('net_count')}, "
+            f"len(nets)={len(nets_list)}, expected_active_nets={len(expected_sorted)}"
+        )
+    if netlist.get("nc_pin_count") != actual_nc_count:
+        errors.append(
+            f"netlist-spec.json [R3-1] nc_pin_count mismatch: declared={netlist.get('nc_pin_count')}, actual={actual_nc_count}"
+        )
+    names_in_list = [str(n.get("name", "")) for n in nets_list]
+    if names_in_list != sorted(names_in_list):
+        errors.append("netlist-spec.json [R3-1] nets[] is not sorted by name")
+    declared_map: dict[str, list[str]] = {}
+    for entry in nets_list:
+        nname = str(entry.get("name", ""))
+        if not nname or nname.startswith("NC_") or nname.startswith("unconnected-("):
+            errors.append(f"netlist-spec.json [R3-1] forbidden NC/unconnected entry inside nets[]: {nname!r}")
+        if nname in declared_map:
+            errors.append(f"netlist-spec.json [R3-1] duplicate net entry in nets[]: {nname!r}")
+        declared_map[nname] = list(entry.get("pins", []))
+    missing_nets = sorted(set(expected_sorted) - set(declared_map))
+    extra_nets = sorted(set(declared_map) - set(expected_sorted))
+    if missing_nets:
+        errors.append(f"netlist-spec.json [R3-1] active nets missing from nets[]: {missing_nets[:10]}")
+    if extra_nets:
+        errors.append(f"netlist-spec.json [R3-1] stale/extra nets in nets[]: {extra_nets[:10]}")
+    for nname in sorted(set(expected_sorted) & set(declared_map)):
+        if declared_map[nname] != expected_sorted[nname]:
+            errors.append(
+                f"netlist-spec.json [R3-1] endpoint mismatch on net {nname!r}: "
+                f"declared={declared_map[nname][:6]} vs components={expected_sorted[nname][:6]}"
+            )
+
+
 def parse_and_check_pcb(
     pcb_text: str,
     bom_meta: dict[str, dict[str, Any]],
@@ -726,13 +825,29 @@ def parse_and_check_pcb(
     if set(pad_net_by_ref.get("C72", {}).values()) != {"U6_PMID", "GND"}:
         errors.append(f".kicad_pcb [R2-3] C72 PMID cap must bridge U6_PMID <-> GND, got {sorted(pad_net_by_ref.get('C72', {}).values())}")
 
-    # Strict no-silent-NC check across ALL MANDATORY_PADS_BY_REF ICs (zero mandatory pads unwired or unconnected-(...))
-    for mref, req_pads in gen.MANDATORY_PADS_BY_REF.items():
+    # Strict no-silent-NC check across ALL 33 MANDATORY_PADS_BY_REF ICs + power/ground/control pins on physical PCB
+    for mref, req_pads in sorted(gen.MANDATORY_PADS_BY_REF.items()):
         mpads = pad_net_by_ref.get(mref, {})
         for rp in sorted(req_pads):
             net_v = mpads.get(rp, "")
-            if not net_v or net_v.startswith("unconnected-("):
-                errors.append(f".kicad_pcb [R2-3] mandatory pad {mref}.{rp} silently unwired/NC ({net_v!r})")
+            if not net_v or net_v.startswith("unconnected-(") or net_v.startswith("NC_"):
+                errors.append(f".kicad_pcb [R2-3/R3-2] mandatory pad {mref}.{rp} silently unwired/NC ({net_v!r})")
+    pad_map_lu = {(m["refdes"], str(m["pin_id"])): str(m["footprint_pad"]) for m in netlist.get("footprint_pad_mappings", [])}
+    for comp in netlist.get("components", []):
+        cref = comp["refdes"]
+        cpads = pad_net_by_ref.get(cref, {})
+        for p in comp.get("pins", []):
+            fpad = pad_map_lu.get((cref, str(p["pin_id"])), str(p["pin_id"]))
+            if (cref, fpad) in gen.OPTIONAL_POWER_NC_ALLOWLIST:
+                continue
+            pdir = str(p.get("direction") or "")
+            pname = str(p.get("name") or "")
+            if pdir in ("power_in", "power_out", "ground") or gen.MANDATORY_PIN_NAME_RE.match(pname):
+                net_v = cpads.get(fpad, "")
+                if not net_v or net_v.startswith("unconnected-(") or net_v.startswith("NC_"):
+                    errors.append(
+                        f".kicad_pcb [R3-2] mandatory power/ground/control pad {cref}.{fpad} ({pname}) unwired/NC on PCB ({net_v!r})"
+                    )
 
     # 7. Continuous L2 (In1.Cu) and L7 (In6.Cu) GND poured zones with real (filled_polygon ...)
     gnd_areas: dict[str, float] = {}
@@ -870,6 +985,7 @@ def run_offline_checks(
     errors: list[str],
     check_manifest: bool = True,
     bom_override: dict[str, dict[str, Any]] | None = None,
+    netlist_override: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     # 1. Pinned image lock & runner
     lock = json.loads(IMAGE_LOCK.read_text(encoding="utf-8"))
@@ -913,8 +1029,10 @@ def run_offline_checks(
     ballmap = json.loads(BALLMAP_JSON.read_text(encoding="utf-8"))
     plan = json.loads((REL_DIR / "placement-plan.json").read_text(encoding="utf-8"))
     mech = json.loads((REL_DIR / "mechanical-contract.json").read_text(encoding="utf-8"))
-    netlist = json.loads((REL_DIR / "netlist-spec.json").read_text(encoding="utf-8"))
+    netlist = netlist_override if netlist_override is not None else json.loads((REL_DIR / "netlist-spec.json").read_text(encoding="utf-8"))
     truths = load_all_truths()
+
+    check_netlist_integrity(netlist, errors)
 
     pro_obj = json.loads((kicad_dir / f"{PROJECT_NAME}.kicad_pro").read_text(encoding="utf-8"))
     check_pro_baseline(pro_obj, errors)
@@ -965,10 +1083,17 @@ def run_offline_checks(
             if not HEX64_RE.match(str(a.get("sha256", ""))) or not HEX64_RE.match(str(a.get("canonical_sha256", ""))):
                 errors.append(f"invalid SHA-256 in fab-export-manifest.json for {a.get('path')}")
 
-        # pcb-dc-ir-report.json parity check
+        # pcb-dc-ir-report.json parity check (R3-3 2D FD mesh method + mesh_validation)
         ir_doc = json.loads((kicad_dir / "pcb-dc-ir-report.json").read_text(encoding="utf-8"))
+        if ir_doc.get("method") != "connected_conductor_2d_fd_mesh_kirchhoff_G_V_eq_I":
+            errors.append(
+                f"pcb-dc-ir-report.json [R3-3] expected method 'connected_conductor_2d_fd_mesh_kirchhoff_G_V_eq_I', got {ir_doc.get('method')!r}"
+            )
         if ir_doc.get("source_pcb_sha256") != raw_sha256(kicad_dir / f"{PROJECT_NAME}.kicad_pcb"):
             errors.append("pcb-dc-ir-report.json source_pcb_sha256 mismatch")
+        mv = ir_doc.get("mesh_validation", {})
+        if not mv.get("all_pass") or len(mv.get("analytical_rectangles", [])) < 2 or len(mv.get("mesh_convergence", [])) < 2:
+            errors.append("pcb-dc-ir-report.json [R3-3] missing or failing mesh_validation summary")
         if not ir_doc.get("all_pass") or len(ir_doc.get("paths", [])) != 4 or len(ir_doc.get("kelvin_pairs", [])) != 4:
             errors.append("pcb-dc-ir-report.json must pass all 4 monitored shunt paths and 4 Kelvin pairs")
 
@@ -976,7 +1101,7 @@ def run_offline_checks(
 
 
 def run_self_test() -> int:
-    """Run 13 mandatory negative mutation tests covering R2-1..R2-7; every single mutation MUST fail cleanly."""
+    """Run 20 self-tests (18 negative mutations + 2 positive R3-3 mesh accuracy/convergence checks) covering R2-1..R2-7 & R3-1..R3-3."""
     with tempfile.TemporaryDirectory(prefix="phase4a_selftest_") as td:
         base = Path(td) / "base"
         shutil.copytree(KICAD_DIR, base, ignore=shutil.ignore_patterns("out"))
@@ -1036,13 +1161,18 @@ def run_self_test() -> int:
         m_nid = re.search(r'\(net (\d+) "VDD_CPU_BIG_0V85_PRE"\)', pcb)
         assert m_nid
         pre_nid = m_nid.group(1)
-        # Keep the poured B.Cu zone 100% intact, but narrow U5.50/51's 0.60 mm F.Cu series entry neck down to 0.075 mm!
-        pcb_mut, n_sub = re.subn(
-            rf'(\(segment \(start 101\.3 84\.375\) \(end 102\.1 84\.375\) )\(width 0\.6\)( \(layer "F\.Cu"\) \(net {pre_nid}\))',
+        # Keep the poured B.Cu zone 100% intact, but narrow BOTH U5.50/51 entry bridges (F.Cu 0.60mm + In1.Cu 0.70mm) to 0.075 mm!
+        pcb_mut, n_sub1 = re.subn(
+            rf'(\(segment \(start 101\.3 84\.375\) \(end 102\.05 84\.375\) )\(width 0\.6\)( \(layer "F\.Cu"\) \(net {pre_nid}\))',
             r'\1(width 0.075)\2',
             pcb,
         )
-        assert n_sub == 1, f"M4 failed to locate U5.50/51 F.Cu bridge segment (n_sub={n_sub})"
+        pcb_mut, n_sub2 = re.subn(
+            rf'(\(segment \(start 101\.42 84\.45\) \(end 102\.05 84\.45\) )\(width 0\.7\)( \(layer "In1\.Cu"\) \(net {pre_nid}\))',
+            r'\1(width 0.075)\2',
+            pcb_mut,
+        )
+        assert n_sub1 == 1 and n_sub2 == 1, f"M4 failed to locate U5.50/51 F.Cu/In1.Cu bridge segments (n_sub1={n_sub1}, n_sub2={n_sub2})"
         assert f'(zone (net {pre_nid}) (net_name "VDD_CPU_BIG_0V85_PRE")' in pcb_mut, "M4 must keep B.Cu poured zone intact!"
         (c4 / f"{PROJECT_NAME}.kicad_pcb").write_text(pcb_mut)
         e4: list[str] = []
@@ -1189,9 +1319,180 @@ def run_self_test() -> int:
         assert any("[R2-7]" in x and "D3" in x and "KILL_SW_CELL" in x for x in e13), f"M13 missed: {e13}"
         cases.append(("R2-7_KILL_SW_CELL_disconnected_from_D3", e13[0]))
 
+        # Shared canonical inputs for R3-1..R3-3 tests
+        nl_orig = json.loads((REL_DIR / "netlist-spec.json").read_text(encoding="utf-8"))
+        plan_orig = json.loads((REL_DIR / "placement-plan.json").read_text(encoding="utf-8"))
+        intent_orig = json.loads((REL_DIR / "electrical-intent.json").read_text(encoding="utf-8"))
+        bom_orig = gen.parse_bom_yaml(BOM_YAML)
+        bom_refs_orig = set(bom_orig.keys())
+
+        # 14. [R3-1] Stale/missing endpoint in netlist["nets"], mismatched nc_pin_count, and NC_* entry inside nets[]
+        nl_stale = copy.deepcopy(nl_orig)
+        nl_stale["nets"][0]["pins"].append("U1.ZZ99_STALE")
+        nl_stale["nc_pin_count"] = int(nl_stale["nc_pin_count"]) + 1
+        nl_stale["nets"].append({"name": "NC_BOGUS_NET", "pins": ["U26.14"]})
+        e14_k: list[str] = []
+        check_netlist_integrity(nl_stale, e14_k)
+        assert any("[R3-1]" in x and "endpoint mismatch" in x for x in e14_k), f"M14a kicad missed stale endpoint: {e14_k}"
+        assert any("[R3-1]" in x and "nc_pin_count" in x for x in e14_k), f"M14b kicad missed nc_pin_count: {e14_k}"
+        assert any("[R3-1]" in x and "NC_BOGUS_NET" in x for x in e14_k), f"M14c kicad missed NC_* in nets[]: {e14_k}"
+        e14_s: list[str] = []
+        stage_a.check_netlist_and_truths(bom_refs_orig, intent_orig, nl_stale, e14_s)
+        assert any("[R3-1]" in x for x in e14_s), f"M14 stage_a missed: {e14_s}"
+        cases.append(("R3-1_netlist_stale_endpoint_nc_count_and_NC_entry", e14_k[0]))
+
+        # 15. [R3-2] Omit U35.14 (VCCB) in build_resolved_components & validators
+        nl_omit_u35 = copy.deepcopy(nl_orig)
+        for comp in nl_omit_u35["components"]:
+            if comp["refdes"] == "U35":
+                comp["pins"] = [p for p in comp["pins"] if str(p["pin_id"]) != "14"]
+        m15_gen_msg = ""
+        try:
+            gen.build_resolved_components(plan_orig, nl_omit_u35, bom_orig, KICAD_DIR)
+            raise AssertionError("M15: build_resolved_components unexpectedly accepted omitted U35.14 (VCCB)")
+        except (ValueError, RuntimeError) as exc:
+            m15_gen_msg = str(exc)
+            assert "U35" in m15_gen_msg and "14" in m15_gen_msg, f"M15 wrong generator error: {m15_gen_msg}"
+        e15_k: list[str] = []
+        check_netlist_integrity(nl_omit_u35, e15_k)
+        assert any("[R3-2]" in x and "U35.14" in x for x in e15_k), f"M15 kicad check missed U35.14: {e15_k}"
+        e15_s: list[str] = []
+        stage_a.check_netlist_and_truths(bom_refs_orig, intent_orig, nl_omit_u35, e15_s)
+        assert any("[R3-2]" in x and "U35.14" in x for x in e15_s), f"M15 stage_a missed U35.14: {e15_s}"
+        cases.append(("R3-2_omit_U35.14_VCCB_rejected", m15_gen_msg))
+
+        # 16. [R3-2] Mark U35.8 (OE) no_connect=true while keeping net="WIFI_UART_OE"
+        nl_u35_oe = copy.deepcopy(nl_orig)
+        for comp in nl_u35_oe["components"]:
+            if comp["refdes"] == "U35":
+                for p in comp["pins"]:
+                    if str(p["pin_id"]) == "8":
+                        p["no_connect"] = True
+                        assert p.get("net") == "WIFI_UART_OE"
+        m16_gen_msg = ""
+        try:
+            gen.build_resolved_components(plan_orig, nl_u35_oe, bom_orig, KICAD_DIR)
+            raise AssertionError("M16: build_resolved_components unexpectedly accepted contradictory U35.8 no_connect=true")
+        except (ValueError, RuntimeError) as exc:
+            m16_gen_msg = str(exc)
+            assert "U35" in m16_gen_msg and "WIFI_UART_OE" in m16_gen_msg, f"M16 wrong generator error: {m16_gen_msg}"
+        e16_k: list[str] = []
+        check_netlist_integrity(nl_u35_oe, e16_k)
+        assert any("[R3-2]" in x and "U35.8" in x and "contradictory" in x for x in e16_k), f"M16 kicad missed: {e16_k}"
+        e16_s: list[str] = []
+        stage_a.check_netlist_and_truths(bom_refs_orig, intent_orig, nl_u35_oe, e16_s)
+        assert any("[R3-2]" in x and "U35.8" in x and "contradictory" in x for x in e16_s), f"M16 stage_a missed: {e16_s}"
+        cases.append(("R3-2_U35.8_OE_no_connect_with_WIFI_UART_OE_rejected", m16_gen_msg))
+
+        # 17. [R3-2] Mark U33.15 (EN_N) no_connect=true with active net AND disconnect U33.15 & U34.15 on physical PCB
+        nl_u33_en = copy.deepcopy(nl_orig)
+        for comp in nl_u33_en["components"]:
+            if comp["refdes"] == "U33":
+                for p in comp["pins"]:
+                    if str(p["pin_id"]) == "15":
+                        p["no_connect"] = True
+        try:
+            gen.build_resolved_components(plan_orig, nl_u33_en, bom_orig, KICAD_DIR)
+            raise AssertionError("M17a: build_resolved_components unexpectedly accepted U33.15 no_connect=true")
+        except (ValueError, RuntimeError) as exc:
+            assert "U33" in str(exc), f"M17a wrong generator error: {exc}"
+        e17_nl: list[str] = []
+        check_netlist_integrity(nl_u33_en, e17_nl)
+        assert any("[R3-2]" in x and "U33.15" in x for x in e17_nl), f"M17a kicad netlist missed U33.15: {e17_nl}"
+
+        c17 = copy_case("m17_u33_u34_en_disconnected")
+        pcb = (c17 / f"{PROJECT_NAME}.kicad_pcb").read_text()
+        for uref in ("U33", "U34"):
+            pos = pcb.find(f'Reference" "{uref}"')
+            assert pos != -1
+            end = pcb.find("\n\t(footprint ", pos)
+            assert end != -1
+            blk = pcb[pos:end]
+            blk_mut, nsub = re.subn(
+                r'(\(pad "15" (?:(?!\(pad ).)*?)\(net \d+ "[^"]+"\)',
+                r'\1(net 0 "")',
+                blk,
+                count=1,
+                flags=re.S,
+            )
+            assert nsub == 1, f"M17b failed to disconnect {uref}.15 on PCB"
+            pcb = pcb[:pos] + blk_mut + pcb[end:]
+        (c17 / f"{PROJECT_NAME}.kicad_pcb").write_text(pcb)
+        e17_pcb: list[str] = []
+        run_offline_checks(c17, e17_pcb, check_manifest=False)
+        assert any("U33.15" in x for x in e17_pcb) and any("U34.15" in x for x in e17_pcb), f"M17b PCB check missed U33.15/U34.15: {e17_pcb}"
+        cases.append(("R3-2_U33.15_U34.15_EN_N_nc_and_pcb_disconnect_rejected", e17_pcb[0]))
+
+        # 18. [R3-3] Analytical uniform-rectangle accuracy (3.0x0.20mm and 10.0x2.0mm match R_sq * L / W within < 1%)
+        r_sq = (1.7e-8 / 35e-6) * 1e3
+        rect_msgs: list[str] = []
+        for r_label, L_mm, W_mm in [("3.0x0.20mm", 3.0, 0.20), ("10.0x2.0mm", 10.0, 2.0)]:
+            poly = [(0.0, 0.0), (L_mm, 0.0), (L_mm, W_mm), (0.0, W_mm)]
+            cells, m_edges, gx, gy, cid = gen.build_zone_fd_mesh(poly, [(0.0, W_mm / 2.0), (L_mm, W_mm / 2.0)], mesh_h_max_scale=1.0)
+            src_n, dst_n = len(cells), len(cells) + 1
+            edges = list(m_edges)
+            nx_g = len(gx) - 1
+            for ix, iy, _px, _py, cdx, cdy in cells:
+                c_idx = cid[(ix, iy)]
+                if ix == 0:
+                    edges.append((src_n, c_idx, r_sq * (0.5 * cdx) / cdy))
+                if ix == nx_g - 1:
+                    edges.append((c_idx, dst_n, r_sq * (0.5 * cdx) / cdy))
+            r_num = gen._solve_nodal_r_mohm(edges, [src_n], [dst_n])
+            r_ana = r_sq * (L_mm / W_mm)
+            err_pct = abs(r_num - r_ana) / r_ana * 100.0
+            assert err_pct < 1.0, f"M18 analytical error too large on {r_label}: num={r_num:.4f} vs ana={r_ana:.4f} ({err_pct:.3f}%)"
+            rect_msgs.append(f"{r_label}:{r_num:.4f}mOhm(err={err_pct:.4f}%)")
+        cases.append(("R3-3_analytical_uniform_rectangles_under_1pct", ", ".join(rect_msgs)))
+
+        # 19. [R3-3] Mesh convergence check (mesh_h_max_scale=1.0 vs 0.5 on RS3 and RS4 agree within < 10% and both <= 4.50 mOhm)
+        pcb_base_txt = (base / f"{PROJECT_NAME}.kicad_pcb").read_text(encoding="utf-8")
+        ir_1x = gen.compute_connected_dc_ir(pcb_base_txt, mesh_h_max_scale=1.0, target_shunts={"RS3", "RS4"})
+        ir_05x = gen.compute_connected_dc_ir(pcb_base_txt, mesh_h_max_scale=0.5, target_shunts={"RS3", "RS4"})
+        p1m = {p["shunt"]: p["r_pcb_total_mohm"] for p in ir_1x["paths"]}
+        p05m = {p["shunt"]: p["r_pcb_total_mohm"] for p in ir_05x["paths"]}
+        conv_msgs: list[str] = []
+        for sh in ("RS3", "RS4"):
+            r1, r05 = p1m[sh], p05m[sh]
+            assert r1 is not None and r05 is not None and r1 <= 4.50 and r05 <= 4.50, f"M19 {sh} exceeded 4.50 mOhm: 1x={r1}, 0.5x={r05}"
+            delta_pct = abs(r1 - r05) / max(r05, 1e-9) * 100.0
+            assert delta_pct < 10.0, f"M19 {sh} mesh convergence delta {delta_pct:.2f}% >= 10%"
+            conv_msgs.append(f"{sh}:{r1:.3f}/{r05:.3f}mOhm({delta_pct:.2f}%)")
+        cases.append(("R3-3_mesh_convergence_1.0x_vs_0.5x_RS3_RS4", ", ".join(conv_msgs)))
+
+        # 20. [R3-3] Codex 3.0x0.20mm carved-corridor pour mutation on RS3 B.Cu (segments intact -> R_pcb > 4.50 mOhm!)
+        c20 = copy_case("m20_codex_carved_corridor_rs3_bcu")
+        pcb = (c20 / f"{PROJECT_NAME}.kicad_pcb").read_text()
+        m_z = re.search(
+            r'\(zone \(net \d+\) \(net_name "VDD_CPU_BIG_0V85_PRE"\) \(layer "B\.Cu"\).*?\(filled_polygon.*?\n\t\t\)\n\t\)',
+            pcb,
+            re.S,
+        )
+        assert m_z is not None, "M20 failed to locate VDD_CPU_BIG_0V85_PRE B.Cu zone"
+        # Two copper islands covering RS3.1 and U5.50/51 joined strictly by a 3.0 mm long x 0.20 mm wide carved corridor!
+        dumbbell_pts = [
+            (87.5, 82.5), (91.0, 82.5), (91.0, 84.4), (94.0, 84.4),
+            (94.0, 82.5), (103.5, 82.5), (103.5, 86.5), (94.0, 86.5),
+            (94.0, 84.6), (91.0, 84.6), (91.0, 86.0), (87.5, 86.0),
+        ]
+        pts_str = " ".join(f"(xy {x} {y})" for x, y in dumbbell_pts)
+        mut_zone = re.sub(
+            r'\(filled_polygon.*?\n\t\t\)',
+            f'(filled_polygon (layer "B.Cu") (pts {pts_str})\n\t\t)',
+            m_z.group(0),
+            flags=re.S,
+        )
+        pcb_mut = pcb[:m_z.start()] + mut_zone + pcb[m_z.end():]
+        (c20 / f"{PROJECT_NAME}.kicad_pcb").write_text(pcb_mut)
+        e20: list[str] = []
+        run_offline_checks(c20, e20, check_manifest=False)
+        assert any("DC IR failure on RS3" in x for x in e20), f"M20 carved corridor missed: {e20}"
+        cases.append(("R3-3_codex_3.0x0.20mm_carved_corridor_RS3_B.Cu", e20[0]))
+
         for name, msg in cases:
-            print(f"  [PASS negative] {name}: caught -> {msg}")
-        print(f"[PASS] check_phase4a_kicad.py --self-test ({len(cases)}/13 negative mutations cleanly rejected)")
+            tag = "[PASS positive]" if name in ("R3-3_analytical_uniform_rectangles_under_1pct", "R3-3_mesh_convergence_1.0x_vs_0.5x_RS3_RS4") else "[PASS negative]"
+            print(f"  {tag} {name}: {msg}")
+        print(f"[PASS] check_phase4a_kicad.py --self-test ({len(cases)}/20 tests passed: 18 negative mutations rejected + 2 R3-3 mesh proofs)")
         return 0
 
 
@@ -1212,6 +1513,7 @@ def run_knuth_checks(errors: list[str]) -> dict[str, Any]:
 set -euo pipefail
 mkdir -p /work/out/gerbers /work/out/drill /work/out/ipc2581 /work/out/cpl
 python3 - <<'PY'
+import copy
 import hashlib, json
 from pathlib import Path
 prov = json.loads(Path("/work/footprint-provenance.json").read_text())
@@ -1286,7 +1588,7 @@ kicad-cli pcb export pos \
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Hardened validator for Phase 4a Rev A.2 KiCad 9 8L HDI release")
-    ap.add_argument("--self-test", action="store_true", help="Run 13 negative mutation self-tests")
+    ap.add_argument("--self-test", action="store_true", help="Run 20 self-tests (18 negative mutations + 2 R3-3 mesh proofs)")
     ap.add_argument("--knuth", action="store_true", help="Also run live ERC/DRC/fab/CPL/footprint-SHA checks on knuth")
     args = ap.parse_args()
 

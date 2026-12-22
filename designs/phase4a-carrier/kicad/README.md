@@ -14,32 +14,32 @@ Deterministic, headless KiCad `9.0.9` schematic and `8`-layer `1+N+1` HDI PCB re
   - **Full `9/9` Physical ESD TVS Protection (`R2-7`):** `D1`–`D4` (`TPD4E05U06DQAR`) protect USB-C SS/CC/VBUS (`D1`, `D2`), Nano-SIM (`D2`), all 5 kill switches (`D3`, `D4`), and tactile side buttons `SW6` (`btn_power`) / `SW7` (`btn_volume`) (`B3U-3000P` + `R52`/`R53` pull-ups, `D4`).
 - **8-Layer `1+N+1` HDI Build-Up (`jlcpcb_pcbway_eurocircuits_hdi`):**
   - `L1` (`F.Cu`, `35 µm`): `213` BOM component footprints (`42` verbatim official KiCad `9.0.9` footprints in `official_kicad9.pretty/` + `5` datasheet-exact footprints in `Custom_Phase4a.pretty/`), plus `4/4` symmetric `0.15 mm` same-layer Kelvin sense pairs (`RS1→U27`, `RS2→U28`, `RS3→U30`, `RS4→U31`) and `67/67` full `F.CrtYd`-contained `Keepout3D` boxes (incl. `J9`–`J11` `y_max = 57.50 mm`, `rf_keepout` at `y ∈ [58.0, 66.0] mm`).
-  - `L1–L2` (`0.065 mm` prepreg): `0.10 / 0.20 mm` laser VIPPO microvias (`0.050 mm` ring, `0.65` aspect ratio) — `166` signal/power + `3` GND VIPPO microvias on `U1` (`1,084` total microvias board-wide).
-  - `L2` (`In1.Cu`, `35 µm`): continuous poured `GND` reference plane (`13,804.55 mm²`, filled by `pcbnew.ZONE_FILLER`) + short VIPPO-to-core-via escape dogbones.
-  - `L2–L7` (`1.37 mm` core): `0.20 / 0.40 mm` mechanical buried core vias (`0.10 mm` ring, `2,059` total) + `0.20 / 0.40 mm` plated through-vias (`54` total for `RS1`–`RS4` 2×2 arrays, `L1`/`L4`, `U5`/`U6` high-current busbars, and direct `AP_GNSS_UART_RX` pad transitions).
+  - `L1–L2` (`0.065 mm` prepreg): `0.10 / 0.20 mm` laser VIPPO microvias (`0.050 mm` ring, `0.65` aspect ratio) — `166` signal/power + `3` GND VIPPO microvias on `U1` (`1,112` total microvias board-wide: `1,072` `F.Cu–In1.Cu` + `40` `In6.Cu–B.Cu`).
+  - `L2` (`In1.Cu`, `35 µm`): continuous poured `GND` reference plane (`13,806.27 mm²`, filled by `pcbnew.ZONE_FILLER`) + short VIPPO-to-core-via escape dogbones & `U1`/`U5` high-current copper straps.
+  - `L2–L7` (`1.37 mm` core): `0.20 / 0.40 mm` mechanical buried core vias (`0.10 mm` ring, `2,005` total) + plated through-vias (`73` total: `28×` `0.20 / 0.40 mm` for `RS1`/`RS2`/`L1`/`L4`/`U6`/`AP_GNSS_UART_RX` + `45×` `0.30 / 0.50 mm` [`0.10 mm` ring] for `RS3`/`RS4`/`U5` high-current busbars).
   - `L3` (`In2.Cu`, `35 µm`): high-speed LPDDR4X CH0/CH1, eMMC, MIPI CSI/DSI, USB routing.
   - `L4` (`In3.Cu`, `35 µm`) & `L5` (`In4.Cu`, `35 µm`): strictly shielded inner routing layers carrying `100%` of `AP_GNSS_UART_RX` segments (zero segments on `F.Cu`/`B.Cu`/`In1.Cu`/`In2.Cu`/`In5.Cu`/`In6.Cu`), `AP_GNSS_UART_TX`, and RoT SPI (`AP`/`EC` ↔ `U2`).
   - `L6` (`In5.Cu`, `35 µm`): `9` non-overlapping poured copper power islands (`VDD_CPU_BIG_0V85`, `VDD_LOGIC_0V75`, `VDD_LOGIC_0V75_PRE`, `VSYS_NVDC`, `VBAT_PACK`, `VCC_3V3_BB`, `VDD_WIFI_VBAT_3V7`, `VDD_DDR_VDD2_1V1`, `VDD_DDR_VDDQ_0V6`).
-  - `L7` (`In6.Cu`, `35 µm`): continuous poured `GND` reference plane (`13,966.38 mm²`, filled by `pcbnew.ZONE_FILLER`).
-  - `L8` (`B.Cu`, `35 µm`): `3` poured upstream `*_PRE` high-current copper islands (`VDD_CPU_BIG_0V85_PRE`, `VSYS_NVDC_PRE`, `VCC_3V3_BB_PRE`) + overflow routing via `0.10 / 0.20 mm` `L7–L8` laser microvias.
+  - `L7` (`In6.Cu`, `35 µm`): continuous poured `GND` reference plane (`13,969.31 mm²`, filled by `pcbnew.ZONE_FILLER`).
+  - `L8` (`B.Cu`, `35 µm`): `6` non-overlapping poured high-current power copper islands (`VDD_CPU_BIG_0V85_PRE`, `VDD_CPU_BIG_0V85`, `VDD_LOGIC_0V75_PRE`, `VDD_LOGIC_0V75`, `VSYS_NVDC_PRE`, `VCC_3V3_BB_PRE`) + overflow routing via `0.10 / 0.20 mm` `L7–L8` laser microvias (`6,915` total copper segments, `17` poured zones, `277` active nets / `54` NC pins).
 
 ## Verification Status (Live KiCad `9.0.9` on `knuth`)
 
 - **Pinned container digest:** `kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729` (`solvers/KICAD_IMAGE_LOCK.json`).
 - **ERC (`erc-report.json`):** `0` errors, `0` warnings under full KiCad 9 default severity baseline (`power_pin_not_driven == "error"`, unmodified `12×12` pin matrix, empty exclusions, justified-only `PWR_FLAG`s on the `8` external/passive-isolated source nets).
 - **DRC (`drc-report.json`):** `0` errors, `0` warnings, `0` unconnected items, `0` schematic parity issues (`--severity-all --all-track-errors --schematic-parity`).
-- **Connected-Conductor Kirchhoff `G*V=I` DC IR & Kelvin Sense (`pcb-dc-ir-report.json`, `ρ = 1.7e-8 Ω·m`, `t = 35 µm`, layer-specific via barrels, zero bypassed series necks):**
-  - `RS1` (`VSYS_NVDC`, `3.80 V @ 3.0 A`): `R_pcb = 4.465 mΩ`, total drop `19.40 mV` (`0.510% <= 3.0%`); Kelvin `RS1→U27` `F.Cu` `0.15 mm` delta `0.374 mm`.
-  - `RS2` (`VCC_3V3_BB`, `3.30 V @ 1.2 A`): `R_pcb = 3.242 mΩ`, total drop `6.29 mV` (`0.191% <= 3.0%`); Kelvin `RS2→U28` `F.Cu` `0.15 mm` delta `0.550 mm`.
-  - `RS3` (`VDD_CPU_BIG_0V85`, `0.85 V @ 3.0 A`): **`R_pcb = 4.164 mΩ <= 4.50 mΩ`**, total drop `18.49 mV` (`2.176% <= 3.0%`); Kelvin `RS3→U30` `F.Cu` `0.15 mm` delta `1.100 mm`.
-  - `RS4` (`VDD_LOGIC_0V75`, `0.75 V @ 3.0 A`): **`R_pcb = 3.970 mΩ <= 4.50 mΩ`**, total drop `17.91 mV` (`2.388% <= 3.0%`); Kelvin `RS4→U31` `F.Cu` `0.15 mm` delta `0.400 mm`.
+- **True 2D Polygon Finite-Difference Resistor Mesh Kirchhoff `G*V=I` DC IR & Kelvin Sense (`pcb-dc-ir-report.json`, `method: "connected_conductor_2d_fd_mesh_kirchhoff_G_V_eq_I"`, `ρ = 1.7e-8 Ω·m`, `t = 35 µm`, layer-specific via barrels, zero bypassed series necks, `0.0000%` analytical uniform-rectangle error):**
+  - `RS1` (`VSYS_NVDC`, `3.80 V @ 3.0 A`): `R_pcb = 7.663 mΩ`, total drop `28.99 mV` (`0.763% <= 3.0%`); Kelvin `RS1→U27` `F.Cu` `0.15 mm` delta `0.374 mm`.
+  - `RS2` (`VCC_3V3_BB`, `3.30 V @ 1.2 A`): `R_pcb = 4.501 mΩ`, total drop `7.80 mV` (`0.236% <= 3.0%`); Kelvin `RS2→U28` `F.Cu` `0.15 mm` delta `0.550 mm`.
+  - `RS3` (`VDD_CPU_BIG_0V85`, `0.85 V @ 3.0 A`): **`R_pcb = 3.947 mΩ` (`1.0×` mesh) / `3.887 mΩ` (`0.5×` refined mesh, `1.544%` delta) `<= 4.50 mΩ`**, total drop `17.84 mV` (`2.099% <= 3.0%`); Kelvin `RS3→U30` `F.Cu` `0.15 mm` delta `1.100 mm`.
+  - `RS4` (`VDD_LOGIC_0V75`, `0.75 V @ 3.0 A`): **`R_pcb = 3.845 mΩ` (`1.0×` mesh) / `3.720 mΩ` (`0.5×` refined mesh, `3.360%` delta) `<= 4.50 mΩ`**, total drop `17.54 mV` (`2.338% <= 3.0%`); Kelvin `RS4→U31` `F.Cu` `0.15 mm` delta `0.400 mm`.
 - **Fab Export Manifest (`fab-export-manifest.json`):** `15` Gerbers + `1` jobfile, `5` separated `1+N+1` Excellon drill files (`front-in1`, `in1-in6`, `in6-back`, `PTH`, `NPTH`) + `5` drill maps, `1` IPC-2581 XML, and `1` CPL CSV (`213/213` placements, `0.000000 mm` max position error vs `placement-plan.json`). Raw `out/` exports remain gitignored.
 
 ## Regeneration & Verification Commands
 
 ```sh
 python3 scripts/generate_phase4a_kicad.py           # deterministic regeneration (incl. live knuth ZONE_FILLER)
-python3 scripts/check_phase4a_kicad.py              # CI-safe offline validation gate (R2-1..R2-7)
-python3 scripts/check_phase4a_kicad.py --self-test  # 13 negative mutation self-tests
+python3 scripts/check_phase4a_kicad.py              # CI-safe offline validation gate (R2-1..R2-7, R3-1..R3-3)
+python3 scripts/check_phase4a_kicad.py --self-test  # 20 self-tests (18 negative mutations + 2 R3-3 mesh proofs)
 python3 scripts/check_phase4a_kicad.py --knuth      # live knuth ERC/DRC/fab/CPL/42-official-FP-SHA verification
 ```

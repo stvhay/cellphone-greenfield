@@ -1,21 +1,22 @@
 {
-  "schema_version": "0.2.0",
+  "schema_version": "0.3.0",
   "project": "openphone-v1-phase4a",
   "revision": "rev-a.2",
-  "method": "connected_conductor_kirchhoff_nodal_conductance_G_V_eq_I",
+  "method": "connected_conductor_2d_fd_mesh_kirchhoff_G_V_eq_I",
   "source_pcb": "designs/phase4a-carrier/kicad/openphone-v1-phase4a.kicad_pcb",
-  "source_pcb_sha256": "a9b2b7c601d57dbec46d9ecdde4f9d2f27e094ecc86afea90d19e22baac84a6e",
+  "source_pcb_sha256": "21dd7c5d8ea975300b4e0ad0f436cdae15cd92670261f3f99bee703722920865",
   "physics_constants": {
     "rho_cu_ohm_m": 1.7e-08,
     "copper_thickness_um": 35.0,
     "sheet_resistance_mohm_per_sq": 0.4857,
     "microvia_barrel_mohm": 0.1759,
     "core_via_barrel_mohm": 1.4827,
-    "through_via_barrel_mohm": 1.7316
+    "through_via_0p20mm_barrel_mohm": 1.7316,
+    "through_via_0p30mm_barrel_mohm": 1.1544
   },
   "gnd_return_planes_mm2": {
-    "In1.Cu": 13804.55,
-    "In6.Cu": 13966.38
+    "In1.Cu": 13806.27,
+    "In6.Cu": 13969.31
   },
   "paths": [
     {
@@ -28,33 +29,35 @@
       "r_shunt_mohm": 2.0,
       "leg_pre": {
         "net": "VSYS_NVDC_PRE",
-        "r_mohm": 2.502,
+        "r_mohm": 3.096,
         "span_mm": 9.938,
         "zone_layers": [
           "B.Cu"
         ],
+        "mesh_cells": 1272,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 10
         }
       },
       "leg_post": {
         "net": "VSYS_NVDC",
-        "r_mohm": 1.296,
+        "r_mohm": 3.9,
         "span_mm": 44.983,
         "zone_layers": [
           "In5.Cu"
         ],
+        "mesh_cells": 7215,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 4,
           "F.Cu<->In1.Cu": 16,
-          "In1.Cu<->In6.Cu": 52
+          "In1.Cu<->In6.Cu": 49
         }
       },
       "r_gnd_return_mohm": 0.667,
-      "r_pcb_total_mohm": 4.465,
-      "r_total_incl_shunt_mohm": 6.465,
-      "v_drop_mv": 19.39,
-      "v_drop_pct": 0.51,
+      "r_pcb_total_mohm": 7.663,
+      "r_total_incl_shunt_mohm": 9.663,
+      "v_drop_mv": 28.99,
+      "v_drop_pct": 0.763,
       "pass": true
     },
     {
@@ -67,24 +70,26 @@
       "r_shunt_mohm": 2.0,
       "leg_pre": {
         "net": "VCC_3V3_BB_PRE",
-        "r_mohm": 1.439,
+        "r_mohm": 1.537,
         "span_mm": 5.365,
         "zone_layers": [
           "B.Cu"
         ],
+        "mesh_cells": 252,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 8,
           "F.Cu<->In1.Cu": 4,
-          "In1.Cu<->In6.Cu": 6
+          "In1.Cu<->In6.Cu": 7
         }
       },
       "leg_post": {
         "net": "VCC_3V3_BB",
-        "r_mohm": 1.46,
+        "r_mohm": 2.621,
         "span_mm": 22.918,
         "zone_layers": [
           "In5.Cu"
         ],
+        "mesh_cells": 2811,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 4,
           "F.Cu<->In1.Cu": 5,
@@ -92,10 +97,10 @@
         }
       },
       "r_gnd_return_mohm": 0.343,
-      "r_pcb_total_mohm": 3.242,
-      "r_total_incl_shunt_mohm": 5.242,
-      "v_drop_mv": 6.29,
-      "v_drop_pct": 0.191,
+      "r_pcb_total_mohm": 4.501,
+      "r_total_incl_shunt_mohm": 6.501,
+      "v_drop_mv": 7.8,
+      "v_drop_pct": 0.236,
       "pass": true
     },
     {
@@ -108,33 +113,38 @@
       "r_shunt_mohm": 2.0,
       "leg_pre": {
         "net": "VDD_CPU_BIG_0V85_PRE",
-        "r_mohm": 2.406,
+        "r_mohm": 1.994,
         "span_mm": 12.263,
         "zone_layers": [
           "B.Cu"
         ],
+        "mesh_cells": 1155,
         "via_layer_pairs": {
-          "F.Cu<->B.Cu": 10
+          "F.Cu<->B.Cu": 16,
+          "F.Cu<->In1.Cu": 2
         }
       },
       "leg_post": {
         "net": "VDD_CPU_BIG_0V85",
-        "r_mohm": 1.365,
+        "r_mohm": 1.56,
         "span_mm": 20.102,
         "zone_layers": [
+          "B.Cu",
           "In5.Cu"
         ],
+        "mesh_cells": 3564,
         "via_layer_pairs": {
-          "F.Cu<->B.Cu": 4,
+          "F.Cu<->B.Cu": 8,
           "F.Cu<->In1.Cu": 6,
-          "In1.Cu<->In6.Cu": 19
+          "In1.Cu<->In6.Cu": 25,
+          "In6.Cu<->B.Cu": 21
         }
       },
       "r_gnd_return_mohm": 0.393,
-      "r_pcb_total_mohm": 4.164,
-      "r_total_incl_shunt_mohm": 6.164,
-      "v_drop_mv": 18.49,
-      "v_drop_pct": 2.176,
+      "r_pcb_total_mohm": 3.947,
+      "r_total_incl_shunt_mohm": 5.947,
+      "v_drop_mv": 17.84,
+      "v_drop_pct": 2.099,
       "pass": true
     },
     {
@@ -147,34 +157,39 @@
       "r_shunt_mohm": 2.0,
       "leg_pre": {
         "net": "VDD_LOGIC_0V75_PRE",
-        "r_mohm": 2.175,
+        "r_mohm": 1.329,
         "span_mm": 5.81,
         "zone_layers": [
+          "B.Cu",
           "In5.Cu"
         ],
+        "mesh_cells": 433,
         "via_layer_pairs": {
-          "F.Cu<->B.Cu": 8,
-          "In1.Cu<->In6.Cu": 9
+          "F.Cu<->B.Cu": 15,
+          "F.Cu<->In1.Cu": 2
         }
       },
       "leg_post": {
         "net": "VDD_LOGIC_0V75",
-        "r_mohm": 1.501,
+        "r_mohm": 2.222,
         "span_mm": 18.363,
         "zone_layers": [
+          "B.Cu",
           "In5.Cu"
         ],
+        "mesh_cells": 2086,
         "via_layer_pairs": {
-          "F.Cu<->B.Cu": 4,
+          "F.Cu<->B.Cu": 6,
           "F.Cu<->In1.Cu": 5,
-          "In1.Cu<->In6.Cu": 19
+          "In1.Cu<->In6.Cu": 14,
+          "In6.Cu<->B.Cu": 3
         }
       },
       "r_gnd_return_mohm": 0.294,
-      "r_pcb_total_mohm": 3.97,
-      "r_total_incl_shunt_mohm": 5.97,
-      "v_drop_mv": 17.91,
-      "v_drop_pct": 2.388,
+      "r_pcb_total_mohm": 3.845,
+      "r_total_incl_shunt_mohm": 5.845,
+      "v_drop_mv": 17.54,
+      "v_drop_pct": 2.338,
       "pass": true
     }
   ],
@@ -292,5 +307,54 @@
       "pass": true
     }
   ],
+  "mesh_validation": {
+    "mesh_h_max_scale_default": 1.0,
+    "mesh_h_max_scale_refined": 0.5,
+    "analytical_rectangles": [
+      {
+        "case": "corridor_3.0x0.20mm",
+        "length_mm": 3.0,
+        "width_mm": 0.2,
+        "cells": 12,
+        "r_analytical_mohm": 7.2857,
+        "r_2d_fd_mesh_mohm": 7.2857,
+        "rel_error_pct": 0.0,
+        "pass": true
+      },
+      {
+        "case": "strip_10.0x2.0mm",
+        "length_mm": 10.0,
+        "width_mm": 2.0,
+        "cells": 80,
+        "r_analytical_mohm": 2.4286,
+        "r_2d_fd_mesh_mohm": 2.4286,
+        "rel_error_pct": 0.0,
+        "pass": true
+      }
+    ],
+    "mesh_convergence": [
+      {
+        "shunt": "RS3",
+        "rail": "VDD_CPU_BIG_0V85",
+        "r_1x_mohm": 3.947,
+        "r_0p5x_mohm": 3.887,
+        "rel_delta_pct": 1.544,
+        "mesh_cells_1x": 4719,
+        "mesh_cells_0p5x": 10613,
+        "pass": true
+      },
+      {
+        "shunt": "RS4",
+        "rail": "VDD_LOGIC_0V75",
+        "r_1x_mohm": 3.845,
+        "r_0p5x_mohm": 3.72,
+        "rel_delta_pct": 3.36,
+        "mesh_cells_1x": 2519,
+        "mesh_cells_0p5x": 6576,
+        "pass": true
+      }
+    ],
+    "all_pass": true
+  },
   "all_pass": true
 }
