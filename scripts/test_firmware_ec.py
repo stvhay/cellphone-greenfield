@@ -52,6 +52,7 @@ NOR_TOTAL_SIZE = 0x02000000
 NOR_BOOT_IDB_OFF = 0x00000000
 NOR_BOOT_A_OFF = 0x00080000
 NOR_BOOT_B_OFF = 0x00400000
+NOR_RECOVERY_OFF = 0x00780000
 NOR_ENV_A_OFF = 0x01F00000
 NOR_ENV_B_OFF = 0x01F40000
 
@@ -249,7 +250,7 @@ def check_overlay_and_renode_contracts() -> None:
         "ap-int-n-gpios      = <&gpiob 12 (GPIO_OPEN_DRAIN | GPIO_ACTIVE_LOW)>" in overlay,
         "PB12 EC_AP_INT_N must stay GPIO_OPEN_DRAIN | GPIO_ACTIVE_LOW",
     )
-    keys_match = re.search(r"compatible\s*=\s*\"gpio-keys\";(.*?)\n\s*\};", overlay, re.DOTALL)
+    keys_match = re.search(r"ec_input_gpios\s*\{\s*compatible\s*=\s*\"gpio-keys\";(.*?)\n    \};", overlay, re.DOTALL)
     require(keys_match is not None, "Missing gpio-keys block in overlay")
     keys_block = keys_match.group(1)
     require("label =" not in keys_block, "Deprecated `label =` properties must be removed from gpio-keys")
@@ -268,12 +269,24 @@ def check_overlay_and_renode_contracts() -> None:
     ):
         require(expected_reg in overlay, f"Missing D1-R2 partition {expected_reg} in overlay")
 
-    # 5. Renode 1.17.1 .repl parity & honesty
+    # 5. Renode 1.17.1 .repl parity & honesty — verify ALL 7 declared children (B13)
     require('using "platforms/cpus/stm32u575.repl"' not in repl, ".repl must not reference non-existent stm32u575.repl")
     require("I2C.DummyI2CSlave" not in repl, ".repl must use Mocks.DummyI2CSlave, not non-existent I2C.DummyI2CSlave")
     require("@ sysbus 0x90000000" not in repl, ".repl must not fake SPI3 NOR as bare sysbus MappedMemory")
-    require("SPI.Micron_MT25Q @ spi3" in repl, ".repl must attach SPI.Micron_MT25Q to spi3")
     require("size: 0x02000000" in repl, ".repl NOR backing must be 32 MiB (0x02000000)")
+
+    expected_repl_children = [
+        ("bq25890", r"bq25890:\s+Mocks\.DummyI2CSlave\s+@\s+i2c1\s+0x6[Aa]\b", "sysbus.i2c1.bq25890"),
+        ("ina232_rs1", r"ina232_rs1:\s+Mocks\.DummyI2CSlave\s+@\s+i2c1\s+0x48\b", "sysbus.i2c1.ina232_rs1"),
+        ("ina232_rs2", r"ina232_rs2:\s+Mocks\.DummyI2CSlave\s+@\s+i2c1\s+0x49\b", "sysbus.i2c1.ina232_rs2"),
+        ("ina232_rs3", r"ina232_rs3:\s+Mocks\.DummyI2CSlave\s+@\s+i2c1\s+0x4[Aa]\b", "sysbus.i2c1.ina232_rs3"),
+        ("ina232_rs4", r"ina232_rs4:\s+Mocks\.DummyI2CSlave\s+@\s+i2c1\s+0x4[Bb]\b", "sysbus.i2c1.ina232_rs4"),
+        ("fusb302b", r"fusb302b:\s+Mocks\.DummyI2CSlave\s+@\s+i2c3\s+0x22\b", "sysbus.i2c3.fusb302b"),
+        ("u24_nor", r"u24_nor:\s+SPI\.Micron_MT25Q\s+@\s+spi3\b", "sysbus.spi3.u24_nor"),
+    ]
+    for child_name, repl_pat, resc_ref in expected_repl_children:
+        require(re.search(repl_pat, repl) is not None, f"Renode .repl missing required child {child_name}")
+
     repl_ina = {
         int(m.group(1), 16)
         for m in re.finditer(r"ina232_rs\d+:\s+Mocks\.DummyI2CSlave\s+@\s+i2c1\s+0x([0-9a-fA-F]+)", repl)
@@ -284,20 +297,110 @@ def check_overlay_and_renode_contracts() -> None:
         f"expected {[hex(a) for a in sorted(EXPECTED_INA232_ADDRS)]}",
     )
 
-    # 6. Renode .resc invokes verification macro and emits deterministic sentinel
+    # 6. Renode .resc invokes verification macro, resolves ALL 7 children, and emits sentinel
+    macro_m = re.search(r'macro\s+verify_platform\s*"""(.*?)"""', resc, re.DOTALL)
+    require(macro_m is not None, "test_ec_bringup.resc missing `macro verify_platform` block")
+    verify_body = macro_m.group(1)
+    for child_name, _repl_pat, resc_ref in expected_repl_children:
+        require(
+            resc_ref in verify_body,
+            f"test_ec_bringup.resc $verify_platform must explicitly verify {resc_ref} ({child_name})",
+        )
     require("runMacro $verify_platform" in resc, "test_ec_bringup.resc must invoke `runMacro $verify_platform`")
-    require(RENODE_SENTINEL in resc, f"test_ec_bringup.resc must emit {RENODE_SENTINEL}")
+    require(RENODE_SENTINEL in verify_body, f"test_ec_bringup.resc $verify_platform must emit {RENODE_SENTINEL}")
 
-    # 7. zephyr_main.c routes both watchdog expiry and BTN_POWER cold-start through ec_boot_gate_release
+    # 7. Static EXTI-line uniqueness & Zephyr B01/B03/B11/NEW-1/N5 checks on zephyr_main.c
     zmain = (SRC_DIR / "zephyr_main.c").read_text(encoding="utf-8")
+
+    # 7a. Parse overlay gpio-keys node labels -> (port, pin)
+    overlay_inputs: dict[str, tuple[str, int]] = {}
+    for m in re.finditer(
+        r"([a-z0-9_]+)\s*:\s*[a-z0-9_]+\s*\{\s*gpios\s*=\s*<&(gpio[a-z])\s+(\d+)\b",
+        keys_block,
+        re.DOTALL,
+    ):
+        overlay_inputs[m.group(1)] = (m.group(2), int(m.group(3)))
+    require(
+        len(overlay_inputs) == 8,
+        f"Expected 8 gpio-keys inputs in overlay, found {len(overlay_inputs)}: {sorted(overlay_inputs)}",
+    )
+    require(overlay_inputs.get("kill_sw_mic_n") == ("gpioc", 8), "Locked pad kill_sw_mic_n must remain PC8")
+    require(overlay_inputs.get("kill_sw_gnss") == ("gpioa", 8), "Locked pad kill_sw_gnss must remain PA8")
+
+    # Map C gpio_dt_spec variable -> DT nodelabel
+    var_to_label: dict[str, str] = {}
+    for m in re.finditer(
+        r"static\s+const\s+struct\s+gpio_dt_spec\s+([a-z0-9_]+)\s*=\s*GPIO_DT_SPEC_GET\s*\(\s*DT_NODELABEL\(([a-z0-9_]+)\)\s*,\s*gpios\s*\)",
+        zmain,
+    ):
+        var_to_label[m.group(1)] = m.group(2)
+
+    # Extract irq_inputs[] table in configure_input_gpios_and_irqs()
+    irq_tbl_m = re.search(r"irq_inputs\[\]\s*=\s*\{(.*?)\};", zmain, re.DOTALL)
+    require(irq_tbl_m is not None, "zephyr_main.c missing irq_inputs[] table in configure_input_gpios_and_irqs()")
+    irq_vars = re.findall(r"\{\s*&([a-z0-9_]+)\s*,\s*GPIO_INT_", irq_tbl_m.group(1))
+    require(len(irq_vars) == 7, f"Expected 7 pairwise-unique EXTI IRQ inputs, got {len(irq_vars)}: {irq_vars}")
+
+    seen_exti_lines: dict[int, tuple[str, str]] = {}
+    irq_labels: set[str] = set()
+    for var_name in irq_vars:
+        require(var_name in var_to_label, f"IRQ variable {var_name} missing GPIO_DT_SPEC_GET mapping")
+        label = var_to_label[var_name]
+        require(label in overlay_inputs, f"IRQ nodelabel {label} missing from overlay gpio-keys")
+        port, pin = overlay_inputs[label]
+        require(
+            pin not in seen_exti_lines,
+            f"STM32 EXTI{pin} collision between {seen_exti_lines.get(pin)} and ({port}, {label})",
+        )
+        seen_exti_lines[pin] = (port, label)
+        irq_labels.add(label)
+
+    # Confirm kill_sw_gnss (PA8, line 8) is NOT IRQ-configured and IS polled every <= 250 ms
+    require("kill_sw_gnss" not in irq_labels, "kill_sw_gnss (PA8) must NOT be in irq_inputs[] (EXTI8 collides with PC8)")
+    require(
+        "gpio_pin_configure_dt(&kill_sw_gnss_gpio, GPIO_INPUT)" in zmain,
+        "kill_sw_gnss_gpio (PA8) must be configured as plain GPIO_INPUT",
+    )
+    require(
+        "EC_MAIN_POLL_MS      250U" in zmain and "poll_gnss_kill_switch_250ms();" in zmain,
+        "zephyr_main.c must poll PA8 (kill_sw_gnss) at <= 250 ms cadence in main()",
+    )
+
+    # 7b. B03: real Zephyr STM32U5 RCC compatible + return 0U on unknown clock + revalidate hook
+    require("st_stm32u5_rcc" in zmain, "zephyr_main.c must use st_stm32u5_rcc (not st_stm32_rcc)")
+    require("st_stm32_rcc" not in zmain, "zephyr_main.c must NOT reference stale st_stm32_rcc")
+    require("DT_CLOCKS_CELL(DT_NODELABEL(i2c1), bus)" in zmain, "zephyr_main.c missing DT_CLOCKS_CELL bus lookup")
+    require("DT_CLOCKS_CELL(DT_NODELABEL(i2c1), bits)" in zmain, "zephyr_main.c missing DT_CLOCKS_CELL bits lookup")
+    require("return 0U;" in zmain and "EC_STM32U5_PCLK_HZ" not in zmain, "zephyr_main.c must return 0U on clock lookup failure (no silent 160 MHz fallback)")
+    require("ec_i2c1_revalidate_timing(" in zmain and "openphone_ec_on_clock_or_resume" in zmain, "zephyr_main.c missing ec_i2c1_revalidate_timing + clock/resume hook")
+
+    # 7c. B01/N1/N5: deferred OPAJ journal, g_boot_gate_in_progress, and non-fatal main() before boot gate
+    require("g_ec_state.defer_rot_commit_to_gate = true;" in zmain, "zephyr_main.c must set defer_rot_commit_to_gate = true")
+    require("g_boot_gate_in_progress" in zmain, "zephyr_main.c missing g_boot_gate_in_progress guard")
     require("should_trigger_wdog" in zmain and "do_cold_start" in zmain, "zephyr_main.c missing watchdog/cold-start flags")
     require("if (should_trigger_wdog || do_cold_start)" in zmain, "zephyr_main.c must route both watchdog and cold-start to boot gate")
-    require("ec_boot_gate_release(&g_ec_state, &g_zephyr_hal, &br)" in zmain, "zephyr_main.c must call ec_boot_gate_release()")
+    require("ec_boot_gate_release(&g_ec_state, &g_zephyr_hal, &br)" in zmain or "ec_boot_gate_release(&g_ec_state, &g_zephyr_hal, br)" in zmain,
+            "zephyr_main.c must call ec_boot_gate_release()")
     require("g_cold_start_requested" in zmain, "zephyr_main.c missing BTN_POWER cold-start trigger")
-    require("zephyr_nv_save_opem" in zmain and "zephyr_nv_load_opem" in zmain, "zephyr_main.c missing NV OPEM journal hooks")
-    require("zephyr_get_i2c1_pclk_hz()" in zmain, "zephyr_main.c must query clock_control PCLK with fallback")
+    require(
+        "zephyr_nv_save_journal" in zmain and "zephyr_nv_load_journal" in zmain and "zephyr_nv_clear_journal" in zmain,
+        "zephyr_main.c missing 2-phase OPAJ NV journal hooks",
+    )
 
-    print("[PASS] Overlay & Renode 1.17.1 parity (INA232 0x48-0x4b, TIMINGR 0x30962939, D1-R2, D6-R2, SPI3 MT25Q)")
+    # Confirm main() has ZERO `return` statements between ec_core_state_init() and the initial boot gate!
+    main_m = re.search(r"int\s+main\s*\(\s*void\s*\)\s*\{(.*)", zmain, re.DOTALL)
+    require(main_m is not None, "zephyr_main.c missing main()")
+    main_body = main_m.group(1)
+    init_idx = main_body.find("ec_core_state_init(")
+    gate_idx = main_body.find("run_boot_gate_guarded(&br)")
+    require(init_idx != -1 and gate_idx != -1 and init_idx < gate_idx, "zephyr_main.c main() must call ec_core_state_init before boot gate")
+    aux_region = main_body[init_idx:gate_idx]
+    require(
+        re.search(r"\breturn\b", aux_region) is None,
+        "zephyr_main.c main() must NEVER return on auxiliary init failures before reaching boot gate!",
+    )
+
+    print("[PASS] Overlay, EXTI uniqueness, Zephyr B01/B03/B11/NEW-1 & Renode 1.17.1 7-child parity")
 
 
 def compile_and_run_host_tests(cc: str) -> None:
@@ -433,15 +536,54 @@ def compile_and_run_host_tests(cc: str) -> None:
             f"Unexpected fallback JSON: {j3!r}",
         )
 
-        # Case 7: both tampered -> rc=3, AP_NPOR LOW.
+        # Case 7: both tampered -> rc=3, AP_NPOR LOW (default allow_recovery=false).
         nor_bad = bytearray(nor_fb)
         nor_bad[NOR_BOOT_B_OFF + 128] ^= 0x01
         bad_path = tmp / "u24_bad.bin"
         bad_path.write_bytes(nor_bad)
         j4 = run_cli("both_bad", ["--verify-nor-image", str(bad_path), "--json"], 3)
-        require(j4["ok"] is False and j4["ap_npor_released"] is False, f"Unexpected both_bad JSON: {j4!r}")
+        require(j4["ok"] is False and j4["ap_npor_released"] is False and j4["recovery_used"] is False, f"Unexpected both_bad JSON: {j4!r}")
 
-        print("[PASS] ec_verify_cli 32 MiB D1-R2 NOR smoke (valid A, --expect-slot, --floor, idb tamper, wrong key, fallback B, both bad)")
+        # Case 8: --idb-floor 3 rejects boot_idb rollback_counter=2 even when --floor 2 passes slots.
+        j_idb_floor = run_cli(
+            "idb_floor_reject",
+            ["--verify-nor-image", str(img_path), "--floor", "2", "--idb-floor", "3", "--json"],
+            3,
+        )
+        require(
+            j_idb_floor["ok"] is False
+            and j_idb_floor["idb_verified"] is False
+            and j_idb_floor["trusted_idb_floor"] == 3
+            and j_idb_floor["error"] == "err_rollback",
+            f"Unexpected idb_floor reject JSON: {j_idb_floor!r}",
+        )
+
+        # Case 9: explicit --allow-recovery boots verified recovery (flags=1) when both normal slots fail!
+        nor_rec = bytearray(nor_bad)
+        rec_region = build_opbn_region(key, slot_id=0, rollback_counter=2, flags=OPBN_FLAG_RECOVERY, payload=b"REC" * 128)
+        nor_rec[NOR_RECOVERY_OFF : NOR_RECOVERY_OFF + len(rec_region)] = rec_region
+        rec_path = tmp / "u24_recovery.bin"
+        rec_path.write_bytes(nor_rec)
+        j_rec_default = run_cli("recovery_default_halt", ["--verify-nor-image", str(rec_path), "--json"], 3)
+        require(j_rec_default["ok"] is False and j_rec_default["recovery_used"] is False, f"Default must halt: {j_rec_default!r}")
+        j_rec_allow = run_cli("recovery_explicit", ["--verify-nor-image", str(rec_path), "--allow-recovery", "--json"], 0)
+        require(
+            j_rec_allow["ok"] is True
+            and j_rec_allow["recovery_used"] is True
+            and j_rec_allow["ap_npor_released"] is True,
+            f"Explicit --allow-recovery failed: {j_rec_allow!r}",
+        )
+
+        # Case 10: short boot_idb payload (B10: < 32644 B) rejected with err_format.
+        nor_short_idb = bytearray(nor)
+        short_idb = build_opbn_region(key, slot_id=0, rollback_counter=2, flags=OPBN_FLAG_IDB, payload=b"X" * 16)
+        nor_short_idb[NOR_BOOT_IDB_OFF : NOR_BOOT_IDB_OFF + len(short_idb)] = short_idb
+        short_idb_path = tmp / "u24_short_idb.bin"
+        short_idb_path.write_bytes(nor_short_idb)
+        j_short = run_cli("boot_idb_short", ["--verify-nor-image", str(short_idb_path), "--json"], 3)
+        require(j_short["ok"] is False and j_short["error"] == "err_format", f"Unexpected short idb JSON: {j_short!r}")
+
+        print("[PASS] ec_verify_cli 32 MiB D1-R2 NOR smoke (10/10 cases incl. --idb-floor, --allow-recovery, B10)")
 
 
 def run_remote_renode() -> None:
@@ -465,9 +607,11 @@ def run_remote_renode() -> None:
     combined = (proc.stdout or "") + "\n" + (proc.stderr or "")
     require(proc.returncode == 0, f"Remote Renode exited {proc.returncode}:\n{combined}")
     require(RENODE_SENTINEL in combined, f"Remote Renode missing sentinel {RENODE_SENTINEL}:\n{combined}")
-    for err_tok in ("Exception", "Could not", "Error loading"):
+    for child in ("bq25890", "ina232_rs1", "ina232_rs2", "ina232_rs3", "ina232_rs4", "fusb302b", "u24_nor"):
+        require(child in combined, f"Remote Renode output missing required peripheral {child!r}:\n{combined}")
+    for err_tok in ("Exception", "Could not", "Error loading", "There is no", "No such"):
         require(err_tok not in combined, f"Remote Renode reported {err_tok!r}:\n{combined}")
-    print("[PASS] Remote Renode 1.17.1 platform load & verification macro check")
+    print("[PASS] Remote Renode 1.17.1 platform load & 7-child verification macro check")
 
 
 def main() -> int:

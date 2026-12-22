@@ -10,8 +10,14 @@ macro verify_platform
 """
     peripherals
     sysbus.i2c1
+    sysbus.i2c1.bq25890
+    sysbus.i2c1.ina232_rs1
+    sysbus.i2c1.ina232_rs2
+    sysbus.i2c1.ina232_rs3
+    sysbus.i2c1.ina232_rs4
     sysbus.i2c2
     sysbus.i2c3
+    sysbus.i2c3.fusb302b
     sysbus.spi3
     sysbus.spi3.u24_nor
     echo "OPENPHONE_EC_RENODE_BRINGUP_OK"

@@ -282,3 +282,71 @@ int ec_i2c1_configure_and_verify(ec_core_state_t *state,
     }
     return EC_RC_OK;
 }
+
+int ec_i2c1_revalidate_timing(ec_core_state_t *state,
+                              const ec_hal_t *hal,
+                              uint32_t pclk_hz,
+                              uint32_t bus_freq_hz,
+                              ec_i2c_timing_result_t *out)
+{
+    ec_i2c_timing_params_t params;
+    ec_i2c_timing_result_t expected;
+    ec_i2c_timing_result_t live_res;
+    uint32_t live_timingr = 0U;
+    int rc;
+
+    if (state != NULL) {
+        /* Always invalidate stale hold telemetry before revalidation. */
+        state->ec_i2c1_sda_hold_ns = 0U;
+    }
+    if (state == NULL || hal == NULL || pclk_hz == 0U || bus_freq_hz == 0U) {
+        return EC_RC_ERR_ARG;
+    }
+
+    params.pclk_hz = pclk_hz;
+    params.bus_freq_hz = bus_freq_hz;
+    params.min_hd_dat_ns = EC_I2C1_MIN_SDA_HOLD_NS;
+    params.target_hd_dat_ns = EC_I2C1_TARGET_SDA_HOLD_NS;
+
+    rc = ec_i2c_calc_timingr(&params, &expected);
+    if (rc != EC_RC_OK) {
+        return rc;
+    }
+
+    if (hal->i2c1_read_timingr != NULL) {
+        if (hal->i2c1_read_timingr(hal->ctx, &live_timingr) != 0) {
+            return EC_RC_ERR_IO;
+        }
+        if (live_timingr == expected.timingr &&
+            ec_i2c_validate_timingr(pclk_hz,
+                                    bus_freq_hz,
+                                    live_timingr,
+                                    EC_I2C1_MIN_SDA_HOLD_NS,
+                                    &live_res) == EC_RC_OK) {
+            state->ec_i2c1_sda_hold_ns = live_res.t_hd_dat_ns;
+            if (out != NULL) {
+                *out = live_res;
+            }
+            return EC_RC_OK;
+        }
+        /* Live TIMINGR drifted, was overwritten, or clock changed:
+         * reapply & verify if writer hook is present; otherwise audit read-only and reject if invalid. */
+        if (hal->i2c1_apply_and_verify_timingr == NULL) {
+            rc = ec_i2c_validate_timingr(pclk_hz,
+                                         bus_freq_hz,
+                                         live_timingr,
+                                         EC_I2C1_MIN_SDA_HOLD_NS,
+                                         &live_res);
+            if (rc != EC_RC_OK) {
+                return rc;
+            }
+            state->ec_i2c1_sda_hold_ns = live_res.t_hd_dat_ns;
+            if (out != NULL) {
+                *out = live_res;
+            }
+            return EC_RC_OK;
+        }
+    }
+
+    return ec_i2c1_configure_and_verify(state, hal, pclk_hz, bus_freq_hz, out);
+}

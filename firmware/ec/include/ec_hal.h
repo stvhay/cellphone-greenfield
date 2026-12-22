@@ -74,16 +74,22 @@ typedef struct ec_hal {
     /* Program STM32U575 I2C1->TIMINGR and read back + validate against >= 100 ns t_HD;DAT. Returns 0 on success. */
     int (*i2c1_apply_and_verify_timingr)(void *ctx, uint32_t timingr, uint32_t pclk_hz);
 
+    /* Optional readback of live STM32U575 I2C1->TIMINGR register for post-resume/clock-change revalidation. */
+    int (*i2c1_read_timingr)(void *ctx, uint32_t *out_timingr);
+
     /* Program BQ25890 conservative charge limit (never exceeds hardware ceilings). Returns 0 on success. */
     int (*charger_set_conservative_limit)(void *ctx, uint16_t max_voltage_mv, uint16_t max_current_ma);
 
     /* Program XTAL_32K RTC wake alarm offset in seconds (0 cancels). Returns 0 on success. */
     int (*rtc_set_alarm_s)(void *ctx, uint32_t seconds_from_now);
 
-    /* Optional EC-internal NV journal (e.g., STM32U575 internal flash/BKPSRAM)
-     * for durably recording ACK_BOOT_OK while AP owns U24 NOR. */
-    int (*nv_save_opem)(void *ctx, const uint8_t raw_opem[64]);
-    int (*nv_load_opem)(void *ctx, uint8_t raw_opem_out[64]);
+    /* Optional EC-internal NV 2-phase ACK journal (OPAJ wire format, EC_ACK_JOURNAL_SIZE bytes)
+     * for durably recording ACK_BOOT_OK + MC0/MC1 floor targets while AP owns U2 and U24.
+     * nv_save_journal must persist before ACK returns; nv_clear_journal is invoked ONLY after
+     * MC0/MC1 and alternate-NOR reconciliation all succeed on the next boot gate. */
+    int (*nv_save_journal)(void *ctx, const uint8_t *raw, size_t len);
+    int (*nv_load_journal)(void *ctx, uint8_t *raw_out, size_t cap, size_t *len_out);
+    int (*nv_clear_journal)(void *ctx);
 
     /* Optional independent TROPIC01 monotonic counter (MC1) for non-A/B boot_idb.
      * When NULL, boot_idb rollback floor defaults to 1. */
