@@ -9,7 +9,7 @@
     "qty": 2,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "0402CG220J500NT",
@@ -21,7 +21,7 @@
     "qty": 2,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "0402WGF1002TCE",
@@ -49,12 +49,15 @@
       "R29",
       "R30",
       "R4",
-      "R5"
+      "R5",
+      "R51",
+      "R52",
+      "R53"
     ],
-    "qty": 23,
+    "qty": 26,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "0402WGF1003TCE",
@@ -66,7 +69,7 @@
     "qty": 2,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "0402WGF1200TCE",
@@ -77,7 +80,7 @@
     "qty": 1,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "0402WGF2002TCE",
@@ -89,7 +92,7 @@
     "qty": 2,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "0402WGF2201TCE",
@@ -105,7 +108,7 @@
     "qty": 6,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "0402WGF4643TCE",
@@ -116,7 +119,7 @@
     "qty": 1,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "0402WGF4701TCE",
@@ -128,7 +131,7 @@
     "qty": 2,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "0420CDMCCDS-R22MC",
@@ -139,7 +142,7 @@
     "qty": 1,
     "package": "SMD,4.4x4.2mm",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "1054500101",
@@ -150,7 +153,7 @@
     "qty": 1,
     "package": "SMD",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "5001",
@@ -176,7 +179,7 @@
     "qty": 16,
     "package": "Through-Board",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "B3P-VH(LF)(SN)",
@@ -187,7 +190,19 @@
     "qty": 1,
     "package": "Through-Hole,P=3.96mm",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
+  },
+  {
+    "mpn": "B3U-3000P",
+    "manufacturer": "omron",
+    "refdes_list": [
+      "SW6",
+      "SW7"
+    ],
+    "qty": 2,
+    "package": "SMD,3x2.5mm",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "BQ25890RTWR",
@@ -211,7 +226,18 @@
     "qty": 3,
     "package": "Through-Hole Edge",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
+  },
+  {
+    "mpn": "CC0402KRX7R9BB473",
+    "manufacturer": "yageo",
+    "refdes_list": [
+      "C71"
+    ],
+    "qty": 1,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "CL05A105KA5NQNC",
@@ -225,7 +251,7 @@
     "qty": 4,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "CL05B104KB54PNC",
@@ -283,7 +309,7 @@
     "qty": 48,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "CL10A106KP8NNNC",
@@ -296,19 +322,40 @@
     "qty": 3,
     "package": "0603",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
+  },
+  {
+    "mpn": "CL10A106MA8NRNC",
+    "manufacturer": "samsung_electro_mechanics",
+    "refdes_list": [
+      "C72"
+    ],
+    "qty": 1,
+    "package": "0603",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
+  },
+  {
+    "mpn": "CL10A225KO8NNNC",
+    "manufacturer": "samsung_electro_mechanics",
+    "refdes_list": [
+      "C7"
+    ],
+    "qty": 1,
+    "package": "0603",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "CL10A475KO8NNNC",
     "manufacturer": "samsung_electro_mechanics",
     "refdes_list": [
-      "C7",
       "C70"
     ],
-    "qty": 2,
+    "qty": 1,
     "package": "0603",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "CL10B474KA8NNNC",
@@ -319,7 +366,7 @@
     "qty": 1,
     "package": "0603",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "CL21A226MAQNNNE",
@@ -331,7 +378,7 @@
     "qty": 2,
     "package": "0805",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "CL21A476MQYNNNE",
@@ -344,7 +391,7 @@
     "qty": 3,
     "package": "0805",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "DFE201612E-2R2M=P2",
@@ -355,7 +402,7 @@
     "qty": 1,
     "package": "0806",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "EG25GGB-MINIPCIE",
@@ -399,7 +446,7 @@
     "qty": 1,
     "package": "SMD,P=0.5mm",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "FRC0402F3012TS",
@@ -410,7 +457,7 @@
     "qty": 1,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "FRC0402F5231TS",
@@ -421,7 +468,7 @@
     "qty": 1,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "FUSB302BMPX",
@@ -435,6 +482,17 @@
     "snapshot_sha256": "54fcf4e241c927e0195563dc375d6448472e0cfddc5041214dd2fb9281f67169"
   },
   {
+    "mpn": "FXL0420-1R0-M",
+    "manufacturer": "cjiang_changjiang_microelectronics_tech",
+    "refdes_list": [
+      "L4"
+    ],
+    "qty": 1,
+    "package": "SMD,4.4x4.2mm",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
+  },
+  {
     "mpn": "GRM1555C1H102JA01D",
     "manufacturer": "murata",
     "refdes_list": [
@@ -444,7 +502,7 @@
     "qty": 2,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "H9HCNNNCPMMLXR-NEE",
@@ -548,7 +606,7 @@
     "qty": 5,
     "package": "SMD,8x2.8mm",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "MWTC201610SR47MT",
@@ -559,7 +617,7 @@
     "qty": 1,
     "package": "0806",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "PJ-320D",
@@ -570,7 +628,7 @@
     "qty": 1,
     "package": "SMD",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "Q13FC13500004",
@@ -581,7 +639,7 @@
     "qty": 1,
     "package": "SMD3215-2P",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "RC0402FR-07140KL",
@@ -592,7 +650,7 @@
     "qty": 1,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "RC0402FR-07240RL",
@@ -606,7 +664,18 @@
     "qty": 4,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
+  },
+  {
+    "mpn": "RC0402FR-0745K3L",
+    "manufacturer": "yageo",
+    "refdes_list": [
+      "R50"
+    ],
+    "qty": 1,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "RC0402FR-0749K9L",
@@ -617,7 +686,7 @@
     "qty": 1,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "RE0402BRE07301KL",
@@ -628,7 +697,7 @@
     "qty": 1,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "RK3588S",
@@ -664,7 +733,7 @@
     "qty": 4,
     "package": "1206",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "RT0402BRD07130KL",
@@ -675,7 +744,7 @@
     "qty": 1,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "RT0402BRD0718KL",
@@ -686,7 +755,7 @@
     "qty": 1,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "RT0402BRD0747KL",
@@ -697,7 +766,7 @@
     "qty": 1,
     "package": "0402",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "RVT1A471M0607",
@@ -708,7 +777,7 @@
     "qty": 1,
     "package": "SMD,D6.3xL7.7mm",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "SMN-303",
@@ -719,7 +788,7 @@
     "qty": 1,
     "package": "SMD",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "SN74AUP2G14DCKR",
@@ -737,9 +806,10 @@
     "mpn": "SN74LVC1G08DBVR",
     "manufacturer": "Texas Instruments",
     "refdes_list": [
-      "U18"
+      "U18",
+      "U42"
     ],
-    "qty": 1,
+    "qty": 2,
     "package": "SOT-23-5",
     "lifecycle": "unknown",
     "snapshot_sha256": "f353eb416c98158cea59a8d79230a0ee768b31da3c5b0692dea965c807ff3a10"
@@ -772,9 +842,11 @@
     "manufacturer": "Texas Instruments",
     "refdes_list": [
       "D1",
-      "D2"
+      "D2",
+      "D3",
+      "D4"
     ],
-    "qty": 2,
+    "qty": 4,
     "package": "USON-10(1x2.5)",
     "lifecycle": "unknown",
     "snapshot_sha256": "00f4a2cc41a399163633048c34fb64281a3547e78b7ebdd54ab0f0522cf71caa"
@@ -927,7 +999,7 @@
     "qty": 1,
     "package": "SMD3225-4P",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   },
   {
     "mpn": "XF2M-3015-1A",
@@ -938,6 +1010,6 @@
     "qty": 1,
     "package": "SMD,P=0.5mm",
     "lifecycle": "unknown",
-    "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+    "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
   }
 ]

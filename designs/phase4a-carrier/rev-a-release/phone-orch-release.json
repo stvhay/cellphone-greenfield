@@ -2,7 +2,7 @@
   "proof": {
     "assets_sha256": "c092f2099a2b87bbf78ab415bc59aedc9a46c56310d0bea1b617074194dabb02",
     "battery_energy_mwh": 17325.0,
-    "bom_est_usd": 451.1376,
+    "bom_est_usd": 451.3499,
     "delta": {
       "delta_errors": 0,
       "delta_warnings": 0
@@ -12,14 +12,14 @@
     "lock_version_checked": "0.2.0",
     "lockfile_status": "none",
     "mass_total_g": 264.0,
-    "revision": "rev-a.1",
-    "source_sha256": "030da7a492506ff87d50a5773e14acfc4d36dbbd6eb34c359c19bbfddbea42fc",
+    "revision": "rev-a.2",
+    "source_sha256": "d3913aa0bcd7091f76479700bd825eea0001828265a6202fa4b3aaa585aa4e50",
     "verifier_details": [
       {
         "cached": false,
         "elapsed_ms": 0,
         "errors": 0,
-        "fingerprint_sha256": "4a51d6676f9a6e4718afd3cbd2e1b9cda299a7f862bea2d550ad3b7ea480c696",
+        "fingerprint_sha256": "9f71032dbf25e55a630ceddf8d0a4acf75c73777cd88bcca550412bd931dced6",
         "status": "ran",
         "tool": "sec-arch-mcp",
         "verifier": "sec_arch",
@@ -29,7 +29,7 @@
         "cached": false,
         "elapsed_ms": 0,
         "errors": 0,
-        "fingerprint_sha256": "a2e13c86127653fedd84bf7bfe5716ab9bb05c080b349953b03080d3862faa03",
+        "fingerprint_sha256": "e80c6f913a7ca82097128894f85391421d4f6d545dc3e9b43e5264f8a2cb8cd5",
         "status": "ran",
         "tool": "ee-verify-mcp",
         "verifier": "ee_verify",
@@ -39,7 +39,7 @@
         "cached": false,
         "elapsed_ms": 0,
         "errors": 0,
-        "fingerprint_sha256": "39b3cb6bc8cf36842871fe54792178955c2cd65c0368a89aa953180e6cb68f65",
+        "fingerprint_sha256": "96aef4a68851189b5d492c04cf7ba7677843557965091d9bb565718545c715f1",
         "status": "ran",
         "tool": "fw-hil-mcp",
         "verifier": "fw_hil",
@@ -49,7 +49,7 @@
         "cached": false,
         "elapsed_ms": 0,
         "errors": 0,
-        "fingerprint_sha256": "4de18ec6f4b9f35cd5b8f6fdf829761914492b4bb45ff512249f9aaed2b2bf58",
+        "fingerprint_sha256": "e50928ee304ff72e0822da0cd4f72c838ac7cc466a14bac18162aa19a7ef768f",
         "status": "ran",
         "tool": "rf-mcp",
         "verifier": "rf",
@@ -59,7 +59,7 @@
         "cached": false,
         "elapsed_ms": 0,
         "errors": 0,
-        "fingerprint_sha256": "3e885a2ae9604f17a567e74eaf13b20269aba2aef245490da50d95383a01036b",
+        "fingerprint_sha256": "abfd8d70fd3c9fc3870bdd8d37effca3d9f72f389701d1ba96508ca9dc5d2e7f",
         "status": "ran",
         "tool": "thermal-mec-mcp",
         "verifier": "thermal_mec",
@@ -69,7 +69,7 @@
         "cached": false,
         "elapsed_ms": 7,
         "errors": 0,
-        "fingerprint_sha256": "8af1145c32a266d4b6fd32c4ceb5303b94848f394dc0acf501a614351b17b31c",
+        "fingerprint_sha256": "b0b3ce89b879edb46482aa7375cf64ccbc186c888711681effc6a2da6448da78",
         "status": "ran",
         "tool": "dfm-compliance-mcp",
         "verifier": "dfm_compliance",
@@ -94,7 +94,7 @@
     "facts": {
       "assets_sha256": "c092f2099a2b87bbf78ab415bc59aedc9a46c56310d0bea1b617074194dabb02",
       "lockfile_status": "none",
-      "source_sha256": "030da7a492506ff87d50a5773e14acfc4d36dbbd6eb34c359c19bbfddbea42fc",
+      "source_sha256": "d3913aa0bcd7091f76479700bd825eea0001828265a6202fa4b3aaa585aa4e50",
       "verifiers_cached": [],
       "verifiers_run": [
         "sec-arch-mcp",
@@ -107,7 +107,7 @@
     },
     "metrics": {
       "battery_energy_mwh": 17325.0,
-      "bom_est_usd": 451.1376,
+      "bom_est_usd": 451.3499,
       "delta_errors": 0,
       "delta_warnings": 0,
       "mass_total_g": 264.0,
@@ -121,7 +121,7 @@
     "ok": true,
     "strict_failed": false,
     "summary": {
-      "elapsed_ms": 113,
+      "elapsed_ms": 119,
       "errors": 0,
       "warnings": 32
     },
@@ -130,9 +130,9 @@
       {
         "code": "OVERFLOW",
         "hint": "Optimize distributor breaks or negotiate volume pricing to meet target.",
-        "limit": 441.07,
-        "measured": 451.1376,
-        "message": "Estimated BOM unit cost ($451.14 at volume tier 5) exceeds target_unit_usd ($441.07) but remains within max_unit_usd ($520.00).",
+        "limit": 442.38,
+        "measured": 451.3499,
+        "message": "Estimated BOM unit cost ($451.35 at volume tier 5) exceeds target_unit_usd ($442.38) but remains within max_unit_usd ($520.00).",
         "severity": "warning",
         "target": "bom_budget.target_unit_usd"
       },

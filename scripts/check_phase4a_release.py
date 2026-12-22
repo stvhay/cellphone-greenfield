@@ -1,32 +1,36 @@
 #!/usr/bin/env python3
-"""Hardened pure-stdlib verification gate for Phase 4a Rev A.1 finalized release bundle.
+"""Hardened pure-stdlib verification gate for Phase 4a Rev A.2 finalized release bundle.
 
-Closes F4, F5, F8, F9, and F12:
+Closes F4, F5, F8, F9, F12, and R2-7:
   1. Re-runs `scripts/extract_phase4a_release_inputs.py` into a temporary directory and asserts
      exact byte-for-byte equality against committed:
        pcb-metrics.json, compliance.json, bom-manifest-rows.json,
        cpl-manifest-rows.json, fab-artifacts-input.json.
-  2. Re-runs live `dfm-compliance-mcp eval` (with committed lockfile -> exit 0,
+  2. Directly verifies all 9/9 `esd_ports` from `.kicad_pcb` physical pad/net/copper connectivity
+     on TVS diodes D1-D4 (`TPD4E05U06DQAR`), failing loudly on missing TVS copper, missing GND
+     return, or unrelated nets on D1-D4 pads (R2-7).
+  3. Re-runs live `dfm-compliance-mcp eval` (with committed lockfile -> exit 0,
      lockfile_verified=true, schema+subcode valid) AND `dfm-compliance-mcp export` into a temp
      dir, asserting exact byte-for-byte equality against committed:
        dfm-release.json, dfm-release.json.sculta-lock.json,
        dfm-release.json.sculta-meta.json, fab-bundle-manifest.json.
-  3. Re-runs live `phone-orch eval` (with committed lockfile -> exit 0, 6/6 native verifiers,
+  4. Re-runs live `phone-orch eval` (with committed lockfile -> exit 0, 6/6 native verifiers,
      0 L1 errors, schema+subcode valid) AND `phone-orch export` into a temp dir, asserting exact
      equality against committed:
        phone-orch-release.json (normalizing ONLY `elapsed_ms`),
        phone-orch-release.json.sculta-lock.json, phone-orch-release.json.sculta-meta.json.
-  4. Verifies ZERO "manifest_stub" / "stub_awaiting_kicad_pcb" anywhere in fab-bundle-manifest.json,
-     explicit odbpp status=="unavailable" (sha256==""), 74 BOM rows / 201 placements matching
-     bom.lock.json, 201 real CPL rows matching placement-plan.json & KiCad live CPL <= 0.01 mm,
-     61 exact 3-field Keepout3D records in both .sculta-meta.json v1.0 sidecars, 4 blob
+  5. Verifies ZERO "manifest_stub" / "stub_awaiting_kicad_pcb" anywhere in fab-bundle-manifest.json,
+     explicit odbpp status=="unavailable" (sha256==""), 80 BOM rows / 213 placements matching
+     bom.lock.json, 213 real CPL rows matching placement-plan.json & KiCad live CPL <= 0.01 mm,
+     67 exact 3-field Keepout3D records in both .sculta-meta.json v1.0 sidecars, 4 blob
      disclosures incl. brcmfmac43455-sdio.bin via live sec-arch-mcp (all 28 truths),
      esd_ports_checked==9 and exposed_datums_checked==9, continuous L2/L7 GND filled_polygon zones
-     in .kicad_pcb, ADR 0008 unified 9-item Layer 4 checklist, exact numeric counts in
-     SLICE-4A-4-REPORT.md, and zero private-path leaks or trailing whitespace.
+     in .kicad_pcb, ADR 0008 §3 9-item split (Phase 4 Exit #1-#5,#9 vs Phase 5 Bench #6-#8),
+     exact numeric counts & partial qty-100 BOM label in SLICE-4A-4-REPORT.md, zero tracked
+     kicad/out/ files, and zero private-path leaks or trailing whitespace.
 
-`--self-test` mode runs all 7 negative mutations in isolated temp copies and proves every single
-one fails cleanly:
+`--self-test` mode runs all 8 negative mutation suites in isolated temp copies and proves every
+single one fails cleanly:
   1. F8-1: erasing stored dfm-release.json report content
   2. F8-2: removing all keepouts_3d from phone-orch-release.json.sculta-meta.json
   3. F8-3: zeroing section_sha256["intent"] in fab-bundle-manifest.json
@@ -34,6 +38,7 @@ one fails cleanly:
   5. F4:   mutating min_annular_ring_mm to 0.050 -> dfm-compliance-mcp exits 3 with HDI_FAB_CAPABILITY
   6. LOCKFILE_DRIFT: mutating budget, CPL row, and artifact digest against committed lockfile -> exit 3
   7. F9:   removing U25 ComponentTruth (loses brcmfmac43455-sdio.bin) AND zeroing esd_ports -> FAIL
+  8. R2-7: disconnecting KILL_SW_CELL from TVS D3 AND injecting unrelated net onto TVS D4 in temp .kicad_pcb -> FAIL
 """
 
 from __future__ import annotations
@@ -67,6 +72,11 @@ SEC_BIN = REPO_ROOT / "tools" / "target" / "debug" / "sec-arch-mcp"
 EXPECTED_LOCK_VERSION = "0.2.0"
 EXPECTED_LOCK_STATUS = "final"
 EXPECTED_LOCK_DATE = "2026-12-21"
+EXPECTED_BOM_LINES = 80
+EXPECTED_PLACEMENTS = 213
+EXPECTED_KEEPOUTS = 67
+EXPECTED_OFFICIAL_FPS = 42
+EXPECTED_CUSTOM_FPS = 5
 EXPECTED_VERIFIERS = [
     "dfm-compliance-mcp",
     "ee-verify-mcp",
@@ -245,6 +255,16 @@ def check_hygiene(release_dir: Path, errors: list[str]) -> int:
             if line != line.rstrip(" \t\r"):
                 errors.append(f"trailing whitespace in {path.name}:{idx}")
                 break
+    # Verify zero tracked files under designs/phase4a-carrier/kicad/out/
+    git_res = subprocess.run(
+        ["git", "ls-files", "designs/phase4a-carrier/kicad/out"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if git_res.returncode == 0 and git_res.stdout.strip():
+        errors.append(f"tracked kicad/out/ files forbidden: {git_res.stdout.strip().splitlines()[:5]}")
     return scanned
 
 
@@ -262,8 +282,12 @@ def check_extraction_byte_parity(release_dir: Path, errors: list[str]) -> None:
                 errors.append(f"byte-for-byte mismatch vs live extractor for {fname}")
 
 
-def check_gnd_zones_in_pcb(errors: list[str]) -> dict[str, float]:
-    pcb_path = KICAD_DIR / "openphone-v1-phase4a.kicad_pcb"
+def check_pcb_esd_and_gnd_zones(
+    release_dir: Path,
+    pcb_path: Path,
+    errors: list[str],
+) -> dict[str, float]:
+    """Parse .kicad_pcb directly to verify continuous L2/L7 GND zones AND R2-7 PCB-derived ESD ports."""
     tree = extractor.parse_sexpr(pcb_path.read_text(encoding="utf-8"))
     areas: dict[str, float] = {}
     for node in tree[1:]:
@@ -293,6 +317,21 @@ def check_gnd_zones_in_pcb(errors: list[str]) -> dict[str, float]:
     for lay in ("In1.Cu", "In6.Cu"):
         if areas.get(lay, 0.0) < 10000.0:
             errors.append(f".kicad_pcb missing continuous filled GND zone on {lay} (area={areas.get(lay, 0.0)} mm2)")
+
+    # R2-7: Independently derive compliance.json from .kicad_pcb TVS D1-D4 pads & copper
+    mech = json.loads((release_dir / "mechanical-contract.json").read_text(encoding="utf-8"))
+    netlist = json.loads((release_dir / "netlist-spec.json").read_text(encoding="utf-8"))
+    parts_by_mpn = extractor.load_part_records()
+    try:
+        derived_comp = extractor.extract_compliance_from_pcb(tree, mech, netlist, parts_by_mpn)
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"PCB-derived ESD verification failed: {exc}")
+    else:
+        comp_path = release_dir / "compliance.json"
+        if comp_path.is_file():
+            committed_comp = json.loads(comp_path.read_text(encoding="utf-8"))
+            if committed_comp != derived_comp:
+                errors.append("[R2-7] compliance.json disagrees with .kicad_pcb-derived D1-D4 ESD ports")
     return areas
 
 
@@ -301,14 +340,21 @@ def check_adr_0008_checklist(errors: list[str]) -> None:
         errors.append("missing docs/adr/0008-phase4a-8l-hdi-stackup-and-release-gate.md")
         return
     text = ADR_0008.read_text(encoding="utf-8")
-    m = re.search(r"### 3\. Unified Layer 4 Blind EE Pre-Fab Sign-Off Checklist.*?\n(.*?)\n## Consequences", text, flags=re.S)
+    m = re.search(
+        r"### 3\. Unified Layer 4 Blind EE Sign-Off Checklist.*?\n(.*?)\n## Consequences",
+        text,
+        flags=re.S,
+    )
     if not m:
-        errors.append("ADR 0008 missing §3 Unified Layer 4 Blind EE Pre-Fab Sign-Off Checklist section")
+        errors.append("ADR 0008 missing §3 Unified Layer 4 Blind EE Sign-Off Checklist section")
         return
     sec = m.group(1)
     found_nums = [int(n) for n in re.findall(r"^(\d+)\.\s+\*\*", sec, flags=re.M)]
     if found_nums != list(range(1, 10)):
         errors.append(f"ADR 0008 §3 expected 9 numbered checklist items 1..9, found {found_nums}")
+    for req_tok in ("#1–#5, #9", "#6–#8", "Phase 4 Exit / Gate 1 Pre-Fab", "Phase 5 Physical Bench Qualification"):
+        if req_tok not in sec:
+            errors.append(f"ADR 0008 §3 missing expected Phase 4/5 split marker: {req_tok!r}")
 
 
 def check_live_dfm_and_manifest(
@@ -424,24 +470,27 @@ def check_live_dfm_and_manifest(
             if a.get("status") != "generated" or not HEX64_RE.match(str(a.get("sha256", ""))):
                 errors.append(f"fab-bundle-manifest.json invalid generated artifact entry: {a}")
 
-    # Verify 74 BOM rows / 201 placements vs bom.lock.json
+    # Verify 80 BOM rows / 213 placements vs bom.lock.json
     bom_lock = json.loads((CARRIER_DIR / "bom.lock.json").read_text(encoding="utf-8"))
     bom_rows = manifest.get("bom", [])
-    if len(bom_rows) != 74 or sum(int(r.get("qty", 0)) for r in bom_rows) != 201:
-        errors.append(f"fab-bundle-manifest.json BOM count mismatch: {len(bom_rows)} rows / {sum(int(r.get('qty', 0)) for r in bom_rows)} qty")
+    if len(bom_rows) != EXPECTED_BOM_LINES or sum(int(r.get("qty", 0)) for r in bom_rows) != EXPECTED_PLACEMENTS:
+        errors.append(
+            f"fab-bundle-manifest.json BOM count mismatch: {len(bom_rows)} rows / "
+            f"{sum(int(r.get('qty', 0)) for r in bom_rows)} qty (expected {EXPECTED_BOM_LINES}/{EXPECTED_PLACEMENTS})"
+        )
     bom_pairs = sorted((r["mpn"], sorted(r["refdes_list"])) for r in bom_rows)
     lock_pairs = sorted((ln["mpn"], sorted(ln["refdes"])) for ln in bom_lock["lines"])
     if bom_pairs != lock_pairs:
         errors.append("fab-bundle-manifest.json BOM (mpn, refdes_list) disagrees with bom.lock.json")
 
-    # Verify 201 real CPL rows vs placement-plan.json & KiCad live CPL <= 0.01 mm (and not all-zero stubs)
+    # Verify 213 real CPL rows vs placement-plan.json & KiCad live CPL <= 0.01 mm (and not all-zero stubs)
     plan = json.loads((release_dir / "placement-plan.json").read_text(encoding="utf-8"))
     pl_by_ref = {p["refdes"]: p for p in plan["placements"]}
     kman = json.loads((KICAD_DIR / "fab-export-manifest.json").read_text(encoding="utf-8"))
     kcpl_by_ref = {r["refdes"]: r for r in kman["cpl_rows"]}
     cpl_rows = manifest.get("cpl", [])
-    if len(cpl_rows) != 201:
-        errors.append(f"fab-bundle-manifest.json expected 201 CPL rows, got {len(cpl_rows)}")
+    if len(cpl_rows) != EXPECTED_PLACEMENTS:
+        errors.append(f"fab-bundle-manifest.json expected {EXPECTED_PLACEMENTS} CPL rows, got {len(cpl_rows)}")
     nonzero_coords = 0
     for r in cpl_rows:
         ref = r.get("refdes")
@@ -461,7 +510,7 @@ def check_live_dfm_and_manifest(
             errors.append(f"fab-bundle-manifest.json CPL drift vs placement-plan on {ref}")
         if max(abs(x - float(kr["pos_x_mm"])), abs(y - float(kr["pos_y_mm"]))) > 0.01:
             errors.append(f"fab-bundle-manifest.json CPL drift vs KiCad live CPL on {ref}")
-    if nonzero_coords < 195:
+    if nonzero_coords < EXPECTED_PLACEMENTS - 6:
         errors.append(f"fab-bundle-manifest.json CPL appears stubbed: only {nonzero_coords} non-zero coordinates")
 
     return {
@@ -568,11 +617,11 @@ def check_live_orch(
         if normalize_elapsed_ms(committed_orch) != normalize_elapsed_ms(regen_orch):
             errors.append("phone-orch-release.json differs from live phone-orch export (outside elapsed_ms)")
 
-    # 3. Verify 61 exact 3-field Keepout3D records in BOTH .sculta-meta.json v1.0 sidecars
+    # 3. Verify 67 exact 3-field Keepout3D records in BOTH .sculta-meta.json v1.0 sidecars
     mech = json.loads((release_dir / "mechanical-contract.json").read_text(encoding="utf-8"))
     expected_keepouts = mech.get("keepouts_3d", [])
-    if len(expected_keepouts) != 61:
-        errors.append(f"mechanical-contract.json expected 61 keepouts_3d, got {len(expected_keepouts)}")
+    if len(expected_keepouts) != EXPECTED_KEEPOUTS:
+        errors.append(f"mechanical-contract.json expected {EXPECTED_KEEPOUTS} keepouts_3d, got {len(expected_keepouts)}")
     for meta_name, tool_name in (
         ("dfm-release.json.sculta-meta.json", "dfm-compliance-mcp"),
         ("phone-orch-release.json.sculta-meta.json", "phone-orch"),
@@ -581,8 +630,8 @@ def check_live_orch(
         if meta.get("schema_version") != "1.0" or meta.get("producer", {}).get("tool") != tool_name:
             errors.append(f"{meta_name}: schema_version/tool mismatch")
         kos = meta.get("keepouts_3d", [])
-        if len(kos) != 61:
-            errors.append(f"{meta_name}: expected 61 keepouts_3d, got {len(kos)}")
+        if len(kos) != EXPECTED_KEEPOUTS:
+            errors.append(f"{meta_name}: expected {EXPECTED_KEEPOUTS} keepouts_3d, got {len(kos)}")
         for idx, ko in enumerate(kos):
             if set(ko.keys()) != {"refdes", "bbox_mm", "layer"}:
                 errors.append(f"{meta_name}: keepouts_3d[{idx}] violates exact 3-field Keepout3D wire shape")
@@ -631,10 +680,23 @@ def check_report_counts(release_dir: Path, errors: list[str]) -> None:
         errors.append("phone-orch-release.json missing required 'report' section")
         return
 
+    fp_prov = json.loads((KICAD_DIR / "footprint-provenance.json").read_text(encoding="utf-8"))
+    if fp_prov.get("official_count") != EXPECTED_OFFICIAL_FPS or fp_prov.get("custom_count") != EXPECTED_CUSTOM_FPS:
+        errors.append(
+            f"footprint-provenance.json expected {EXPECTED_OFFICIAL_FPS}/{EXPECTED_CUSTOM_FPS}, "
+            f"got {fp_prov.get('official_count')}/{fp_prov.get('custom_count')}"
+        )
+    if dcir.get("schema_version") != "0.2.0":
+        errors.append(f"pcb-dc-ir-report.json expected schema_version=='0.2.0', got {dcir.get('schema_version')!r}")
+
     bom_lines = len(bl["lines"])
     bom_placements = sum(int(ln["qty_per_board"]) for ln in bl["lines"])
+    qty5_amort = bl["tier_totals_amortized"]["5"]
+    qty100_amort = bl["tier_totals_amortized"]["100"]
     required_snippets = [
         f"`{bom_lines}` lines / `{bom_placements}` placements",
+        f"`${qty5_amort}`",
+        f"`${qty100_amort}` (`partial`: `U1`, `U2`, `U21`/`U22` unpriced tiers)",
         f"`{len(ei['instances'])}` instances",
         f"`{len(ei['power_rails'])}` rails / `{len(ei['sequencing_edges'])}` sequencing edges",
         f"`{len(ei['kill_switches'])}` kill switches",
@@ -646,6 +708,13 @@ def check_report_counts(release_dir: Path, errors: list[str]) -> None:
         "`4` blob disclosures",
         "brcmfmac43455-sdio.bin",
         f"`esd_ports={dfm_proof.get('esd_ports_checked')}` / `exposed_datums={dfm_proof.get('exposed_datums_checked')}`",
+        f"`{fp_prov['official_count']}` official KiCad 9 footprints + `{fp_prov['custom_count']}` custom Phase 4a footprints",
+        "`1,253/1,253` Rev 1.1",
+        "`uV=1084`",
+        "`coreV=2059`",
+        "`thruV=54`",
+        "`segs=6838`",
+        "`zones=14`",
         f"`{len(kman['artifacts'])}` real artifacts",
         f"`{len(man['artifacts'])}` artifact entries",
         f"`{len(dfm_report.get('errors', []))}` L1 errors, `{len(dfm_report.get('warnings', []))}` honest L2",
@@ -656,10 +725,14 @@ def check_report_counts(release_dir: Path, errors: list[str]) -> None:
         str(olk.get("assets_sha256", "")),
         f"`{dcir['gnd_return_planes_mm2']['In1.Cu']} mm²`",
         f"`{dcir['gnd_return_planes_mm2']['In6.Cu']} mm²`",
+        "Phase 4 Exit / Gate 1 Pre-Fab (`#1–#5, #9`",
+        "Phase 5 Physical Bench Qualification (`#6–#8`",
     ]
     for path in dcir["paths"]:
-        required_snippets.append(f"`R_pcb = {path['pcb_total_mohm']} mΩ`")
-        required_snippets.append(f"`{path['vdrop_total_mv']} mV` (`{path['vdrop_pct']}%`)")
+        required_snippets.append(f"`R_pcb = {path['r_pcb_total_mohm']} mΩ`")
+        required_snippets.append(f"`{path['v_drop_mv']} mV` (`{path['v_drop_pct']}%`)")
+    for kp in dcir.get("kelvin_pairs", []):
+        required_snippets.append(f"Kelvin `{kp['shunt']}→{kp['ina']}` `F.Cu` delta `{kp['length_delta_mm']} mm`")
 
     for snippet in required_snippets:
         if snippet not in txt:
@@ -671,6 +744,7 @@ def verify_release(
     *,
     truth_paths: list[Path] | None = None,
     part_paths: list[Path] | None = None,
+    pcb_path: Path | None = None,
     check_extraction: bool = True,
 ) -> tuple[list[str], dict[str, Any]]:
     errors: list[str] = []
@@ -681,7 +755,8 @@ def verify_release(
     scanned = check_hygiene(release_dir, errors)
     if check_extraction:
         check_extraction_byte_parity(release_dir, errors)
-    gnd_areas = check_gnd_zones_in_pcb(errors)
+    active_pcb = pcb_path if pcb_path is not None else (KICAD_DIR / "openphone-v1-phase4a.kicad_pcb")
+    gnd_areas = check_pcb_esd_and_gnd_zones(release_dir, active_pcb, errors)
     check_adr_0008_checklist(errors)
 
     orch_bin, dfm_bin, sec_bin = ensure_binaries()
@@ -702,7 +777,7 @@ def verify_release(
 
 
 def run_self_test() -> int:
-    """Execute all 7 mandatory negative mutations in isolated temp copies; every single one MUST fail."""
+    """Execute all 8 mandatory negative mutation suites in isolated temp copies; every single one MUST fail."""
     orch_bin, dfm_bin, _ = ensure_binaries()
     with tempfile.TemporaryDirectory(prefix="phase4a-release-selftest-") as td:
         td_path = Path(td)
@@ -875,7 +950,60 @@ def run_self_test() -> int:
         assert e7b, "F9b verify_release unexpectedly passed"
         results.append(("F9:drop_U25_truth+zero_esd_ports", "2/2 caught (U25 blob lost + PD_SINK_UNPROTECTED/esd=0)"))
 
-    print(f"[PASS] Phase 4a release --self-test: {len(results)}/7 negative mutation suites caught cleanly:")
+        # 8. R2-7: PCB-derived ESD TVS verification (disconnect KILL_SW_CELL on D3 AND unrelated net on D4)
+        src_pcb_text = (KICAD_DIR / "openphone-v1-phase4a.kicad_pcb").read_text(encoding="utf-8")
+
+        # 8a. Disconnect KILL_SW_CELL from TVS D3 in a temp copy of .kicad_pcb -> BOTH extractor & gate reject
+        d3_pos = src_pcb_text.find('Reference" "D3"')
+        assert d3_pos != -1
+        d3_end = src_pcb_text.find("\n\t(footprint ", d3_pos)
+        assert d3_end != -1
+        d3_blk = src_pcb_text[d3_pos:d3_end]
+        d3_mut = re.sub(r'\(net \d+ "KILL_SW_CELL"\)', '(net 0 "")', d3_blk)
+        assert d3_mut != d3_blk
+        pcb8a = td_path / "mutated_d3_disconnected.kicad_pcb"
+        pcb8a.write_text(src_pcb_text[:d3_pos] + d3_mut + src_pcb_text[d3_end:], encoding="utf-8")
+
+        caught_ext_8a = ""
+        try:
+            extractor.extract_all(td_path / "out_8a", pcb_path=pcb8a, verify_pcb_hashes=False)
+        except RuntimeError as exc:
+            caught_ext_8a = str(exc)
+        assert "[R2-7]" in caught_ext_8a and "D3" in caught_ext_8a, f"R2-7a extractor missed D3 disconnect: {caught_ext_8a!r}"
+        e8a, _ = verify_release(base, pcb_path=pcb8a, check_extraction=False)
+        assert any("[R2-7]" in x and "D3" in x for x in e8a), f"R2-7a gate missed D3 disconnect: {e8a}"
+
+        # 8b. Replace KILL_SW_GNSS on TVS D4 with unrelated net 1V8_AON -> BOTH extractor & gate reject
+        d4_pos = src_pcb_text.find('Reference" "D4"')
+        assert d4_pos != -1
+        d4_end = src_pcb_text.find("\n\t(footprint ", d4_pos)
+        assert d4_end != -1
+        d4_blk = src_pcb_text[d4_pos:d4_end]
+        d4_mut = re.sub(r'\(net \d+ "KILL_SW_GNSS"\)', '(net 1 "1V8_AON")', d4_blk)
+        assert d4_mut != d4_blk
+        pcb8b = td_path / "mutated_d4_unrelated_net.kicad_pcb"
+        pcb8b.write_text(src_pcb_text[:d4_pos] + d4_mut + src_pcb_text[d4_end:], encoding="utf-8")
+
+        caught_ext_8b = ""
+        try:
+            extractor.extract_all(td_path / "out_8b", pcb_path=pcb8b, verify_pcb_hashes=False)
+        except RuntimeError as exc:
+            caught_ext_8b = str(exc)
+        assert "[R2-7]" in caught_ext_8b and "D4" in caught_ext_8b and "unrelated net" in caught_ext_8b, (
+            f"R2-7b extractor missed D4 unrelated net: {caught_ext_8b!r}"
+        )
+        e8b, _ = verify_release(base, pcb_path=pcb8b, check_extraction=False)
+        assert any("[R2-7]" in x and "D4" in x and "unrelated net" in x for x in e8b), (
+            f"R2-7b gate missed D4 unrelated net: {e8b}"
+        )
+        results.append(
+            (
+                "R2-7:pcb_tvs_D3_disconnect+D4_unrelated_net",
+                "2/2 caught (extractor + gate reject D3 disconnect & D4 unrelated net)",
+            )
+        )
+
+    print(f"[PASS] Phase 4a release --self-test: {len(results)}/8 negative mutation suites caught cleanly:")
     for name, detail in results:
         print(f"  - {name}: {detail}")
     return 0
@@ -883,7 +1011,7 @@ def run_self_test() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--self-test", action="store_true", help="Run all 7 negative mutation self-tests")
+    parser.add_argument("--self-test", action="store_true", help="Run all 8 negative mutation self-tests")
     args = parser.parse_args()
 
     if args.self_test:
@@ -891,23 +1019,24 @@ def main() -> int:
 
     errors, summary = verify_release(RELEASE_DIR, check_extraction=True)
     if errors:
-        print(f"[FAIL] Phase 4a Rev A.1 release gate failed ({len(errors)} error(s)):", file=sys.stderr)
+        print(f"[FAIL] Phase 4a Rev A.2 release gate failed ({len(errors)} error(s)):", file=sys.stderr)
         for err in errors:
             print(f"  - {err}", file=sys.stderr)
         return 1
 
     print(
-        "[PASS] Phase 4a Rev A.1 release gate: extractor 5/5 byte-identical, "
+        "[PASS] Phase 4a Rev A.2 release gate: extractor 5/5 byte-identical, "
+        "R2-7 9/9 ESD ports derived from .kicad_pcb D1-D4 copper, "
         f"dfm-compliance-mcp 4/4 byte-identical (0 L1 errors, {summary['dfm_warnings']} L2 warnings, "
         f"lockfile=verified, esd_ports={summary['esd_ports_checked']}, "
         f"exposed_datums={summary['exposed_datums_checked']}, "
         f"microvia_ring={summary['min_microvia_annular_ring_mm']}mm, 0 stubs, odbpp=unavailable, "
-        "74 BOM/201 CPL/30 artifacts), "
+        f"{EXPECTED_BOM_LINES} BOM/{EXPECTED_PLACEMENTS} CPL/30 artifacts), "
         f"phone-orch 3/3 parity ({summary['verifiers_run']}/6 verifiers, 0 L1 errors, "
         f"{summary['orch_warnings']} L2 warnings, lockfile=verified), "
         f"sec-arch {summary['blob_disclosures']} blob disclosures incl. brcmfmac43455-sdio.bin, "
-        "61/61 Keepout3D v1.0 sidecars, L2/L7 GND filled_polygon verified, "
-        f"ADR 0008 9-item Layer 4 checklist & SLICE-4A-4-REPORT.md counts verified, "
+        f"{EXPECTED_KEEPOUTS}/{EXPECTED_KEEPOUTS} Keepout3D v1.0 sidecars, L2/L7 GND filled_polygon verified, "
+        f"ADR 0008 §3 9-item Phase 4/5 split & SLICE-4A-4-REPORT.md counts verified, "
         f"{summary['scanned_files']} files clean."
     )
     return 0

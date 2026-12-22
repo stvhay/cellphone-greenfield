@@ -11,49 +11,49 @@
       "port_id": "btn_power",
       "kind": "power_button",
       "has_tvs": true,
-      "contact_kv": 8.0,
+      "contact_kv": 12.0,
       "air_kv": 15.0
     },
     {
       "port_id": "btn_volume",
       "kind": "volume_button",
       "has_tvs": true,
-      "contact_kv": 8.0,
+      "contact_kv": 12.0,
       "air_kv": 15.0
     },
     {
       "port_id": "sw_kill_cellular",
       "kind": "kill_switch",
       "has_tvs": true,
-      "contact_kv": 8.0,
+      "contact_kv": 12.0,
       "air_kv": 15.0
     },
     {
       "port_id": "sw_kill_wifi_bt",
       "kind": "kill_switch",
       "has_tvs": true,
-      "contact_kv": 8.0,
+      "contact_kv": 12.0,
       "air_kv": 15.0
     },
     {
       "port_id": "sw_kill_mic",
       "kind": "kill_switch",
       "has_tvs": true,
-      "contact_kv": 8.0,
+      "contact_kv": 12.0,
       "air_kv": 15.0
     },
     {
       "port_id": "sw_kill_cam",
       "kind": "kill_switch",
       "has_tvs": true,
-      "contact_kv": 8.0,
+      "contact_kv": 12.0,
       "air_kv": 15.0
     },
     {
       "port_id": "sw_kill_gnss",
       "kind": "kill_switch",
       "has_tvs": true,
-      "contact_kv": 8.0,
+      "contact_kv": 12.0,
       "air_kv": 15.0
     },
     {

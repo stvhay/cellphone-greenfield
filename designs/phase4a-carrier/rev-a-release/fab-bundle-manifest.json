@@ -4,7 +4,7 @@
   "device_id": "openphone-v1-phase4a-carrier",
   "revision": "0.2.0",
   "lock_date": "2026-12-21",
-  "source_sha256": "81f28442a31fdcce29e6399b57ad3ca15865ca75c78b85a43d592d7ffb340d98",
+  "source_sha256": "cd70933d46c9de0c097231c8744857a02150546522048ea70d7d9f036d95607e",
   "assets_sha256": "58c80c345c13831901752b6db8c60f579de93125a3f6ae7965f01adccadd22e2",
   "artifacts": [
     {
@@ -12,49 +12,49 @@
       "filename": "bom-manifest-rows.json",
       "format": "json",
       "status": "generated",
-      "sha256": "31357f67ebb2ae7945fda9574ed4a1a05e5d269f29e1a2a9f2d2c5a7039538e2"
+      "sha256": "7a20d4191b4db073a82e7d6b17b5e8cda658f7df16fdf50802dd690146395cf2"
     },
     {
       "kind": "cpl",
       "filename": "cpl/openphone-v1-phase4a-cpl.csv",
       "format": "CSV",
       "status": "generated",
-      "sha256": "c76ed94368dfd2ea18cfcd4c85b4661d95e1d9ce0a619d92460a9bfa4a8a25e0"
+      "sha256": "106a7e5467dfeef6558368bfb3d863244e73580c41d737d105727e5571f68b8f"
     },
     {
       "kind": "drill_map",
       "filename": "drill/openphone-v1-phase4a-NPTH-drl_map.gbr",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "05cc03054f43752a25c2cac33358b51196eafaf3f6620e57b466f71a9ac71fad"
+      "sha256": "cbd6cbec27d5a6950445d848c3da78bc6fa2fbe32f2ab4c3a45fa632aeba1c7a"
     },
     {
       "kind": "drill_map",
       "filename": "drill/openphone-v1-phase4a-PTH-drl_map.gbr",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "616629e6d56b0b7881f8813dbbe318e22bae75b72c27c9222c193425bf3526e7"
+      "sha256": "44ac809b9732fa6063a7298b7fcb8e0fb9e1af9c97d641181ae944f0b374d01f"
     },
     {
       "kind": "drill_map",
       "filename": "drill/openphone-v1-phase4a-front-in1-drl_map.gbr",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "8e2a7efe30f1a41ac6b8cee9699311998627fff3e8b2f599b63a0bd1f2b9a31b"
+      "sha256": "e51c32505dfae556700fee9efd77005754b3880a1a5cf04538f6ac9b98d39880"
     },
     {
       "kind": "drill_map",
       "filename": "drill/openphone-v1-phase4a-in1-in6-drl_map.gbr",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "dbd81d019647cb580bfd60fcd3648f08907f461973a0c52f95ae8fae6377e945"
+      "sha256": "dae12cc074b7e463b23df5c55b5ee268bdfcdc4c822c13b9837a922380006da5"
     },
     {
       "kind": "drill_map",
       "filename": "drill/openphone-v1-phase4a-in6-back-drl_map.gbr",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "71fe2f1b22bcc7931024f911deda66c2e1f52acd34528e2d326d255783874a8b"
+      "sha256": "7d5eac970165ca7ee14dbd656788c4e9e08d5f356b861a79d337599624234539"
     },
     {
       "kind": "excellon_drill",
@@ -68,147 +68,147 @@
       "filename": "drill/openphone-v1-phase4a-PTH.drl",
       "format": "Excellon",
       "status": "generated",
-      "sha256": "24c92ce58cb6fbd3d62a5968c7d76326255f79770825a53ca089acb8e7c9eb01"
+      "sha256": "155c39e9e915526f5142276455acec54f823908265c7a8499983977cd6ef5b41"
     },
     {
       "kind": "excellon_drill",
       "filename": "drill/openphone-v1-phase4a-front-in1.drl",
       "format": "Excellon",
       "status": "generated",
-      "sha256": "0c49db42ca6895c31e58965f757628bb659f4bbcfc281231ad5bdc0051876615"
+      "sha256": "8476115cbed7683b7b43838a02df138e62050e86f61bfda056c15e953eeb1367"
     },
     {
       "kind": "excellon_drill",
       "filename": "drill/openphone-v1-phase4a-in1-in6.drl",
       "format": "Excellon",
       "status": "generated",
-      "sha256": "9fe5055475e8d8e6de9233829001890e35edfb4739b892368075c439ca598cca"
+      "sha256": "724ace2435c02a29c3007b3c442e7898ee6890204ffadacaa102207b3d734ab5"
     },
     {
       "kind": "excellon_drill",
       "filename": "drill/openphone-v1-phase4a-in6-back.drl",
       "format": "Excellon",
       "status": "generated",
-      "sha256": "ce783d400a1114fe00fb6499d1950605ced3d1256cfc8f49880e675966860c8f"
+      "sha256": "257754c3c0a3c98dc7910171fa0c3670c539489b5f1cee03701a8c907974947f"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-B_Cu.gbl",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "4c7657b9a9c38c10d536e458d9c495db950cdb2eb4dd160d170f022a464a030a"
+      "sha256": "7968d74f77ea07d1ec7dfaa9914559cf4f77e11b84969a8ff1bdcfe06e41cb22"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-B_Mask.gbs",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "087d46ebda0f4b03d031b86f5274e8f5d510af2093cf0c64702649df4f7deb47"
+      "sha256": "8e815494acdb609ad30a8eee5fbeeb20b38581ee43e9a27e5b9ea6a76b961bde"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-B_Paste.gbp",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "b590fb559eeb9247c97ca2a171e2150958a768932ef0345aae737554173e84d8"
+      "sha256": "01a30b42885922f15da048a21549e87ffba914cf86782e1359c889abb93c6717"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-B_Silkscreen.gbo",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "ec8738db7e67e51543418141776393b7745c58f853c6e7ab553ac8dd918db16c"
+      "sha256": "3ed92be1a4ecafc118c1fdea40bf498777e92f2e51d6bc12badf266e1f9cccb6"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-Edge_Cuts.gm1",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "e04897d4c58c6992d161e4353f119930761b12baddd4e79310b1b2fdcbae576d"
+      "sha256": "e16313adce0fc3987fdb3af102e975f1199b245b97e56f8c91f093579f5570dd"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-F_Cu.gtl",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "a40b6491590ddba36fa64b6f76cdb537e4392e219a19f21619363acdc02aee13"
+      "sha256": "7c4aa4d2edac6adec235c8b94a0d0fb6603b6e406e056908fec4ccc61957c31d"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-F_Mask.gts",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "a63ec81ffaa1978ca3329b6f24f817bbf52b7989281163e3bfed6a18d16b89fd"
+      "sha256": "432f539f9513861f849b10975bb92c484c5b64971712ab39f352dad702907a05"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-F_Paste.gtp",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "135b296225b999008f41b940504774e165f91ab48dcb54a411022748f55720e7"
+      "sha256": "0bb31fa5deecc873f0c482baebcc058829a895a109ac8ab74a8cb5c4a1f81075"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-F_Silkscreen.gto",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "ca16c44a27243641bd0941f6db0dc60b40a5ad41b81abe2ba95c6187aa587167"
+      "sha256": "bb788e2b29a20c5301ee8be6e66772068d0fce5b119af6bff09729524414c756"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-In1_Cu.g1",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "f303bad18b39675c71502ad177c88db0f22e04da52d53610b9dcd25cdeebcf4e"
+      "sha256": "c5e18df67b2637493ef0c216d627898fc91de6a0e32b7a03af21070e84719fad"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-In2_Cu.g2",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "863415600348d6b408030e49171585ea24f8ae76fad43cfb2023c7dac4a1af2e"
+      "sha256": "ca8ad0d26044951f8ccfa2587c5a57c84d258488aad412fef110aa8080b5c38d"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-In3_Cu.g3",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "359f8056f3227701c4abf6f0d428f817f543eb93c245c43a2fd556758460e179"
+      "sha256": "460b49fd76b5460eb5bdbd29e31257df9f7c9e5a81d5e4d414677e14ba92983f"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-In4_Cu.g4",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "3661efc2feafc1beee0c7a27336bf1cb9cc54644ffb10fecaec761c5f90b4f5f"
+      "sha256": "7269c07e163275a355fc614bcfbba1f8fef94c1f981a5638475e62cbc81c44d6"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-In5_Cu.g5",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "7915e30b1a0359e38fb077e9cc05b7f79b2b83a5651437eb5c399650e4cc53e0"
+      "sha256": "477c9718cce42dadc3be5eaaca4b10041b89f46b60dd49a5259777e9198ec898"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-In6_Cu.g6",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "0df6c21d431f0596cc7ea8c982ed2b49bf87c5c2c7239a563ed32bc662b8717f"
+      "sha256": "ef732ac1090586bd0fc380eb7cdd51b0d4adfe30ae1c5f6924f2c32bf14e72c7"
     },
     {
       "kind": "gerber_job",
       "filename": "gerbers/openphone-v1-phase4a-job.gbrjob",
       "format": "Gerber-Job",
       "status": "generated",
-      "sha256": "4bcf163a96bda0a49156314faa460784951f6da8af326cf5fa94e7906e605ccf"
+      "sha256": "eeed2fd003a70477ebff9f9a171a00e2413a0bc94b241eaa44c449dcc00f597a"
     },
     {
       "kind": "ipc2581",
       "filename": "ipc2581/openphone-v1-phase4a.xml",
       "format": "IPC-2581C",
       "status": "generated",
-      "sha256": "03e5cc3927950d333cd6cddda6cbb72cd4f7fc67790f04a648eeb47e8cf24aef"
+      "sha256": "b6f3c9b5a317d0bdb16243cc594ab014a0fd9bf9f5fbd10c814376c8fe3584dd"
     },
     {
       "kind": "odbpp",
@@ -229,7 +229,7 @@
       "qty": 2,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "0402CG220J500NT",
@@ -241,7 +241,7 @@
       "qty": 2,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "0402WGF1002TCE",
@@ -269,12 +269,15 @@
         "R29",
         "R30",
         "R4",
-        "R5"
+        "R5",
+        "R51",
+        "R52",
+        "R53"
       ],
-      "qty": 23,
+      "qty": 26,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "0402WGF1003TCE",
@@ -286,7 +289,7 @@
       "qty": 2,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "0402WGF1200TCE",
@@ -297,7 +300,7 @@
       "qty": 1,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "0402WGF2002TCE",
@@ -309,7 +312,7 @@
       "qty": 2,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "0402WGF2201TCE",
@@ -325,7 +328,7 @@
       "qty": 6,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "0402WGF4643TCE",
@@ -336,7 +339,7 @@
       "qty": 1,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "0402WGF4701TCE",
@@ -348,7 +351,7 @@
       "qty": 2,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "0420CDMCCDS-R22MC",
@@ -359,7 +362,7 @@
       "qty": 1,
       "package": "SMD,4.4x4.2mm",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "1054500101",
@@ -370,7 +373,7 @@
       "qty": 1,
       "package": "SMD",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "5001",
@@ -396,7 +399,7 @@
       "qty": 16,
       "package": "Through-Board",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "B3P-VH(LF)(SN)",
@@ -407,7 +410,19 @@
       "qty": 1,
       "package": "Through-Hole,P=3.96mm",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
+    },
+    {
+      "mpn": "B3U-3000P",
+      "manufacturer": "omron",
+      "refdes_list": [
+        "SW6",
+        "SW7"
+      ],
+      "qty": 2,
+      "package": "SMD,3x2.5mm",
+      "lifecycle": "unknown",
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "BQ25890RTWR",
@@ -431,7 +446,18 @@
       "qty": 3,
       "package": "Through-Hole Edge",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
+    },
+    {
+      "mpn": "CC0402KRX7R9BB473",
+      "manufacturer": "yageo",
+      "refdes_list": [
+        "C71"
+      ],
+      "qty": 1,
+      "package": "0402",
+      "lifecycle": "unknown",
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "CL05A105KA5NQNC",
@@ -445,7 +471,7 @@
       "qty": 4,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "CL05B104KB54PNC",
@@ -503,7 +529,7 @@
       "qty": 48,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "CL10A106KP8NNNC",
@@ -516,19 +542,40 @@
       "qty": 3,
       "package": "0603",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
+    },
+    {
+      "mpn": "CL10A106MA8NRNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "refdes_list": [
+        "C72"
+      ],
+      "qty": 1,
+      "package": "0603",
+      "lifecycle": "unknown",
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
+    },
+    {
+      "mpn": "CL10A225KO8NNNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "refdes_list": [
+        "C7"
+      ],
+      "qty": 1,
+      "package": "0603",
+      "lifecycle": "unknown",
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "CL10A475KO8NNNC",
       "manufacturer": "samsung_electro_mechanics",
       "refdes_list": [
-        "C7",
         "C70"
       ],
-      "qty": 2,
+      "qty": 1,
       "package": "0603",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "CL10B474KA8NNNC",
@@ -539,7 +586,7 @@
       "qty": 1,
       "package": "0603",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "CL21A226MAQNNNE",
@@ -551,7 +598,7 @@
       "qty": 2,
       "package": "0805",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "CL21A476MQYNNNE",
@@ -564,7 +611,7 @@
       "qty": 3,
       "package": "0805",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "DFE201612E-2R2M=P2",
@@ -575,7 +622,7 @@
       "qty": 1,
       "package": "0806",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "EG25GGB-MINIPCIE",
@@ -619,7 +666,7 @@
       "qty": 1,
       "package": "SMD,P=0.5mm",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "FRC0402F3012TS",
@@ -630,7 +677,7 @@
       "qty": 1,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "FRC0402F5231TS",
@@ -641,7 +688,7 @@
       "qty": 1,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "FUSB302BMPX",
@@ -655,6 +702,17 @@
       "snapshot_sha256": "54fcf4e241c927e0195563dc375d6448472e0cfddc5041214dd2fb9281f67169"
     },
     {
+      "mpn": "FXL0420-1R0-M",
+      "manufacturer": "cjiang_changjiang_microelectronics_tech",
+      "refdes_list": [
+        "L4"
+      ],
+      "qty": 1,
+      "package": "SMD,4.4x4.2mm",
+      "lifecycle": "unknown",
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
+    },
+    {
       "mpn": "GRM1555C1H102JA01D",
       "manufacturer": "murata",
       "refdes_list": [
@@ -664,7 +722,7 @@
       "qty": 2,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "H9HCNNNCPMMLXR-NEE",
@@ -768,7 +826,7 @@
       "qty": 5,
       "package": "SMD,8x2.8mm",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "MWTC201610SR47MT",
@@ -779,7 +837,7 @@
       "qty": 1,
       "package": "0806",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "PJ-320D",
@@ -790,7 +848,7 @@
       "qty": 1,
       "package": "SMD",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "Q13FC13500004",
@@ -801,7 +859,7 @@
       "qty": 1,
       "package": "SMD3215-2P",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "RC0402FR-07140KL",
@@ -812,7 +870,7 @@
       "qty": 1,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "RC0402FR-07240RL",
@@ -826,7 +884,18 @@
       "qty": 4,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
+    },
+    {
+      "mpn": "RC0402FR-0745K3L",
+      "manufacturer": "yageo",
+      "refdes_list": [
+        "R50"
+      ],
+      "qty": 1,
+      "package": "0402",
+      "lifecycle": "unknown",
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "RC0402FR-0749K9L",
@@ -837,7 +906,7 @@
       "qty": 1,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "RE0402BRE07301KL",
@@ -848,7 +917,7 @@
       "qty": 1,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "RK3588S",
@@ -884,7 +953,7 @@
       "qty": 4,
       "package": "1206",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "RT0402BRD07130KL",
@@ -895,7 +964,7 @@
       "qty": 1,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "RT0402BRD0718KL",
@@ -906,7 +975,7 @@
       "qty": 1,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "RT0402BRD0747KL",
@@ -917,7 +986,7 @@
       "qty": 1,
       "package": "0402",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "RVT1A471M0607",
@@ -928,7 +997,7 @@
       "qty": 1,
       "package": "SMD,D6.3xL7.7mm",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "SMN-303",
@@ -939,7 +1008,7 @@
       "qty": 1,
       "package": "SMD",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "SN74AUP2G14DCKR",
@@ -957,9 +1026,10 @@
       "mpn": "SN74LVC1G08DBVR",
       "manufacturer": "Texas Instruments",
       "refdes_list": [
-        "U18"
+        "U18",
+        "U42"
       ],
-      "qty": 1,
+      "qty": 2,
       "package": "SOT-23-5",
       "lifecycle": "unknown",
       "snapshot_sha256": "f353eb416c98158cea59a8d79230a0ee768b31da3c5b0692dea965c807ff3a10"
@@ -992,9 +1062,11 @@
       "manufacturer": "Texas Instruments",
       "refdes_list": [
         "D1",
-        "D2"
+        "D2",
+        "D3",
+        "D4"
       ],
-      "qty": 2,
+      "qty": 4,
       "package": "USON-10(1x2.5)",
       "lifecycle": "unknown",
       "snapshot_sha256": "00f4a2cc41a399163633048c34fb64281a3547e78b7ebdd54ab0f0522cf71caa"
@@ -1147,7 +1219,7 @@
       "qty": 1,
       "package": "SMD3225-4P",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     },
     {
       "mpn": "XF2M-3015-1A",
@@ -1158,7 +1230,7 @@
       "qty": 1,
       "package": "SMD,P=0.5mm",
       "lifecycle": "unknown",
-      "snapshot_sha256": "1a79a6dc0b196a40c732e90a91c239dee50f4be577bad87e01d5e2c55d5faa3a"
+      "snapshot_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1"
     }
   ],
   "cpl": [
@@ -1758,7 +1830,7 @@
     },
     {
       "refdes": "C7",
-      "mpn": "CL10A475KO8NNNC",
+      "mpn": "CL10A225KO8NNNC",
       "mid_x_mm": -5.2,
       "mid_y_mm": 29.0,
       "rotation_deg": 0.0,
@@ -1770,6 +1842,24 @@
       "mpn": "CL10A475KO8NNNC",
       "mid_x_mm": 7.2,
       "mid_y_mm": 32.5,
+      "rotation_deg": 0.0,
+      "side": "top",
+      "status": "generated_from_kicad_pcb"
+    },
+    {
+      "refdes": "C71",
+      "mpn": "CC0402KRX7R9BB473",
+      "mid_x_mm": 47.0,
+      "mid_y_mm": -34.8,
+      "rotation_deg": 0.0,
+      "side": "top",
+      "status": "generated_from_kicad_pcb"
+    },
+    {
+      "refdes": "C72",
+      "mpn": "CL10A106MA8NRNC",
+      "mid_x_mm": 47.5,
+      "mid_y_mm": -41.5,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -1806,6 +1896,24 @@
       "mpn": "TPD4E05U06DQAR",
       "mid_x_mm": 4.0,
       "mid_y_mm": -39.0,
+      "rotation_deg": 0.0,
+      "side": "top",
+      "status": "generated_from_kicad_pcb"
+    },
+    {
+      "refdes": "D3",
+      "mpn": "TPD4E05U06DQAR",
+      "mid_x_mm": -66.5,
+      "mid_y_mm": -6.0,
+      "rotation_deg": 0.0,
+      "side": "top",
+      "status": "generated_from_kicad_pcb"
+    },
+    {
+      "refdes": "D4",
+      "mpn": "TPD4E05U06DQAR",
+      "mid_x_mm": 69.5,
+      "mid_y_mm": -16.0,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -1914,6 +2022,15 @@
       "mpn": "DFE201612E-2R2M=P2",
       "mid_x_mm": 7.2,
       "mid_y_mm": 35.5,
+      "rotation_deg": 0.0,
+      "side": "top",
+      "status": "generated_from_kicad_pcb"
+    },
+    {
+      "refdes": "L4",
+      "mpn": "FXL0420-1R0-M",
+      "mid_x_mm": 49.5,
+      "mid_y_mm": -30.5,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -2324,6 +2441,42 @@
       "status": "generated_from_kicad_pcb"
     },
     {
+      "refdes": "R50",
+      "mpn": "RC0402FR-0745K3L",
+      "mid_x_mm": -33.0,
+      "mid_y_mm": -24.7,
+      "rotation_deg": 0.0,
+      "side": "top",
+      "status": "generated_from_kicad_pcb"
+    },
+    {
+      "refdes": "R51",
+      "mpn": "0402WGF1002TCE",
+      "mid_x_mm": -30.9,
+      "mid_y_mm": -24.7,
+      "rotation_deg": 0.0,
+      "side": "top",
+      "status": "generated_from_kicad_pcb"
+    },
+    {
+      "refdes": "R52",
+      "mpn": "0402WGF1002TCE",
+      "mid_x_mm": 69.5,
+      "mid_y_mm": -10.0,
+      "rotation_deg": 0.0,
+      "side": "top",
+      "status": "generated_from_kicad_pcb"
+    },
+    {
+      "refdes": "R53",
+      "mpn": "0402WGF1002TCE",
+      "mid_x_mm": 69.5,
+      "mid_y_mm": -22.0,
+      "rotation_deg": 0.0,
+      "side": "top",
+      "status": "generated_from_kicad_pcb"
+    },
+    {
       "refdes": "R6",
       "mpn": "0402WGF2002TCE",
       "mid_x_mm": -22.0,
@@ -2436,6 +2589,24 @@
       "mpn": "MSK12C02",
       "mid_x_mm": -71.8,
       "mid_y_mm": -24.0,
+      "rotation_deg": -90.0,
+      "side": "top",
+      "status": "generated_from_kicad_pcb"
+    },
+    {
+      "refdes": "SW6",
+      "mpn": "B3U-3000P",
+      "mid_x_mm": 72.5,
+      "mid_y_mm": -10.0,
+      "rotation_deg": -90.0,
+      "side": "top",
+      "status": "generated_from_kicad_pcb"
+    },
+    {
+      "refdes": "SW7",
+      "mpn": "B3U-3000P",
+      "mid_x_mm": 72.5,
+      "mid_y_mm": -22.0,
       "rotation_deg": -90.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -2704,8 +2875,8 @@
     {
       "refdes": "U21",
       "mpn": "H9HCNNNCPMMLXR-NEE",
-      "mid_x_mm": 15.0,
-      "mid_y_mm": 9.5,
+      "mid_x_mm": -19.0,
+      "mid_y_mm": 5.0,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -2713,8 +2884,8 @@
     {
       "refdes": "U22",
       "mpn": "H9HCNNNCPMMLXR-NEE",
-      "mid_x_mm": -19.0,
-      "mid_y_mm": 5.0,
+      "mid_x_mm": 15.0,
+      "mid_y_mm": 9.5,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -2909,6 +3080,15 @@
       "status": "generated_from_kicad_pcb"
     },
     {
+      "refdes": "U42",
+      "mpn": "SN74LVC1G08DBVR",
+      "mid_x_mm": -14.0,
+      "mid_y_mm": 24.2,
+      "rotation_deg": 0.0,
+      "side": "top",
+      "status": "generated_from_kicad_pcb"
+    },
+    {
       "refdes": "U5",
       "mpn": "RK806S-5",
       "mid_x_mm": -2.0,
@@ -2973,13 +3153,13 @@
     }
   ],
   "section_sha256": {
-    "artifacts": "f599b7fd291d2a5c1d99e2ee412a82f3608bd8682f3182be3e79126dcd3a0177",
-    "bom": "31357f67ebb2ae7945fda9574ed4a1a05e5d269f29e1a2a9f2d2c5a7039538e2",
-    "budget": "54c6f0c1c17e3e8058a08d0d31c567c87d3d5ce984646c779e1cc4bbc8eee436",
-    "compliance": "af76f3474dd8acb1505524262dbcbc3c22083cfca6343820ef6f7d3e5fa8bc79",
-    "cpl": "6924da32dc51f146e0aa843ec3fde34f5c8c3fc7fc8b32ed8acf1609c55ab63c",
-    "intent": "508f8049c5d7f14de7f0487d218c76b58b8cd066be6f7b4b7183a73dec6d8d72",
-    "mechanical": "293b7a1de188891326bd47643cf276728984c66af0e6504c011c09de3ebb829d",
+    "artifacts": "615529bf09979ca6aea3fca45e94740f79d9e39d9b6583f078aca05d48e10a98",
+    "bom": "7a20d4191b4db073a82e7d6b17b5e8cda658f7df16fdf50802dd690146395cf2",
+    "budget": "11b13d5b01c98b470bc9c9b4240d0484a866a8312ec0fa9199a76c90ae332fe1",
+    "compliance": "584cbe07b4d84220757229633fe0e6389c5d200a80686d7f55fc1af881175aa3",
+    "cpl": "fb2cf58ff8c9ba1ffd5d791c3d19e0e4e577f5c74798bdb7cc4bc4c4d5fe0210",
+    "intent": "a109f053cf4656ad70317cb38405f799298acfae0dd6336ea2d45087821fc617",
+    "mechanical": "319c0a775b87bbbf706d4990ca12398b2d2161ba615cb70ea683ab295fc3a790",
     "part_records": "a9a21f041f5f8b27650cdb02cea9dcf56a6aa90f6c6355b424ff5d60883b3b11",
     "pcb_metrics": "1f29b68d950325ce13b2a83ca24979126786693f0ea857017239e7a9ca6b515e"
   }

@@ -595,7 +595,7 @@
   },
   {
     "refdes": "C7",
-    "mpn": "CL10A475KO8NNNC",
+    "mpn": "CL10A225KO8NNNC",
     "mid_x_mm": -5.2,
     "mid_y_mm": 29.0,
     "rotation_deg": 0.0,
@@ -607,6 +607,24 @@
     "mpn": "CL10A475KO8NNNC",
     "mid_x_mm": 7.2,
     "mid_y_mm": 32.5,
+    "rotation_deg": 0.0,
+    "side": "top",
+    "status": "generated_from_kicad_pcb"
+  },
+  {
+    "refdes": "C71",
+    "mpn": "CC0402KRX7R9BB473",
+    "mid_x_mm": 47.0,
+    "mid_y_mm": -34.8,
+    "rotation_deg": 0.0,
+    "side": "top",
+    "status": "generated_from_kicad_pcb"
+  },
+  {
+    "refdes": "C72",
+    "mpn": "CL10A106MA8NRNC",
+    "mid_x_mm": 47.5,
+    "mid_y_mm": -41.5,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -643,6 +661,24 @@
     "mpn": "TPD4E05U06DQAR",
     "mid_x_mm": 4.0,
     "mid_y_mm": -39.0,
+    "rotation_deg": 0.0,
+    "side": "top",
+    "status": "generated_from_kicad_pcb"
+  },
+  {
+    "refdes": "D3",
+    "mpn": "TPD4E05U06DQAR",
+    "mid_x_mm": -66.5,
+    "mid_y_mm": -6.0,
+    "rotation_deg": 0.0,
+    "side": "top",
+    "status": "generated_from_kicad_pcb"
+  },
+  {
+    "refdes": "D4",
+    "mpn": "TPD4E05U06DQAR",
+    "mid_x_mm": 69.5,
+    "mid_y_mm": -16.0,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -751,6 +787,15 @@
     "mpn": "DFE201612E-2R2M=P2",
     "mid_x_mm": 7.2,
     "mid_y_mm": 35.5,
+    "rotation_deg": 0.0,
+    "side": "top",
+    "status": "generated_from_kicad_pcb"
+  },
+  {
+    "refdes": "L4",
+    "mpn": "FXL0420-1R0-M",
+    "mid_x_mm": 49.5,
+    "mid_y_mm": -30.5,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -1161,6 +1206,42 @@
     "status": "generated_from_kicad_pcb"
   },
   {
+    "refdes": "R50",
+    "mpn": "RC0402FR-0745K3L",
+    "mid_x_mm": -33.0,
+    "mid_y_mm": -24.7,
+    "rotation_deg": 0.0,
+    "side": "top",
+    "status": "generated_from_kicad_pcb"
+  },
+  {
+    "refdes": "R51",
+    "mpn": "0402WGF1002TCE",
+    "mid_x_mm": -30.9,
+    "mid_y_mm": -24.7,
+    "rotation_deg": 0.0,
+    "side": "top",
+    "status": "generated_from_kicad_pcb"
+  },
+  {
+    "refdes": "R52",
+    "mpn": "0402WGF1002TCE",
+    "mid_x_mm": 69.5,
+    "mid_y_mm": -10.0,
+    "rotation_deg": 0.0,
+    "side": "top",
+    "status": "generated_from_kicad_pcb"
+  },
+  {
+    "refdes": "R53",
+    "mpn": "0402WGF1002TCE",
+    "mid_x_mm": 69.5,
+    "mid_y_mm": -22.0,
+    "rotation_deg": 0.0,
+    "side": "top",
+    "status": "generated_from_kicad_pcb"
+  },
+  {
     "refdes": "R6",
     "mpn": "0402WGF2002TCE",
     "mid_x_mm": -22.0,
@@ -1273,6 +1354,24 @@
     "mpn": "MSK12C02",
     "mid_x_mm": -71.8,
     "mid_y_mm": -24.0,
+    "rotation_deg": -90.0,
+    "side": "top",
+    "status": "generated_from_kicad_pcb"
+  },
+  {
+    "refdes": "SW6",
+    "mpn": "B3U-3000P",
+    "mid_x_mm": 72.5,
+    "mid_y_mm": -10.0,
+    "rotation_deg": -90.0,
+    "side": "top",
+    "status": "generated_from_kicad_pcb"
+  },
+  {
+    "refdes": "SW7",
+    "mpn": "B3U-3000P",
+    "mid_x_mm": 72.5,
+    "mid_y_mm": -22.0,
     "rotation_deg": -90.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -1541,8 +1640,8 @@
   {
     "refdes": "U21",
     "mpn": "H9HCNNNCPMMLXR-NEE",
-    "mid_x_mm": 15.0,
-    "mid_y_mm": 9.5,
+    "mid_x_mm": -19.0,
+    "mid_y_mm": 5.0,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -1550,8 +1649,8 @@
   {
     "refdes": "U22",
     "mpn": "H9HCNNNCPMMLXR-NEE",
-    "mid_x_mm": -19.0,
-    "mid_y_mm": 5.0,
+    "mid_x_mm": 15.0,
+    "mid_y_mm": 9.5,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -1741,6 +1840,15 @@
     "mpn": "TPS22918DBVR",
     "mid_x_mm": 36.0,
     "mid_y_mm": -44.0,
+    "rotation_deg": 0.0,
+    "side": "top",
+    "status": "generated_from_kicad_pcb"
+  },
+  {
+    "refdes": "U42",
+    "mpn": "SN74LVC1G08DBVR",
+    "mid_x_mm": -14.0,
+    "mid_y_mm": 24.2,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
