@@ -27,30 +27,36 @@
 
 ## 2. EC-Verified SPI NOR Boot & `TROPIC01` Measured Boot Chain
 
-Because Rockchip `RK3588S` BootROM cannot natively speak SPI to `TROPIC01` (`U2`), **`U3` (`STM32U575`, running from its own RDP-protected internal flash) anchors boot before `U1` ever executes external code from `U24` (`W25Q256JWEIQ`).** This closes the SOIC-clip evil-maid gap without burning irreversible Rockchip OTP eFuses, so users retain full key ownership and re-enrollment via physical presence.
+Because Rockchip `RK3588S` BootROM cannot natively speak SPI to `TROPIC01` (`U2`), **`U3` (`STM32U575`, running from its own RDP-protected internal flash) anchors boot before `U1` ever executes external code from active Rev B `U24` (`W25Q256JWEIM`, `QE=0` default, JEDEC `EFh 80h 19h`; frozen Rev A.2 `W25Q256JWEIQ` archive untouched).** This closes both the SOIC-clip evil-maid gap and AP-internal warm-reset TOCTOU/BootROM-fallback vectors without burning irreversible Rockchip OTP eFuses, so users retain full key ownership and re-enrollment via physical presence.
 
 ```mermaid
 sequenceDiagram
   participant U3 as "U3 STM32U575 EC (Internal Flash)"
-  participant U24 as "U24 W25Q256 SPI NOR (32 MiB)"
+  participant U24 as "U24 W25Q256JWEIM SPI NOR (32 MiB)"
   participant U2 as "U2 TROPIC01 RoT (SPI)"
   participant U1 as "U1 RK3588S AP"
   participant OS as "postmarketOS (dm-verity + LUKS2)"
 
-  Note over U3,U1: AP_NPOR held LOW; U20 disabled; U43 SEL=0 (A-side=U3 SPI3), EN_N pulled HIGH at reset
+  Note over U3,U1: AP_NPOR held LOW (PB0=0 & U53 latch); U43 SEL=0 (A-side=U3 SPI3), PC2=LOW (/WP locked)
+  U3->>U24: ABh + tRES1 + RDSR1.BUSY poll (<=2.5 s) + 66h/99h; verify QE=0/WPS=0/SRL=0/SRP=1/CMP=1/BP (0x0..0x01F7FFFF)
   U3->>U24: Read boot_idb (0x00000000) + active boot_nor_a/b slot (via U43 A-side)
   U3->>U2: Verify SHA-256 signature & rollback counter (user root key)
   alt Verification fails
     U3-->>U3: Try alternate NOR slot (or stay in safe recovery / halt)
   else Verification passes
-    U3->>U2: Extend boot measurement & hand off SPI (U11 OFF, U43 EN_N=1->SEL=1 B-side->EN_N=0, U20 ON)
-    U3->>U1: Release AP_NPOR HIGH; arm 60 s boot-health watchdog (try=3)
+    U3->>U2: Extend boot measurement & hand off SPI (U11 OFF, PC2=LOW, U43 EN_N=1->SEL=1 B-side->EN_N=0, U20 ON)
+    U3->>U1: Clock U53 (PB9) & release AP_NPOR HIGH (PB0=1); arm 60 s boot-health watchdog (try=3)
     U1->>U24: BootROM loads RKNS idblock @ 0x00008000 (rk3588_ddr_* B1) + TF-A BL31 + U-Boot
+    U1->>U3: Verified SPL/U-Boot drives AP_ALIVE_EC (U1.D39 -> U3.PD2 EXTI2) HIGH (held by Linux gpio-hog)
     U1->>U2: U-Boot verifies FIT kernel/DTB + dm-verity root hash & extends RoT
     U1->>OS: Mount read-only root_a/b; unseal LUKS2 userdata (slot 0: TROPIC01 + PIN)
     OS->>U3: ACK_BOOT_OK over AP_EC_I2C (disarms watchdog)
   end
 ```
+
+- **Warm-reset & BootROM-fallback hardware closure (`U53` + `AP_ALIVE_EC` + `U3.PC2`):**
+  - **`U53` (`TI SN74LVC1G74DCUR`, `1V8_AON`):** Hardware-latches any `PMIC_RESETB` (`U5.40`) pulse `>= 6.2 ns` (`Q → U18.1`, `AP_NPOR = U53.Q AND U3.PB0`) until `U3` re-verifies `U24` and clocks `U53.CLK` via `U3.PB9` (pin `62`); `U3.PC4` (`EXTI4`) monitors post-`U18` `AP_NPOR`.
+  - **`AP_ALIVE_EC` (`U1.D39` `GPIO1_A6_d` in `VCCIO1_1V8` + ext `10 kΩ` PD → `U3.PD2` pin `54` `EXTI2`, NVIC prio `0`):** Verified SPL/U-Boot drives HIGH and Linux `gpio-hog` holds HIGH; any internal CRU/WDT/TSHUT reset drops `D39` to input-PD, firing `EXTI2` in `< 10 µs` → `U3` pulls `PB0=0` (`AP_NPOR=LOW` before BootROM probes FSPI or falls back to eMMC/SD), reclaims `U43`, runs `ABh` (`tRES1 <= 30 µs`) + `RDSR1.BUSY` poll (up to `2.5 s` > `tBE2 2.0 s` max for in-flight `D8h` erase on `0x01F80000`) + `66h`/`99h` (`tRST <= 30 µs` exiting volatile `B7h` 4-byte mode), verifies `W25Q256JWEIM` SR locks, and re-verifies `U24` vs `U2`.
 
 ---
 
@@ -58,13 +64,13 @@ sequenceDiagram
 
 | Chip | Offset / Capacity | Partition / Region | Contents & Security Property |
 | :--- | :--- | :--- | :--- |
-| **`U24` (`W25Q256JWEIQ`, `32 MiB` SPI NOR)** | `0x00000000` (`512 KiB`) | `boot_idb` | `OPBN` header (`flags=2`) + `RKNS` BootROM `idblock` (`rk3588_ddr_*` `B1`) at `0x00008000`, EC-verified via `TROPIC01` before every `AP_NPOR` release |
-| **`U24` (`W25Q256JWEIQ`)** | `0x00080000` (`3.5 MiB`) | `boot_nor_a` | Open `TF-A BL31` + `U-Boot` Slot A (EC-verified via `U43` `A`-side before `AP_NPOR` release) |
-| **`U24` (`W25Q256JWEIQ`)** | `0x00400000` (`3.5 MiB`) | `boot_nor_b` | Open `TF-A BL31` + `U-Boot` Slot B (EC-verified via `U43` `A`-side before `AP_NPOR` release) |
-| **`U24` (`W25Q256JWEIQ`)** | `0x00780000` (`23.5 MiB`) | `recovery` | Minimal always-bootable Alpine/initramfs + USB/serial recovery tools (survives corrupt eMMC/UFS updates) |
-| **`U24` (`W25Q256JWEIQ`)** | `0x01F00000` (`256 KiB`) | `env_meta_a` | Primary A/B active slot flag, boot-attempt counter, signed rollback metadata |
-| **`U24` (`W25Q256JWEIQ`)** | `0x01F40000` (`256 KiB`) | `env_meta_b` | Redundant A/B rollback metadata copy (power-loss-safe ping-pong update) |
-| **`U24` (`W25Q256JWEIQ`)** | `0x01F80000` (`512 KiB`) | `tropic01_nv_reserved` | Reserved non-volatile staging / attestation log area aligned with `TROPIC01` counters |
+| **`U24` (`W25Q256JWEIM`, `32 MiB` SPI NOR, `QE=0` default, JEDEC `EFh 80h 19h`)** | `0x00000000` (`512 KiB`) | `boot_idb` | `OPBN` header (`flags=2`) + `RKNS` BootROM `idblock` (`rk3588_ddr_*` `B1`) at `0x00008000`; hardware-locked by `U3.PC2=/WP=LOW` + `SRL=0, SRP=1, WPS=0, CMP=1, TB=0, BP[3:0]=0100b` (`0x00000000..0x01F7FFFF`) during normal OS |
+| **`U24` (`W25Q256JWEIM`)** | `0x00080000` (`3.5 MiB`) | `boot_nor_a` | Open `TF-A BL31` + `U-Boot` Slot A (EC-verified via `U43` `A`-side; hardware BP-locked during normal OS) |
+| **`U24` (`W25Q256JWEIM`)** | `0x00400000` (`3.5 MiB`) | `boot_nor_b` | Open `TF-A BL31` + `U-Boot` Slot B (EC-verified via `U43` `A`-side; hardware BP-locked during normal OS) |
+| **`U24` (`W25Q256JWEIM`)** | `0x00780000` (`23.5 MiB`) | `recovery` | Minimal always-bootable Alpine/initramfs + EC-attested OTA updater + USB/serial recovery tools (hardware BP-locked during normal OS) |
+| **`U24` (`W25Q256JWEIM`)** | `0x01F00000` (`256 KiB`) | `env_meta_a` | Primary A/B active slot flag, boot-attempt counter, signed rollback metadata (hardware BP-locked during normal OS; updated by EC or EC-attested `recovery` Updater Mode) |
+| **`U24` (`W25Q256JWEIM`)** | `0x01F40000` (`256 KiB`) | `env_meta_b` | Redundant A/B rollback metadata copy (power-loss-safe ping-pong update; hardware BP-locked during normal OS) |
+| **`U24` (`W25Q256JWEIM`)** | `0x01F80000` (`512 KiB`) | `tropic01_nv_reserved` | Reserved non-volatile staging / attestation log area (Blocks `504..511`, sole area outside lower `63/64` BP lock per Winbond Rev J §7.1.11 p. 22) |
 | **`U23` (`FEMDNN064G-C9A61`)** | `64 GB` eMMC (Phase 4a) / `>= 128 GB` UFS/eMMC (Phase 6 EVT1) | `boot_a` / `boot_b` | Signed `FIT` image (mainline Linux kernel + DTB + initramfs) |
 | **`U23`** | (same) | `root_a` / `root_b` | Immutable `dm-verity` v1 read-only `postmarketOS` (Alpine/musl) SquashFS/EROFS image with unified GPT-backed appended hash layout (`[4096-aligned root data] \|\| [4096 B verity superblock @ --hash-offset] \|\| [top-down Merkle tree]`, `<= 4 GiB` combined; no detached `*_verity` partition) |
 | **`U23`** | (same) | `userdata` | Persistent user home, Flatpaks, optional `Waydroid` image; encrypted with **LUKS2** (slot 0: `TROPIC01` + user PIN; optional slot 1: 24-word offline break-glass recovery passphrase) |
@@ -72,6 +78,11 @@ sequenceDiagram
 - **SPL slot-selection contract (`boot_idb` → `boot_nor_{a,b}` / `recovery`):** For normal boots, SPL inside `boot_idb` **MUST** select strictly the highest-sequence valid `OPEM` `active_slot` (`env_meta_a`/`env_meta_b`) and **MUST never** silently fall back to the alternate slot on its own. For explicit recovery boots (`allow_recovery=true` after both normal slots fail), EC `U3` signals recovery over `AP_EC_I2C` `GET_BOOT_STATUS` (`0x04`): `resp[0] == 2` (`EC_BOOT_SLOT_RECOVERY`) and `resp[15]` bit `1` (`0x02`) set. EC holds `AP_NPOR=0` if the `AP_EC_I2C` target cannot be registered, SPL boots `U24` `recovery` @ `0x00780000` **only** when signaled by `0x04`, and `ACK_BOOT_OK` (`0x05`) is refused in recovery. EC `U3` owns all slot verification, fallback selection, and `60 s × 3` rollback before releasing `AP_NPOR`.
 - **Independent `TROPIC01` anti-rollback counters (`MC0` / `MC1`):** `TROPIC01` (`U2`) maintains independent monotonic counters — **`MC0`** for A/B `boot_nor_{a,b}` slots and **`MC1`** for non-A/B `boot_idb` — so a `boot_nor`-only OTA cannot brick an unchanged `boot_idb`. Both `MC0` and `MC1` advance **strictly after confirmed `ACK_BOOT_OK`** (replayed deterministically via EC's recoverable 2-phase ACK journal while `U3` owns `U2` and `U24`).
 - **LUKS2 key-slot policy (`userdata`):** Normal boot unseals **LUKS2 slot 0 (`TROPIC01` hardware secret + user PIN)**. **LUKS2 slot 1 (24-word offline break-glass recovery passphrase)** is provisioned **only on explicit user opt-in** for emergency data recovery if `TROPIC01` is physically damaged or replaced — firmware and initramfs **never** silently downgrade from slot 0 to a weaker fallback when `TROPIC01` is unavailable.
+- **EC-attested `recovery` Updater Mode (signed NOR OTA with `PC2=LOW` during normal OS):** Normal OS **never** receives `PC2=HIGH` — any normal-OS write to `0x00000000..0x01F7FFFF` (or SR-1/SR-2/SR-3 `01h`/`31h`/`11h`) fails closed in `W25Q256JWEIM` silicon while `U3.PC2=LOW`. Instead:
+  1. Normal OS (`openphone-ota`) stages the signed update bundle on eMMC (`userdata`/staging), sends `REQUEST_UPDATER_MODE` over `AP_EC_I2C` (`0x38`), and reboots.
+  2. `U3` holds `AP_NPOR=0` (`PB0=0`), **refuses updater mode if any unobserved `AP_ALIVE_EC` reset fault is latched**, verifies the immutable `recovery` FIT in `U24` against `TROPIC01` (`U2`) + monotonic floor, marks `OTA_UPDATER_GRANTED` in `GET_BOOT_STATUS`, raises `PC2=HIGH` solely for this single verified `recovery` boot (`120 s` updater watchdog), hands `U43` to `B`-side, and boots `recovery`.
+  3. EC-attested `recovery` verifies the staged bundle signature, writes **only** the inactive `boot_nor` slot + paired alternating `env_meta` (preserving *"never clobber a newer OTA record"*), and sends `FINISH_UPDATER_REBOOT`.
+  4. `U3` immediately drives `PB0=0`, reclaims `U43` `A`-side, runs `ABh` + `RDSR1.BUSY` poll + `66h`/`99h`, re-applies `QE=0, WPS=0, ADP=0, SRL=0, SRP=1, CMP=1, TB=0, BP[3:0]=0100b` (`0x00000000..0x01F7FFFF`), drives `PC2=LOW`, re-verifies against `TROPIC01`, and boots the new slot under the `60 s × 3` rollback watchdog.
 - **Auto-rollback rule:** On an OTA slot switch, `U3` tracks remaining boot attempts (`try=3`) with a **60 s boot-health watchdog**. If userspace fails to send `ACK_BOOT_OK` over `AP_EC_I2C`, `U3` resets `U1` and reverts automatically to the previously known-good slot (re-verifying `boot_idb` and the target slot before releasing `AP_NPOR`).
 
 ---
@@ -128,7 +139,7 @@ Running Zephyr RTOS on `U3` keeps standby draw in `< 50 µA` `STOP2` mode while 
   2. **Clock-master directionality (`3` forward + `1` reverse):** `U8` (`ES8316`, clocked by `Y3` `12.288 MHz` local oscillator enabled by `U3.PB8` `EC_AUD_MCLK_EN`) operates as PCM clock master, driving `BB_PCM_CLK` (`U44.A1 → B1Y`), `BB_PCM_SYNC` (`U44.A2 → B2Y`), and `BB_PCM_DIN` (`U44.A3 → B3Y`, codec TX → modem RX). `U4` (`EG25-G` slave, `MiniPCIe` pins `45/47/49/51`) drives `BB_PCM_DOUT` (`U44.B4 → A4Y`, modem TX → codec RX).
   3. A `1.8 V` **`2:1` `TMUX1574PWR` mux (`U45`)** switches `U8`'s digital audio port (`D`-side: `D1=SCLK`, `D2=LRCK`, `D3=DSDIN` codec RX input, `D4=ASDOUT` codec TX output) between **`A`-side (`SEL=0` default via external `10 kΩ` PD on `U3.PB5`) = `U1` `I2S0`** (`S1A=U1.M42 SCLK`, `S2A=U1.P39 LRCK`, `S3A=U1.P41 I2S0_SDO0` → `D3`, `S4A=U1.N42 I2S0_SDI0` ← `D4`, normal OS media/audio) and **`B`-side (`SEL=1`) = `U44` `EG25-G` PCM** (`S1B=U44.A1 BB_PCM_CLK`, `S2B=U44.A2 BB_PCM_SYNC`, `S3B=U44.A4Y BB_PCM_DOUT` modem TX → `D3` `U8.DSDIN`, `S4B=U44.A3 BB_PCM_DIN` modem RX ← `D4` `U8.ASDOUT`, active voice call), preserving strictly one driver per net in both modes.
   4. A dedicated low-power **`12.288 MHz` local codec oscillator (`Y3`, `OE` driven by `U3.PB8` `EC_AUD_MCLK_EN`)** clocks `U8` independently of `U1`, keeping voice calls uninterrupted when `RK3588S` enters `mem` suspend.
-  5. A **`SW1`-isolated `EG25-G` `RI` (Ring Indicator)** wake wire (`U46` `SN74LVC1G08DBVR` → `U3.PC5` `WKUP5`) alerts `U3` → `EC_AP_INT_N` on incoming calls/SMS during standby.
+  5. A **`SW1`-and-`U9.PG`-isolated modem `WAKE_ON_WAN#` (`RI`)** wake wire (`U49` `SN74LVC1G08DBVR` → `U50` `SN74LVC1G14DBVR` → `U46` `SN74LVC1G32DBVR` positive-OR gate → `U3.PC5` `WKUP5`, active-LOW; see [ADR 0010](docs/adr/0010-5g-m2-key-b-usb3-and-rel19-upgrade-path.md)) alerts `U3` → `EC_AP_INT_N` on incoming calls/SMS during standby while holding `PC5=1` (HIGH) on `SW1=OFF` or `U9` fault.
   6. `SW3` (`U12`/`U19`) remains upstream of `U8.LIN1`, so flipping the microphone kill switch still physically severs voice-call mic audio.
 - **Phase 6 EVT1 evaluation:** Compare keeping this `SW1`-isolated `2:1` mux against upgrading to a mainline dual-AIF codec (hardware-mixing `U1` notifications with `U4` voice while `U1` sleeps).
 
@@ -147,7 +158,7 @@ Before releasing Phase 5 copper POs, fold these **6 hardware/software interface 
 
 1. **`U3` debug headers:** `1.8 V` 10-pin SWD (`PA13`/`PA14`) + EC debug UART header.
 2. **`U1` recovery & console:** Route `AY10`/`AY11` USB2 OTG → `J1` (Rockchip `2207:350b` MaskROM) + AP `UART2` console header.
-3. **`U24` EC-verified SPI mux (`U43` `TMUX1574PWR`):** `1.8 V` 4-channel break-before-make SPI mux (`A`-side `S1A–S4A` = `U3` `SPI3` at `SEL=0` default via `10 kΩ` PD on `PB3`; `B`-side `S1B–S4B` = `U1` `FSPI_M2` `CS0N`/`CLK`/`D0`/`D1` at `SEL=1`; `EN_N` on `PB4` with `10 kΩ` PU Hi-Z at reset; `U24` `WP_N`/`HOLD_N` tied HIGH to `1V8_AON` via `10 kΩ` PUs for 1-bit/Dual SPI, `U1` `AT38`/`AT40` reserved for Phase 6 Quad SPI) allowing `U3` to read/verify `U24` via `TROPIC01` before releasing `AP_NPOR`.
+3. **`U24` (`W25Q256JWEIM`) EC-verified SPI mux (`U43` `TMUX1574PWR`), `U3.PC2` `/WP`, `U53` latch & `AP_ALIVE_EC`:** `1.8 V` 4-channel break-before-make SPI mux (`A`-side `S1A–S4A` = `U3` `SPI3` at `SEL=0` default via `10 kΩ` PD on `PB3`; `B`-side `S1B–S4B` = `U1` `FSPI_M2` `CS0N`/`CLK`/`D0`/`D1` at `SEL=1`; `EN_N` on `PB4` with `10 kΩ` PU Hi-Z at reset; **`U24.3` `/WP` driven fail-closed LOW by `U3.PC2` + `10 kΩ` PD** with `W25Q256JWEIM` `QE=0` default, `HOLD_N` tied HIGH to `1V8_AON` via `10 kΩ` PU, `U1` `AT38`/`AT40` reserved for Phase 6 Quad SPI), **`U53` (`SN74LVC1G74DCUR` `PMIC_RESETB` latch, `CLK = U3.PB9`)**, and **`AP_ALIVE_EC` (`U1.D39` → `U3.PD2` `EXTI2`)** ensuring `U3` reads/verifies `U24` via `TROPIC01` before every `AP_NPOR` release and across all 5 reset vectors.
 4. **`AP_EC_I2C` + `EC_AP_INT_N`:** `3`-wire `1.8 V` telemetry, wake, and boot-health bus (`U1` ↔ `U3`).
 5. **Voice audio & local clock:** `U1` `I2S0` (`U45` `A`-side `S1A–S4A`, `SEL=0` default) ↔ `U8` `ES8316` (`U45` `D`-side `D1=SCLK`/`D2=LRCK`/`D3=DSDIN`/`D4=ASDOUT`) + `U44` (`TXU0304PWR` `3+1` `Ioff` isolator, `SW1`-gated `OE` + `10 kΩ` PD, `U8` master `A1/A2/A3 → B1Y/B2Y/B3Y`, `U4` slave `B4 → A4Y`) ↔ `U45` (`TMUX1574PWR` `B`-side, `SEL=1`: `S1B=U44.A1 CLK`, `S2B=U44.A2 SYNC`, `S3B=U44.A4Y BB_PCM_DOUT` → `D3` `U8.DSDIN`, `S4B=U44.A3 BB_PCM_DIN` ← `D4` `U8.ASDOUT`) + dedicated low-power `12.288 MHz` `ES8316` oscillator (`Y3`, `OE` on `U3.PB8`). (`SW3` `U12`/`U19` stays upstream of `U8.LIN1`.)
 6. **Modem wake-on-ring:** `SW1`-isolated `EG25-G` `RI` line routed to `U3` wake GPIO.
