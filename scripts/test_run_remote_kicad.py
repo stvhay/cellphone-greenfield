@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pure-stdlib unit tests for scripts/run_knuth_kicad.sh using a local mock ssh shim."""
+"""Pure-stdlib unit tests for scripts/run_remote_kicad.sh using a local mock ssh shim."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-RUNNER = REPO_ROOT / "scripts" / "run_knuth_kicad.sh"
+RUNNER = REPO_ROOT / "scripts" / "run_remote_kicad.sh"
 LOCK_FILE = REPO_ROOT / "solvers" / "KICAD_IMAGE_LOCK.json"
 PINNED_DIGEST = "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729"
 
@@ -147,7 +147,7 @@ sys.exit(rc)
 """
 
 
-class TestRunKnuthKicad(unittest.TestCase):
+class TestRunRemoteKicad(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory(prefix="test-kicad-runner-")
         self.root = Path(self.tmp.name)
@@ -170,6 +170,7 @@ class TestRunKnuthKicad(unittest.TestCase):
         for key in (
             "CG_KICAD_IMAGE",
             "CG_KICAD_HOST",
+            "CG_SOLVER_HOST",
             "CG_KICAD_CPUS",
             "CG_KICAD_MEM",
             "CG_KICAD_PIDS_LIMIT",
@@ -210,10 +211,51 @@ class TestRunKnuthKicad(unittest.TestCase):
         self.assertEqual(lock["execution_mode"], "ephemeral_ssh_docker_rm")
         self.assertEqual(lock["adr"], "ADR 0005")
         self.assertFalse(lock["web_ui"])
-        self.assertFalse(lock["watchtower_enabled"])
+        self.assertTrue(
+            lock.get("auto_update") is False or lock.get("watchtower_enabled") is False,
+            f"expected auto_update or watchtower_enabled to be False: {lock}",
+        )
+        self.assertTrue(
+            bool(lock.get("host_env") or lock.get("host")),
+            f"expected host_env or host in lockfile: {lock}",
+        )
+
+    def test_unset_host_fails_exit_2_without_ssh(self) -> None:
+        proc = self.run_runner(["--version"], extra_env={"MOCK_DOCKER_VERSION": "1"})
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertIn("remote host not set", proc.stderr)
+        self.assertEqual(self.read_ssh_calls(), [])
+
+    def test_host_resolution_cli_and_env_fallback(self) -> None:
+        # 1. Explicit --host flag
+        proc = self.run_runner(
+            ["--host", "solver-host", "--version"],
+            extra_env={"MOCK_DOCKER_VERSION": "1"},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.read_ssh_calls()[-1]["host"], "solver-host")
+
+        # 2. CG_KICAD_HOST env var
+        proc = self.run_runner(
+            ["--version"],
+            extra_env={"CG_KICAD_HOST": "solver-host", "MOCK_DOCKER_VERSION": "1"},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.read_ssh_calls()[-1]["host"], "solver-host")
+
+        # 3. CG_SOLVER_HOST fallback when CG_KICAD_HOST is unset
+        proc = self.run_runner(
+            ["--version"],
+            extra_env={"CG_SOLVER_HOST": "solver-host", "MOCK_DOCKER_VERSION": "1"},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(self.read_ssh_calls()[-1]["host"], "solver-host")
 
     def test_version_mode_and_adr0005_guarantees(self) -> None:
-        proc = self.run_runner(["--version"], extra_env={"MOCK_DOCKER_VERSION": "1"})
+        proc = self.run_runner(
+            ["--version"],
+            extra_env={"CG_KICAD_HOST": "solver-host", "MOCK_DOCKER_VERSION": "1"},
+        )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout.strip(), "9.0.9")
 
@@ -251,7 +293,7 @@ class TestRunKnuthKicad(unittest.TestCase):
                 "export",
                 tricky_arg,
             ],
-            extra_env={"MOCK_CREATE_OUT": subpath},
+            extra_env={"CG_KICAD_HOST": "solver-host", "MOCK_CREATE_OUT": subpath},
         )
         self.assertEqual(proc.returncode, 0, f"stdout={proc.stdout}\nstderr={proc.stderr}")
 
@@ -294,7 +336,7 @@ class TestRunKnuthKicad(unittest.TestCase):
                 "pcb",
                 "drc",
             ],
-            extra_env={"MOCK_CREATE_OUT": subpath, "MOCK_CREATE_AS_FILE": "1"},
+            extra_env={"CG_KICAD_HOST": "solver-host", "MOCK_CREATE_OUT": subpath, "MOCK_CREATE_AS_FILE": "1"},
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         pulled = pull_dir / subpath
@@ -320,36 +362,40 @@ class TestRunKnuthKicad(unittest.TestCase):
                         "--",
                         "kicad-cli",
                         "--version",
-                    ]
+                    ],
+                    extra_env={"CG_KICAD_HOST": "solver-host"},
                 )
                 self.assertNotEqual(proc.returncode, 0)
         # Also reject relative --workdir with .. traversal.
-        proc = self.run_runner(["--workdir", "../escape", "--", "kicad-cli", "--version"])
+        proc = self.run_runner(
+            ["--workdir", "../escape", "--", "kicad-cli", "--version"],
+            extra_env={"CG_KICAD_HOST": "solver-host"},
+        )
         self.assertNotEqual(proc.returncode, 0)
         self.assertEqual(self.read_ssh_calls(), [])
 
     def test_rejects_injection_overrides_before_ssh(self) -> None:
         bad_cases = [
-            (["--image", "kicad;id", "--version"], {}),
-            (["--image", "kicad/kicad latest", "--version"], {}),
-            (["--image", "-privileged", "--version"], {}),
-            (["--cpus", "0", "--version"], {}),
-            (["--cpus", "-2", "--version"], {}),
-            (["--cpus", "2;id", "--version"], {}),
-            (["--cpus", "0.0", "--version"], {}),
-            (["--memory", "0g", "--version"], {}),
-            (["--memory", "16gb", "--version"], {}),
-            (["--memory", "16g;id", "--version"], {}),
-            (["--memory", "-1g", "--version"], {}),
-            (["--pids-limit", "0", "--version"], {}),
-            (["--pids-limit", "1.5", "--version"], {}),
-            (["--pids-limit", "100;id", "--version"], {}),
-            (["--host", "knuth;id", "--version"], {}),
+            (["--image", "kicad;id", "--version"], {"CG_KICAD_HOST": "solver-host"}),
+            (["--image", "kicad/kicad latest", "--version"], {"CG_KICAD_HOST": "solver-host"}),
+            (["--image", "-privileged", "--version"], {"CG_KICAD_HOST": "solver-host"}),
+            (["--cpus", "0", "--version"], {"CG_KICAD_HOST": "solver-host"}),
+            (["--cpus", "-2", "--version"], {"CG_KICAD_HOST": "solver-host"}),
+            (["--cpus", "2;id", "--version"], {"CG_KICAD_HOST": "solver-host"}),
+            (["--cpus", "0.0", "--version"], {"CG_KICAD_HOST": "solver-host"}),
+            (["--memory", "0g", "--version"], {"CG_KICAD_HOST": "solver-host"}),
+            (["--memory", "16gb", "--version"], {"CG_KICAD_HOST": "solver-host"}),
+            (["--memory", "16g;id", "--version"], {"CG_KICAD_HOST": "solver-host"}),
+            (["--memory", "-1g", "--version"], {"CG_KICAD_HOST": "solver-host"}),
+            (["--pids-limit", "0", "--version"], {"CG_KICAD_HOST": "solver-host"}),
+            (["--pids-limit", "1.5", "--version"], {"CG_KICAD_HOST": "solver-host"}),
+            (["--pids-limit", "100;id", "--version"], {"CG_KICAD_HOST": "solver-host"}),
+            (["--host", "solver-host;id", "--version"], {}),
             (["--host", "-oProxyCommand=id", "--version"], {}),
-            (["--version"], {"CG_KICAD_IMAGE": "bad'$(id)"}),
-            (["--version"], {"CG_KICAD_CPUS": "abc"}),
-            (["--version"], {"CG_KICAD_MEM": "512t"}),
-            (["--version"], {"CG_KICAD_PIDS_LIMIT": "-5"}),
+            (["--version"], {"CG_KICAD_HOST": "solver-host", "CG_KICAD_IMAGE": "bad'$(id)"}),
+            (["--version"], {"CG_KICAD_HOST": "solver-host", "CG_KICAD_CPUS": "abc"}),
+            (["--version"], {"CG_KICAD_HOST": "solver-host", "CG_KICAD_MEM": "512t"}),
+            (["--version"], {"CG_KICAD_HOST": "solver-host", "CG_KICAD_PIDS_LIMIT": "-5"}),
         ]
         for args, env in bad_cases:
             with self.subTest(args=args, env=env):
@@ -374,7 +420,8 @@ class TestRunKnuthKicad(unittest.TestCase):
                 "kicad-cli",
                 "pcb",
                 "drc",
-            ]
+            ],
+            extra_env={"CG_KICAD_HOST": "solver-host"},
         )
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("does not exist on remote", proc.stderr)
@@ -399,7 +446,7 @@ class TestRunKnuthKicad(unittest.TestCase):
                 "pcb",
                 "drc",
             ],
-            extra_env={"MOCK_DOCKER_RC": "42"},
+            extra_env={"CG_KICAD_HOST": "solver-host", "MOCK_DOCKER_RC": "42"},
         )
         self.assertEqual(proc.returncode, 42, proc.stderr)
         calls = self.read_ssh_calls()
@@ -408,7 +455,7 @@ class TestRunKnuthKicad(unittest.TestCase):
 
     def test_shell_quote_handles_valid_numeric_overrides(self) -> None:
         proc = self.run_runner(
-            ["--cpus", "2.5", "--memory", "4096M", "--pids-limit", "256", "--version"],
+            ["--host", "solver-host", "--cpus", "2.5", "--memory", "4096M", "--pids-limit", "256", "--version"],
             extra_env={"MOCK_DOCKER_VERSION": "1"},
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)

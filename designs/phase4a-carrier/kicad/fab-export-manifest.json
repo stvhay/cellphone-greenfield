@@ -24,8 +24,8 @@
       "sha256": "2533ceeb761c5f103ea2a1ad0a884336cdc29370a22fee46b6bbcb9d59fdffe4"
     },
     "fp-lib-table": {
-      "bytes": 3192,
-      "sha256": "08a8a9815daa1989a0af2182ebf33fd08092fc59a5be85d003ff4477adcff9bd"
+      "bytes": 3401,
+      "sha256": "448a2b42d3ea291382af679b41f5892f9eec80493eb04707763a32b344a3b2a2"
     },
     "sym-lib-table": {
       "bytes": 194,

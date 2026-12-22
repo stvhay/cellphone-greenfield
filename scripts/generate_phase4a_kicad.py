@@ -41,7 +41,7 @@ CARRIER_DIR = REPO_ROOT / "designs" / "phase4a-carrier"
 REL_DIR = CARRIER_DIR / "rev-a-release"
 BOM_YAML = CARRIER_DIR / "bom.yaml"
 DEFAULT_OUT_DIR = CARRIER_DIR / "kicad"
-RUNNER_SH = REPO_ROOT / "scripts" / "run_knuth_kicad.sh"
+RUNNER_SH = REPO_ROOT / "scripts" / "run_remote_kicad.sh"
 
 PROJECT_NAME = "openphone-v1-phase4a"
 FIXED_DATE = "2026-12-21"
@@ -3572,7 +3572,7 @@ def render_pcb(
             f'(uuid "{det_uuid(f"pcb:via:{idx}:{v["kind"]}:{v["net"]}:{v["kx"]}:{v["ky"]}")}"))'
         )
 
-    # Emit zones deterministically (filled polygons populated by pcbnew.ZONE_FILLER on knuth)
+    # Emit zones deterministically (filled polygons populated by remote pcbnew.ZONE_FILLER)
     for idx, z in enumerate(zones):
         nid = net_ids[z["net"]]
         zuid = det_uuid(f"pcb:zone:{z['layer']}:{z['net']}")
@@ -3594,11 +3594,11 @@ def render_pcb(
 
 
 # ---------------------------------------------------------------------------
-# 5. Deterministic Zone Filling via pcbnew.ZONE_FILLER on knuth
+# 5. Deterministic Zone Filling via remote pcbnew.ZONE_FILLER
 # ---------------------------------------------------------------------------
 
-def fill_zones_on_knuth(out_dir: Path, kicad_lib_root: Path) -> None:
-    """Run real KiCad 9 pcbnew.ZONE_FILLER on knuth via scripts/run_knuth_kicad.sh
+def fill_zones_remote(out_dir: Path, kicad_lib_root: Path, remote_host: str | None = None) -> None:
+    """Run real KiCad 9 pcbnew.ZONE_FILLER remotely via scripts/run_remote_kicad.sh
     and splice the exact KiCad 9 (filled_polygon ...) blocks deterministically into .kicad_pcb.
     """
     pcb_path = out_dir / f"{PROJECT_NAME}.kicad_pcb"
@@ -3628,9 +3628,11 @@ print(f"Filled {len(board.Zones())} zones cleanly")
 """
         (td_path / "fill_zones.py").write_text(fill_py, encoding="utf-8")
         pull_dir = td_path / "pulled"
+        host_args = ["--host", remote_host] if remote_host else []
         res = subprocess.run(
             [
                 str(RUNNER_SH),
+                *host_args,
                 "--workdir", str(td_path),
                 "--pull-dir", str(pull_dir),
                 "--pull-subpath", "out",
@@ -3642,7 +3644,7 @@ print(f"Filled {len(board.Zones())} zones cleanly")
             text=True,
         )
         if res.returncode != 0:
-            raise RuntimeError(f"knuth pcbnew.ZONE_FILLER failed (rc={res.returncode}):\n{res.stdout}\n{res.stderr}")
+            raise RuntimeError(f"remote pcbnew.ZONE_FILLER failed (rc={res.returncode}):\n{res.stdout}\n{res.stderr}")
 
         filled_pcb_text = (pull_dir / "filled.kicad_pcb").read_text(encoding="utf-8")
 
@@ -4443,7 +4445,8 @@ def compute_connected_dc_ir(
 def main() -> int:
     ap = argparse.ArgumentParser(description="Generate deterministic Phase 4a Rev A.1 KiCad 9 8L HDI project")
     ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR, help="Output directory")
-    ap.add_argument("--no-zone-fill", action="store_true", help="Skip remote knuth pcbnew.ZONE_FILLER (offline dry-run)")
+    ap.add_argument("--no-zone-fill", action="store_true", help="Skip remote pcbnew.ZONE_FILLER (offline dry-run)")
+    ap.add_argument("--host", default=None, help="Remote SSH host forwarded to scripts/run_remote_kicad.sh (default: $CG_KICAD_HOST / $CG_SOLVER_HOST)")
     args = ap.parse_args()
 
     out_dir = args.out_dir.resolve()
@@ -4468,7 +4471,7 @@ def main() -> int:
     (out_dir / f"{PROJECT_NAME}.kicad_pcb").write_text(pcb_text, encoding="utf-8")
 
     if not args.no_zone_fill:
-        fill_zones_on_knuth(out_dir, kicad_lib_root)
+        fill_zones_remote(out_dir, kicad_lib_root, remote_host=args.host)
 
     print(
         f"[OK] Generated {PROJECT_NAME} in {out_dir}: "

@@ -1,7 +1,7 @@
 # Product Requirements — OpenPhone v1 (`openphone-v1-evt1`)
 
 **Status:** Locked v1 baseline (resolves `FU-008`)  
-**Decision Records:** [ADR 0001](docs/adr/0001-v1-reference-baseline.md) · [ADR 0002](docs/adr/0002-sculta-protocol-alignment.md) · [ADR 0003](docs/adr/0003-build-vs-wrap-solvers.md) · [ADR 0004](docs/adr/0004-epf-unification-and-contract-bridge.md) · [ADR 0005](docs/adr/0005-knuth-remote-solver-execution.md) · [ADR 0006](docs/adr/0006-v1-silicon-selection-and-blob-severity-policy.md) · [ADR 0007](docs/adr/0007-rk3588s-v1-target-and-imx95-watchlist.md)  
+**Decision Records:** [ADR 0001](docs/adr/0001-v1-reference-baseline.md) · [ADR 0002](docs/adr/0002-sculta-protocol-alignment.md) · [ADR 0003](docs/adr/0003-build-vs-wrap-solvers.md) · [ADR 0004](docs/adr/0004-epf-unification-and-contract-bridge.md) · [ADR 0005](docs/adr/0005-remote-solver-execution.md) · [ADR 0006](docs/adr/0006-v1-silicon-selection-and-blob-severity-policy.md) · [ADR 0007](docs/adr/0007-rk3588s-v1-target-and-imx95-watchlist.md)
 **Machine Budget & Verification:** [examples/phone-v1.budget.json](examples/phone-v1.budget.json) · [docs/verification-matrix.md](docs/verification-matrix.md) · [CONTRACT.md](CONTRACT.md)
 
 This document separates enforceable **Layer 1 `SHALL`** requirements (hard gate, exit `3` rollback when violated) from **Layer 2 `SHOULD`** targets (warnings / optimization goals), **Layer 3 Craft Defaults**, and **Deferred v2 Non-Goals**.

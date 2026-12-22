@@ -113,12 +113,12 @@ Estimates cite `ROADMAP.md` and `electronics-part-finder/docs/ROADMAP.md` (`P50�
 
 | Tool / Repo | Status | Local Path | Git HEAD | Readiness (0–5) | Blockers / Notes | Immediate Action |
 | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
-| **`sculta` / `sculta-mcp`** | Ready (`0.4.8-dev`) | `/Users/hays/.local/bin/` | installed bin | **5 / 5** | None for 3D enclosure prototyping (`sculta-mcp` skips `--version` safely) | Prototype v1 enclosure + midframe |
-| **`solidcraft-cli`** | Ready (`0.68.0`, aux) | `/Users/hays/.local/bin/` | installed bin | **4 / 5** | Auxiliary CAD (`.sc`, KiCad PCB import, sheet metal, GD&T) | Optional secondary check alongside `sculta` |
-| **`sculta-core`** | Ready (protocol crates) | `/Users/hays/Projects/sculta-variants/sculta-core` | `5d025df` | **5 / 5** | Upstream dirty submodule pointer in `sculta-variants` | Reuse as workspace dep for Track B verifiers |
-| **`sculta-doc`** | Ready (Stage 1.5.4 closed) | `/Users/hays/Projects/sculta-variants/sculta-doc` | `80eb661` | **5 / 5** | Optional doc/BOM report rendering | Reuse for EVT review packets |
-| **`sculta-2d`** | Active dev (Phase 2.1) | `/Users/hays/Projects/sculta-variants/sculta-2d` | `246dc5b` | **2 / 5** | Gate 2 not closed; untracked inside `sculta-variants` | Close Gate 2 to unblock `Sculta-EDA` |
-| **`electronics-part-finder` (`epf`)** | Spec only (0 code) | `/Users/hays/.t3/projects/electronics-part-finder` | `53e60ac` | **1 / 5** | Renamed from `digikey-mcp` (`partkb @ 3c9f1b4`) during session; no code, no remote, no keys, 6-pt contract drift | Reconcile contract & kick off Spikes `S1–S4` |
+| **`sculta` / `sculta-mcp`** | Ready (`0.4.8-dev`) | `~/.local/bin/` | installed bin | **5 / 5** | None for 3D enclosure prototyping (`sculta-mcp` skips `--version` safely) | Prototype v1 enclosure + midframe |
+| **`solidcraft-cli`** | Ready (`0.68.0`, aux) | `~/.local/bin/` | installed bin | **4 / 5** | Auxiliary CAD (`.sc`, KiCad PCB import, sheet metal, GD&T) | Optional secondary check alongside `sculta` |
+| **`sculta-core`** | Ready (protocol crates) | `../sculta-variants/sculta-core` | `5d025df` | **5 / 5** | Upstream dirty submodule pointer in `sculta-variants` | Reuse as workspace dep for Track B verifiers |
+| **`sculta-doc`** | Ready (Stage 1.5.4 closed) | `../sculta-variants/sculta-doc` | `80eb661` | **5 / 5** | Optional doc/BOM report rendering | Reuse for EVT review packets |
+| **`sculta-2d`** | Active dev (Phase 2.1) | `../sculta-variants/sculta-2d` | `246dc5b` | **2 / 5** | Gate 2 not closed; untracked inside `sculta-variants` | Close Gate 2 to unblock `Sculta-EDA` |
+| **`electronics-part-finder` (`epf`)** | Spec only (0 code) | `../electronics-part-finder` | `53e60ac` | **1 / 5** | Renamed from `digikey-mcp` (`partkb @ 3c9f1b4`) during session; no code, no remote, no keys, 6-pt contract drift | Reconcile contract & kick off Spikes `S1–S4` |
 | **`datasheet-mcp`** | Uncreated (overlap) | — | — | **0 / 5** | Scope fully absorbed inside `electronics-part-finder` (`53e60ac`) | Decide merge vs. thin shim (P0-1) |
 | **`Sculta-EDA`** | Spec only (Stage 3A) | `sculta-variants/docs/12-sculta-eda-architecture-notes.md` | — | **1 / 5** | Queued behind `sculta-2d` Gate 2 | Keep KiCad-direct Phase `4a` escape hatch |
 | **`ee-verify-mcp`** | Uncreated | — | — | **0 / 5** | Needs repo scaffold + `ngspice` | Start Track B against JSON fixtures |
@@ -153,7 +153,7 @@ Estimates cite `ROADMAP.md` and `electronics-part-finder/docs/ROADMAP.md` (`P50�
 | :--- | :---: | :--- |
 | GitHub CLI (`gh`) | **Authenticated** | Logged in as `stvhay` via SSH protocol |
 | `cellphone-greenfield` git remote | Missing | No `stvhay/cellphone-greenfield` repo on GitHub yet |
-| `electronics-part-finder` (`epf`) git remote | Missing | Local-only at `/Users/hays/.t3/projects/electronics-part-finder` (`53e60ac`) |
+| `electronics-part-finder` (`epf`) git remote | Missing | Local-only at `../electronics-part-finder` (`53e60ac`) |
 | `sculta-variants` git remote | Present | `git@github.com:sculta-variants/sculta-variants.git` |
 | `~/.local/share/dev-pass` API keys | Missing | Names-only scan found **0** `digikey`, `mouser`, `partkb`, or `epf` entries |
 
@@ -218,7 +218,7 @@ Or inspect machine-readable drift via `make audit-json`. Decisions ready wheneve
 1. **`FU-001` (`epf` unification & 6-point drift — contract side locked):** Added [ADR 0004](../adr/0004-epf-unification-and-contract-bridge.md) retiring separate `datasheet-mcp`, recording the `7-state → O0–O4` openness mapping, unit/envelope bridge, and adding optional `diff_pair_group` / `diff_polarity` to [component-truth.schema.json](../../schemas/component-truth.schema.json) (enforced by `scripts/validate_schemas.py` Negative Test 7). Reciprocal `epf` M2b/M6 updates remain queued after swarm `20261220-spikes-m0`.
 2. **`FU-002` (License & private GitHub remote — resolved):** Added **Apache-2.0** [LICENSE](../../LICENSE) (permissive for schemas/contracts; companion tools may use `AGPL-3.0-only`). Created **private** remote `stvhay/cellphone-greenfield` and pushed `main` to activate `.github/workflows/ci.yml`.
 3. **`FU-003` (Distributor API credentials — resolved):** DigiKey v4 credentials live in `dev-pass` via `electronics-part-finder` (`s1-digikey` GO).
-4. **`FU-004` (Solver container — re-targeted to `knuth` `x86_64`):** Added [ADR 0005](../adr/0005-knuth-remote-solver-execution.md). Read-only check confirmed `knuth` runs Debian 13 `x86_64` (i9-14900 24C/32T, 188 GiB RAM, ~144 GiB available, RTX 4070 Ti 12 GiB, 706 GB free, Docker `29.10.1`). Heavy/Linux-only solvers (`openEMS`, `Palace`, `ElmerSolver`, `ccx`, `Xyce`, `Renode`, `Freerouting`) target a digest-pinned `amd64` image invoked via ephemeral `ssh knuth docker run --rm` — **no web UI** and **no Caddy reverse proxy** for v1 (avoids idle RAM, auth surface, and `/srv/docker/proxy` host-wide Watchtower interrupting long solves). Fast tools stay local on macOS. Added opt-in `make audit-knuth` (`scripts/audit_tooling.py --knuth`).
+4. **`FU-004` (Solver container — re-targeted to a remote `x86_64` Linux Docker host):** Added [ADR 0005](../adr/0005-remote-solver-execution.md). Heavy/Linux-only solvers (`openEMS`, `Palace`, `ElmerSolver`, `ccx`, `Xyce`, `Renode`, `Freerouting`) target a digest-pinned `amd64` image invoked via ephemeral SSH `docker run --rm` against the host configured via `CG_SOLVER_HOST` — **no web UI** and **no reverse proxy** for v1 (avoids idle RAM, auth surface, and host auto-updaters interrupting long solves). Fast tools stay local on macOS. Added opt-in `make audit-remote` (`scripts/audit_tooling.py --remote`).
 5. **`FU-005` (`LOCKFILE_DRIFT` — resolved):** Added `LOCKFILE_DRIFT` (`REPRODUCIBILITY`, Layer 1) to [CONTRACT.md](../../CONTRACT.md) §4.1 (`51` → `52` unique subcodes) and updated `REQ-DFM-03` in [docs/verification-matrix.md](../verification-matrix.md).
 
 ---

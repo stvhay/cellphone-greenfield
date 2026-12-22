@@ -4,7 +4,7 @@
 **Plan:** [docs/plans/2026-12-20-phase4a-bringup-carrier-plan.md](../../docs/plans/2026-12-20-phase4a-bringup-carrier-plan.md)
 **Product Baseline:** [PRODUCT.md](../../PRODUCT.md) · [ADR 0006](../../docs/adr/0006-v1-silicon-selection-and-blob-severity-policy.md) · [ADR 0007](../../docs/adr/0007-rk3588s-v1-target-and-imx95-watchlist.md)
 
-This directory holds the strictly validated `phone-contract` (`0.1.0`) JSON bundle for the **OpenPhone v1 Phase 4a 6L Bring-Up Carrier**, verified across all 6 native verifiers in `phone-orch` and opt-in live `knuth` physics/HIL solvers.
+This directory holds the strictly validated `phone-contract` (`0.1.0`) JSON bundle for the **OpenPhone v1 Phase 4a 6L Bring-Up Carrier**, verified across all 6 native verifiers in `phone-orch` and opt-in live remote physics/HIL solvers.
 
 ## Contents
 
@@ -73,5 +73,5 @@ make phase4a-check            # Slice 4a-1 contract/119-test gate + Slice 4a-2 B
 make phase4a-bom-check        # Slice 4a-2 pure-stdlib BOM lockfile & FU-009 RK3588S2 guard
 make phase4a-plates           # Slice 4a-3 live sculta-2d XML/meta verification of all 3 plates
 make phase4a-plates-self-test # Slice 4a-3 negative mutation checks + 20/20 live sculta-2d re-exports
-make phase4a-smoke-knuth      # opt-in live ngspice + ElmerSolver + dtc+QEMU+Renode on knuth
+make phase4a-smoke-remote     # opt-in live ngspice + ElmerSolver + dtc+QEMU+Renode via CG_SOLVER_HOST
 ```

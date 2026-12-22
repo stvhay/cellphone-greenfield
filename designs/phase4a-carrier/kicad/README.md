@@ -1,6 +1,6 @@
 # OpenPhone v1 Phase 4a Bring-Up Carrier — KiCad 9 `8L 1+N+1` HDI Release Package (`Rev A.2`)
 
-Deterministic, headless KiCad `9.0.9` schematic and `8`-layer `1+N+1` HDI PCB realization of the Phase 4a bring-up carrier (`150 × 100 × 1.60 mm`), synthesized strictly from the canonical Rev A.2 contract spine in [`../rev-a-release/`](../rev-a-release/) and [`../bom.yaml`](../bom.yaml), and verified remotely on `knuth` via [`scripts/run_knuth_kicad.sh`](../../../scripts/run_knuth_kicad.sh) under [ADR 0005](../../../docs/adr/0005-knuth-remote-solver-execution.md) and [ADR 0008](../../../docs/adr/0008-phase4a-8l-hdi-stackup-and-release-gate.md).
+Deterministic, headless KiCad `9.0.9` schematic and `8`-layer `1+N+1` HDI PCB realization of the Phase 4a bring-up carrier (`150 × 100 × 1.60 mm`), synthesized strictly from the canonical Rev A.2 contract spine in [`../rev-a-release/`](../rev-a-release/) and [`../bom.yaml`](../bom.yaml), and verified remotely via [`scripts/run_remote_kicad.sh`](../../../scripts/run_remote_kicad.sh) (`CG_KICAD_HOST` / `CG_SOLVER_HOST`) under [ADR 0005](../../../docs/adr/0005-remote-solver-execution.md) and [ADR 0008](../../../docs/adr/0008-phase4a-8l-hdi-stackup-and-release-gate.md).
 
 > [!IMPORTANT]
 > **Manufacturer 1,253-Ball Pinout & Pre-Fab Human Sign-Off Disclosure:** `U1` (`RK3588S`, `FCCSP-1253L`, `17 × 17 mm`, `0.40 mm` ball pitch, exact `1,253` pads) is generated strictly from all `1,253` manufacturer `(ball_id, pin_name)` assignments extracted from pinned `RK3588S` Rev 1.1 datasheet §2.4 (`sha256: 349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44`, recorded in [`../rev-a-release/rk3588s-ballmap-rev1.1.json`](../rev-a-release/rk3588s-ballmap-rev1.1.json)) — `0` missing balls, `0` nonexistent balls, `0` signals on `ground`/`power` balls, `AN37`/`AN38` = `GND` (`FU-009`), and `M24/M25/M28/M29/M30` = `VDD_CPU_BIG_0V85`. Unverified alternate mux choices remain explicitly tagged **`PRELIMINARY_PINOUT_PENDING_FULL_BSDL`**. Copper fabrication ordering remains blocked on human EE sign-off of Phase 4 Exit / Gate 1 items `#1–#5, #9` (and Phase 5 bench items `#6–#8` post-PCBA) in [ADR 0008 §3](../../../docs/adr/0008-phase4a-8l-hdi-stackup-and-release-gate.md).
@@ -23,7 +23,7 @@ Deterministic, headless KiCad `9.0.9` schematic and `8`-layer `1+N+1` HDI PCB re
   - `L7` (`In6.Cu`, `35 µm`): continuous poured `GND` reference plane (`13,969.31 mm²`, filled by `pcbnew.ZONE_FILLER`).
   - `L8` (`B.Cu`, `35 µm`): `6` non-overlapping poured high-current power copper islands (`VDD_CPU_BIG_0V85_PRE`, `VDD_CPU_BIG_0V85`, `VDD_LOGIC_0V75_PRE`, `VDD_LOGIC_0V75`, `VSYS_NVDC_PRE`, `VCC_3V3_BB_PRE`) + overflow routing via `0.10 / 0.20 mm` `L7–L8` laser microvias (`6,915` total copper segments, `17` poured zones, `277` active nets / `54` NC pins).
 
-## Verification Status (Live KiCad `9.0.9` on `knuth`)
+## Verification Status (Live KiCad `9.0.9` Container)
 
 - **Pinned container digest:** `kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729` (`solvers/KICAD_IMAGE_LOCK.json`).
 - **ERC (`erc-report.json`):** `0` errors, `0` warnings under full KiCad 9 default severity baseline (`power_pin_not_driven == "error"`, unmodified `12×12` pin matrix, empty exclusions, justified-only `PWR_FLAG`s on the `8` external/passive-isolated source nets).
@@ -38,8 +38,8 @@ Deterministic, headless KiCad `9.0.9` schematic and `8`-layer `1+N+1` HDI PCB re
 ## Regeneration & Verification Commands
 
 ```sh
-python3 scripts/generate_phase4a_kicad.py           # deterministic regeneration (incl. live knuth ZONE_FILLER)
+python3 scripts/generate_phase4a_kicad.py           # deterministic regeneration (incl. live remote ZONE_FILLER)
 python3 scripts/check_phase4a_kicad.py              # CI-safe offline validation gate (R2-1..R2-7, R3-1..R3-3)
 python3 scripts/check_phase4a_kicad.py --self-test  # 20 self-tests (18 negative mutations + 2 R3-3 mesh proofs)
-python3 scripts/check_phase4a_kicad.py --knuth      # live knuth ERC/DRC/fab/CPL/42-official-FP-SHA verification
+python3 scripts/check_phase4a_kicad.py --remote     # live remote ERC/DRC/fab/CPL/42-official-FP-SHA verification
 ```

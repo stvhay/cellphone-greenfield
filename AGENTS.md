@@ -4,10 +4,10 @@ Canonical cross-tool interface contract, Draft 2020-12 JSON Schemas, v1 referenc
 
 ## Current Status (2026-12-21)
 
-- **Phases 0–3 complete:** Draft 2020-12 contract spine (`25/25` `DiagnosticCode` + `52/52` subcodes), 3D MCAD enclosure (`#2`), live `RK3588S` + `EG25-G` + staged `TROPIC01` RoT selection ([ADR 0007](docs/adr/0007-rk3588s-v1-target-and-imx95-watchlist.md)), `knuth` solver container (`cellphone-solvers:v0.1.0`), and 8-crate Rust workspace.
+- **Phases 0–3 complete:** Draft 2020-12 contract spine (`25/25` `DiagnosticCode` + `52/52` subcodes), 3D MCAD enclosure (`#2`), live `RK3588S` + `EG25-G` + staged `TROPIC01` RoT selection ([ADR 0007](docs/adr/0007-rk3588s-v1-target-and-imx95-watchlist.md)), remote `x86_64` solver container (`cellphone-solvers:v0.1.0`), and 8-crate Rust workspace.
 - **Phase 4a (`4a-1`..`4a-4` Rev A.2) complete:** `8L 1+N+1` HDI KiCad 9 release (`designs/phase4a-carrier/rev-a-release/`, `ADR 0008`), `v2-verify-4a4-r4` PASS (`23/23` findings closed).
-- **Next:** `4a-Sanitize` (`knuth`/local-path cleanup) and Gate 1 (`4a-5`: `ADR 0008 §3` `#1–#5, #9`) before any Phase 5 POs.
-- **Check-in:** Run `make audit` (or `make audit-knuth`) to refresh live binary, sibling-repo SHA, and solver-host readiness.
+- **Next:** `4a-Sanitize` (remote-host/local-path portability & hygiene gate) and Gate 1 (`4a-5`: `ADR 0008 §3` `#1–#5, #9`) before any Phase 5 POs.
+- **Check-in:** Run `make audit` (or `make audit-remote`) to refresh live binary, sibling-repo SHA, and solver-host readiness.
 - Full milestone metrics, 19-doc index, and all 22 `make` targets live in [docs/AGENT_REFERENCE.md](docs/AGENT_REFERENCE.md).
 
 ## Canonical Documents
