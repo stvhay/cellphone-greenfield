@@ -1,0 +1,15 @@
+{
+  "schema_version": "0.1.0",
+  "flash_ref": "memory.boot_nor.U24",
+  "mux_ref": "security.nor_mux.U43",
+  "mux_mpn": "TMUX1574PWR",
+  "io_voltage_v": 1.8,
+  "ec_owns_at_reset": true,
+  "ap_held_in_reset_until_verified": true,
+  "break_before_make": true,
+  "rot_verifies_before_handoff": true,
+  "mutual_exclusion_enforced": true,
+  "reset_pull_defaults_safe": true,
+  "ec_spi_bus": "ec_spi3",
+  "ap_fspi_bus": "ap_fspi_m2"
+}
