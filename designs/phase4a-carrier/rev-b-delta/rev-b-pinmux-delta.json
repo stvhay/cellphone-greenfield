@@ -2,7 +2,7 @@
   "schema_version": "0.1.0",
   "base_intent": "designs/phase4a-carrier/rev-a-release/electrical-intent.json",
   "base_source_sha256": "92d96cf7fa6163aad8746633a9b3b6bc0a843bc6356ed6b4ecaada8978deb78b",
-  "rev_b_source_sha256": "f8e26cddcfb0ad7e33f67814edc20e584dbc6f3bfddf7a2f795b9765a379c142",
+  "rev_b_source_sha256": "7bba0dbbb04a739f69b9e39db2889308cb35d0edbf0de083da4ba45662c87b15",
   "adr_ref": "ADR-0009, ADR-0010",
   "ballmap_ref": "designs/phase4a-carrier/rev-a-release/rk3588s-ballmap-rev1.1.json",
   "datasheet_checks_required": [],
@@ -30,7 +30,16 @@
       "D3": "U24.DI_IO0",
       "D4": "U24.DO_IO1"
     },
-    "quad_spi_accounting": "1-bit/Dual SPI via 1x 4-channel TMUX1574PWR (U43); U24 WP_N (IO2) and HOLD_N (IO3) tied HIGH to 1V8_AON via 10 kOhm pull-ups; U1 AT38/AT40 marked RESERVED_QUAD_SPI_PHASE6 and NOT connected across U43."
+    "quad_spi_accounting": "1-bit/Dual SPI via 1x 4-channel TMUX1574PWR (U43); U24 WP_N (pin 3, IO2) is driven by U3.PC2 (pin 10, FT_ha) with an external 10 kOhm pull-down to GND (fail-closed hardware write-protect at reset; requires QE=0 W25Q256JWEIM in M2 BOM); U24 HOLD_N (pin 7, IO3) remains tied HIGH to 1V8_AON via 10 kOhm pull-up; U1 AT38/AT40 marked RESERVED_QUAD_SPI_PHASE6 and NOT connected across U43.",
+    "wp_n_hardware_control": {
+      "u3_pin_number": 10,
+      "u3_pin_name": "PC2",
+      "u3_io_structure": "FT_ha (ST DS13737 Rev 10 Table 26 p.107; chosen over PC0/PC1 pins 8/9 which are occupied by Rev A.2 EC_I2C3 FUSB302B 0x22)",
+      "u24_pin": "pin 3 (WP_N_IO2)",
+      "default_strap": "external 10 kOhm pull-down to GND (fail-closed LOW = hardware write-protected at reset)",
+      "winbond_silicon_note": "CRITICAL M2 BOM REQUIREMENT: Rev A.2 frozen U24 W25Q256JWEIQ ('Q' suffix) has QE=1 factory-fixed (disabling pin 3 /WP). Rev B M2 Stage A MUST bind U24 to pin-compatible WSON-8 W25Q256JWEIM ('M' suffix, QE=0 default, O0 openness) so SRP0=1 + Block Protect + PC2=LOW enforces true hardware write-protection of boot_idb/boot_nor_a/boot_nor_b/recovery/env_meta_a/env_meta_b.",
+      "ota_write_protocol": "U3 sets W25Q256JWEIM QE=0, SRP0=1, BP covering 0x00000000..0x01F80000 and drives PC2=LOW before releasing AP_NPOR (PB0=1). Any OTA write to U24 occurs ONLY while U3 holds AP_NPOR=LOW (PB0=0), owns U43 A-side (SEL=0, EN_N=0), temporarily drives PC2=HIGH, programs/verifies against TROPIC01 (U2), and restores PC2=LOW before releasing AP_NPOR."
+    }
   },
   "u44_u45_audio_wiring": {
     "isolator_ref": "audio.bb_pcm_iso.U44",
@@ -116,7 +125,7 @@
       "target_ref": "unconnected",
       "change_type": "reserved_quad_spi_phase6",
       "rail": "1V8_AON",
-      "note": "NOT connected across 4-ch U43; U24 WP_N_IO2 tied HIGH to 1V8_AON via 10 kOhm pull-up (1-bit/Dual SPI)"
+      "note": "NOT connected across 4-ch U43; U24 WP_N_IO2 (pin 3) is EC-controlled by U3.PC2 (pin 10) with ext 10 kOhm PD to GND (fail-closed write-protected at reset; M2 switches U24 BOM to QE=0 W25Q256JWEIM)"
     },
     {
       "ball_id": "AT40",
@@ -349,8 +358,8 @@
       "rev_b_signal": "USB30_SSRXN",
       "target_ref": "security.usb3_iso.U47",
       "change_type": "added",
-      "rail": "1V8_AON",
-      "note": "adr0010_usb30_host2_u47_A0n_to_u4_pin29"
+      "rail": "VDD_USB3_PHY_1V8",
+      "note": "adr0010_usb30_host2_u47_A0n_to_u4_pin29; CML 0-1.2V VCM PHY powered by H34 (RK806S-5 PLDO2 1.8V) & J36 (PLDO1 0.85V)"
     },
     {
       "ball_id": "D42",
@@ -358,8 +367,8 @@
       "rev_b_signal": "USB30_SSRXP",
       "target_ref": "security.usb3_iso.U47",
       "change_type": "added",
-      "rail": "1V8_AON",
-      "note": "adr0010_usb30_host2_u47_A0p_to_u4_pin31"
+      "rail": "VDD_USB3_PHY_1V8",
+      "note": "adr0010_usb30_host2_u47_A0p_to_u4_pin31; CML 0-1.2V VCM PHY powered by H34 (RK806S-5 PLDO2 1.8V) & J36 (PLDO1 0.85V)"
     },
     {
       "ball_id": "D41",
@@ -367,8 +376,8 @@
       "rev_b_signal": "USB30_SSTXN",
       "target_ref": "security.usb3_iso.U47",
       "change_type": "added",
-      "rail": "1V8_AON",
-      "note": "adr0010_usb30_host2_u47_A1n_100nf_cap_to_u4_pin35"
+      "rail": "VDD_USB3_PHY_1V8",
+      "note": "adr0010_usb30_host2_u47_A1n_100nf_cap_to_u4_pin35; CML 0-1.2V VCM PHY powered by H34 (RK806S-5 PLDO2 1.8V) & J36 (PLDO1 0.85V)"
     },
     {
       "ball_id": "E41",
@@ -376,8 +385,8 @@
       "rev_b_signal": "USB30_SSTXP",
       "target_ref": "security.usb3_iso.U47",
       "change_type": "added",
-      "rail": "1V8_AON",
-      "note": "adr0010_usb30_host2_u47_A1p_100nf_cap_to_u4_pin37"
+      "rail": "VDD_USB3_PHY_1V8",
+      "note": "adr0010_usb30_host2_u47_A1p_100nf_cap_to_u4_pin37; CML 0-1.2V VCM PHY powered by H34 (RK806S-5 PLDO2 1.8V) & J36 (PLDO1 0.85V)"
     },
     {
       "ball_id": "AW6",
@@ -385,8 +394,8 @@
       "rev_b_signal": "USB20_HOST0_DP",
       "target_ref": "radio.bb_usb_iso.U10",
       "change_type": "retained_from_rev_a",
-      "rail": "1V8_AON",
-      "note": "adr0010_usb20_host0_u10_to_u4_pin7"
+      "rail": "VDD_3V3_IO",
+      "note": "adr0010_usb20_host0_u10_to_u4_pin7; USB2 PHY analog supply AT10 USB20_AVDD_3V3 (3.3V) + AT13/14 1.8V + AT11/12 0.75V"
     },
     {
       "ball_id": "AV6",
@@ -394,8 +403,8 @@
       "rev_b_signal": "USB20_HOST0_DM",
       "target_ref": "radio.bb_usb_iso.U10",
       "change_type": "retained_from_rev_a",
-      "rail": "1V8_AON",
-      "note": "adr0010_usb20_host0_u10_to_u4_pin9"
+      "rail": "VDD_3V3_IO",
+      "note": "adr0010_usb20_host0_u10_to_u4_pin9; USB2 PHY analog supply AT10 USB20_AVDD_3V3 (3.3V) + AT13/14 1.8V + AT11/12 0.75V"
     }
   ],
   "u3_delta": [
@@ -405,11 +414,12 @@
       "rev_b_signal": "SWDIO",
       "bus_id": null,
       "pull": "header_1v8",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "provenance": "ST_DS13737_REV10_TABLE26_P120_VERIFIED",
       "af_mode": "AF0_SWJ",
       "exti_line": 13,
       "io_structure": "FT",
-      "note": "swd_data"
+      "note": "swd_data",
+      "ds13737_table26_page": 120
     },
     {
       "pin_number": 49,
@@ -417,11 +427,12 @@
       "rev_b_signal": "SWCLK",
       "bus_id": null,
       "pull": "header_1v8",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "provenance": "ST_DS13737_REV10_TABLE26_P120_VERIFIED",
       "af_mode": "AF0_SWJ",
       "exti_line": 14,
       "io_structure": "FT",
-      "note": "swd_clk"
+      "note": "swd_clk",
+      "ds13737_table26_page": 120
     },
     {
       "pin_number": 7,
@@ -429,11 +440,12 @@
       "rev_b_signal": "EC_NRST",
       "bus_id": null,
       "pull": "internal_pu",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "provenance": "ST_DS13737_REV10_TABLE26_P107_VERIFIED",
       "af_mode": "NRST",
       "exti_line": null,
       "io_structure": "RST",
-      "note": "active_low_reset"
+      "note": "active_low_reset",
+      "ds13737_table26_page": 107
     },
     {
       "pin_number": 42,
@@ -441,11 +453,12 @@
       "rev_b_signal": "USART1_TX",
       "bus_id": "ec_uart1",
       "pull": "none",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "provenance": "ST_DS13737_REV10_TABLE26_P119_VERIFIED",
       "af_mode": "AF7_USART1",
       "exti_line": 9,
-      "io_structure": "FT",
-      "note": "ec_debug_tx"
+      "io_structure": "FT_u",
+      "note": "ec_debug_tx",
+      "ds13737_table26_page": 119
     },
     {
       "pin_number": 43,
@@ -453,11 +466,12 @@
       "rev_b_signal": "USART1_RX",
       "bus_id": "ec_uart1",
       "pull": "none",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "provenance": "ST_DS13737_REV10_TABLE26_P119_VERIFIED",
       "af_mode": "AF7_USART1",
       "exti_line": 10,
-      "io_structure": "FT",
-      "note": "ec_debug_rx"
+      "io_structure": "FT_u",
+      "note": "ec_debug_rx",
+      "ds13737_table26_page": 119
     },
     {
       "pin_number": 34,
@@ -466,11 +480,12 @@
       "bus_id": "ap_ec_i2c",
       "i2c_addr_7bit": "0x38",
       "pull": "ext_pu_1v8",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "provenance": "ST_DS13737_REV10_TABLE26_P115_VERIFIED",
       "af_mode": "AF4_I2C2",
       "exti_line": 13,
-      "io_structure": "FT",
-      "note": "ap_ec_i2c_scl_0x38"
+      "io_structure": "FT_fa",
+      "note": "ap_ec_i2c_scl_0x38",
+      "ds13737_table26_page": 115
     },
     {
       "pin_number": 35,
@@ -479,11 +494,12 @@
       "bus_id": "ap_ec_i2c",
       "i2c_addr_7bit": "0x38",
       "pull": "ext_pu_1v8",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "provenance": "ST_DS13737_REV10_TABLE26_P115_VERIFIED",
       "af_mode": "AF4_I2C2",
       "exti_line": 14,
-      "io_structure": "FT",
-      "note": "ap_ec_i2c_sda_0x38"
+      "io_structure": "FT_fda",
+      "note": "ap_ec_i2c_sda_0x38",
+      "ds13737_table26_page": 115
     },
     {
       "pin_number": 33,
@@ -491,11 +507,12 @@
       "rev_b_signal": "EC_AP_INT_N",
       "bus_id": null,
       "pull": "open_drain_ext_pu_1v8",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "provenance": "ST_DS13737_REV10_TABLE26_P115_VERIFIED",
       "af_mode": "GPIO_OD",
       "exti_line": 12,
-      "io_structure": "FT",
-      "note": "ec_ap_int_n_open_drain"
+      "io_structure": "FT_hav",
+      "note": "ec_ap_int_n_open_drain",
+      "ds13737_table26_page": 115
     },
     {
       "pin_number": 50,
@@ -503,11 +520,12 @@
       "rev_b_signal": "SPI3_NSS",
       "bus_id": "ec_spi3",
       "pull": "none",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "provenance": "ST_DS13737_REV10_TABLE26_P120_VERIFIED",
       "af_mode": "AF6_SPI3",
       "exti_line": 15,
-      "io_structure": "FT",
-      "note": "nor_mux_spi3_nss"
+      "io_structure": "FT_c",
+      "note": "nor_mux_spi3_nss",
+      "ds13737_table26_page": 120
     },
     {
       "pin_number": 51,
@@ -515,11 +533,12 @@
       "rev_b_signal": "SPI3_SCK",
       "bus_id": "ec_spi3",
       "pull": "none",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "provenance": "ST_DS13737_REV10_TABLE26_P121_VERIFIED",
       "af_mode": "AF6_SPI3",
       "exti_line": 10,
-      "io_structure": "FT",
-      "note": "nor_mux_spi3_sck"
+      "io_structure": "FT_a",
+      "note": "nor_mux_spi3_sck",
+      "ds13737_table26_page": 121
     },
     {
       "pin_number": 52,
@@ -527,11 +546,12 @@
       "rev_b_signal": "SPI3_MISO",
       "bus_id": "ec_spi3",
       "pull": "none",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "provenance": "ST_DS13737_REV10_TABLE26_P121_VERIFIED",
       "af_mode": "AF6_SPI3",
       "exti_line": 11,
-      "io_structure": "FT",
-      "note": "nor_mux_spi3_miso"
+      "io_structure": "FT_ha",
+      "note": "nor_mux_spi3_miso",
+      "ds13737_table26_page": 121
     },
     {
       "pin_number": 53,
@@ -539,11 +559,12 @@
       "rev_b_signal": "SPI3_MOSI",
       "bus_id": "ec_spi3",
       "pull": "none",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "provenance": "ST_DS13737_REV10_TABLE26_P121_VERIFIED",
       "af_mode": "AF6_SPI3",
       "exti_line": 12,
-      "io_structure": "FT",
-      "note": "nor_mux_spi3_mosi"
+      "io_structure": "FT_hav",
+      "note": "nor_mux_spi3_mosi",
+      "ds13737_table26_page": 121
     },
     {
       "pin_number": 55,
@@ -551,11 +572,12 @@
       "rev_b_signal": "NOR_MUX_SEL",
       "bus_id": null,
       "pull": "ext_10k_pd_ec_owns_at_reset",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "provenance": "ST_DS13737_REV10_TABLE26_P124_VERIFIED",
       "af_mode": "GPIO_PP",
       "exti_line": 3,
-      "io_structure": "FT",
-      "note": "nor_mux_sel_ext_10k_pd"
+      "io_structure": "FT_fa",
+      "note": "nor_mux_sel_ext_10k_pd",
+      "ds13737_table26_page": 124
     },
     {
       "pin_number": 56,
@@ -563,11 +585,12 @@
       "rev_b_signal": "NOR_MUX_EN_N",
       "bus_id": null,
       "pull": "ext_10k_pu_hiz_bbm",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "provenance": "ST_DS13737_REV10_TABLE26_P125_VERIFIED",
       "af_mode": "GPIO_PP",
       "exti_line": 4,
-      "io_structure": "FT",
-      "note": "nor_mux_en_n_ext_10k_pu"
+      "io_structure": "FT_fa",
+      "note": "nor_mux_en_n_ext_10k_pu",
+      "ds13737_table26_page": 125
     },
     {
       "pin_number": 57,
@@ -575,11 +598,12 @@
       "rev_b_signal": "PCM_MUX_SEL",
       "bus_id": null,
       "pull": "ext_10k_pd_u1_default",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "provenance": "ST_DS13737_REV10_TABLE26_P125_VERIFIED",
       "af_mode": "GPIO_PP",
       "exti_line": 5,
-      "io_structure": "FT",
-      "note": "pcm_mux_sel_ext_10k_pd"
+      "io_structure": "FT_havd",
+      "note": "pcm_mux_sel_ext_10k_pd",
+      "ds13737_table26_page": 125
     },
     {
       "pin_number": 61,
@@ -587,23 +611,25 @@
       "rev_b_signal": "MCLK_OSC_EN",
       "bus_id": null,
       "pull": "ext_10k_pd",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "provenance": "ST_DS13737_REV10_TABLE26_P126_VERIFIED",
       "af_mode": "GPIO_PP",
       "exti_line": 8,
-      "io_structure": "FT",
-      "note": "y3_mclk_osc_en_ext_10k_pd"
+      "io_structure": "FT_f",
+      "note": "y3_mclk_osc_en_ext_10k_pd",
+      "ds13737_table26_page": 126
     },
     {
       "pin_number": 25,
       "pin_name": "PC5",
       "rev_b_signal": "BB_RI_WAKE_WKUP5",
       "bus_id": null,
-      "pull": "gated_by_u46_sw1_m2_pin23_active_low_ext_10k_pu_on_u4",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
+      "pull": "u46_sn74lvc1g32dbvr_or_gate_push_pull_idle_high_m2_pin23_10k_pu_to_vdd_bb_1v8_sw",
+      "provenance": "ST_DS13737_REV10_TABLE26_P110_VERIFIED",
       "af_mode": "WKUP5_EXTI5",
       "exti_line": 5,
-      "io_structure": "FT_a",
-      "note": "m2_pin23_wake_on_wan_n_via_u46_sw1"
+      "io_structure": "FT_at",
+      "note": "m2_pin23_wake_on_wan_n_via_u46_or_gate_active_low_pc5_wkup5",
+      "ds13737_table26_page": 110
     },
     {
       "pin_number": 24,
@@ -613,9 +639,62 @@
       "pull": "ext_10k_pd_sense_npor",
       "af_mode": "EXTI4_IN",
       "exti_line": 4,
-      "io_structure": "FT_a",
-      "provenance": "DS13737_REV10_AUDITED_M1_VERIFIED_PIN_AF_EXTI",
-      "note": "monitors_post_u18_ap_npor_warm_reset_gate"
+      "io_structure": "FT_ha",
+      "provenance": "ST_DS13737_REV10_TABLE26_P110_VERIFIED",
+      "note": "monitors_post_u18_ap_npor_external_reset_defense_in_depth_paired_with_u24_wp_n_pc2",
+      "ds13737_table26_page": 110
+    },
+    {
+      "pin_number": 10,
+      "pin_name": "PC2",
+      "rev_b_signal": "U24_WP_N",
+      "bus_id": null,
+      "pull": "ext_10k_pd_to_gnd_fail_closed_wp_locked",
+      "provenance": "ST_DS13737_REV10_TABLE26_P107_VERIFIED",
+      "ds13737_table26_page": 107,
+      "af_mode": "GPIO_PP",
+      "exti_line": 2,
+      "io_structure": "FT_ha",
+      "note": "o2_structural_u24_pin3_wp_n_hardware_write_protect_requires_w25q256jweim_qe0_in_m2"
+    },
+    {
+      "pin_number": 15,
+      "pin_name": "PA1",
+      "rev_b_signal": "BB_RESET_N_DRV",
+      "bus_id": null,
+      "pull": "ext_100k_pd_on_nfet_gate_m2_pin67_internal_1v8_pu",
+      "provenance": "ST_DS13737_REV10_TABLE26_P108_VERIFIED",
+      "ds13737_table26_page": 108,
+      "af_mode": "GPIO_OD_NFET",
+      "exti_line": 1,
+      "io_structure": "FT_hat",
+      "note": "o3_m2_pin67_reset_n_open_drain_nfet_driver_zero_backpower_when_sw1_off"
+    },
+    {
+      "pin_number": 29,
+      "pin_name": "PB10",
+      "rev_b_signal": "BB_W_DISABLE1_N_DRV",
+      "bus_id": null,
+      "pull": "ext_100k_pd_on_nfet_gate_m2_pin8_10k_pu_to_vdd_bb_1v8_sw",
+      "provenance": "ST_DS13737_REV10_TABLE26_P114_VERIFIED",
+      "ds13737_table26_page": 114,
+      "af_mode": "GPIO_OD_NFET",
+      "exti_line": 10,
+      "io_structure": "FT_fhv",
+      "note": "o3_m2_pin8_w_disable1_n_open_drain_nfet_driver_10k_pu_to_vdd_bb_1v8_sw"
+    },
+    {
+      "pin_number": 36,
+      "pin_name": "PB15",
+      "rev_b_signal": "BB_FULL_CARD_PWR_OFF_N_DRV",
+      "bus_id": null,
+      "pull": "ext_100k_pd_on_nfet_gate_m2_pin6_10k_pu_to_vdd_bb_1v8_sw",
+      "provenance": "ST_DS13737_REV10_TABLE26_P115_VERIFIED",
+      "ds13737_table26_page": 115,
+      "af_mode": "GPIO_OD_NFET",
+      "exti_line": 15,
+      "io_structure": "FT_c",
+      "note": "o3_m2_pin6_full_card_power_off_n_open_drain_nfet_driver_10k_pu_to_vdd_bb_1v8_sw_ec_sets_ucpd_dbdis_1"
     }
   ],
   "datasheet_checks_closed": [
@@ -628,25 +707,25 @@
     {
       "id": "check_2_bootrom_spi_nor_offset",
       "status": "CLOSED",
-      "summary": "RK3588S BootROM SPI-NOR idbloader (RKNS magic) offset confirmed at 0x00008000 (32 KiB, sector 64 equivalent) inside boot_idb (0x00000000..0x00080000, 512 KiB). Mainline U-Boot flashes unified u-boot-rockchip-spi.bin at offset 0x0 (never split-flash legacy dd seek=64).",
-      "primary_citation": "Mainline U-Boot doc/board/rockchip/rockchip.rst, arch/arm/dts/rockchip-u-boot.dtsi (binman rkspi padding), tools/rkcommon.c"
+      "summary": "RK3588S BootROM SPI-NOR idbloader (RKNS V2 little-endian magic) offset confirmed at 0x00008000 (32 KiB, sector 64 equivalent) inside boot_idb (0x00000000..0x00080000, 512 KiB). Mainline U-Boot uses the RK3588S-specific rksd format at 0x8000 inside unified u-boot-rockchip-spi.bin flashed at offset 0x0 (never manually split-flash dd seek=64).",
+      "primary_citation": "Mainline U-Boot arch/arm/dts/rk3588s-u-boot.dtsi (binman rksd @ 0x8000 in unified SPI image), tools/rkcommon.c (V2 RKNS magic), doc/board/rockchip/rockchip.rst"
     },
     {
       "id": "check_3_ap_reset_sense_warm_reset",
       "status": "CLOSED",
-      "summary": "AP_RESET_SENSE assigned to U3.PC4 (LQFP-64 pin 24, EXTI4, FT_a, ext 10 kOhm PD) monitoring post-U18 AP_NPOR (U1.V42 / U5 RESETB). Distinct from all 7 existing IRQ EXTI lines (0,3,5,6,7,8,9) and polled PA8 (EXTI8).",
-      "primary_citation": "ST DS13737 Rev 10 LQFP-64 pinout (PC4 = pin 24, EXTI4); firmware/ec/src/zephyr_main.c irq_inputs[] lines {0,3,5,6,7,8,9} + polled PA8"
+      "summary": "Structurally closed across all 5 reset vectors (PMIC_RESETB, EC PB0, PSCI/CRU_GLB_SRST_FST, AP WDT, TSADC TSHUT): U3.PC2 (pin 10, FT_ha, ext 10 kOhm PD) drives U24.WP_N (pin 3) LOW with SRP0=1 + Block Protect active before AP_NPOR release (M2 switches U24 to QE=0 W25Q256JWEIM), preventing compromised AP writes prior to any internal CRU warm reset; U3.PC4 (pin 24, EXTI4, FT_ha) monitors post-U18 AP_NPOR (distinct from U5.40->U18.1 PMIC_RESETB) as external-reset defense-in-depth.",
+      "primary_citation": "Rockchip RK3588 TRM CRU/WDT/TSADC; ARM TF-A plat/rockchip/rk3588; Winbond W25Q256JW Rev J (QE=0 /WP + SRP0); ST DS13737 Rev 10 Table 26 pp.107,110"
     },
     {
       "id": "check_4_stm32u575rit6_ds13737_lqfp64",
       "status": "CLOSED",
-      "summary": "All 41 used U3 STM32U575RIT6 LQFP-64 non-SMPS pins (23 Rev A.2 + 18 u3_delta) audited with zero pin conflicts, zero EXTI collisions, exact AF4/AF5/AF6/AF7/SWD assignments, and power/GND/VBAT/VDDA/VSSA/VDDUSB/BOOT0 accounted for. Note: M2 Stage A PDF extraction will record verbatim Table 26 page numbers for the newly added u3_delta rows.",
-      "primary_citation": "ST DS13737 Rev 10 (sha256 f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345), stm32u575rit6.component-truth.json, Zephyr STM32U5 pinctrl definitions"
+      "summary": "ALL 64/64 pins of U3 STM32U575RIT6 LQFP-64 non-SMPS reconciled directly against ST DS13737 Rev 10 Table 26 (pp.104-127) and Fig. 24 (p.151): 23 Rev A.2 wired + 22 Rev B u3_delta (45 wired) + 11 system/power/ground incl. VCAP pin 30 (4.7 uF ESR < 20 mOhm) + 8 verified spare GPIOs = 64/64 with full ST I/O structures, 0 pin conflicts, 0 EXTI collisions.",
+      "primary_citation": "ST DS13737 Rev 10 (sha256 f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345) Table 26 pp.104-127, Fig. 12 p.93, Fig. 24 p.151"
     },
     {
       "id": "check_5_rk3588s_1253_ball_and_fu009_bsdl",
-      "status": "CLOSED",
-      "summary": "All 1,253 RK3588S balls audited programmatically (666 GND, 184 power across 69 rail groups incl. H34/J36 USB30_HOST2 PHY & AT10-AT14 USB20_*, 402 signal, 1 NC AK9) with 0 GND/power/signal conflicts. All 26/26 FU-009 PRELIMINARY_PINOUT_PENDING_FULL_BSDL balls reconciled; 4 LPDDR4X CA6/ODT_CA net-label checks flagged for M2 schematic; fits existing 8L 1+N+1 HDI stackup.",
+      "status": "CLOSED_INVENTORY_PARTIAL_FU009_M2_GATED",
+      "summary": "All 1,253 RK3588S balls audited programmatically (666 GND, 184 power across 69 rail groups incl. H34=PLDO2 1.8V & J36=PLDO1 0.85V, 402 signal, 1 NC AK9, 0 conflicts). FU-009 status split honestly: ball_inventory=CLOSED_1253_OF_1253, preliminary_26_reconciliation=PARTIAL_22_OF_26_4_OPEN_M2_DRAM_ODT_CA (AM2/H1/B7/A33 OPEN pending M2 LPDDR4X channel truth), supply_rail_mapping=MAPPED, stackup_8l_feasibility=PRELIMINARY_PENDING_M2_ROUTING (0/0 DRC required in M2).",
       "primary_citation": "designs/phase4a-carrier/rev-a-release/rk3588s-ballmap-rev1.1.json (Rockchip RK3588S Datasheet Rev 1.1, sha256 349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44)"
     }
   ],
@@ -654,10 +733,58 @@
     "u3_pin_number": 24,
     "u3_pin_name": "PC4",
     "u3_exti_line": 4,
-    "u3_io_structure": "FT_a (ST DS13737 Rev 10, 5 V tolerant powered, 1.8 V domain)",
+    "u3_io_structure": "FT_ha (ST DS13737 Rev 10 Table 26 p.110, 5 V tolerant powered, 1.8 V domain)",
     "pull": "ext_10k_pd_sense_npor",
-    "monitored_net": "AP_NPOR (post-U18 SN74LVC1G08DBVR output feeding U1.V42 NPOR / U5 RESETB)",
-    "warm_reset_gate_policy": "Any falling edge on PC4 (EXTI4) asserts AP reset-sense IRQ: EC immediately deasserts PB0 (AP_RST_REL_H=0), re-acquires U43 SPI3 (SEL=0, EN_N=0), re-verifies U24 boot_idb + active slot against TROPIC01 (U2), and releases PB0 only after attestation passes.",
+    "pmic_reset_net": "PMIC_RESETB (U5.40 -> U18.1 SN74LVC1G08DBVR input A; bidirectional PMIC reset net isolated upstream of U18 per RK806S \u00a74.1.4 p.28)",
+    "monitored_net": "AP_NPOR (post-U18.4 SN74LVC1G08DBVR output feeding U1.V42 NPOR only; distinct from pre-U18 PMIC_RESETB)",
+    "u24_wp_n_structural_lock": {
+      "u3_pin_number": 10,
+      "u3_pin_name": "PC2",
+      "u3_io_structure": "FT_ha (ST DS13737 Rev 10 Table 26 p.107)",
+      "u24_pin": "pin 3 (WP_N_IO2)",
+      "pull": "ext_10k_pd_to_gnd",
+      "fail_closed_state": "LOW (write-protected) at reset and throughout normal AP execution",
+      "w25q256_protection_mode": "QE=0 (requires W25Q256JWEIM M-suffix in M2 BOM; Rev A.2 W25Q256JWEIQ Q-suffix has factory-fixed QE=1), SRP0=1, SRP1=0, Block Protect locking boot_idb/boot_nor_a/boot_nor_b/recovery/env_meta_a/env_meta_b (0x00000000..0x01F80000) while PC2=LOW.",
+      "ota_mediation": "AP cannot directly modify EC-verified boot partitions on U24 during runtime. OTA writes to U24 occur ONLY under EC mediation while U3 holds AP_NPOR=LOW (PB0=0), owns U43 A-side (SEL=0, EN_N=0), raises PC2=HIGH, writes/verifies hashes against TROPIC01 (U2), and returns PC2=LOW before releasing PB0=1."
+    },
+    "reset_vectors_enumerated": [
+      {
+        "vector": "PMIC_RESETB",
+        "reaches_ap_npor": true,
+        "reaches_pc4_exti4": true,
+        "mitigation": "U5.40 drives U18.1 LOW -> U18.4 (AP_NPOR) falls -> U3.PC4 (EXTI4) ISR immediately deasserts PB0=0 (locking AP_NPOR LOW across short pulses), re-acquires U43 A-side, re-verifies U24 against U2 TROPIC01, and re-releases PB0=1.",
+        "primary_citation": "Rockchip RK806S Datasheet Rev 1.5 \u00a74.1.4 (p.28); rev-a-release/netlist-spec.json PMIC_RESETB (U5.40->U18.1) vs AP_NPOR (U18.4->U1.V42)"
+      },
+      {
+        "vector": "EC_PB0_RESET_HOLD",
+        "reaches_ap_npor": true,
+        "reaches_pc4_exti4": true,
+        "mitigation": "U3.PB0 (ext 10 kOhm PD) drives U18.2 LOW -> AP_NPOR held LOW deterministically during cold boot, EC watchdog recovery, or EC-mediated OTA until U24 attestation succeeds.",
+        "primary_citation": "ST DS13737 Rev 10 Table 26 p.110 (PB0 TT_ha); TI SCES217AA SN74LVC1G08DBVR (U18)"
+      },
+      {
+        "vector": "PSCI_SYSTEM_RESET_CRU_GLB_SRST_FST",
+        "reaches_ap_npor": false,
+        "reaches_pc4_exti4": false,
+        "mitigation": "RK3588S NPOR (V42) is input-only; PSCI SYSTEM_RESET writes CRU_GLB_SRST_FST internally without toggling AP_NPOR. Closed structurally in hardware by U3.PC2 -> U24.WP_N=LOW + SRP0=1 + BP: compromised AP cannot modify boot_idb/boot_nor_*/recovery/env_meta_* prior to warm reset, so BootROM can only re-execute already EC-attested immutable NOR images.",
+        "primary_citation": "Rockchip RK3588 TRM Part 1 Ch.2 CRU (CRU_GLB_SRST_FST / NPOR input-only); ARM TF-A plat/rockchip/rk3588/drivers/pmu/pmu.c rockchip_soc_soft_reset()"
+      },
+      {
+        "vector": "AP_WATCHDOG_CRU_RESET",
+        "reaches_ap_npor": false,
+        "reaches_pc4_exti4": false,
+        "mitigation": "Internal AP WDT triggers CRU global reset without asserting external AP_NPOR. Closed structurally by U24.WP_N=LOW hardware write-protect (immutable verified NOR content) plus EC 60 s ACK_BOOT_OK rollback watchdog.",
+        "primary_citation": "Rockchip RK3588 TRM Part 1 Ch.2 CRU (wdt_glb_srst) & Ch.16 WDT"
+      },
+      {
+        "vector": "TSADC_TSHUT_CRU_RESET",
+        "reaches_ap_npor": false,
+        "reaches_pc4_exti4": false,
+        "mitigation": "TSADC thermal shutdown (TSHUT) resets SoC via CRU (or optional PMIC TSHUT_PMIC). CRU path closed structurally by U24.WP_N=LOW hardware write-protect; PMIC shutdown path also caught by PC4/EXTI4 on restart.",
+        "primary_citation": "Rockchip RK3588 TRM Part 1 Ch.2 CRU (tsadc_tshut_crst) & Ch.21 TSADC"
+      }
+    ],
+    "warm_reset_gate_policy": "Two-layer closure: (1) Primary structural invariant against ALL AP-internal warm resets (PSCI/CRU, AP WDT, TSADC TSHUT) \u2014 U3.PC2 (pin 10, ext 10 kOhm PD) holds U24.WP_N (pin 3) LOW with SRP0=1 + Block Protect active (W25Q256JWEIM QE=0 in M2 BOM) before releasing AP_NPOR, making EC-verified boot partitions hardware-immutable while AP runs; OTA writes to U24 occur only while U3 holds AP_NPOR=LOW and owns U43 A-side. (2) External-reset defense-in-depth \u2014 U3.PC4 (pin 24, EXTI4) senses post-U18 AP_NPOR and immediately re-holds PB0=0 on any PMIC_RESETB event for full U24 re-verification against TROPIC01 (U2).",
     "existing_irq_exti_lines": [
       0,
       3,
@@ -673,78 +800,714 @@
   "u47_usb3_iso_wiring": {
     "iso_ref": "security.usb3_iso.U47",
     "mpn": "TMUXHS4212IRKSR",
-    "alternate_mpn": "HD3SS3212IRKSR",
+    "truth_pin_status": "PENDING_M2_TRUTH_PIN",
+    "alternate_note": "HD3SS3212IRKSR is NOT a 1.8 V drop-in alternate (requires 2.7-3.6 V VCC and level-shifted OEn if ever substituted; omitted from 1V8_AON BOM).",
     "package": "VQFN-20 (RKS, 2.5x4.5 mm)",
-    "ti_doc_ref": "TI SLASEP7 (TMUXHS4212, 13 GHz BW, 5 Ohm typ / 8.4 Ohm max RON, 180 uA active / <2 uA shutdown)",
-    "supply_rail": "1V8_AON (supports single 1.8 V or 3.3 V VCC; 1.8 V avoids level-shift on SW1)",
-    "en_pin": "OEn (pin 2, active-LOW): driven LOW when SW1=ON via open-drain N-FET/inverter; ext 10 kOhm PU to 1V8_AON holds OEn=HIGH (shutdown/Hi-Z) when SW1=OFF or unpowered",
-    "sel_pin": "SEL (pin 9): tied LOW to GND (selects Port A <-> Port B; Port C NC)",
-    "ioff_isolation": "Power-off isolation prevents back-powering when VCC=0 V; internal 1 MOhm weak PD on A-port biases idle lines safely",
+    "ti_doc_ref": "TI SLASEP7A (May 2022, TMUXHS4212: 13 GHz BW, 5 Ohm typ / 8.4 Ohm max RON, 1.8 V mode 1.71-1.98 V, ICC 180/250 uA, ISTDN 2/5 uA @ OEn=VCC, IHIZ,HS <= 5 uA)",
+    "supply_rail": "1V8_AON (explicitly listed in 1V8_AON.sinks; operates continuously on 1V8_AON)",
+    "mandatory_reserved_ties": "Pins 1 (RSVD1) and 10 (RSVD2) MUST be tied to VCC (1V8_AON) per TI SLASEP7A \u00a75 Table 5-1.",
+    "en_pin": "OEn (pin 2, active-LOW): driven push-pull (GPIO_PP) by U39A (SN74AUP2G14DCKR Schmitt inverter of SW1, net CELL_USB_nOE / KILL_CELL_ACTIVE_H, shared with U10.6 OE, with ext 10 kOhm PU R20 to 1V8_AON). Active-supply shutdown (VCC=1V8_AON, OEn=VCC) enforces ISTDN <= 5 uA and IHIZ,HS <= 5 uA (never relies on VCC=0 Ioff).",
+    "sel_pin": "SEL (pin 9): tied LOW to GND (selects Port A <-> Port B; Port C NC with internal 20 kOhm PD).",
     "ac_coupling_caps": "Place 2x 100 nF 0402/0201 X7R AC-coupling caps on U1 TX pairs (E41/D41 -> U47.A1p/A1n -> U4.37/35 USB_SS_RX). Do NOT duplicate external AC caps on RM520N-GL TX pairs (U4.31/29 -> U47.B0p/B0n -> U1.D42/C42) \u2014 RM520N-GL integrates internal TX AC caps (leave 0R/100nF dual-footprint for Rel-19 modules whose TX lacks internal caps).",
     "channel_map": {
-      "U1.C42 USB30_SSRXN": "U47.A0n <-> U47.B0n <- U4.29 USB_SS_TX_M",
-      "U1.D42 USB30_SSRXP": "U47.A0p <-> U47.B0p <- U4.31 USB_SS_TX_P",
-      "U1.D41 USB30_SSTXN": "U47.A1n <-> U47.B1n -> U4.35 USB_SS_RX_M (100 nF AC cap on U1 TX)",
-      "U1.E41 USB30_SSTXP": "U47.A1p <-> U47.B1p -> U4.37 USB_SS_RX_P (100 nF AC cap on U1 TX)"
+      "U1.C42 USB30_SSRXN": "U47.A0n (pin 4) <-> U47.B0n (pin 18) <- U4.29 USB_SS_TX_M",
+      "U1.D42 USB30_SSRXP": "U47.A0p (pin 3) <-> U47.B0p (pin 19) <- U4.31 USB_SS_TX_P",
+      "U1.D41 USB30_SSTXN": "U47.A1n (pin 8) <-> U47.B1n (pin 16) -> U4.35 USB_SS_RX_M (100 nF AC cap on U1 TX)",
+      "U1.E41 USB30_SSTXP": "U47.A1p (pin 7) <-> U47.B1p (pin 17) -> U4.37 USB_SS_RX_P (100 nF AC cap on U1 TX)"
     },
     "phy_power_balls": {
-      "H34": "PCIE20_SATA30_USB30_2_AVDD_1V8",
-      "J36": "PCIE20_SATA30_USB30_2_AVDD_0V85"
+      "H34": {
+        "pin_name": "PCIE20_SATA30_USB30_2_AVDD_1V8",
+        "source_rail": "VDD_USB3_PHY_1V8 (RK806S-5 U5 PLDO2, 1.8 V +/-3%, 300 mA max, free in Rev A.2)",
+        "filter": "120 Ohm @ 100 MHz ferrite bead + 4.7 uF + 1 uF + 100 nF 0201/0402 X5R"
+      },
+      "J36": {
+        "pin_name": "PCIE20_SATA30_USB30_2_AVDD_0V85",
+        "source_rail": "VDD_USB3_PHY_0V85 (RK806S-5 U5 PLDO1, 0.85 V +/-3%, 500 mA max, free in Rev A.2; completely independent of VDD_CPU_BIG_0V85 BUCK1 CPU DVFS)",
+        "filter": "120 Ohm @ 100 MHz ferrite bead + 4.7 uF + 1 uF + 100 nF 0201/0402 X5R"
+      }
     },
-    "usb2_companion_path": "U1.AW6 (USB20_HOST0_DP) / U1.AV6 (USB20_HOST0_DM) -> U10 (TS3USB221ARSER, SW1-gated OE) -> U4.7 (USB_DP) / U4.9 (USB_DM)",
+    "usb2_companion_path": {
+      "iso_ref": "radio.bb_usb_iso.U10",
+      "mpn": "TS3USB221ARSER",
+      "ap_side": "U1.AW6 (USB20_HOST0_DP) -> U10.8 (D+), U1.AV6 (USB20_HOST0_DM) -> U10.7 (D-)",
+      "modem_side": "U10.1 (1D+) -> U4.7 (USB_DP), U10.2 (1D-) -> U4.9 (USB_DM)",
+      "oe_control": "U10.6 (OE, active-LOW) driven push-pull by U39A (CELL_USB_nOE / KILL_CELL_ACTIVE_H, shared with U47.OEn); U10.9 (S) tied LOW (Port 1)",
+      "supply_rail": "VDD_3V3_IO (matching U1 AT10 USB20_AVDD_3V3)",
+      "split_companion_note": "xHCI USB30_HOST2 carries SuperSpeed (5 Gbps) while separate EHCI USB20_HOST0 carries HS (480 Mbps / EDL / RedCap); M5 ModemManager/killswitchd must bind both USB bus paths."
+    },
     "impedance_ohm": 90
   },
   "vcc_bb_3v7_power_path": {
     "rail_id": "VCC_BB_3V7",
-    "selected_topology": "TPS22975DSGR (6 A load switch directly off VSYS_NVDC, WSON-8-EP)",
-    "rejected_alternative": "TPS62A06DRLR (6 A synchronous buck-only: cannot boost above VIN; +49 mV UVLO margin vs +126 mV for TPS22975DSGR at VBAT=3.55 V, 3.0 A burst, plus inductor DCR & 2.2 MHz ripple)",
+    "selected_topology": "TI TPS259470ARPWR (5.5 A continuous True Reverse-Current Blocking ideal-diode eFuse, VQFN-HR 10-pin RPW 2.0x2.0 mm, Active Production, -40..+125 C)",
+    "rejected_alternatives": [
+      "TPS22975DSGR (6 A load switch: REJECTED in R2 because it lacks True Reverse-Current Blocking required by ADR 0010 \u00a73 and lacks hardware OVLO to bound VSYS <= 4.40 V)",
+      "TPS62A06DRLR (6 A synchronous buck-only: cannot boost above VIN; 67.5 mOhm effective path + inductor area/2.2 MHz ripple)"
+    ],
     "source_ref": "power.bb_sw.U9",
-    "ti_doc_ref": "TI SLVSDD0B (Sep. 2017, TPS22975: RON 16 mOhm typ / 27 mOhm max proxy, QOD 230 Ohm typ, VBIAS 2.5-5.7 V)",
-    "vbias_connection": "Tie VBIAS (pin 4) to VSYS_NVDC (keeps VBIAS == VIN across 3.3-4.36 V for minimum RON)",
-    "on_pin_gating": "ON (pin 3) gated by SW1 (KILL_SW_CELL) with ext 10 kOhm PD",
-    "bq25890_vreg_constraint": "CRITICAL: Lock BQ25890 REG06 VREG <= 4.208 V (4.192 V recommended) so VSYS_NVDC ceiling stays <= 4.36 V (< 4.40 V M.2 abs max). Never program VREG=4.352 V!",
-    "bulk_capacitance": "2x 220 uF low-ESR polymer/tantalum (ESR <= 25 mOhm each) + 3x 22 uF + 4x 100 nF X5R MLCCs placed right at U4 pins 2/4/70/72/74",
-    "reverse_current_note": "TPS22975DSGR lacks True Reverse Current Blocking (body diode conducts if VOUT > VIN); acceptable because U4 has zero independent power source and QOD (230 Ohm) discharges 440 uF with tau=101 ms on SW1 turn-off. Consider TPS22976 (RCB) if a backup cell ever shares VCC_BB_3V7.",
+    "truth_pin_status": "PENDING_M2_TRUTH_PIN",
+    "ti_doc_ref": "TI SLVSFC9C (Oct 2020, Revised May 2026; TPS259470ARPWR: VIN 2.7-23 V, 5.5 A cont, RON 28.2 mOhm typ @ 25C / 45.0 mOhm max @ 2.7-23 V 3 A -40..+125C, back-to-back ideal-diode RCB VREVTH -29.3 mV typ, OVLO VOV(R) 1.183/1.20/1.223 V 1.2 us typ, ILIM 0.5-6 A)",
+    "en_uvlo_pin_gating": "EN/UVLO (pin 1) hardware-gated by SW1 (KILL_SW_CELL): when SW1=OFF, NFET clamps EN/UVLO=0 V (< VSD(F)=0.45 V -> ISD 4.4 uA typ / 28.7 uA max, full hardware cutoff); when SW1=ON, VSYS divider sets hardware UVLO falling=3.25 V / rising=3.58 V as backup to EC cutoff.",
+    "ovlo_hardware_protection": {
+      "target_nom_v": 4.296,
+      "resistor_divider": "R_OV1 = 258 kOhm 0.1% (top) / R_OV2 = 100 kOhm 0.1% (bottom) -> ratio 3.580 +/-0.0052",
+      "v_ovlo_rising_min_v": 4.229,
+      "v_ovlo_rising_typ_v": 4.296,
+      "v_ovlo_rising_max_v": 4.385,
+      "margin_below_4v40_min_mv": 15.0,
+      "margin_below_4v40_typ_mv": 104.0,
+      "v_ovlo_falling_typ_v": 3.902,
+      "response_time_us_typ": 1.2
+    },
+    "ilim_and_dvdt": {
+      "ilim_a": 5.0,
+      "r_ilm_ohm": "665 Ohm 1% (RILM = 3334 / ILIM per TI SLVSFC9C Eq. 5; scalable fast-trip 2x ILIM = 10 A)",
+      "itimer": "C_ITIMER selected for transient blanking of 4 A RF bursts without nuisance trips",
+      "dvdt_soft_start": "C_dVdT = 4.7 nF -> ~1 V/ms (~3.7 ms ramp into 506 uF bulk+MLCC -> ~0.51 A inrush, preventing VSYS_NVDC sag on hot enable)"
+    },
+    "bq25890_vreg_and_ec_inhibit_policy": {
+      "ti_bq25890_doc_ref": "TI SLUSC86D (Oct 2022) \u00a78.5 p.11: RON(BATFET)=11 mOhm typ / 19 mOhm max (-40..+125C), VSYS(MAX)=4.40 V typ / 4.42 V max at VBAT=4.35 V unloaded, REG06 POR/watchdog default=4.208 V +/-0.5%, IBAT(FET_OCP)=9 A <= 1 s / 6 A cont, ISYS buck=5 A",
+      "mandatory_m4_vreg_cap": "Lock BQ25890 REG06 <= 4.192 V (4.144 V recommended for >= 85 mV nuisance-trip margin below V_OVLO(R)min = 4.229 V at zero load). Never program VREG=4.352 V!",
+      "mandatory_m4_low_batt_policy": "Kelvin-sensed VBAT_SENSE (U6 BAT pins 13/14 & INA232 U27): (1) VBAT_SENSE < 3.65 V (battery-only) -> EC interrupts AP for cellular TX back-off (<= 1.5 A cap, keeping >= 3.348 V / +213 mV margin); (2) VBAT_SENSE < 3.55 V (battery-only) -> EC deliberately inhibits cellular via BB_W_DISABLE1_N=LOW and BB_FULL_CARD_PWR_OFF_N=LOW (keeping AP/EC alive down to 3.30 V pack cutoff). Guarantee: whenever U4 is operating, VCC_BB_3V7 stays strictly within 3.135-4.385 V (< 4.40 V)."
+    },
+    "fault_and_edge_cases": {
+      "hot_insertion": "U9 dV/dt soft-start (~0.51 A into 506 uF) + active current limit prevents VSYS collapse; RCB blocks reverse current if a pre-charged card/bulk is present.",
+      "charger_watchdog_or_por_reset": "BQ25890 watchdog (40 s default) or POR resets REG06 to 4.208 V (+/-0.5% -> 4.299 V max unloaded); U9 hardware OVLO (<= 4.385 V < 4.40 V) protects U4 autonomously even if EC is hung.",
+      "forbidden_vreg_4v352_or_4v35_pack": "Pre-charged 4.35 V pack or forbidden REG06=4.352 V pushes unloaded VSYS to 4.40-4.42 V (SLUSC86D p.11); U9 OVLO disconnects U4 within 1.2 us typ at <= 4.385 V.",
+      "source_collapse_with_440uf_bulk": "TPS259470 back-to-back ideal-diode FETs enter RCB within microseconds when VIN - VOUT < VREVTH (-29.3 mV typ), blocking all 440 uF bulk discharge back into collapsing VSYS_NVDC (IREVLKG(OFF) = 4.86 uA typ).",
+      "sw1_off_discharge": "SW1=OFF clamps U9 EN/UVLO=0 V (ISD 4.4 uA typ) and opens U48 (VDD_BB_1V8_SW -> 0 V via 150 Ohm QOD); optional 1 kOhm bleed on VCC_BB_3V7 or module internal load discharges 440 uF cleanly with zero reverse flow to VSYS_NVDC."
+    },
+    "bulk_capacitance_and_ripple_budget": {
+      "requirement": "< 100 mVpp ripple per RM520N-GL Table 36 p.65 & RM255C-GL Table 35 p.62",
+      "bypass_network": "2x 220 uF low-ESR polymer (<= 25 mOhm ESR each -> 12.5 mOhm parallel) + 3x 22 uF X5R + Quectel MLCC array (100 nF, 6.8 nF, 220 pF, 68 pF, 15 pF, 9.1 pF, 4.7 pF) + 5 V working TVS right at U4 pins 2/4/70/72/74; VCC trace >= 3 mm wide.",
+      "ripple_analysis": "BQ25890 1.5 MHz steady buck ripple attenuated through U9 RON + 506 uF bank to < 10 mVpp. Worst-case 0->3 A (RM520N-GL) / 0->4 A (RM255C-GL) RF burst ESR step across 12.5 mOhm || MLCC array = 37.5 mV / 50.0 mV + ~25-35 mV loop-response droop = < 85 mVpp (< 100 mV spec; SPICE + bench oscilloscope validation in M2/Phase 5)."
+    },
+    "vsys_burst_reconciliation": {
+      "algebraic_sum_sinks_ma": 8050.0,
+      "sink_breakdown_ma": {
+        "power.pmic.U5_rated_max": 3400.0,
+        "power.bb_sw.U9_peak_rm255c": 4000.0,
+        "power.wifi_buckboost.U29_input_burst": 650.0
+      },
+      "coexistence_derated_burst_ma": 7000.0,
+      "vsys_i_rated_ma": 9000.0,
+      "vbat_pack_i_rated_ma": 10000.0,
+      "coexistence_derating_policy": "Explicit coexistence/duty-cycle de-rating policy: during <= 1 s 4.0 A cellular peak burst (RM255C-GL; 3.0 A cont RM520N-GL), AP thermal/power governor caps U5 PMIC draw <= 2.5 A and Wi-Fi coexistence caps U29 <= 0.5 A -> 7.0 A coincident peak <= 7.65 A (85% of BQ25890 9.0 A <= 1 s BATFET IBAT(FET_OCP) per SLUSC86D \u00a78.3; steady <= 1.75 A vs 5.0 A buck / 6.0 A continuous BATFET). Rev B bench bring-up REQUIRES USB-PD 9 V/3 A (27 W) or 12 V/3 A (36 W) adapter input."
+    },
+    "declared_rail_bounds": {
+      "v_nom_v": 3.76,
+      "v_tol_pct": 16.5,
+      "v_min_v": 3.1396,
+      "v_max_v": 4.3804,
+      "i_rated_ma": 5500.0,
+      "load_ma_steady": 450.0,
+      "load_ma_burst": 4000.0
+    },
     "dropout_math": {
-      "r_vbat_to_vsys_mohm": 34.0,
-      "r_tps22975_plus_pcb_max_mohm": 42.0,
-      "r_tps62a06_buck_plus_dcr_pcb_max_mohm": 67.5,
-      "low_batt_3v55_3a_5g_burst": {
-        "vsys_v": 3.387,
-        "tps22975_min_v": 3.261,
-        "tps22975_margin_above_3v135_mv": 126,
-        "tps62a06_min_v": 3.184,
-        "tps62a06_margin_above_3v135_mv": 49
-      },
-      "low_batt_3v55_1v5_redcap_burst": {
-        "vsys_v": 3.438,
-        "tps22975_min_v": 3.375,
-        "tps22975_margin_above_3v135_mv": 240,
-        "tps62a06_min_v": 3.337,
-        "tps22975_vs_buck_advantage_mv": 38
-      },
-      "nom_batt_3v70_3a_5g_burst": {
-        "vsys_v": 3.537,
-        "tps22975_min_v": 3.411,
-        "tps22975_margin_above_3v135_mv": 276
-      },
-      "upper_rail_vreg_4v208": {
-        "vsys_max_v": 4.36,
-        "margin_below_4v40_mv": 40
-      }
+      "r_vbat_to_vsys_max_mohm": 34.0,
+      "r_tps259470_ron_typ_mohm": 28.2,
+      "r_tps259470_ron_max_mohm": 45.0,
+      "r_pcb_vcc_bb_mohm": 15.0,
+      "r_u9_plus_pcb_max_mohm": 60.0,
+      "matrix": [
+        {
+          "mode": "battery_only_coex_1v8a_sys",
+          "vbat_pack_v": 3.2725,
+          "i_sys_a": 1.8,
+          "loads": {
+            "0.0A": {
+              "vsys_v": 3.2113,
+              "vcc_bb_max_ron_v": 3.2113,
+              "vcc_bb_typ_ron_v": 3.2113,
+              "margin_above_3v135_mv": 76.3,
+              "disposition": "EC_INHIBIT_CELLULAR_OFF"
+            },
+            "1.5A": {
+              "vsys_v": 3.1603,
+              "vcc_bb_max_ron_v": 3.0703,
+              "vcc_bb_typ_ron_v": 3.0955,
+              "margin_above_3v135_mv": -64.7,
+              "disposition": "EC_INHIBIT_CELLULAR_OFF"
+            },
+            "3.0A": {
+              "vsys_v": 3.1093,
+              "vcc_bb_max_ron_v": 2.9293,
+              "vcc_bb_typ_ron_v": 2.9797,
+              "margin_above_3v135_mv": -205.7,
+              "disposition": "EC_INHIBIT_CELLULAR_OFF"
+            },
+            "4.0A": {
+              "vsys_v": 3.0753,
+              "vcc_bb_max_ron_v": 2.8353,
+              "vcc_bb_typ_ron_v": 2.9025,
+              "margin_above_3v135_mv": -299.7,
+              "disposition": "EC_INHIBIT_CELLULAR_OFF"
+            }
+          }
+        },
+        {
+          "mode": "battery_only_coex_1v8a_sys",
+          "vbat_pack_v": 3.55,
+          "i_sys_a": 1.8,
+          "loads": {
+            "0.0A": {
+              "vsys_v": 3.4888,
+              "vcc_bb_max_ron_v": 3.4888,
+              "vcc_bb_typ_ron_v": 3.4888,
+              "margin_above_3v135_mv": 353.8,
+              "disposition": "OPERATING_PASS"
+            },
+            "1.5A": {
+              "vsys_v": 3.4378,
+              "vcc_bb_max_ron_v": 3.3478,
+              "vcc_bb_typ_ron_v": 3.373,
+              "margin_above_3v135_mv": 212.8,
+              "disposition": "OPERATING_PASS"
+            },
+            "3.0A": {
+              "vsys_v": 3.3868,
+              "vcc_bb_max_ron_v": 3.2068,
+              "vcc_bb_typ_ron_v": 3.2572,
+              "margin_above_3v135_mv": 71.8,
+              "disposition": "EC_TX_BACKOFF_CAP_1V5A"
+            },
+            "4.0A": {
+              "vsys_v": 3.3528,
+              "vcc_bb_max_ron_v": 3.1128,
+              "vcc_bb_typ_ron_v": 3.18,
+              "margin_above_3v135_mv": -22.2,
+              "disposition": "EC_TX_BACKOFF_CAP_1V5A"
+            }
+          }
+        },
+        {
+          "mode": "battery_only_coex_1v8a_sys",
+          "vbat_pack_v": 3.6,
+          "i_sys_a": 1.8,
+          "loads": {
+            "0.0A": {
+              "vsys_v": 3.5388,
+              "vcc_bb_max_ron_v": 3.5388,
+              "vcc_bb_typ_ron_v": 3.5388,
+              "margin_above_3v135_mv": 403.8,
+              "disposition": "OPERATING_PASS"
+            },
+            "1.5A": {
+              "vsys_v": 3.4878,
+              "vcc_bb_max_ron_v": 3.3978,
+              "vcc_bb_typ_ron_v": 3.423,
+              "margin_above_3v135_mv": 262.8,
+              "disposition": "OPERATING_PASS"
+            },
+            "3.0A": {
+              "vsys_v": 3.4368,
+              "vcc_bb_max_ron_v": 3.2568,
+              "vcc_bb_typ_ron_v": 3.3072,
+              "margin_above_3v135_mv": 121.8,
+              "disposition": "EC_TX_BACKOFF_CAP_1V5A"
+            },
+            "4.0A": {
+              "vsys_v": 3.4028,
+              "vcc_bb_max_ron_v": 3.1628,
+              "vcc_bb_typ_ron_v": 3.23,
+              "margin_above_3v135_mv": 27.8,
+              "disposition": "EC_TX_BACKOFF_CAP_1V5A"
+            }
+          }
+        },
+        {
+          "mode": "battery_only_coex_1v8a_sys",
+          "vbat_pack_v": 3.65,
+          "i_sys_a": 1.8,
+          "loads": {
+            "0.0A": {
+              "vsys_v": 3.5888,
+              "vcc_bb_max_ron_v": 3.5888,
+              "vcc_bb_typ_ron_v": 3.5888,
+              "margin_above_3v135_mv": 453.8,
+              "disposition": "OPERATING_PASS"
+            },
+            "1.5A": {
+              "vsys_v": 3.5378,
+              "vcc_bb_max_ron_v": 3.4478,
+              "vcc_bb_typ_ron_v": 3.473,
+              "margin_above_3v135_mv": 312.8,
+              "disposition": "OPERATING_PASS"
+            },
+            "3.0A": {
+              "vsys_v": 3.4868,
+              "vcc_bb_max_ron_v": 3.3068,
+              "vcc_bb_typ_ron_v": 3.3572,
+              "margin_above_3v135_mv": 171.8,
+              "disposition": "OPERATING_PASS"
+            },
+            "4.0A": {
+              "vsys_v": 3.4528,
+              "vcc_bb_max_ron_v": 3.2128,
+              "vcc_bb_typ_ron_v": 3.28,
+              "margin_above_3v135_mv": 77.8,
+              "disposition": "OPERATING_PASS"
+            }
+          }
+        },
+        {
+          "mode": "battery_only_coex_1v8a_sys",
+          "vbat_pack_v": 3.7,
+          "i_sys_a": 1.8,
+          "loads": {
+            "0.0A": {
+              "vsys_v": 3.6388,
+              "vcc_bb_max_ron_v": 3.6388,
+              "vcc_bb_typ_ron_v": 3.6388,
+              "margin_above_3v135_mv": 503.8,
+              "disposition": "OPERATING_PASS"
+            },
+            "1.5A": {
+              "vsys_v": 3.5878,
+              "vcc_bb_max_ron_v": 3.4978,
+              "vcc_bb_typ_ron_v": 3.523,
+              "margin_above_3v135_mv": 362.8,
+              "disposition": "OPERATING_PASS"
+            },
+            "3.0A": {
+              "vsys_v": 3.5368,
+              "vcc_bb_max_ron_v": 3.3568,
+              "vcc_bb_typ_ron_v": 3.4072,
+              "margin_above_3v135_mv": 221.8,
+              "disposition": "OPERATING_PASS"
+            },
+            "4.0A": {
+              "vsys_v": 3.5028,
+              "vcc_bb_max_ron_v": 3.2628,
+              "vcc_bb_typ_ron_v": 3.33,
+              "margin_above_3v135_mv": 127.8,
+              "disposition": "OPERATING_PASS"
+            }
+          }
+        },
+        {
+          "mode": "battery_only_coex_1v8a_sys",
+          "vbat_pack_v": 4.35,
+          "i_sys_a": 1.8,
+          "loads": {
+            "0.0A": {
+              "vsys_v": 4.2888,
+              "vcc_bb_max_ron_v": 4.2888,
+              "vcc_bb_typ_ron_v": 4.2888,
+              "margin_above_3v135_mv": 1153.8,
+              "disposition": "OPERATING_PASS"
+            },
+            "1.5A": {
+              "vsys_v": 4.2378,
+              "vcc_bb_max_ron_v": 4.1478,
+              "vcc_bb_typ_ron_v": 4.173,
+              "margin_above_3v135_mv": 1012.8,
+              "disposition": "OPERATING_PASS"
+            },
+            "3.0A": {
+              "vsys_v": 4.1868,
+              "vcc_bb_max_ron_v": 4.0068,
+              "vcc_bb_typ_ron_v": 4.0572,
+              "margin_above_3v135_mv": 871.8,
+              "disposition": "OPERATING_PASS"
+            },
+            "4.0A": {
+              "vsys_v": 4.1528,
+              "vcc_bb_max_ron_v": 3.9128,
+              "vcc_bb_typ_ron_v": 3.98,
+              "margin_above_3v135_mv": 777.8,
+              "disposition": "OPERATING_PASS"
+            }
+          }
+        },
+        {
+          "mode": "battery_only_heavy_2v5a_sys",
+          "vbat_pack_v": 3.2725,
+          "i_sys_a": 2.5,
+          "loads": {
+            "0.0A": {
+              "vsys_v": 3.1875,
+              "vcc_bb_max_ron_v": 3.1875,
+              "vcc_bb_typ_ron_v": 3.1875,
+              "margin_above_3v135_mv": 52.5,
+              "disposition": "EC_INHIBIT_CELLULAR_OFF"
+            },
+            "1.5A": {
+              "vsys_v": 3.1365,
+              "vcc_bb_max_ron_v": 3.0465,
+              "vcc_bb_typ_ron_v": 3.0717,
+              "margin_above_3v135_mv": -88.5,
+              "disposition": "EC_INHIBIT_CELLULAR_OFF"
+            },
+            "3.0A": {
+              "vsys_v": 3.0855,
+              "vcc_bb_max_ron_v": 2.9055,
+              "vcc_bb_typ_ron_v": 2.9559,
+              "margin_above_3v135_mv": -229.5,
+              "disposition": "EC_INHIBIT_CELLULAR_OFF"
+            },
+            "4.0A": {
+              "vsys_v": 3.0515,
+              "vcc_bb_max_ron_v": 2.8115,
+              "vcc_bb_typ_ron_v": 2.8787,
+              "margin_above_3v135_mv": -323.5,
+              "disposition": "EC_INHIBIT_CELLULAR_OFF"
+            }
+          }
+        },
+        {
+          "mode": "battery_only_heavy_2v5a_sys",
+          "vbat_pack_v": 3.55,
+          "i_sys_a": 2.5,
+          "loads": {
+            "0.0A": {
+              "vsys_v": 3.465,
+              "vcc_bb_max_ron_v": 3.465,
+              "vcc_bb_typ_ron_v": 3.465,
+              "margin_above_3v135_mv": 330.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "1.5A": {
+              "vsys_v": 3.414,
+              "vcc_bb_max_ron_v": 3.324,
+              "vcc_bb_typ_ron_v": 3.3492,
+              "margin_above_3v135_mv": 189.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "3.0A": {
+              "vsys_v": 3.363,
+              "vcc_bb_max_ron_v": 3.183,
+              "vcc_bb_typ_ron_v": 3.2334,
+              "margin_above_3v135_mv": 48.0,
+              "disposition": "EC_TX_BACKOFF_CAP_1V5A"
+            },
+            "4.0A": {
+              "vsys_v": 3.329,
+              "vcc_bb_max_ron_v": 3.089,
+              "vcc_bb_typ_ron_v": 3.1562,
+              "margin_above_3v135_mv": -46.0,
+              "disposition": "EC_TX_BACKOFF_CAP_1V5A"
+            }
+          }
+        },
+        {
+          "mode": "battery_only_heavy_2v5a_sys",
+          "vbat_pack_v": 3.6,
+          "i_sys_a": 2.5,
+          "loads": {
+            "0.0A": {
+              "vsys_v": 3.515,
+              "vcc_bb_max_ron_v": 3.515,
+              "vcc_bb_typ_ron_v": 3.515,
+              "margin_above_3v135_mv": 380.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "1.5A": {
+              "vsys_v": 3.464,
+              "vcc_bb_max_ron_v": 3.374,
+              "vcc_bb_typ_ron_v": 3.3992,
+              "margin_above_3v135_mv": 239.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "3.0A": {
+              "vsys_v": 3.413,
+              "vcc_bb_max_ron_v": 3.233,
+              "vcc_bb_typ_ron_v": 3.2834,
+              "margin_above_3v135_mv": 98.0,
+              "disposition": "EC_TX_BACKOFF_CAP_1V5A"
+            },
+            "4.0A": {
+              "vsys_v": 3.379,
+              "vcc_bb_max_ron_v": 3.139,
+              "vcc_bb_typ_ron_v": 3.2062,
+              "margin_above_3v135_mv": 4.0,
+              "disposition": "EC_TX_BACKOFF_CAP_1V5A"
+            }
+          }
+        },
+        {
+          "mode": "battery_only_heavy_2v5a_sys",
+          "vbat_pack_v": 3.65,
+          "i_sys_a": 2.5,
+          "loads": {
+            "0.0A": {
+              "vsys_v": 3.565,
+              "vcc_bb_max_ron_v": 3.565,
+              "vcc_bb_typ_ron_v": 3.565,
+              "margin_above_3v135_mv": 430.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "1.5A": {
+              "vsys_v": 3.514,
+              "vcc_bb_max_ron_v": 3.424,
+              "vcc_bb_typ_ron_v": 3.4492,
+              "margin_above_3v135_mv": 289.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "3.0A": {
+              "vsys_v": 3.463,
+              "vcc_bb_max_ron_v": 3.283,
+              "vcc_bb_typ_ron_v": 3.3334,
+              "margin_above_3v135_mv": 148.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "4.0A": {
+              "vsys_v": 3.429,
+              "vcc_bb_max_ron_v": 3.189,
+              "vcc_bb_typ_ron_v": 3.2562,
+              "margin_above_3v135_mv": 54.0,
+              "disposition": "OPERATING_PASS"
+            }
+          }
+        },
+        {
+          "mode": "battery_only_heavy_2v5a_sys",
+          "vbat_pack_v": 3.7,
+          "i_sys_a": 2.5,
+          "loads": {
+            "0.0A": {
+              "vsys_v": 3.615,
+              "vcc_bb_max_ron_v": 3.615,
+              "vcc_bb_typ_ron_v": 3.615,
+              "margin_above_3v135_mv": 480.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "1.5A": {
+              "vsys_v": 3.564,
+              "vcc_bb_max_ron_v": 3.474,
+              "vcc_bb_typ_ron_v": 3.4992,
+              "margin_above_3v135_mv": 339.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "3.0A": {
+              "vsys_v": 3.513,
+              "vcc_bb_max_ron_v": 3.333,
+              "vcc_bb_typ_ron_v": 3.3834,
+              "margin_above_3v135_mv": 198.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "4.0A": {
+              "vsys_v": 3.479,
+              "vcc_bb_max_ron_v": 3.239,
+              "vcc_bb_typ_ron_v": 3.3062,
+              "margin_above_3v135_mv": 104.0,
+              "disposition": "OPERATING_PASS"
+            }
+          }
+        },
+        {
+          "mode": "battery_only_heavy_2v5a_sys",
+          "vbat_pack_v": 4.35,
+          "i_sys_a": 2.5,
+          "loads": {
+            "0.0A": {
+              "vsys_v": 4.265,
+              "vcc_bb_max_ron_v": 4.265,
+              "vcc_bb_typ_ron_v": 4.265,
+              "margin_above_3v135_mv": 1130.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "1.5A": {
+              "vsys_v": 4.214,
+              "vcc_bb_max_ron_v": 4.124,
+              "vcc_bb_typ_ron_v": 4.1492,
+              "margin_above_3v135_mv": 989.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "3.0A": {
+              "vsys_v": 4.163,
+              "vcc_bb_max_ron_v": 3.983,
+              "vcc_bb_typ_ron_v": 4.0334,
+              "margin_above_3v135_mv": 848.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "4.0A": {
+              "vsys_v": 4.129,
+              "vcc_bb_max_ron_v": 3.889,
+              "vcc_bb_typ_ron_v": 3.9562,
+              "margin_above_3v135_mv": 754.0,
+              "disposition": "OPERATING_PASS"
+            }
+          }
+        },
+        {
+          "mode": "adapter_usbpd_low_batt_3v2725_sysmin_3v7",
+          "vbat_pack_v": 3.2725,
+          "vsys_source_v": 3.7,
+          "note": "BQ25890 buck regulates VSYS >= 3.70 V (REG03 SYS_MIN=3.7V); 4A peak draws supplement",
+          "loads": {
+            "0.0A": {
+              "vsys_v": 3.7,
+              "vcc_bb_max_ron_v": 3.7,
+              "margin_above_3v135_mv": 565.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "1.5A": {
+              "vsys_v": 3.7,
+              "vcc_bb_max_ron_v": 3.61,
+              "margin_above_3v135_mv": 475.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "3.0A": {
+              "vsys_v": 3.7,
+              "vcc_bb_max_ron_v": 3.52,
+              "margin_above_3v135_mv": 385.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "4.0A": {
+              "vsys_v": 3.7,
+              "vcc_bb_max_ron_v": 3.46,
+              "margin_above_3v135_mv": 325.0,
+              "disposition": "OPERATING_PASS"
+            }
+          }
+        },
+        {
+          "mode": "adapter_usbpd_nom_batt_3v70",
+          "vbat_pack_v": 3.7,
+          "vsys_source_v": 3.75,
+          "note": "BQ25890 buck regulates VSYS ~ VBAT + 50 mV; 5A converter + BATFET supplement up to 9A",
+          "loads": {
+            "0.0A": {
+              "vsys_v": 3.75,
+              "vcc_bb_max_ron_v": 3.75,
+              "margin_above_3v135_mv": 615.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "1.5A": {
+              "vsys_v": 3.75,
+              "vcc_bb_max_ron_v": 3.66,
+              "margin_above_3v135_mv": 525.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "3.0A": {
+              "vsys_v": 3.75,
+              "vcc_bb_max_ron_v": 3.57,
+              "margin_above_3v135_mv": 435.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "4.0A": {
+              "vsys_v": 3.75,
+              "vcc_bb_max_ron_v": 3.51,
+              "margin_above_3v135_mv": 375.0,
+              "disposition": "OPERATING_PASS"
+            }
+          }
+        },
+        {
+          "mode": "adapter_usbpd_vreg_4v144_ec_rec_unloaded",
+          "vbat_pack_v": 4.144,
+          "vsys_source_v": 4.214,
+          "note": "EC recommended VREG=4.144 V (+/-0.5%) + 70 mV max unloaded delta = 4.214 V < V_OVLO(R)min 4.229 V (zero nuisance trip)",
+          "loads": {
+            "0.0A": {
+              "vsys_v": 4.214,
+              "vcc_bb_max_ron_v": 4.214,
+              "margin_above_3v135_mv": 1079.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "1.5A": {
+              "vsys_v": 4.214,
+              "vcc_bb_max_ron_v": 4.124,
+              "margin_above_3v135_mv": 989.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "3.0A": {
+              "vsys_v": 4.214,
+              "vcc_bb_max_ron_v": 4.034,
+              "margin_above_3v135_mv": 899.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "4.0A": {
+              "vsys_v": 4.214,
+              "vcc_bb_max_ron_v": 3.974,
+              "margin_above_3v135_mv": 839.0,
+              "disposition": "OPERATING_PASS"
+            }
+          }
+        },
+        {
+          "mode": "adapter_usbpd_vreg_4v208_por_unloaded",
+          "vbat_pack_v": 4.208,
+          "vsys_source_v": 4.299,
+          "note": "BQ25890 POR/watchdog default VREG=4.208 V (+0.5% + 70 mV = 4.299 V); OVLO bounds VCC_BB <= 4.385 V < 4.40 V",
+          "loads": {
+            "0.0A": {
+              "vsys_v": 4.299,
+              "vcc_bb_max_ron_v": 0.0,
+              "margin_above_3v135_mv": null,
+              "disposition": "OVLO_TRIP_OFF_PROTECTED_BELOW_4V40"
+            },
+            "1.5A": {
+              "vsys_v": 4.299,
+              "vcc_bb_max_ron_v": 4.209,
+              "margin_above_3v135_mv": 1074.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "3.0A": {
+              "vsys_v": 4.299,
+              "vcc_bb_max_ron_v": 4.119,
+              "margin_above_3v135_mv": 984.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "4.0A": {
+              "vsys_v": 4.299,
+              "vcc_bb_max_ron_v": 4.059,
+              "margin_above_3v135_mv": 924.0,
+              "disposition": "OPERATING_PASS"
+            }
+          }
+        },
+        {
+          "mode": "adapter_usbpd_precharged_4v35_unloaded",
+          "vbat_pack_v": 4.35,
+          "vsys_source_v": 4.42,
+          "note": "TI SLUSC86D \u00a78.5 p.11 VSYS(MAX)=4.40 V typ / 4.42 V max at VBAT=4.35 V unloaded -> TPS259470 OVLO trips OFF at <= 4.385 V (< 4.40 V) in 1.2 us typ!",
+          "loads": {
+            "0.0A": {
+              "vsys_v": 4.42,
+              "vcc_bb_max_ron_v": 0.0,
+              "margin_above_3v135_mv": null,
+              "disposition": "OVLO_TRIP_OFF_PROTECTED_BELOW_4V40"
+            },
+            "1.5A": {
+              "vsys_v": 4.42,
+              "vcc_bb_max_ron_v": 4.33,
+              "margin_above_3v135_mv": 1195.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "3.0A": {
+              "vsys_v": 4.42,
+              "vcc_bb_max_ron_v": 4.24,
+              "margin_above_3v135_mv": 1105.0,
+              "disposition": "OPERATING_PASS"
+            },
+            "4.0A": {
+              "vsys_v": 4.42,
+              "vcc_bb_max_ron_v": 4.18,
+              "margin_above_3v135_mv": 1045.0,
+              "disposition": "OPERATING_PASS"
+            }
+          }
+        }
+      ]
     }
   },
   "m2_key_b_pinout_cross_check": {
     "socket_ref": "radio.baseband.U4",
     "form_factor": "M.2 Socket 2 Key-B 3052 (75-pin, 0.5 mm pitch, notch pins 12-19)",
-    "primary_module": "Quectel RM520N-GL (-AA universal USB/PCIe SKU; NOT PCIe-only -AP)",
-    "voice_pcm_alternate_module": "Quectel RM520N-EU / EM060K-GL / RM255C-GL (0-Ohm PCM bridge populated)",
-    "redcap_alternate_module": "Quectel RM255C-GL (3GPP Rel-17 5G SA RedCap, 223/123 Mbps, 1T2R, USB 2.0 only)",
-    "rel19_upgrade_path": "Drop-in ready for 2027-2028 zero-NDA Sub-6 5G Rel-19 M.2 Key-B modules",
+    "primary_module": "Quectel RM520N-GL (-AA universal USB/PCIe SKU; NOT PCIe-only -AP; Hardware Design V1.0, 2022-07-15, Released)",
+    "redcap_alternate_module": "Quectel RM255C-GL (3GPP Rel-17 5G SA RedCap, 223/123 Mbps, 1T2R, USB 2.0 only; Hardware Design V1.0.0 Preliminary 2023-08-25; final production PDF SKU binding tracked in M2)",
+    "voice_pcm_alternate_module": "Quectel RM520N-EU / EM060K-GL / verified voice-enabled RM255C-GL (populate 4x 0-Ohm R_PCM_* ONLY after confirming pin 24 PCM_DOUT vs VDDIO_1V8 mode)",
+    "rel19_upgrade_path": "Drop-in mechanical/electrical design goal for future 2027-2028 zero-NDA Sub-6 5G Rel-19 M.2 Key-B modules (pending selected part)",
+    "truth_pin_status": "PENDING_M2_TRUTH_PIN",
+    "position_count": 75,
     "supply_voltage_v": {
       "min": 3.135,
       "nominal": 3.7,
       "max": 4.4,
+      "max_ripple_mvpp": 100.0,
       "vcc_pins": [
         2,
         4,
@@ -766,254 +1529,820 @@
       71,
       73
     ],
+    "notch_pins": [
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+    ],
+    "control_pin_terminations": {
+      "pin_6_full_card_power_off_n": {
+        "pin": 6,
+        "net": "BB_FULL_CARD_PWR_OFF_N",
+        "pull_up_rail": "VDD_BB_1V8_SW",
+        "pull_up_ohm": 10000,
+        "high_level_v_into_100k_pd": 1.636,
+        "vih_min_v": 1.19,
+        "driver": "Open-drain NFET driven by U3.PB15 (pin 36, FT_c; ext 100 kOhm gate PD; EC sets PWR_UCPDR.UCPD_DBDIS=1 at boot)",
+        "sequencing": "EC holds FULL_CARD_POWER_OFF# LOW >= 20 ms after VCC_BB_3V7 stabilizes before releasing HIGH; when SW1=OFF, VDD_BB_1V8_SW=0 V -> 0 uA back-powering."
+      },
+      "pin_8_w_disable1_n": {
+        "pin": 8,
+        "net": "BB_W_DISABLE1_N",
+        "pull_up_rail": "VDD_BB_1V8_SW",
+        "pull_up_ohm": 10000,
+        "driver": "Open-drain NFET driven by U3.PB10 (pin 29, FT_fhv; ext 100 kOhm gate PD)",
+        "sw1_off_backpower_ua": 0.0
+      },
+      "pin_23_wake_on_wan_n": {
+        "pin": 23,
+        "net": "BB_RI_WAKE",
+        "pull_up_rail": "VDD_BB_1V8_SW",
+        "pull_up_ohm": 10000,
+        "receiver": "U46 SN74LVC1G32DBVR OR gate (1V8_AON, Ioff-rated) -> U3.PC5 (pin 25, WKUP5, GPIO_ACTIVE_LOW)",
+        "sw1_off_backpower_ua": 0.0
+      },
+      "pin_67_reset_n": {
+        "pin": 67,
+        "net": "BB_RESET_N",
+        "pull_up_rail": "MODULE_INTERNAL_1V8",
+        "driver": "Open-drain NFET driven by U3.PA1 (pin 15, FT_hat; ext 100 kOhm gate PD; 200-400 ms LOW pulse per RM520N Table 12)",
+        "sw1_off_backpower_ua": 0.0
+      }
+    },
     "signals": [
       {
         "pin": 1,
         "signal": "CONFIG_3",
-        "rm520n_gl": "NC (host NM-0R)",
-        "rm255c_gl": "NC (host NM-0R)",
+        "rm520n_gl": "CONFIG_3 (DO, NC internally)",
+        "rm255c_gl": "CONFIG_3 (DO, NC internally)",
+        "selectable_alternate": "None",
         "voltage": "OD/1.8V",
-        "carrier_net": "M2_CONFIG_3_DNP"
+        "carrier_net": "M2_CONFIG_3_DNP (host NM-0R / NC)"
       },
       {
         "pin": 2,
         "signal": "VCC",
-        "rm520n_gl": "VCC (3.135-4.4V)",
-        "rm255c_gl": "VCC (3.135-4.4V)",
+        "rm520n_gl": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
+        "rm255c_gl": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
+        "selectable_alternate": "None",
         "voltage": "3.7V nom",
-        "carrier_net": "VCC_BB_3V7"
+        "carrier_net": "VCC_BB_3V7 (via U9 TPS259470ARPWR)"
+      },
+      {
+        "pin": 3,
+        "signal": "GND",
+        "rm520n_gl": "GND",
+        "rm255c_gl": "GND",
+        "selectable_alternate": "None",
+        "voltage": "0V",
+        "carrier_net": "GND"
       },
       {
         "pin": 4,
         "signal": "VCC",
-        "rm520n_gl": "VCC (3.135-4.4V)",
-        "rm255c_gl": "VCC (3.135-4.4V)",
+        "rm520n_gl": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
+        "rm255c_gl": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
+        "selectable_alternate": "None",
         "voltage": "3.7V nom",
-        "carrier_net": "VCC_BB_3V7"
+        "carrier_net": "VCC_BB_3V7 (via U9 TPS259470ARPWR)"
+      },
+      {
+        "pin": 5,
+        "signal": "GND",
+        "rm520n_gl": "GND",
+        "rm255c_gl": "GND",
+        "selectable_alternate": "None",
+        "voltage": "0V",
+        "carrier_net": "GND"
       },
       {
         "pin": 6,
         "signal": "FULL_CARD_POWER_OFF#",
-        "rm520n_gl": "DI (int 100k PD, LOW=OFF)",
-        "rm255c_gl": "DI (active LOW=OFF)",
+        "rm520n_gl": "DI, int 100 kOhm PD (LOW=OFF, VIH>=1.19V)",
+        "rm255c_gl": "DI, int 100 kOhm PD (LOW=OFF, VIH>=1.19V)",
+        "selectable_alternate": "None",
         "voltage": "1.8V/3.3V",
-        "carrier_net": "BB_FULL_CARD_PWR_OFF_N"
+        "carrier_net": "BB_FULL_CARD_PWR_OFF_N (10 kOhm PU to VDD_BB_1V8_SW + OD NFET from U3.PB15 pin 36)"
       },
       {
         "pin": 7,
         "signal": "USB_DP",
-        "rm520n_gl": "USB 2.0 D+",
-        "rm255c_gl": "USB 2.0 D+",
+        "rm520n_gl": "USB_DP (AIO, USB 2.0 D+)",
+        "rm255c_gl": "USB_DP (AIO, USB 2.0 D+)",
+        "selectable_alternate": "None",
         "voltage": "USB2 90R",
-        "carrier_net": "BB_USB_DP (via U10)"
+        "carrier_net": "BB_USB_DP (via U10.1D+ <-> U10.D+ <- U1.AW6)"
       },
       {
         "pin": 8,
         "signal": "W_DISABLE1#",
-        "rm520n_gl": "DI (int 100k PU, LOW=Airplane)",
-        "rm255c_gl": "DI (LOW=RF disable)",
+        "rm520n_gl": "DI, int 100 kOhm PU to 1.8V (LOW=Airplane)",
+        "rm255c_gl": "DI, active-LOW RF disable (1.8V)",
+        "selectable_alternate": "None",
         "voltage": "1.8V/3.3V",
-        "carrier_net": "BB_W_DISABLE1_N"
+        "carrier_net": "BB_W_DISABLE1_N (10 kOhm PU to VDD_BB_1V8_SW + OD NFET from U3.PB10 pin 29)"
       },
       {
         "pin": 9,
         "signal": "USB_DM",
-        "rm520n_gl": "USB 2.0 D-",
-        "rm255c_gl": "USB 2.0 D-",
+        "rm520n_gl": "USB_DM (AIO, USB 2.0 D-)",
+        "rm255c_gl": "USB_DM (AIO, USB 2.0 D-)",
+        "selectable_alternate": "None",
         "voltage": "USB2 90R",
-        "carrier_net": "BB_USB_DM (via U10)"
+        "carrier_net": "BB_USB_DM (via U10.1D- <-> U10.D- <- U1.AV6)"
+      },
+      {
+        "pin": 10,
+        "signal": "LED_WWAN#",
+        "rm520n_gl": "OD active-LOW RF status indicator (VCC)",
+        "rm255c_gl": "OD active-LOW RF status indicator (VCC)",
+        "selectable_alternate": "None",
+        "voltage": "VCC",
+        "carrier_net": "BB_LED_WWAN_N_TP (unconnected / bench LED to VCC_BB_3V7 only, never 1V8_AON)"
+      },
+      {
+        "pin": 11,
+        "signal": "GND",
+        "rm520n_gl": "GND",
+        "rm255c_gl": "GND",
+        "selectable_alternate": "None",
+        "voltage": "0V",
+        "carrier_net": "GND"
+      },
+      {
+        "pin": 12,
+        "signal": "NOTCH",
+        "rm520n_gl": "Mechanical Key-B Notch",
+        "rm255c_gl": "Mechanical Key-B Notch",
+        "selectable_alternate": "None",
+        "voltage": "N/A",
+        "carrier_net": "NOTCH (no pin)"
+      },
+      {
+        "pin": 13,
+        "signal": "NOTCH",
+        "rm520n_gl": "Mechanical Key-B Notch",
+        "rm255c_gl": "Mechanical Key-B Notch",
+        "selectable_alternate": "None",
+        "voltage": "N/A",
+        "carrier_net": "NOTCH (no pin)"
+      },
+      {
+        "pin": 14,
+        "signal": "NOTCH",
+        "rm520n_gl": "Mechanical Key-B Notch",
+        "rm255c_gl": "Mechanical Key-B Notch",
+        "selectable_alternate": "None",
+        "voltage": "N/A",
+        "carrier_net": "NOTCH (no pin)"
+      },
+      {
+        "pin": 15,
+        "signal": "NOTCH",
+        "rm520n_gl": "Mechanical Key-B Notch",
+        "rm255c_gl": "Mechanical Key-B Notch",
+        "selectable_alternate": "None",
+        "voltage": "N/A",
+        "carrier_net": "NOTCH (no pin)"
+      },
+      {
+        "pin": 16,
+        "signal": "NOTCH",
+        "rm520n_gl": "Mechanical Key-B Notch",
+        "rm255c_gl": "Mechanical Key-B Notch",
+        "selectable_alternate": "None",
+        "voltage": "N/A",
+        "carrier_net": "NOTCH (no pin)"
+      },
+      {
+        "pin": 17,
+        "signal": "NOTCH",
+        "rm520n_gl": "Mechanical Key-B Notch",
+        "rm255c_gl": "Mechanical Key-B Notch",
+        "selectable_alternate": "None",
+        "voltage": "N/A",
+        "carrier_net": "NOTCH (no pin)"
+      },
+      {
+        "pin": 18,
+        "signal": "NOTCH",
+        "rm520n_gl": "Mechanical Key-B Notch",
+        "rm255c_gl": "Mechanical Key-B Notch",
+        "selectable_alternate": "None",
+        "voltage": "N/A",
+        "carrier_net": "NOTCH (no pin)"
+      },
+      {
+        "pin": 19,
+        "signal": "NOTCH",
+        "rm520n_gl": "Mechanical Key-B Notch",
+        "rm255c_gl": "Mechanical Key-B Notch",
+        "selectable_alternate": "None",
+        "voltage": "N/A",
+        "carrier_net": "NOTCH (no pin)"
       },
       {
         "pin": 20,
         "signal": "PCM_CLK / RESERVED",
         "rm520n_gl": "RESERVED (NC)",
-        "rm255c_gl": "PCM_CLK (verify PDF rev)*",
+        "rm255c_gl": "PCM_CLK* (DIO, 1.8V, optional voice SKU)",
+        "selectable_alternate": "PCM_CLK (voice SKUs)",
         "voltage": "1.8V",
-        "carrier_net": "BB_PCM_CLK via 0R DNP strap R_PCM_CLK"
+        "carrier_net": "BB_PCM_CLK via 0R DNP strap R_PCM_CLK (MUST stay DNP on RM520N-GL & default/unverified RedCap)"
       },
       {
         "pin": 21,
         "signal": "CONFIG_0",
-        "rm520n_gl": "NC (host NM-0R)",
-        "rm255c_gl": "NC (host NM-0R)",
+        "rm520n_gl": "CONFIG_0 (DO, NC internally)",
+        "rm255c_gl": "CONFIG_0 (DO, NC internally)",
+        "selectable_alternate": "None",
         "voltage": "OD/1.8V",
-        "carrier_net": "M2_CONFIG_0_DNP"
+        "carrier_net": "M2_CONFIG_0_DNP (host NM-0R / NC)"
       },
       {
         "pin": 22,
         "signal": "PCM_DIN / RESERVED",
         "rm520n_gl": "RESERVED (NC)",
-        "rm255c_gl": "PCM_DIN (verify PDF rev)*",
+        "rm255c_gl": "PCM_DIN* (DI, 1.8V, optional voice SKU)",
+        "selectable_alternate": "PCM_DIN (voice SKUs)",
         "voltage": "1.8V",
-        "carrier_net": "BB_PCM_DIN via 0R DNP strap R_PCM_DIN"
+        "carrier_net": "BB_PCM_DIN via 0R DNP strap R_PCM_DIN (MUST stay DNP on RM520N-GL & default/unverified RedCap)"
       },
       {
         "pin": 23,
         "signal": "WAKE_ON_WAN#",
-        "rm520n_gl": "OD active-LOW 1s pulse",
-        "rm255c_gl": "OD active-LOW 1s pulse",
-        "voltage": "1.8V ext 10k PU",
-        "carrier_net": "BB_RI_WAKE (via U46 to U3.PC5 WKUP5)"
+        "rm520n_gl": "OD active-LOW 1 s wake pulse (1.8/3.3V)",
+        "rm255c_gl": "OD active-LOW 1 s wake pulse (1.8V)",
+        "selectable_alternate": "None",
+        "voltage": "1.8V sw PU",
+        "carrier_net": "BB_RI_WAKE (10 kOhm PU to VDD_BB_1V8_SW -> U46 SN74LVC1G32DBVR OR gate -> U3.PC5 WKUP5)"
       },
       {
         "pin": 24,
-        "signal": "PCM_DOUT / VDDIO_1V8",
-        "rm520n_gl": "VDDIO_1V8 (50 mA PO!)",
-        "rm255c_gl": "PCM_DOUT (verify PDF rev)*",
+        "signal": "VDDIO_1V8 / PCM_DOUT",
+        "rm520n_gl": "VDDIO_1V8 (PO 1.8V 50mA default!)",
+        "rm255c_gl": "VDDIO_1V8 (PO 1.8V default! Optional PCM_DOUT per Table 27)",
+        "selectable_alternate": "PCM_DOUT (verified voice mode only)",
         "voltage": "1.8V",
-        "carrier_net": "BB_PCM_DOUT via 0R DNP strap R_PCM_DOUT (MUST stay DNP on RM520N-GL!)"
+        "carrier_net": "BB_PCM_DOUT via 0R DNP strap R_PCM_DOUT (MUST stay DNP on RM520N-GL & default/unverified RM255C-GL!)"
+      },
+      {
+        "pin": 25,
+        "signal": "DPR*",
+        "rm520n_gl": "DI, PU 1.8V (Dynamic Power Reduction)",
+        "rm255c_gl": "DI, 1.8V (Dynamic Power Reduction)",
+        "selectable_alternate": "None",
+        "voltage": "1.8V",
+        "carrier_net": "NC / TP BB_DPR_TP"
       },
       {
         "pin": 26,
-        "signal": "W_DISABLE2#",
-        "rm520n_gl": "DI GNSS disable",
-        "rm255c_gl": "OPTIONAL/RESERVED",
+        "signal": "W_DISABLE2#*",
+        "rm520n_gl": "DI, int 100 kOhm PU (LOW=GNSS disable)",
+        "rm255c_gl": "DI, 1.8V active-LOW GNSS disable (Table 19)",
+        "selectable_alternate": "None",
         "voltage": "1.8V/3.3V",
-        "carrier_net": "BB_W_DISABLE2_N_TP"
+        "carrier_net": "NC / TP BB_W_DISABLE2_N_TP"
+      },
+      {
+        "pin": 27,
+        "signal": "GND",
+        "rm520n_gl": "GND",
+        "rm255c_gl": "GND",
+        "selectable_alternate": "None",
+        "voltage": "0V",
+        "carrier_net": "GND"
       },
       {
         "pin": 28,
         "signal": "PCM_SYNC / RESERVED",
         "rm520n_gl": "RESERVED (NC)",
-        "rm255c_gl": "PCM_SYNC (verify PDF rev)*",
+        "rm255c_gl": "PCM_SYNC* (DIO, 1.8V, optional voice SKU)",
+        "selectable_alternate": "PCM_SYNC (voice SKUs)",
         "voltage": "1.8V",
-        "carrier_net": "BB_PCM_SYNC via 0R DNP strap R_PCM_SYNC"
+        "carrier_net": "BB_PCM_SYNC via 0R DNP strap R_PCM_SYNC (MUST stay DNP on RM520N-GL & default/unverified RedCap)"
       },
       {
         "pin": 29,
         "signal": "USB_SS_TX_M",
-        "rm520n_gl": "AO USB3 TX- (int AC cap)",
-        "rm255c_gl": "NC (USB 2.0 only)",
+        "rm520n_gl": "USB_SS_TX_M (AO, USB3 TX-, int AC cap)",
+        "rm255c_gl": "RESERVED (NC; USB 2.0 only)",
+        "selectable_alternate": "None",
         "voltage": "USB3 90R",
-        "carrier_net": "BB_USB3_RX_N (via U47.B0n -> U1.C42)"
+        "carrier_net": "BB_USB3_RX_N (via U47.B0n <-> U47.A0n -> U1.C42)"
       },
       {
         "pin": 30,
         "signal": "USIM1_RST",
-        "rm520n_gl": "DO (PD)",
-        "rm255c_gl": "DO (PD)",
+        "rm520n_gl": "USIM1_RST (DO, PD, 1.8V/3.0V)",
+        "rm255c_gl": "USIM1_RST (DO, 1.8V/3.0V)",
+        "selectable_alternate": "None",
         "voltage": "1.8V/3.0V",
-        "carrier_net": "USIM1_RST -> J2"
+        "carrier_net": "USIM1_RST -> J2 (22R + TVS)"
       },
       {
         "pin": 31,
         "signal": "USB_SS_TX_P",
-        "rm520n_gl": "AO USB3 TX+ (int AC cap)",
-        "rm255c_gl": "NC (USB 2.0 only)",
+        "rm520n_gl": "USB_SS_TX_P (AO, USB3 TX+, int AC cap)",
+        "rm255c_gl": "RESERVED (NC; USB 2.0 only)",
+        "selectable_alternate": "None",
         "voltage": "USB3 90R",
-        "carrier_net": "BB_USB3_RX_P (via U47.B0p -> U1.D42)"
+        "carrier_net": "BB_USB3_RX_P (via U47.B0p <-> U47.A0p -> U1.D42)"
       },
       {
         "pin": 32,
         "signal": "USIM1_CLK",
-        "rm520n_gl": "DO (PD)",
-        "rm255c_gl": "DO (PD)",
+        "rm520n_gl": "USIM1_CLK (DO, PD, 1.8V/3.0V)",
+        "rm255c_gl": "USIM1_CLK (DO, 1.8V/3.0V)",
+        "selectable_alternate": "None",
         "voltage": "1.8V/3.0V",
-        "carrier_net": "USIM1_CLK -> J2"
+        "carrier_net": "USIM1_CLK -> J2 (22R + TVS)"
+      },
+      {
+        "pin": 33,
+        "signal": "GND",
+        "rm520n_gl": "GND",
+        "rm255c_gl": "GND",
+        "selectable_alternate": "None",
+        "voltage": "0V",
+        "carrier_net": "GND"
       },
       {
         "pin": 34,
         "signal": "USIM1_DATA",
-        "rm520n_gl": "DIO (PU)",
-        "rm255c_gl": "DIO (PU)",
+        "rm520n_gl": "USIM1_DATA (DIO, PU, 1.8V/3.0V)",
+        "rm255c_gl": "USIM1_DATA (DIO, 1.8V/3.0V)",
+        "selectable_alternate": "None",
         "voltage": "1.8V/3.0V",
-        "carrier_net": "USIM1_DATA -> J2"
+        "carrier_net": "USIM1_DATA -> J2 (22R + TVS)"
       },
       {
         "pin": 35,
         "signal": "USB_SS_RX_M",
-        "rm520n_gl": "AI USB3 RX-",
-        "rm255c_gl": "NC (USB 2.0 only)",
+        "rm520n_gl": "USB_SS_RX_M (AI, USB3 RX-)",
+        "rm255c_gl": "RESERVED (NC; USB 2.0 only)",
+        "selectable_alternate": "None",
         "voltage": "USB3 90R",
-        "carrier_net": "BB_USB3_TX_N (via U47.B1n <- 100nF <- U1.D41)"
+        "carrier_net": "BB_USB3_TX_N (via U47.B1n <- U47.A1n <- 100nF <- U1.D41)"
       },
       {
         "pin": 36,
         "signal": "USIM1_VDD",
-        "rm520n_gl": "PO 1.8V/3.0V",
-        "rm255c_gl": "PO 1.8V/3.0V",
+        "rm520n_gl": "USIM1_VDD (PO, 1.8V/3.0V)",
+        "rm255c_gl": "USIM1_VDD (PO, 1.8V/3.0V)",
+        "selectable_alternate": "None",
         "voltage": "1.8V/3.0V",
-        "carrier_net": "USIM1_VDD -> J2"
+        "carrier_net": "USIM1_VDD -> J2 (+ 1 uF + TVS)"
       },
       {
         "pin": 37,
         "signal": "USB_SS_RX_P",
-        "rm520n_gl": "AI USB3 RX+",
-        "rm255c_gl": "NC (USB 2.0 only)",
+        "rm520n_gl": "USB_SS_RX_P (AI, USB3 RX+)",
+        "rm255c_gl": "RESERVED (NC; USB 2.0 only)",
+        "selectable_alternate": "None",
         "voltage": "USB3 90R",
-        "carrier_net": "BB_USB3_TX_P (via U47.B1p <- 100nF <- U1.E41)"
+        "carrier_net": "BB_USB3_TX_P (via U47.B1p <- U47.A1p <- 100nF <- U1.E41)"
+      },
+      {
+        "pin": 38,
+        "signal": "WLAN_TX_EN*",
+        "rm520n_gl": "DI 1.8V (WLAN coex)",
+        "rm255c_gl": "DI 1.8V (WLAN coex)",
+        "selectable_alternate": "None",
+        "voltage": "1.8V",
+        "carrier_net": "NC (no cross-domain radio bridge)"
+      },
+      {
+        "pin": 39,
+        "signal": "GND",
+        "rm520n_gl": "GND",
+        "rm255c_gl": "GND",
+        "selectable_alternate": "None",
+        "voltage": "0V",
+        "carrier_net": "GND"
+      },
+      {
+        "pin": 40,
+        "signal": "USIM2_DET",
+        "rm520n_gl": "DI, PD 1.8V (SIM2 detect)",
+        "rm255c_gl": "DI 1.8V (SIM2 detect)",
+        "selectable_alternate": "None",
+        "voltage": "1.8V",
+        "carrier_net": "NC (single-SIM Rev B carrier)"
+      },
+      {
+        "pin": 41,
+        "signal": "PCIE_TX_M",
+        "rm520n_gl": "AO PCIe TX-",
+        "rm255c_gl": "AO PCIe Gen2 TX-",
+        "selectable_alternate": "None",
+        "voltage": "PCIe",
+        "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)"
+      },
+      {
+        "pin": 42,
+        "signal": "USIM2_DATA",
+        "rm520n_gl": "DIO (SIM2 data)",
+        "rm255c_gl": "DIO (SIM2 data)",
+        "selectable_alternate": "None",
+        "voltage": "1.8V/3.0V",
+        "carrier_net": "NC (single-SIM Rev B carrier)"
+      },
+      {
+        "pin": 43,
+        "signal": "PCIE_TX_P",
+        "rm520n_gl": "AO PCIe TX+",
+        "rm255c_gl": "AO PCIe Gen2 TX+",
+        "selectable_alternate": "None",
+        "voltage": "PCIe",
+        "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)"
+      },
+      {
+        "pin": 44,
+        "signal": "USIM2_CLK",
+        "rm520n_gl": "DO, PD (SIM2 clock)",
+        "rm255c_gl": "DO (SIM2 clock)",
+        "selectable_alternate": "None",
+        "voltage": "1.8V/3.0V",
+        "carrier_net": "NC (single-SIM Rev B carrier)"
+      },
+      {
+        "pin": 45,
+        "signal": "GND",
+        "rm520n_gl": "GND",
+        "rm255c_gl": "GND",
+        "selectable_alternate": "None",
+        "voltage": "0V",
+        "carrier_net": "GND"
+      },
+      {
+        "pin": 46,
+        "signal": "USIM2_RST",
+        "rm520n_gl": "DO, PD (SIM2 reset)",
+        "rm255c_gl": "DO (SIM2 reset)",
+        "selectable_alternate": "None",
+        "voltage": "1.8V/3.0V",
+        "carrier_net": "NC (single-SIM Rev B carrier)"
+      },
+      {
+        "pin": 47,
+        "signal": "PCIE_RX_M",
+        "rm520n_gl": "AI PCIe RX-",
+        "rm255c_gl": "AI PCIe Gen2 RX-",
+        "selectable_alternate": "None",
+        "voltage": "PCIe",
+        "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)"
+      },
+      {
+        "pin": 48,
+        "signal": "USIM2_VDD",
+        "rm520n_gl": "PO (SIM2 VDD)",
+        "rm255c_gl": "PO (SIM2 VDD)",
+        "selectable_alternate": "None",
+        "voltage": "1.8V/3.0V",
+        "carrier_net": "NC (single-SIM Rev B carrier)"
+      },
+      {
+        "pin": 49,
+        "signal": "PCIE_RX_P",
+        "rm520n_gl": "AI PCIe RX+",
+        "rm255c_gl": "AI PCIe Gen2 RX+",
+        "selectable_alternate": "None",
+        "voltage": "PCIe",
+        "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)"
+      },
+      {
+        "pin": 50,
+        "signal": "PCIE_RST_N / PERST#",
+        "rm520n_gl": "DI 1.8/3.3V (PCIe reset)",
+        "rm255c_gl": "DI 1.8/3.3V (PERST#)",
+        "selectable_alternate": "None",
+        "voltage": "1.8V/3.3V",
+        "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)"
+      },
+      {
+        "pin": 51,
+        "signal": "GND",
+        "rm520n_gl": "GND",
+        "rm255c_gl": "GND",
+        "selectable_alternate": "None",
+        "voltage": "0V",
+        "carrier_net": "GND"
+      },
+      {
+        "pin": 52,
+        "signal": "PCIE_CLKREQ_N / CLKREQ#",
+        "rm520n_gl": "OD 1.8/3.3V (PCIe clkreq)",
+        "rm255c_gl": "OD 1.8/3.3V (CLKREQ#)",
+        "selectable_alternate": "None",
+        "voltage": "1.8V/3.3V",
+        "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)"
+      },
+      {
+        "pin": 53,
+        "signal": "PCIE_REFCLK_M",
+        "rm520n_gl": "AIO PCIe refclk-",
+        "rm255c_gl": "AIO PCIe refclk-",
+        "selectable_alternate": "None",
+        "voltage": "PCIe",
+        "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)"
+      },
+      {
+        "pin": 54,
+        "signal": "PCIE_WAKE_N / PEWAKE#",
+        "rm520n_gl": "OD 1.8/3.3V (PCIe wake)",
+        "rm255c_gl": "OD 1.8/3.3V (PEWAKE#)",
+        "selectable_alternate": "None",
+        "voltage": "1.8V/3.3V",
+        "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)"
+      },
+      {
+        "pin": 55,
+        "signal": "PCIE_REFCLK_P",
+        "rm520n_gl": "AIO PCIe refclk+",
+        "rm255c_gl": "AIO PCIe refclk+",
+        "selectable_alternate": "None",
+        "voltage": "PCIe",
+        "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)"
+      },
+      {
+        "pin": 56,
+        "signal": "RFFE_CLK*",
+        "rm520n_gl": "DO, PD 1.8V (MIPI RFFE)",
+        "rm255c_gl": "DO 1.8V (MIPI RFFE)",
+        "selectable_alternate": "None",
+        "voltage": "1.8V",
+        "carrier_net": "NC (no external antenna tuner)"
+      },
+      {
+        "pin": 57,
+        "signal": "GND",
+        "rm520n_gl": "GND",
+        "rm255c_gl": "GND",
+        "selectable_alternate": "None",
+        "voltage": "0V",
+        "carrier_net": "GND"
+      },
+      {
+        "pin": 58,
+        "signal": "RFFE_DATA*",
+        "rm520n_gl": "DIO, PD 1.8V (MIPI RFFE)",
+        "rm255c_gl": "DIO 1.8V (MIPI RFFE)",
+        "selectable_alternate": "None",
+        "voltage": "1.8V",
+        "carrier_net": "NC (no external antenna tuner)"
+      },
+      {
+        "pin": 59,
+        "signal": "RESERVED",
+        "rm520n_gl": "RESERVED (NC)",
+        "rm255c_gl": "RESERVED (NC)",
+        "selectable_alternate": "None",
+        "voltage": "N/A",
+        "carrier_net": "NC (reserved per Quectel Note 1)"
+      },
+      {
+        "pin": 60,
+        "signal": "N79_TX_EN*",
+        "rm520n_gl": "DO 1.8V (n79 TX coex)",
+        "rm255c_gl": "DO 1.8V (n79 TX coex)",
+        "selectable_alternate": "None",
+        "voltage": "1.8V",
+        "carrier_net": "NC (no cross-domain radio bridge)"
+      },
+      {
+        "pin": 61,
+        "signal": "RESERVED",
+        "rm520n_gl": "RESERVED (NC)",
+        "rm255c_gl": "RESERVED (NC)",
+        "selectable_alternate": "None",
+        "voltage": "N/A",
+        "carrier_net": "NC (reserved per Quectel Note 1)"
+      },
+      {
+        "pin": 62,
+        "signal": "COEX_RXD*",
+        "rm520n_gl": "DI, PD 1.8V (WLAN coex)",
+        "rm255c_gl": "DI 1.8V (WLAN coex)",
+        "selectable_alternate": "None",
+        "voltage": "1.8V",
+        "carrier_net": "NC (no cross-domain radio bridge)"
+      },
+      {
+        "pin": 63,
+        "signal": "RESERVED",
+        "rm520n_gl": "RESERVED (NC)",
+        "rm255c_gl": "RESERVED (NC)",
+        "selectable_alternate": "None",
+        "voltage": "N/A",
+        "carrier_net": "NC (reserved per Quectel Note 1)"
+      },
+      {
+        "pin": 64,
+        "signal": "COEX_TXD*",
+        "rm520n_gl": "DO, PD 1.8V (WLAN coex)",
+        "rm255c_gl": "DO 1.8V (WLAN coex)",
+        "selectable_alternate": "None",
+        "voltage": "1.8V",
+        "carrier_net": "NC (no cross-domain radio bridge)"
+      },
+      {
+        "pin": 65,
+        "signal": "RESERVED",
+        "rm520n_gl": "RESERVED (NC)",
+        "rm255c_gl": "RESERVED (NC)",
+        "selectable_alternate": "None",
+        "voltage": "N/A",
+        "carrier_net": "NC (reserved per Quectel Note 1)"
       },
       {
         "pin": 66,
         "signal": "USIM1_DET",
-        "rm520n_gl": "DI hot-plug detect",
-        "rm255c_gl": "DI hot-plug detect",
+        "rm520n_gl": "DI, PD 1.8V (SIM1 hot-plug detect)",
+        "rm255c_gl": "DI 1.8V (SIM1 hot-plug detect)",
+        "selectable_alternate": "None",
         "voltage": "1.8V",
         "carrier_net": "USIM1_DET -> J2"
       },
       {
         "pin": 67,
         "signal": "RESET#",
-        "rm520n_gl": "DI (int PU 1.8V, active LOW)",
-        "rm255c_gl": "DI (active LOW)",
+        "rm520n_gl": "DI, int PU 1.8V (active-LOW reset)",
+        "rm255c_gl": "DI, int PU 1.8V (active-LOW reset)",
+        "selectable_alternate": "None",
         "voltage": "1.8V",
-        "carrier_net": "BB_RESET_N"
+        "carrier_net": "BB_RESET_N (OD NFET from U3.PA1 pin 15; int 1.8V PU; 0 uA when SW1=OFF)"
+      },
+      {
+        "pin": 68,
+        "signal": "RESERVED",
+        "rm520n_gl": "RESERVED (NC)",
+        "rm255c_gl": "RESERVED (NC)",
+        "selectable_alternate": "None",
+        "voltage": "N/A",
+        "carrier_net": "NC (reserved per Quectel Note 1)"
       },
       {
         "pin": 69,
         "signal": "CONFIG_1",
-        "rm520n_gl": "GND internally",
-        "rm255c_gl": "GND internally",
+        "rm520n_gl": "CONFIG_1 (DO, GND internally)",
+        "rm255c_gl": "CONFIG_1 (DO, GND internally)",
+        "selectable_alternate": "None",
         "voltage": "0V",
-        "carrier_net": "M2_CONFIG_1_0R"
+        "carrier_net": "M2_CONFIG_1_0R (host 0R / NC)"
       },
       {
         "pin": 70,
         "signal": "VCC",
-        "rm520n_gl": "VCC (3.135-4.4V)",
-        "rm255c_gl": "VCC (3.135-4.4V)",
+        "rm520n_gl": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
+        "rm255c_gl": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
+        "selectable_alternate": "None",
         "voltage": "3.7V nom",
-        "carrier_net": "VCC_BB_3V7"
+        "carrier_net": "VCC_BB_3V7 (via U9 TPS259470ARPWR)"
+      },
+      {
+        "pin": 71,
+        "signal": "GND",
+        "rm520n_gl": "GND",
+        "rm255c_gl": "GND",
+        "selectable_alternate": "None",
+        "voltage": "0V",
+        "carrier_net": "GND"
       },
       {
         "pin": 72,
         "signal": "VCC",
-        "rm520n_gl": "VCC (3.135-4.4V)",
-        "rm255c_gl": "VCC (3.135-4.4V)",
+        "rm520n_gl": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
+        "rm255c_gl": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
+        "selectable_alternate": "None",
         "voltage": "3.7V nom",
-        "carrier_net": "VCC_BB_3V7"
+        "carrier_net": "VCC_BB_3V7 (via U9 TPS259470ARPWR)"
+      },
+      {
+        "pin": 73,
+        "signal": "GND",
+        "rm520n_gl": "GND",
+        "rm255c_gl": "GND",
+        "selectable_alternate": "None",
+        "voltage": "0V",
+        "carrier_net": "GND"
       },
       {
         "pin": 74,
         "signal": "VCC",
-        "rm520n_gl": "VCC (3.135-4.4V)",
-        "rm255c_gl": "VCC (3.135-4.4V)",
+        "rm520n_gl": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
+        "rm255c_gl": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
+        "selectable_alternate": "None",
         "voltage": "3.7V nom",
-        "carrier_net": "VCC_BB_3V7"
+        "carrier_net": "VCC_BB_3V7 (via U9 TPS259470ARPWR)"
       },
       {
         "pin": 75,
         "signal": "CONFIG_2",
-        "rm520n_gl": "NC (host NM-0R)",
-        "rm255c_gl": "NC (host NM-0R)",
-        "voltage": "OD/1.8V",
-        "carrier_net": "M2_CONFIG_2_DNP"
+        "rm520n_gl": "CONFIG_2 (DO, NC internally)",
+        "rm255c_gl": "CONFIG_2 (DO, GND internally per Table 26!)",
+        "selectable_alternate": "None",
+        "voltage": "OD/GND",
+        "carrier_net": "M2_CONFIG_2_DNP (host NM-0R / NC \u2014 safe for both NC and internal-GND SKUs)"
       }
     ],
     "ant_mhf4_ports": {
       "RM520N-GL": [
-        "ANT0 (MHF4, 4x4 MIMO main)",
-        "ANT1 (MHF4, MIMO/div)",
-        "ANT2 (MHF4, MIMO)",
-        "ANT3 (MHF4, MIMO + GNSS L1)"
+        "ANT0 (MHF4, Table 29 p.53: LB/MHB/UHB TRX main)",
+        "ANT1 (MHF4, Table 29 p.53: MHB/UHB/n41/n77/n78/n79 PRX MIMO + GNSS L5)",
+        "ANT2 (MHF4, Table 29 p.53: MHB/UHB/n41/n77/n78/n79 TX1/DRX MIMO)",
+        "ANT3 (MHF4, Table 29 p.54: LB/MHB/UHB DRX MIMO + GNSS L1)"
       ],
       "RM255C-GL": [
-        "ANT0 / MAIN (MHF4, 1T2R primary)",
-        "ANT1 / DIV (MHF4, diversity)",
-        "GNSS (MHF4, optional GNSS L1)"
+        "ANT0_MAIN / ANT1_MAIN (2023 Prelim Table 28 p.50: ANT0_MAIN LB/MHB/UHB TRX; 2024 copy uses ANT1_MAIN \u2014 reconcile against production SKU PDF in M2)",
+        "ANT2_DRX / ANT4_DRX (2023 Prelim Table 28 p.50: ANT2_DRX LB/MHB/UHB DRX; 2024 copy uses ANT4_DRX \u2014 reconcile in M2)",
+        "ANT1_GNSS / ANT5_GNSS (2023 Prelim Table 28 p.50: ANT1_GNSS L1/L2/L5; 2024 copy uses ANT5_GNSS \u2014 reconcile in M2)"
       ]
     },
-    "pcie_lanes_unconnected": "Pins 41/43/47/49 (PER/PET) and 53/55 (REFCLK) intentionally NC on carrier \u2014 strict zero-DMA USB-only isolation per ADR 0010 & PROD-SEC-02.",
-    "pcm_strap_bridge_warning": "CRITICAL: On RM520N-GL (global data-only SKU), pin 24 is VDDIO_1V8 (50 mA power OUTPUT), while on RM520N-EU/EM060K-GL voice SKUs, pins 20/22/24/28 are 1.8 V PCM_CLK/DIN/DOUT/SYNC. Carrier MUST insert 4x 0-Ohm jumper resistors (R_PCM_CLK, R_PCM_DIN, R_PCM_DOUT, R_PCM_SYNC): populate ONLY on voice/PCM SKUs, keep DNP on RM520N-GL! RM255C-GL Hardware Design PDF is NDA/account-gated on Quectel Download Zone \u2014 verify Table 27 PCM pin numbers directly against downloaded RM255C-GL PDF before populating R_PCM_* for RM255C-GL."
+    "pcie_lanes_unconnected": "Pins 41/43/47/49 (PER/PET), 50/52/54 (PERST#/CLKREQ#/PEWAKE#), and 53/55 (REFCLK) intentionally NC on carrier \u2014 strict zero-DMA USB-only isolation per ADR 0010 & PROD-SEC-02.",
+    "pcm_strap_bridge_warning": "CRITICAL: Pin 24 defaults to VDDIO_1V8 (1.8 V power OUTPUT) on BOTH RM520N-GL (50 mA PO, Table 5 p.20) AND RM255C-GL (Table 27 p.48: defined as VDDIO_1V8 by default, optional PCM_DOUT). Carrier MUST place 4x 0-Ohm jumper resistors (R_PCM_CLK, R_PCM_DIN, R_PCM_DOUT, R_PCM_SYNC) and keep ALL FOUR DNP on RM520N-GL AND default/unverified RM255C-GL builds! Populate ONLY after verifying voice SKU firmware mode, pin direction, and startup behavior."
+  },
+  "u46_wake_and_u48_vdd_bb_1v8_sw": {
+    "u46_ref": "security.bb_ri_gate.U46",
+    "u46_mpn": "SN74LVC1G32DBVR",
+    "u46_function": "2-input positive-OR gate (Y = A OR B)",
+    "u46_ti_doc_ref": "TI SCES219W (SN74LVC1G32, SOT-23-5 DBV, VCC 1.65-5.5 V, Ioff-rated partial-powerdown/back-drive protection)",
+    "u46_truth_pin_status": "PENDING_M2_TRUTH_PIN",
+    "u46_supply_rail": "1V8_AON (dom_ec)",
+    "u46_pin_a": "BB_WAKE_ON_WAN_N from U4.23 (WAKE_ON_WAN#, OD active-LOW 1 s pulse) with 10 kOhm PU to VDD_BB_1V8_SW (NEVER 1V8_AON -> 0 uA back-powering when SW1=OFF)",
+    "u46_pin_b": "KILL_CELL_ACTIVE_H from U39A (SN74AUP2G14DCKR Schmitt inverter of SW1 KILL_SW_CELL: 1 when killed SW1=OFF, 0 when enabled SW1=ON)",
+    "u46_pin_y": "BB_RI_WAKE -> U3.PC5 (pin 25, WKUP5/EXTI5, configured GPIO_ACTIVE_LOW in firmware/ec/boards/openphone_ec_revb.overlay)",
+    "u48_ref": "power.sw_bb1v8.U48",
+    "u48_mpn": "TPS22918DBVR",
+    "u48_truth_sha256": "970e3bf3a97bfc391b95c17a68169a870f63a9855c1910ca09e435481d1a5e5f",
+    "u48_output_rail": "VDD_BB_1V8_SW (1.8 V switched off 1V8_AON, ON gated by SW1 + 10 kOhm PD, internal 150 Ohm QOD discharges rail to 0 V when SW1=OFF -> 0 uA back-powering into U4 pins 6/8/23)",
+    "truth_table": [
+      {
+        "sw1": 0,
+        "kill_cell_active_h": 1,
+        "vdd_bb_1v8_sw_v": 0.0,
+        "wake_on_wan_n": "0",
+        "u46_a": 0,
+        "u46_b": 1,
+        "pc5_y": 1,
+        "state": "DEASSERTED_HIGH_KILLED"
+      },
+      {
+        "sw1": 0,
+        "kill_cell_active_h": 1,
+        "vdd_bb_1v8_sw_v": 0.0,
+        "wake_on_wan_n": "1",
+        "u46_a": 1,
+        "u46_b": 1,
+        "pc5_y": 1,
+        "state": "DEASSERTED_HIGH_KILLED"
+      },
+      {
+        "sw1": 0,
+        "kill_cell_active_h": 1,
+        "vdd_bb_1v8_sw_v": 0.0,
+        "wake_on_wan_n": "float",
+        "u46_a": 0,
+        "u46_b": 1,
+        "pc5_y": 1,
+        "state": "DEASSERTED_HIGH_KILLED"
+      },
+      {
+        "sw1": 1,
+        "kill_cell_active_h": 0,
+        "vdd_bb_1v8_sw_v": 1.8,
+        "wake_on_wan_n": "1",
+        "u46_a": 1,
+        "u46_b": 0,
+        "pc5_y": 1,
+        "state": "IDLE_HIGH_ENABLED"
+      },
+      {
+        "sw1": 1,
+        "kill_cell_active_h": 0,
+        "vdd_bb_1v8_sw_v": 1.8,
+        "wake_on_wan_n": "float",
+        "u46_a": 1,
+        "u46_b": 0,
+        "pc5_y": 1,
+        "state": "IDLE_HIGH_ENABLED_OD_RELEASED"
+      },
+      {
+        "sw1": 1,
+        "kill_cell_active_h": 0,
+        "vdd_bb_1v8_sw_v": 1.8,
+        "wake_on_wan_n": "0",
+        "u46_a": 0,
+        "u46_b": 0,
+        "pc5_y": 0,
+        "state": "ACTIVE_LOW_WAKE_PULSE"
+      }
+    ],
+    "transition_timing": "SW1 ON->OFF while idle: U39A raises B (KILL_CELL_ACTIVE_H) in < 10 ns while VDD_BB_1V8_SW decays over ms, so Y stays monotonically HIGH (1->1) with zero glitch and zero phantom EXTI5 falling edge. SW1 OFF->ON: U48 ramps VDD_BB_1V8_SW (~0.5 ms); EC M4 masks EXTI5 during SW1 rising-edge debounce (20 ms) and clears WUF5 before enabling WKUP5 standby wake."
   }
 }

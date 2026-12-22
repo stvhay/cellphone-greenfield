@@ -224,27 +224,35 @@ def verify_pinmux_and_ballmap(intent: dict, delta: dict) -> tuple[int, int]:
     closed_blob = " | ".join(
         f"{c.get('id')} {c.get('summary')} {c.get('primary_citation')}"
         for c in closed_checks
-        if c.get("status") == "CLOSED" and c.get("primary_citation")
+        if c.get("status") in {"CLOSED", "CLOSED_INVENTORY_PARTIAL_FU009_M2_GATED"}
+        and c.get("primary_citation")
     )
     require(
         "AR37" in closed_blob and "FSPI_D1_M2" in closed_blob and "rk3588-base-pinctrl.dtsi" in closed_blob,
         "datasheet_checks_closed missing AR37 FSPI_D1_M2 primary citation",
     )
     require(
-        "0x00008000" in closed_blob and "boot_idb" in closed_blob,
-        "datasheet_checks_closed missing RK3588S BootROM 0x00008000 boot_idb check",
+        "0x00008000" in closed_blob
+        and "boot_idb" in closed_blob
+        and "rk3588s-u-boot.dtsi" in closed_blob
+        and "rksd" in closed_blob,
+        "datasheet_checks_closed missing RK3588S BootROM 0x00008000 rksd / rk3588s-u-boot.dtsi check",
     )
     require(
-        "AP_RESET_SENSE" in closed_blob and "PC4" in closed_blob and "EXTI4" in closed_blob,
-        "datasheet_checks_closed missing AP_RESET_SENSE PC4 EXTI4 check",
+        "AP_RESET_SENSE" not in closed_blob or ("PC4" in closed_blob and "EXTI4" in closed_blob),
+        "datasheet_checks_closed inconsistent PC4 EXTI4 check",
     )
     require(
-        "DS13737" in closed_blob and "LQFP-64" in closed_blob,
-        "datasheet_checks_closed missing ST DS13737 Rev 10 LQFP-64 audit",
+        "U24.WP_N" in closed_blob and "PC2" in closed_blob and "PC4" in closed_blob and "EXTI4" in closed_blob,
+        "datasheet_checks_closed missing structural U24.WP_N (PC2) + PC4 EXTI4 check",
     )
     require(
-        "1,253" in closed_blob and "FU-009" in closed_blob,
-        "datasheet_checks_closed missing RK3588S 1,253-ball / FU-009 audit",
+        "DS13737" in closed_blob and "LQFP-64" in closed_blob and "VCAP" in closed_blob and "64/64" in closed_blob,
+        "datasheet_checks_closed missing ST DS13737 Rev 10 64/64 LQFP-64 + VCAP audit",
+    )
+    require(
+        "1,253" in closed_blob and "FU-009" in closed_blob and "PARTIAL_22_OF_26_4_OPEN_M2_DRAM_ODT_CA" in closed_blob,
+        "datasheet_checks_closed missing RK3588S 1,253-ball / honest FU-009 split",
     )
 
     u1_balls = [entry["ball_id"] for entry in delta["u1_delta"]]
@@ -763,14 +771,17 @@ def verify_revb_hardware_invariants(intent: dict, delta: dict, mux: dict) -> Non
         "BB_PCM_DIN",
         "BB_PCM_DOUT",
         "BB_RI_WAKE",
+        "BB_FULL_CARD_PWR_OFF_N",
+        "BB_W_DISABLE1_N",
+        "BB_RESET_N",
     }
     require(
         required_cell_iso.issubset(cell_iso),
         f"kill_sw_cell.isolated_signals missing {sorted(required_cell_iso - cell_iso)}",
     )
     require(
-        switches.get("kill_sw_cell", {}).get("cut_rails") == ["VCC_BB_3V7"],
-        f"kill_sw_cell.cut_rails must be ['VCC_BB_3V7'] per ADR 0010, got {switches.get('kill_sw_cell', {}).get('cut_rails')}",
+        set(switches.get("kill_sw_cell", {}).get("cut_rails", [])) == {"VCC_BB_3V7", "VDD_BB_1V8_SW"},
+        f"kill_sw_cell.cut_rails must be {{'VCC_BB_3V7', 'VDD_BB_1V8_SW'}} per ADR 0010 R2, got {switches.get('kill_sw_cell', {}).get('cut_rails')}",
     )
     verify_audio_pcm_direction_invariants(intent, delta)
     verify_m1_adr0010_and_reset_sense(intent, delta)
@@ -897,8 +908,10 @@ def run_fw_eval_bundle(bundle: dict) -> tuple[int, dict]:
 
 
 def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
-    """M1-W2: Enforce AP_RESET_SENSE (PC4/EXTI4), ADR 0010 U47 USB30_HOST2 + U10 USB20_HOST0
-    SW1 isolation, VCC_BB_3V7 TPS22975DSGR power path, and M.2 Key-B pinout/DNP guard.
+    """M1 Round-2 Hardware Lock: Enforce O2 U24.WP_N (PC2) + 5-vector reset closure + PC4/EXTI4,
+    C3/O1 U46 SN74LVC1G32DBVR OR gate + U48 VDD_BB_1V8_SW + U47 1V8_AON/ties/OEn + U10 symmetry + H34/J36,
+    C1/O4 U9 TPS259470ARPWR true RCB eFuse + OVLO <= 4.40 V + VSYS burst reconciliation,
+    and C2/O3 complete 75/75 per-SKU M.2 Key-B map + pins {6,8,23,67} terminations + pin 24 DNP guard.
     """
     instances = {inst["hierarchical_id"]: inst for inst in intent.get("instances", [])}
     pinmux = intent.get("pinmux_assignments", [])
@@ -906,7 +919,7 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
     rails = {r["rail_id"]: r for r in intent.get("power_rails", [])}
     switches = {sw["switch_id"]: sw for sw in intent.get("kill_switches", [])}
 
-    # 1. AP_RESET_SENSE: U3.PC4 pin 24, EXTI4 distinct from {0,3,5,6,7,8,9} and polled PA8 (8)
+    # 1. O2 + C4: AP_RESET_SENSE (PC4/EXTI4) + structural U24.WP_N (PC2 pin 10) + 5 reset vectors
     ars = delta.get("ap_reset_sense_wiring", {})
     existing_exti = {0, 3, 5, 6, 7, 8, 9}
     ars_exti = ars.get("u3_exti_line")
@@ -932,18 +945,110 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
         any(
             p.get("pad_id") == "EC_PC4_AP_RESET_SENSE"
             and p.get("peripheral") == "ap.core.U1"
-            and p.get("signal") == "NPOR"
+            and p.get("signal") == "AP_NPOR"
             and p.get("mux_mode") == "EXTI4_IN"
             for p in pinmux
         ),
-        "electrical-intent-revb missing EC_PC4_AP_RESET_SENSE pinmux entry",
+        "electrical-intent-revb missing EC_PC4_AP_RESET_SENSE AP_NPOR EXTI4_IN pinmux entry",
+    )
+    wp = ars.get("u24_wp_n_structural_lock", {})
+    require(
+        wp.get("u3_pin_number") == 10
+        and wp.get("u3_pin_name") == "PC2"
+        and wp.get("pull") == "ext_10k_pd_to_gnd",
+        f"O2 structural U24_WP_N lock missing or invalid (expected U3.PC2 pin 10 + ext_10k_pd_to_gnd): {wp}",
+    )
+    require(
+        any(
+            p.get("pad_id") == "EC_PC2_U24_WP_N"
+            and p.get("peripheral") == "memory.boot_nor.U24"
+            and p.get("signal") == "WP_N_IO2"
+            for p in pinmux
+        ),
+        "electrical-intent-revb missing EC_PC2_U24_WP_N pinmux entry (O2 structural warm-reset closure)",
+    )
+    vec_names = {v.get("vector") for v in ars.get("reset_vectors_enumerated", []) if v.get("primary_citation")}
+    required_vectors = {
+        "PMIC_RESETB",
+        "EC_PB0_RESET_HOLD",
+        "PSCI_SYSTEM_RESET_CRU_GLB_SRST_FST",
+        "AP_WATCHDOG_CRU_RESET",
+        "TSADC_TSHUT_CRU_RESET",
+    }
+    require(
+        required_vectors.issubset(vec_names),
+        f"ap_reset_sense_wiring missing enumerated reset vectors: {sorted(required_vectors - vec_names)}",
     )
 
-    # 2. U47 TMUXHS4212IRKSR USB30_HOST2 zero-DMA SW1 isolation + U10 USB20_HOST0
+    # 2. C3 + O1: U46 SN74LVC1G32DBVR OR gate + U48 VDD_BB_1V8_SW + U47 1V8_AON/ties/OEn + U10 symmetry + H34/J36
+    u46 = instances.get("security.bb_ri_gate.U46")
+    require(
+        u46 is not None and u46.get("mpn") == "SN74LVC1G32DBVR",
+        f"U46 must be SN74LVC1G32DBVR OR gate (not SN74LVC1G08DBVR AND gate): {u46}",
+    )
+    u46_doc = delta.get("u46_wake_and_u48_vdd_bb_1v8_sw", {})
+    require(
+        u46_doc.get("u46_mpn") == "SN74LVC1G32DBVR",
+        f"u46_wake_and_u48_vdd_bb_1v8_sw.u46_mpn must be SN74LVC1G32DBVR, got {u46_doc.get('u46_mpn')}",
+    )
+    tt = u46_doc.get("truth_table", [])
+    tt_keys = {(r.get("sw1"), r.get("wake_on_wan_n")) for r in tt}
+    require(
+        tt_keys == {(0, "0"), (0, "1"), (0, "float"), (1, "0"), (1, "1"), (1, "float")},
+        f"U46 truth_table must cover all 6 {{0,1}}x{{0,1,float}} states, got {sorted(tt_keys)}",
+    )
+    for row in tt:
+        if row["sw1"] == 0:
+            require(
+                row.get("pc5_y") == 1,
+                f"U46 truth_table violates de-asserted HIGH on SW1=0: {row}",
+            )
+        elif row["wake_on_wan_n"] == "0":
+            require(row.get("pc5_y") == 0, f"U46 truth_table must pass active-LOW wake when SW1=1: {row}")
+        else:
+            require(row.get("pc5_y") == 1, f"U46 truth_table must idle HIGH when SW1=1 and WAKE#!=0: {row}")
+
+    u48 = instances.get("power.sw_bb1v8.U48")
+    require(
+        u48 is not None and u48.get("mpn") == "TPS22918DBVR",
+        f"Missing or wrong U48 (expected TPS22918DBVR for VDD_BB_1V8_SW): {u48}",
+    )
+    vdd_bb_1v8 = rails.get("VDD_BB_1V8_SW")
+    require(
+        vdd_bb_1v8 is not None and vdd_bb_1v8.get("source_ref") == "power.sw_bb1v8.U48",
+        f"Missing or invalid VDD_BB_1V8_SW rail: {vdd_bb_1v8}",
+    )
+    require(
+        any(
+            p.get("pad_id") == "SW1_BB_1V8_SW_ON"
+            and p.get("peripheral") == "power.sw_bb1v8.U48"
+            and p.get("signal") == "ON"
+            for p in pinmux
+        ),
+        "Missing SW1_BB_1V8_SW_ON gating U48.ON",
+    )
+
     u47 = instances.get("security.usb3_iso.U47")
     require(
         u47 is not None and u47.get("mpn") == "TMUXHS4212IRKSR",
         f"Missing or wrong U47 MPN (expected TMUXHS4212IRKSR): {u47}",
+    )
+    aon_sinks = set(rails.get("1V8_AON", {}).get("sinks", []))
+    require(
+        {"security.usb3_iso.U47", "power.sw_bb1v8.U48"}.issubset(aon_sinks),
+        f"1V8_AON.sinks missing U47 or U48: {sorted({'security.usb3_iso.U47', 'power.sw_bb1v8.U48'} - aon_sinks)}",
+    )
+    u47_doc = delta.get("u47_usb3_iso_wiring", {})
+    require(
+        "alternate_mpn" not in u47_doc
+        and "1" in str(u47_doc.get("mandatory_reserved_ties", ""))
+        and "10" in str(u47_doc.get("mandatory_reserved_ties", ""))
+        and "U39A" in str(u47_doc.get("en_pin", "")),
+        f"U47 wiring missing mandatory pins 1/10 tie, unified U39A push-pull OEn, or still lists HD3SS3212 as 1.8V drop-in: {u47_doc}",
+    )
+    require(
+        "VDD_USB3_PHY_1V8" in rails and "VDD_USB3_PHY_0V85" in rails,
+        "Missing explicit VDD_USB3_PHY_1V8 (H34 PLDO2) or VDD_USB3_PHY_0V85 (J36 PLDO1) rails",
     )
     u47_pads = {
         p["pad_id"]: p["signal"]
@@ -969,14 +1074,26 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
         ),
         "Missing SW1_BB_USB3_ISO_OEN gating U47.OEn",
     )
-    u10_pads = {
+    u10_ap_pads = {
         p["pad_id"]
         for p in pinmux
         if p.get("peripheral") == "radio.bb_usb_iso.U10" and p.get("bus_id") == "ap_usb2_host0"
     }
+    u10_bb_pads = {
+        p["pad_id"]
+        for p in pinmux
+        if p.get("peripheral") == "radio.baseband.U4" and p.get("bus_id") == "bb_usb2_host0"
+    }
     require(
-        u10_pads == {"AP_AW6_USB20_HOST0_DP", "AP_AV6_USB20_HOST0_DM"},
-        f"U10 USB20_HOST0 AW6/AV6 mapping mismatch: {sorted(u10_pads)}",
+        u10_ap_pads == {"AP_AW6_USB20_HOST0_DP", "AP_AV6_USB20_HOST0_DM"}
+        and u10_bb_pads == {"U10_1DP_BB_USB_DP", "U10_1DN_BB_USB_DM"}
+        and any(
+            p.get("pad_id") == "SW1_BB_USB2_ISO_OEN"
+            and p.get("peripheral") == "radio.bb_usb_iso.U10"
+            and p.get("signal") == "OE"
+            for p in pinmux
+        ),
+        f"U10 USB20_HOST0 symmetry (AP + modem + OE) invalid: ap={sorted(u10_ap_pads)}, bb={sorted(u10_bb_pads)}",
     )
     usb3_link = links.get("link_ap_baseband_usb3")
     require(
@@ -993,37 +1110,94 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
         "kill_sw_cell.isolated_signals missing BB_USB3_* pairs",
     )
 
-    # 3. VCC_BB_3V7 TPS22975DSGR 6 A load switch power path
+    # 3. C1 + O4: VCC_BB_3V7 TPS259470ARPWR true RCB eFuse, OVLO <= 4.40 V, & VSYS_NVDC burst reconciliation
     u9 = instances.get("power.bb_sw.U9")
     require(
-        u9 is not None and u9.get("mpn") == "TPS22975DSGR",
-        f"power.bb_sw.U9 must be TPS22975DSGR, got {u9}",
+        u9 is not None and u9.get("mpn") == "TPS259470ARPWR" and "truth_sha256" not in u9,
+        f"power.bb_sw.U9 must be TPS259470ARPWR (true RCB eFuse, no stale Rev A truth_sha256), got {u9}",
     )
     vcc_bb = rails.get("VCC_BB_3V7")
+    require(vcc_bb is not None and vcc_bb.get("source_ref") == "power.bb_sw.U9", f"VCC_BB_3V7 missing: {vcc_bb}")
+    vbb_nom = float(vcc_bb.get("v_nom_v", 0.0))
+    vbb_tol = float(vcc_bb.get("v_tol_pct", 0.0))
+    vbb_min = vbb_nom * (1.0 - vbb_tol / 100.0)
+    vbb_max = vbb_nom * (1.0 + vbb_tol / 100.0)
     require(
-        vcc_bb is not None
-        and vcc_bb.get("source_ref") == "power.bb_sw.U9"
-        and abs(float(vcc_bb.get("v_nom_v", 0)) - 3.7) < 1e-6
-        and float(vcc_bb.get("i_rated_ma", 0)) >= 6000.0,
-        f"VCC_BB_3V7 rail contract invalid: {vcc_bb}",
+        vbb_min >= 3.135 - 1e-6 and vbb_max <= 4.40 + 1e-6,
+        f"VCC_BB_3V7 declared range ({vbb_min:.4f}..{vbb_max:.4f} V) violates M.2 3.135..4.40 V bounds",
     )
+    require(
+        float(vcc_bb.get("i_rated_ma", 0.0)) >= 5500.0 and float(vcc_bb.get("load_ma_burst", 0.0)) >= 4000.0,
+        f"VCC_BB_3V7 current contract invalid (need >= 5500 mA rated, >= 4000 mA burst): {vcc_bb}",
+    )
+    vsys = rails.get("VSYS_NVDC")
+    vsys_rec = delta.get("vcc_bb_3v7_power_path", {}).get("vsys_burst_reconciliation", {})
+    vsys_burst = float((vsys or {}).get("load_ma_burst", 0.0))
+    alg_sum = float(vsys_rec.get("algebraic_sum_sinks_ma", 0.0))
+    derated_burst = float(vsys_rec.get("coexistence_derated_burst_ma", 0.0))
+    derate_policy = str(vsys_rec.get("coexistence_derating_policy", "")).strip()
+    if derate_policy:
+        require(
+            alg_sum >= 7000.0 and derated_burst >= 6500.0 and vsys_burst >= derated_burst - 1e-6,
+            f"VSYS_NVDC burst ({vsys_burst} mA) below coexistence-derated sum ({derated_burst} mA) or invalid policy",
+        )
+    else:
+        require(
+            alg_sum > 0.0 and vsys_burst >= alg_sum - 1e-6,
+            f"VSYS_NVDC burst ({vsys_burst} mA) < algebraic Σ sinks ({alg_sum} mA) without documented de-rating policy",
+        )
 
-    # 4. M.2 Key-B pinout & pin-24 DNP strap guard
+    # 4. C2 + O3: Complete 75/75 M.2 Key-B per-SKU map, pin 24 VDDIO_1V8 default on both SKUs, & pins {6,8,23,67} terminations
     m2 = delta.get("m2_key_b_pinout_cross_check", {})
     by_pin = {row["pin"]: row for row in m2.get("signals", [])}
-    required_pins = {1, 2, 4, 6, 7, 8, 9, 20, 21, 22, 23, 24, 28, 29, 30, 31, 32, 34, 35, 36, 37, 66, 67, 69, 70, 72, 74, 75}
     require(
-        required_pins.issubset(set(by_pin.keys())),
-        f"m2_key_b_pinout_cross_check missing pins: {sorted(required_pins - set(by_pin.keys()))}",
+        set(by_pin.keys()) == set(range(1, 76)),
+        f"m2_key_b_pinout_cross_check must account for exact 75/75 positions (1..75), missing={sorted(set(range(1, 76)) - set(by_pin.keys()))}",
     )
+    for pnum, row in by_pin.items():
+        require(
+            bool(str(row.get("rm520n_gl", "")).strip()) and bool(str(row.get("rm255c_gl", "")).strip()),
+            f"M.2 pin {pnum} missing per-SKU rm520n_gl or rm255c_gl disposition",
+        )
     require(
-        "DNP" in str(by_pin[24].get("carrier_net", "")) and "VDDIO_1V8" in str(by_pin[24].get("rm520n_gl", "")),
-        "M.2 Key-B pin 24 MUST document VDDIO_1V8 / 0R DNP strap guard for RM520N-GL",
+        "DNP" in str(by_pin[24].get("carrier_net", ""))
+        and "VDDIO_1V8" in str(by_pin[24].get("rm520n_gl", ""))
+        and "VDDIO_1V8" in str(by_pin[24].get("rm255c_gl", "")),
+        "M.2 Key-B pin 24 MUST document VDDIO_1V8 default on BOTH RM520N-GL & RM255C-GL + 0R DNP strap guard",
+    )
+    for pcm_pin in (20, 22, 24, 28):
+        require(
+            "DNP" in str(by_pin[pcm_pin].get("carrier_net", "")),
+            f"M.2 PCM pin {pcm_pin} must remain behind 0R DNP strap",
+        )
+    require(
+        "GND" in str(by_pin[75].get("rm255c_gl", "")),
+        "M.2 pin 75 (CONFIG_2) must record internal GND on RM255C-GL",
     )
     require(
         "WAKE_ON_WAN#" in str(by_pin[23].get("signal", "")),
         "M.2 Key-B pin 23 must map to WAKE_ON_WAN#",
     )
+    terms = m2.get("control_pin_terminations", {})
+    req_terms = {
+        "pin_6_full_card_power_off_n": (6, "VDD_BB_1V8_SW"),
+        "pin_8_w_disable1_n": (8, "VDD_BB_1V8_SW"),
+        "pin_23_wake_on_wan_n": (23, "VDD_BB_1V8_SW"),
+        "pin_67_reset_n": (67, "MODULE_INTERNAL_1V8"),
+    }
+    for tkey, (epin, erail) in req_terms.items():
+        trec = terms.get(tkey)
+        require(trec is not None and trec.get("pin") == epin, f"Missing M.2 control termination `{tkey}` (pin {epin})")
+        prail = str(trec.get("pull_up_rail", ""))
+        require(
+            prail == erail and prail != "1V8_AON",
+            f"M.2 control termination `{tkey}` pull_up_rail `{prail}` must be `{erail}` (never always-on 1V8_AON!)",
+        )
+    for pad_id in ("EC_PB15_BB_FULL_CARD_PWR_OFF_N", "EC_PB10_BB_W_DISABLE1_N", "EC_PA1_BB_RESET_N"):
+        require(
+            any(p.get("pad_id") == pad_id and p.get("peripheral") == "radio.baseband.U4" for p in pinmux),
+            f"Missing EC M.2 control driver pinmux entry `{pad_id}`",
+        )
 
 
 def verify_dts_and_overlay_semantics(dts_text: str, ov_text: str) -> None:
@@ -1038,10 +1212,21 @@ def verify_dts_and_overlay_semantics(dts_text: str, ov_text: str) -> None:
     )
     require(
         'regulator-name = "VCC_BB_3V7";' in dts_text
+        and 'regulator-name = "VDD_BB_1V8_SW";' in dts_text
+        and 'regulator-name = "VDD_USB3_PHY_1V8";' in dts_text
+        and 'regulator-name = "VDD_USB3_PHY_0V85";' in dts_text
         and "ap_usb3_host2 {" in dts_text
         and "bb_usb3_host2 {" in dts_text
-        and "ap_usb2_host0 {" in dts_text,
-        "DTS missing ADR 0010 VCC_BB_3V7 / ap_usb3_host2 / bb_usb3_host2 / ap_usb2_host0 nodes",
+        and "ap_usb2_host0 {" in dts_text
+        and "bb_usb2_host0 {" in dts_text,
+        "DTS missing ADR 0010 R2 VCC_BB_3V7 / VDD_BB_1V8_SW / VDD_USB3_PHY_* / USB3 / USB2 nodes",
+    )
+    require(
+        'openphone,pad-id = "EC_PC2_U24_WP_N";' in ov_text
+        and 'openphone,pad-id = "EC_PB15_BB_FULL_CARD_PWR_OFF_N";' in ov_text
+        and 'openphone,pad-id = "EC_PB10_BB_W_DISABLE1_N";' in ov_text
+        and 'openphone,pad-id = "EC_PA1_BB_RESET_N";' in ov_text,
+        "EC overlay missing O2/O3 EC GPIO bindings (PC2 U24_WP_N, PB15/PB10/PA1 M.2 controls)",
     )
 
     # P3-2: Canonical SW1..SW5 sense-index order in overlay
@@ -1242,9 +1427,47 @@ def verify_negative_mutations(
         )
 
 
-def verify_contract_negative_mutations(intent: dict, delta: dict) -> int:
-    """B04 + F21 negative mutation tests proving crossed U45 B-side PCM channels,
-    unallowlisted Rev A.2 ball collisions, and bad physical AF assignments are rejected.
+def verify_silicon_bsdl_audit(audit: dict, intent: dict) -> None:
+    require(
+        audit.get("rev_b_source_sha256") == intent.get("source_sha256"),
+        "silicon-bsdl-audit.json rev_b_source_sha256 mismatch",
+    )
+    u1a = audit.get("u1_rk3588s_1253_ball_audit", {})
+    require(
+        u1a.get("total_balls") == 1253
+        and u1a.get("conflict_count") == 0
+        and len(u1a.get("fu009_26_ball_bsdl_reconciliation", [])) == 26,
+        f"silicon-bsdl-audit.json U1 1253/FU-009 audit invalid: total={u1a.get('total_balls')}, conflicts={u1a.get('conflict_count')}",
+    )
+    fu009 = audit.get("fu009_scope_status", {})
+    require(
+        fu009.get("ball_inventory") == "CLOSED_1253_OF_1253"
+        and fu009.get("preliminary_26_reconciliation") == "PARTIAL_22_OF_26_4_OPEN_M2_DRAM_ODT_CA"
+        and fu009.get("open_dram_balls") == ["AM2", "H1", "B7", "A33"]
+        and fu009.get("supply_rail_mapping") == "MAPPED"
+        and fu009.get("stackup_8l_feasibility") == "PRELIMINARY_PENDING_M2_ROUTING",
+        f"C5 FU-009 honest scope split invalid: {fu009}",
+    )
+    u3a = audit.get("u3_stm32u575rit6_ds13737_audit", {})
+    pins_64 = u3a.get("all_64_pins", [])
+    by_p = {r.get("pin"): r for r in pins_64}
+    require(
+        set(by_p.keys()) == set(range(1, 65)),
+        f"U3 LQFP-64 audit must cover all 64/64 pins (1..64), missing={sorted(set(range(1, 65)) - set(by_p.keys()))}",
+    )
+    require(
+        by_p[30].get("pin_name") == "VCAP"
+        and 30 in u3a.get("power_ground_system_pins", {}).get("VCAP", [])
+        and u3a.get("vcap_requirement", {}).get("pin") == 30,
+        f"C4 U3 LQFP-64 audit missing VCAP pin 30 requirement: {by_p.get(30)}",
+    )
+
+
+def verify_contract_negative_mutations(intent: dict, delta: dict, audit: dict) -> int:
+    """B04 + F21 + M1-R2 negative mutation tests proving crossed U45 B-side PCM channels,
+    unallowlisted Rev A.2 ball collisions, bad physical AFs, VCC_BB_3V7 > 4.40 V,
+    unreconciled VSYS burst, non-RCB U9, inverted U46 '1G08, always-on M.2 pull-ups,
+    missing M.2 control terminations, missing U24_WP_N, and missing U3 VCAP are rejected.
     """
     def _swap_intent_u45_b(mut_intent: dict) -> None:
         for p in mut_intent["pinmux_assignments"]:
@@ -1371,7 +1594,93 @@ def verify_contract_negative_mutations(intent: dict, delta: dict) -> int:
         "DNP",
     )
 
-    return 9
+    # 10. C1/O4: VCC_BB_3V7 exceeding 4.40 V M.2 abs max must be rejected
+    mi_ov = copy.deepcopy(intent)
+    for r in mi_ov["power_rails"]:
+        if r["rail_id"] == "VCC_BB_3V7":
+            r["v_nom_v"] = 3.9
+            r["v_tol_pct"] = 15.5
+    _assert_rejected(
+        "vcc_bb_3v7_exceeds_4v40",
+        lambda: verify_m1_adr0010_and_reset_sense(mi_ov, copy.deepcopy(delta)),
+        "4.40 V",
+    )
+
+    # 11. C1/O4: Unreconciled VSYS_NVDC burst < algebraic Σ sinks without documented de-rating must be rejected
+    mi_vsys, md_vsys = copy.deepcopy(intent), copy.deepcopy(delta)
+    for r in mi_vsys["power_rails"]:
+        if r["rail_id"] == "VSYS_NVDC":
+            r["load_ma_burst"] = 4800.0
+    md_vsys["vcc_bb_3v7_power_path"]["vsys_burst_reconciliation"]["coexistence_derating_policy"] = ""
+    _assert_rejected(
+        "vsys_burst_unreconciled",
+        lambda: verify_m1_adr0010_and_reset_sense(mi_vsys, md_vsys),
+        "algebraic Σ sinks",
+    )
+
+    # 12. C1: Reverting U9 to non-reverse-blocking TPS22975DSGR must be rejected
+    mi_u9 = copy.deepcopy(intent)
+    for inst in mi_u9["instances"]:
+        if inst["hierarchical_id"] == "power.bb_sw.U9":
+            inst["mpn"] = "TPS22975DSGR"
+    _assert_rejected(
+        "u9_non_rcb_tps22975",
+        lambda: verify_m1_adr0010_and_reset_sense(mi_u9, copy.deepcopy(delta)),
+        "TPS259470ARPWR",
+    )
+
+    # 13. C2/O3: Deleting M.2 pin 6 FULL_CARD_POWER_OFF# termination must be rejected
+    md_p6 = copy.deepcopy(delta)
+    md_p6["m2_key_b_pinout_cross_check"]["control_pin_terminations"].pop("pin_6_full_card_power_off_n", None)
+    _assert_rejected(
+        "m2_missing_pin6_termination",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_p6),
+        "pin_6_full_card_power_off_n",
+    )
+
+    # 14. C2/O3/O1: Always-on 1V8_AON pull-up on M.2 pin 23 WAKE_ON_WAN# must be rejected
+    md_p23_pu = copy.deepcopy(delta)
+    md_p23_pu["m2_key_b_pinout_cross_check"]["control_pin_terminations"]["pin_23_wake_on_wan_n"]["pull_up_rail"] = "1V8_AON"
+    _assert_rejected(
+        "m2_pin23_always_on_1v8_aon_pu",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_p23_pu),
+        "1V8_AON",
+    )
+
+    # 15. C3/O1: Reverting U46 to SN74LVC1G08DBVR AND gate must be rejected
+    mi_u46 = copy.deepcopy(intent)
+    for inst in mi_u46["instances"]:
+        if inst["hierarchical_id"] == "security.bb_ri_gate.U46":
+            inst["mpn"] = "SN74LVC1G08DBVR"
+    _assert_rejected(
+        "u46_reverted_1g08_and",
+        lambda: verify_m1_adr0010_and_reset_sense(mi_u46, copy.deepcopy(delta)),
+        "SN74LVC1G32DBVR",
+    )
+
+    # 16. O2: Removing EC-controlled U24_WP_N (EC_PC2_U24_WP_N) must be rejected
+    mi_wp = copy.deepcopy(intent)
+    mi_wp["pinmux_assignments"] = [
+        p for p in mi_wp["pinmux_assignments"] if p["pad_id"] != "EC_PC2_U24_WP_N"
+    ]
+    _assert_rejected(
+        "u24_wp_n_removed",
+        lambda: verify_m1_adr0010_and_reset_sense(mi_wp, copy.deepcopy(delta)),
+        "EC_PC2_U24_WP_N",
+    )
+
+    # 17. C4: Removing VCAP pin 30 from U3 64-pin audit must be rejected
+    ma_vcap = copy.deepcopy(audit)
+    ma_vcap["u3_stm32u575rit6_ds13737_audit"]["all_64_pins"] = [
+        r for r in ma_vcap["u3_stm32u575rit6_ds13737_audit"]["all_64_pins"] if r["pin"] != 30
+    ]
+    _assert_rejected(
+        "u3_missing_vcap_pin30",
+        lambda: verify_silicon_bsdl_audit(ma_vcap, copy.deepcopy(intent)),
+        "64/64",
+    )
+
+    return 17
 
 
 def verify_remote_dtc() -> str:
@@ -1475,33 +1784,23 @@ def main() -> int:
     verify_ee_eval()
     verify_sec_eval()
 
-    # 7. M1-W2 silicon-bsdl-audit.json parity
+    # 7. M1 Round-2 silicon-bsdl-audit.json parity (1253 balls, honest FU-009 split, 64/64 U3 + VCAP)
     audit = json.loads(AUDIT_PATH.read_text(encoding="utf-8"))
-    require(
-        audit.get("rev_b_source_sha256") == intent.get("source_sha256"),
-        "silicon-bsdl-audit.json rev_b_source_sha256 mismatch",
-    )
-    u1a = audit.get("u1_rk3588s_1253_ball_audit", {})
-    require(
-        u1a.get("total_balls") == 1253
-        and u1a.get("conflict_count") == 0
-        and len(u1a.get("fu009_26_ball_bsdl_reconciliation", [])) == 26,
-        f"silicon-bsdl-audit.json U1 1253/FU-009 audit invalid: total={u1a.get('total_balls')}, conflicts={u1a.get('conflict_count')}",
-    )
+    verify_silicon_bsdl_audit(audit, intent)
 
-    # 8. 4 fw-hil-mcp negative mutations + 9 B04/F21/M1-W2 contract negative mutations
+    # 8. 4 fw-hil-mcp negative mutations + 17 B04/F21/M1-R2 contract negative mutations
     verify_negative_mutations(intent, truths, dts_text, report_schema, subcodes)
-    contract_neg_count = verify_contract_negative_mutations(intent, delta)
+    contract_neg_count = verify_contract_negative_mutations(intent, delta, audit)
 
     remote_note = verify_remote_dtc() if args.remote else "not requested"
     print(
         f"[PASS] check_revb_dts_contract.py: schema+SHA OK, 5/5 checks closed, U1 balls={u1_count} unique/AF+allowlist verified, "
-        f"U3 pins={u3_count} unique/zero Rev A.2 collisions, AP_RESET_SENSE=PC4(pin24/EXTI4), "
-        f"ADR0010=M.2 Key-B+U47(TMUXHS4212IRKSR)+U10+VCC_BB_3V7(TPS22975DSGR), "
+        f"U3 pins={u3_count} delta (64/64 DS13737 incl. VCAP=30, 0 conflicts), O2=U24.WP_N(PC2)+AP_RESET_SENSE(PC4/EXTI4), "
+        f"ADR0010=75/75 M.2+U48(VDD_BB_1V8_SW)+U46(SN74LVC1G32DBVR OR)+U47(TMUXHS4212IRKSR)+U10+VCC_BB_3V7(TPS259470ARPWR RCB <=4.385V), "
         f"U44=TXU0304PWR(3+1), U45=single-driver-per-net(SEL=0/1, S3B=A4Y_DOUT/S4B=A3_DIN), U43=A:EC/B:AP(4-ch), "
-        f"INA232=0x48..0x4b, 1253-ball+26 FU-009 audit OK, fw-hil=exit 0 (dts={dts_sha[:12]}), overlay parity+sense-index OK "
+        f"INA232=0x48..0x4b, 1253-ball+FU-009(22/26+4 OPEN M2) OK, fw-hil=exit 0 (dts={dts_sha[:12]}), overlay parity+sense-index OK "
         f"(ov={ov_sha_exp[:12]}), ee-verify=exit 0, sec-arch=exit 0, "
-        f"4/4 fw-hil + {contract_neg_count}/{contract_neg_count} B04/F21/M1-W2 negative mutations caught, "
+        f"4/4 fw-hil + {contract_neg_count}/{contract_neg_count} B04/F21/M1-R2 negative mutations caught, "
         f"remote_dtc={remote_note}"
     )
     return 0
