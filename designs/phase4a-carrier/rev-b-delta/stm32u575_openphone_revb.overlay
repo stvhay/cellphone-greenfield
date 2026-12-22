@@ -1,5 +1,5 @@
 /* Generated deterministically by fw-hil-mcp */
-/* board-id: openphone-v1-phase4a-carrier-revb | source-sha256: e99ef151f88120019139ed86ec1d626dbe2f24de621242b41d81543245b5729f */
+/* board-id: openphone-v1-phase4a-carrier-revb | source-sha256: f8e26cddcfb0ad7e33f67814edc20e584dbc6f3bfddf7a2f795b9765a379c142 */
 
 / {
 	openphone_ec_killswitches {
@@ -10,7 +10,7 @@
 			openphone,domain = "cellular";
 			openphone,sense-index = <0>;
 			openphone,telemetry-readonly = <1>;
-			openphone,cut-rails = "VCC_3V3_BB";
+			openphone,cut-rails = "VCC_BB_3V7";
 		};
 
 		kill_sw_wifi {
@@ -308,6 +308,14 @@
 			openphone,bank-rail = "1V8_AON";
 		};
 
+		ec_pc4_ap_reset_sense {
+			openphone,pad-id = "EC_PC4_AP_RESET_SENSE";
+			openphone,peripheral = "ap.core.U1";
+			openphone,signal = "NPOR";
+			openphone,mux-mode = "EXTI4_IN";
+			openphone,bank-rail = "1V8_AON";
+		};
+
 		ec_pc5_bb_ri_wake {
 			openphone,pad-id = "EC_PC5_BB_RI_WAKE";
 			openphone,peripheral = "security.bb_ri_gate.U46";
@@ -319,7 +327,7 @@
 
 	openphone_ec_telemetry {
 		compatible = "openphone,ec-telemetry";
-		openphone,source-sha256 = "e99ef151f88120019139ed86ec1d626dbe2f24de621242b41d81543245b5729f";
+		openphone,source-sha256 = "f8e26cddcfb0ad7e33f67814edc20e584dbc6f3bfddf7a2f795b9765a379c142";
 		openphone,rot-measured-boot = <1>;
 	};
 };

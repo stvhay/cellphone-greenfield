@@ -1,0 +1,1839 @@
+{
+  "schema_version": "0.1.0",
+  "milestone": "M1-W2",
+  "base_commit": "c16b833",
+  "adr_refs": [
+    "ADR-0008",
+    "ADR-0009",
+    "ADR-0010"
+  ],
+  "rev_b_source_sha256": "f8e26cddcfb0ad7e33f67814edc20e584dbc6f3bfddf7a2f795b9765a379c142",
+  "stackup_impact": "NONE \u2014 fits existing 8L 1+N+1 HDI stackup (no additional layer required)",
+  "datasheet_checks_closed": [
+    {
+      "id": "check_1_ar37_fspi_d1_m2",
+      "status": "CLOSED",
+      "summary": "U1 ball AR37 (GPIO3_A1) confirmed as FSPI_D1_M2 (AF5); RK3588S Datasheet Rev 1.1 Table 2-1 duplicates FSPI_D2_M2 on AR37 as a vendor documentation typo.",
+      "primary_citation": "Upstream Linux arch/arm64/boot/dts/rockchip/rk3588-base-pinctrl.dtsi fspim2_pins (GPIO3 RK_PA1 AF5 = fspi_d1_m2; RK_PA2 AF5 = fspi_d2_m2; RK_PA3 AF5 = fspi_d3_m2)"
+    },
+    {
+      "id": "check_2_bootrom_spi_nor_offset",
+      "status": "CLOSED",
+      "summary": "RK3588S BootROM SPI-NOR idbloader (RKNS magic) offset confirmed at 0x00008000 (32 KiB, sector 64 equivalent) inside boot_idb (0x00000000..0x00080000, 512 KiB). Mainline U-Boot flashes unified u-boot-rockchip-spi.bin at offset 0x0 (never split-flash legacy dd seek=64).",
+      "primary_citation": "Mainline U-Boot doc/board/rockchip/rockchip.rst, arch/arm/dts/rockchip-u-boot.dtsi (binman rkspi padding), tools/rkcommon.c"
+    },
+    {
+      "id": "check_3_ap_reset_sense_warm_reset",
+      "status": "CLOSED",
+      "summary": "AP_RESET_SENSE assigned to U3.PC4 (LQFP-64 pin 24, EXTI4, FT_a, ext 10 kOhm PD) monitoring post-U18 AP_NPOR (U1.V42 / U5 RESETB). Distinct from all 7 existing IRQ EXTI lines (0,3,5,6,7,8,9) and polled PA8 (EXTI8).",
+      "primary_citation": "ST DS13737 Rev 10 LQFP-64 pinout (PC4 = pin 24, EXTI4); firmware/ec/src/zephyr_main.c irq_inputs[] lines {0,3,5,6,7,8,9} + polled PA8"
+    },
+    {
+      "id": "check_4_stm32u575rit6_ds13737_lqfp64",
+      "status": "CLOSED",
+      "summary": "All 41 used U3 STM32U575RIT6 LQFP-64 non-SMPS pins (23 Rev A.2 + 18 u3_delta) audited with zero pin conflicts, zero EXTI collisions, exact AF4/AF5/AF6/AF7/SWD assignments, and power/GND/VBAT/VDDA/VSSA/VDDUSB/BOOT0 accounted for. Note: M2 Stage A PDF extraction will record verbatim Table 26 page numbers for the newly added u3_delta rows.",
+      "primary_citation": "ST DS13737 Rev 10 (sha256 f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345), stm32u575rit6.component-truth.json, Zephyr STM32U5 pinctrl definitions"
+    },
+    {
+      "id": "check_5_rk3588s_1253_ball_and_fu009_bsdl",
+      "status": "CLOSED",
+      "summary": "All 1,253 RK3588S balls audited programmatically (666 GND, 184 power across 69 rail groups incl. H34/J36 USB30_HOST2 PHY & AT10-AT14 USB20_*, 402 signal, 1 NC AK9) with 0 GND/power/signal conflicts. All 26/26 FU-009 PRELIMINARY_PINOUT_PENDING_FULL_BSDL balls reconciled; 4 LPDDR4X CA6/ODT_CA net-label checks flagged for M2 schematic; fits existing 8L 1+N+1 HDI stackup.",
+      "primary_citation": "designs/phase4a-carrier/rev-a-release/rk3588s-ballmap-rev1.1.json (Rockchip RK3588S Datasheet Rev 1.1, sha256 349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44)"
+    }
+  ],
+  "u1_rk3588s_1253_ball_audit": {
+    "mpn": "RK3588S",
+    "package": "FCCSP-1253L(17x17)",
+    "datasheet_ref": "Rockchip RK3588S Datasheet Rev 1.1 (Jan. 2022)",
+    "datasheet_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+    "total_balls": 1253,
+    "classification_counts": {
+      "ground": 666,
+      "signal": 402,
+      "power": 184,
+      "nc": 1
+    },
+    "nc_balls": [
+      "AK9"
+    ],
+    "rev_a_wired_balls": 170,
+    "rev_a_wired_by_class": {
+      "power": 16,
+      "signal": 151,
+      "ground": 3
+    },
+    "gnd_power_signal_conflicts": [],
+    "conflict_count": 0,
+    "power_rail_group_count": 69,
+    "power_domains": [
+      {
+        "rail_group": "DDR_CH0_PLL_AVDD1V8",
+        "ball_count": 1,
+        "balls": [
+          "Y14"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "analog_pll",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead + 4.7 uF",
+        "stackup_plane": "filtered trace"
+      },
+      {
+        "rail_group": "DDR_CH0_PLL_DVDD",
+        "ball_count": 1,
+        "balls": [
+          "AB14"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "analog_pll",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead + 4.7 uF",
+        "stackup_plane": "filtered trace"
+      },
+      {
+        "rail_group": "DDR_CH0_VDD",
+        "ball_count": 4,
+        "balls": [
+          "T12",
+          "T13",
+          "U12",
+          "U13"
+        ],
+        "wired_in_rev_a": [
+          "T12"
+        ],
+        "unwired_for_m2_copper": 3,
+        "target_domain": "lpddr4x_vdd_1v1",
+        "local_mlcc_target": "4x 100 nF + 2x 1 uF 0402 X5R",
+        "bulk_cap_target": "1x 22 uF 0603 X5R",
+        "stackup_plane": "In5 island"
+      },
+      {
+        "rail_group": "DDR_CH0_VDDQ",
+        "ball_count": 6,
+        "balls": [
+          "P10",
+          "R10",
+          "T10",
+          "V10",
+          "W10",
+          "Y10"
+        ],
+        "wired_in_rev_a": [
+          "P10"
+        ],
+        "unwired_for_m2_copper": 5,
+        "target_domain": "lpddr4x_vddq_0v6",
+        "local_mlcc_target": "6x 100 nF + 3x 1 uF 0402 X5R",
+        "bulk_cap_target": "1x 22 uF 0603 X5R",
+        "stackup_plane": "In5 island"
+      },
+      {
+        "rail_group": "DDR_CH0_VDDQ_CK",
+        "ball_count": 2,
+        "balls": [
+          "K9",
+          "L9"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 2,
+        "target_domain": "lpddr4x_vddq_0v6",
+        "local_mlcc_target": "2x 100 nF + 1x 1 uF 0402 X5R",
+        "bulk_cap_target": "1x 22 uF 0603 X5R",
+        "stackup_plane": "In5 island"
+      },
+      {
+        "rail_group": "DDR_CH0_VDDQ_CKE",
+        "ball_count": 2,
+        "balls": [
+          "M6",
+          "M7"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 2,
+        "target_domain": "lpddr4x_vddq_0v6",
+        "local_mlcc_target": "2x 100 nF + 1x 1 uF 0402 X5R",
+        "bulk_cap_target": "1x 22 uF 0603 X5R",
+        "stackup_plane": "In5 island"
+      },
+      {
+        "rail_group": "DDR_CH0_VDD_MIF",
+        "ball_count": 3,
+        "balls": [
+          "V12",
+          "V13",
+          "V14"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 3,
+        "target_domain": "lpddr4x_vdd_1v1",
+        "local_mlcc_target": "3x 100 nF + 2x 1 uF 0402 X5R",
+        "bulk_cap_target": "1x 22 uF 0603 X5R",
+        "stackup_plane": "In5 island"
+      },
+      {
+        "rail_group": "DDR_CH1_PLL_AVDD1V8",
+        "ball_count": 1,
+        "balls": [
+          "L15"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "analog_pll",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead + 4.7 uF",
+        "stackup_plane": "filtered trace"
+      },
+      {
+        "rail_group": "DDR_CH1_PLL_DVDD",
+        "ball_count": 1,
+        "balls": [
+          "M16"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "analog_pll",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead + 4.7 uF",
+        "stackup_plane": "filtered trace"
+      },
+      {
+        "rail_group": "DDR_CH1_VDD",
+        "ball_count": 3,
+        "balls": [
+          "J18",
+          "K18",
+          "L18"
+        ],
+        "wired_in_rev_a": [
+          "J18"
+        ],
+        "unwired_for_m2_copper": 2,
+        "target_domain": "lpddr4x_vdd_1v1",
+        "local_mlcc_target": "3x 100 nF + 2x 1 uF 0402 X5R",
+        "bulk_cap_target": "1x 22 uF 0603 X5R",
+        "stackup_plane": "In5 island"
+      },
+      {
+        "rail_group": "DDR_CH1_VDDQ",
+        "ball_count": 5,
+        "balls": [
+          "H14",
+          "H15",
+          "H16",
+          "H18",
+          "H20"
+        ],
+        "wired_in_rev_a": [
+          "H14"
+        ],
+        "unwired_for_m2_copper": 4,
+        "target_domain": "lpddr4x_vddq_0v6",
+        "local_mlcc_target": "5x 100 nF + 2x 1 uF 0402 X5R",
+        "bulk_cap_target": "1x 22 uF 0603 X5R",
+        "stackup_plane": "In5 island"
+      },
+      {
+        "rail_group": "DDR_CH1_VDDQ_CK",
+        "ball_count": 1,
+        "balls": [
+          "H24"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "lpddr4x_vddq_0v6",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0402 X5R",
+        "bulk_cap_target": "1x 22 uF 0603 X5R",
+        "stackup_plane": "In5 island"
+      },
+      {
+        "rail_group": "DDR_CH1_VDDQ_CKE",
+        "ball_count": 1,
+        "balls": [
+          "G24"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "lpddr4x_vddq_0v6",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0402 X5R",
+        "bulk_cap_target": "1x 22 uF 0603 X5R",
+        "stackup_plane": "In5 island"
+      },
+      {
+        "rail_group": "DDR_CH1_VDD_MIF",
+        "ball_count": 3,
+        "balls": [
+          "J20",
+          "K20",
+          "L20"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 3,
+        "target_domain": "lpddr4x_vdd_1v1",
+        "local_mlcc_target": "3x 100 nF + 2x 1 uF 0402 X5R",
+        "bulk_cap_target": "1x 22 uF 0603 X5R",
+        "stackup_plane": "In5 island"
+      },
+      {
+        "rail_group": "EMMCIO_1V8",
+        "ball_count": 2,
+        "balls": [
+          "AB35",
+          "AC35"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 2,
+        "target_domain": "io_domain",
+        "local_mlcc_target": "2x 100 nF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "1V8/3V3 zone"
+      },
+      {
+        "rail_group": "HDMI/eDP_TX0_AVDD_0V75",
+        "ball_count": 1,
+        "balls": [
+          "AN10"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "HDMI/eDP_TX0_VDD_0V75",
+        "ball_count": 2,
+        "balls": [
+          "AM13",
+          "AN12"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 2,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "2x 100 nF + 2x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "HDMI/eDP_TX0_VDD_CMN_1V8",
+        "ball_count": 1,
+        "balls": [
+          "AL14"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "HDMI/eDP_TX0_VDD_IO_1V8",
+        "ball_count": 1,
+        "balls": [
+          "AK12"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "MIPI_CSI0_AVCC0V75",
+        "ball_count": 1,
+        "balls": [
+          "AM37"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "MIPI_CSI0_AVCC1V8",
+        "ball_count": 1,
+        "balls": [
+          "AM35"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "MIPI_D/C_PHY0_VDD",
+        "ball_count": 1,
+        "balls": [
+          "AR33"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "MIPI_D/C_PHY0_VDD_1V2",
+        "ball_count": 1,
+        "balls": [
+          "AR35"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "MIPI_D/C_PHY0_VDD_1V8",
+        "ball_count": 1,
+        "balls": [
+          "AT30"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "MIPI_D/C_PHY0_VREG",
+        "ball_count": 1,
+        "balls": [
+          "AT33"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "MIPI_D/C_PHY1_VDD",
+        "ball_count": 1,
+        "balls": [
+          "AR27"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "MIPI_D/C_PHY1_VDD_1V2",
+        "ball_count": 1,
+        "balls": [
+          "AR34"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "MIPI_D/C_PHY1_VDD_1V8",
+        "ball_count": 1,
+        "balls": [
+          "AR30"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "MIPI_D/C_PHY1_VREG",
+        "ball_count": 1,
+        "balls": [
+          "AT27"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "OSC_1V8",
+        "ball_count": 2,
+        "balls": [
+          "N35",
+          "N36"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 2,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "2x 100 nF + 2x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "OTP_VDDOTP_0V75",
+        "ball_count": 1,
+        "balls": [
+          "AN8"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "io_domain",
+        "local_mlcc_target": "1x 100 nF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "1V8/3V3 zone"
+      },
+      {
+        "rail_group": "PCIE20_SATA30_0_AVDD_0V85",
+        "ball_count": 1,
+        "balls": [
+          "H36"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "PCIE20_SATA30_0_AVDD_1V8",
+        "ball_count": 1,
+        "balls": [
+          "G34"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "PCIE20_SATA30_USB30_2_AVDD_0V85",
+        "ball_count": 1,
+        "balls": [
+          "J36"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "PCIE20_SATA30_USB30_2_AVDD_1V8",
+        "ball_count": 1,
+        "balls": [
+          "H34"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "PLL_AVDD1V8",
+        "ball_count": 1,
+        "balls": [
+          "AB25"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "PLL_DVDD0V75",
+        "ball_count": 1,
+        "balls": [
+          "Y26"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "PMUIO1_1V8",
+        "ball_count": 2,
+        "balls": [
+          "N37",
+          "R36"
+        ],
+        "wired_in_rev_a": [
+          "N37"
+        ],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "io_domain",
+        "local_mlcc_target": "2x 100 nF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "1V8/3V3 zone"
+      },
+      {
+        "rail_group": "PMUIO2",
+        "ball_count": 2,
+        "balls": [
+          "V35",
+          "V36"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 2,
+        "target_domain": "io_domain",
+        "local_mlcc_target": "2x 100 nF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "1V8/3V3 zone"
+      },
+      {
+        "rail_group": "PMUIO2_1V8",
+        "ball_count": 2,
+        "balls": [
+          "V37",
+          "Y37"
+        ],
+        "wired_in_rev_a": [
+          "V37"
+        ],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "io_domain",
+        "local_mlcc_target": "2x 100 nF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "1V8/3V3 zone"
+      },
+      {
+        "rail_group": "SARADC_AVDD_1V8",
+        "ball_count": 1,
+        "balls": [
+          "AP23"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "TYPEC0_DP0_VDDA_0V85",
+        "ball_count": 2,
+        "balls": [
+          "AP18",
+          "AR19"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 2,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "2x 100 nF + 2x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "TYPEC0_DP0_VDDH_1V8",
+        "ball_count": 1,
+        "balls": [
+          "AR23"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "TYPEC0_DP0_VDD_0V85",
+        "ball_count": 1,
+        "balls": [
+          "AT18"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "hs_phy_analog",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0201/0402 X5R",
+        "bulk_cap_target": "ferrite bead (120R@100MHz) + 4.7 uF",
+        "stackup_plane": "isolated quiet copper"
+      },
+      {
+        "rail_group": "USB20_AVDD_1V8",
+        "ball_count": 2,
+        "balls": [
+          "AT13",
+          "AT14"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 2,
+        "target_domain": "usb2_phy",
+        "local_mlcc_target": "2x 100 nF + 1x 1 uF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "quiet copper"
+      },
+      {
+        "rail_group": "USB20_AVDD_3V3",
+        "ball_count": 1,
+        "balls": [
+          "AT10"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "usb2_phy",
+        "local_mlcc_target": "1x 100 nF + 1x 1 uF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "quiet copper"
+      },
+      {
+        "rail_group": "USB20_DVDD_0V75",
+        "ball_count": 2,
+        "balls": [
+          "AT11",
+          "AT12"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 2,
+        "target_domain": "usb2_phy",
+        "local_mlcc_target": "2x 100 nF + 1x 1 uF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "quiet copper"
+      },
+      {
+        "rail_group": "VCCIO1_1V8",
+        "ball_count": 1,
+        "balls": [
+          "H31"
+        ],
+        "wired_in_rev_a": [
+          "H31"
+        ],
+        "unwired_for_m2_copper": 0,
+        "target_domain": "io_domain",
+        "local_mlcc_target": "1x 100 nF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "1V8/3V3 zone"
+      },
+      {
+        "rail_group": "VCCIO2",
+        "ball_count": 1,
+        "balls": [
+          "AK10"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "io_domain",
+        "local_mlcc_target": "1x 100 nF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "1V8/3V3 zone"
+      },
+      {
+        "rail_group": "VCCIO2_1V8",
+        "ball_count": 1,
+        "balls": [
+          "AK11"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "io_domain",
+        "local_mlcc_target": "1x 100 nF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "1V8/3V3 zone"
+      },
+      {
+        "rail_group": "VCCIO4",
+        "ball_count": 1,
+        "balls": [
+          "G31"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "io_domain",
+        "local_mlcc_target": "1x 100 nF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "1V8/3V3 zone"
+      },
+      {
+        "rail_group": "VCCIO4_1V8",
+        "ball_count": 2,
+        "balls": [
+          "G27",
+          "G28"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 2,
+        "target_domain": "io_domain",
+        "local_mlcc_target": "2x 100 nF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "1V8/3V3 zone"
+      },
+      {
+        "rail_group": "VCCIO5",
+        "ball_count": 2,
+        "balls": [
+          "AC33",
+          "AC34"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 2,
+        "target_domain": "io_domain",
+        "local_mlcc_target": "2x 100 nF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "1V8/3V3 zone"
+      },
+      {
+        "rail_group": "VCCIO5_1V8",
+        "ball_count": 1,
+        "balls": [
+          "AF36"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "io_domain",
+        "local_mlcc_target": "1x 100 nF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "1V8/3V3 zone"
+      },
+      {
+        "rail_group": "VCCIO6",
+        "ball_count": 2,
+        "balls": [
+          "AL33",
+          "AM33"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 2,
+        "target_domain": "io_domain",
+        "local_mlcc_target": "2x 100 nF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "1V8/3V3 zone"
+      },
+      {
+        "rail_group": "VCCIO6_1V8",
+        "ball_count": 1,
+        "balls": [
+          "AJ34"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 1,
+        "target_domain": "io_domain",
+        "local_mlcc_target": "1x 100 nF 0402 X5R",
+        "bulk_cap_target": "1x 4.7 uF 0402 X5R",
+        "stackup_plane": "1V8/3V3 zone"
+      },
+      {
+        "rail_group": "VDD_CPU_BIG0",
+        "ball_count": 10,
+        "balls": [
+          "M24",
+          "M25",
+          "M28",
+          "M29",
+          "M30",
+          "N24",
+          "N25",
+          "P23",
+          "R23",
+          "R24"
+        ],
+        "wired_in_rev_a": [
+          "M24",
+          "M25",
+          "M28",
+          "M29",
+          "M30"
+        ],
+        "unwired_for_m2_copper": 5,
+        "target_domain": "core_high_di_dt",
+        "local_mlcc_target": "10x 1 uF + 3x 10 uF 0402 X5R",
+        "bulk_cap_target": "2x 47 uF 0805 X5R",
+        "stackup_plane": "In2/In5 split plane"
+      },
+      {
+        "rail_group": "VDD_CPU_BIG0_MEM",
+        "ball_count": 4,
+        "balls": [
+          "K27",
+          "K28",
+          "K29",
+          "K30"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 4,
+        "target_domain": "core_sram",
+        "local_mlcc_target": "4x 1 uF + 1x 4.7 uF 0402 X5R",
+        "bulk_cap_target": "1x 22 uF 0603 X5R",
+        "stackup_plane": "In2/In5 island"
+      },
+      {
+        "rail_group": "VDD_CPU_BIG1",
+        "ball_count": 10,
+        "balls": [
+          "R26",
+          "R27",
+          "R28",
+          "R29",
+          "R30",
+          "R31",
+          "R32",
+          "R33",
+          "T26",
+          "U26"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 10,
+        "target_domain": "core_high_di_dt",
+        "local_mlcc_target": "10x 1 uF + 3x 10 uF 0402 X5R",
+        "bulk_cap_target": "2x 47 uF 0805 X5R",
+        "stackup_plane": "In2/In5 split plane"
+      },
+      {
+        "rail_group": "VDD_CPU_BIG1_MEM",
+        "ball_count": 4,
+        "balls": [
+          "V26",
+          "V27",
+          "V28",
+          "V29"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 4,
+        "target_domain": "core_sram",
+        "local_mlcc_target": "4x 1 uF + 1x 4.7 uF 0402 X5R",
+        "bulk_cap_target": "1x 22 uF 0603 X5R",
+        "stackup_plane": "In2/In5 island"
+      },
+      {
+        "rail_group": "VDD_CPU_LIT",
+        "ball_count": 9,
+        "balls": [
+          "AB31",
+          "AC27",
+          "AC28",
+          "AC29",
+          "AC30",
+          "AC31",
+          "AD26",
+          "AD27",
+          "AE27"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 9,
+        "target_domain": "core_high_di_dt",
+        "local_mlcc_target": "9x 1 uF + 3x 10 uF 0402 X5R",
+        "bulk_cap_target": "2x 47 uF 0805 X5R",
+        "stackup_plane": "In2/In5 split plane"
+      },
+      {
+        "rail_group": "VDD_CPU_LIT_MEM",
+        "ball_count": 3,
+        "balls": [
+          "AA28",
+          "AA29",
+          "AA30"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 3,
+        "target_domain": "core_sram",
+        "local_mlcc_target": "3x 1 uF + 1x 4.7 uF 0402 X5R",
+        "bulk_cap_target": "1x 22 uF 0603 X5R",
+        "stackup_plane": "In2/In5 island"
+      },
+      {
+        "rail_group": "VDD_GPU",
+        "ball_count": 13,
+        "balls": [
+          "AH18",
+          "AH19",
+          "AH20",
+          "AH21",
+          "AJ19",
+          "AJ20",
+          "AJ21",
+          "AK21",
+          "AL21",
+          "AM21",
+          "AM22",
+          "AN21",
+          "AN22"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 13,
+        "target_domain": "core_high_di_dt",
+        "local_mlcc_target": "13x 1 uF + 4x 10 uF 0402 X5R",
+        "bulk_cap_target": "2x 47 uF 0805 X5R",
+        "stackup_plane": "In2/In5 split plane"
+      },
+      {
+        "rail_group": "VDD_GPU_MEM",
+        "ball_count": 3,
+        "balls": [
+          "AJ18",
+          "AK18",
+          "AL18"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 3,
+        "target_domain": "core_sram",
+        "local_mlcc_target": "3x 1 uF + 1x 4.7 uF 0402 X5R",
+        "bulk_cap_target": "1x 22 uF 0603 X5R",
+        "stackup_plane": "In2/In5 island"
+      },
+      {
+        "rail_group": "VDD_LOGIC",
+        "ball_count": 18,
+        "balls": [
+          "AF12",
+          "AF13",
+          "AH11",
+          "AH12",
+          "AH13",
+          "AH14",
+          "AH15",
+          "AH23",
+          "AH24",
+          "AJ15",
+          "AJ31",
+          "AJ32",
+          "AK15",
+          "AL31",
+          "H27",
+          "J27",
+          "W33",
+          "Y33"
+        ],
+        "wired_in_rev_a": [
+          "H27",
+          "J27",
+          "W33",
+          "Y33"
+        ],
+        "unwired_for_m2_copper": 14,
+        "target_domain": "core_high_di_dt",
+        "local_mlcc_target": "18x 1 uF + 6x 10 uF 0402 X5R",
+        "bulk_cap_target": "3x 47 uF 0805 X5R",
+        "stackup_plane": "In2/In5 split plane"
+      },
+      {
+        "rail_group": "VDD_NPU",
+        "ball_count": 9,
+        "balls": [
+          "AK27",
+          "AK28",
+          "AK29",
+          "AL28",
+          "AL29",
+          "AL30",
+          "AM30",
+          "AN30",
+          "AP30"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 9,
+        "target_domain": "core_high_di_dt",
+        "local_mlcc_target": "9x 1 uF + 3x 10 uF 0402 X5R",
+        "bulk_cap_target": "2x 47 uF 0805 X5R",
+        "stackup_plane": "In2/In5 split plane"
+      },
+      {
+        "rail_group": "VDD_NPU_MEM",
+        "ball_count": 4,
+        "balls": [
+          "AH25",
+          "AH26",
+          "AJ25",
+          "AK25"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 4,
+        "target_domain": "core_sram",
+        "local_mlcc_target": "4x 1 uF + 1x 4.7 uF 0402 X5R",
+        "bulk_cap_target": "1x 22 uF 0603 X5R",
+        "stackup_plane": "In2/In5 island"
+      },
+      {
+        "rail_group": "VDD_VDENC",
+        "ball_count": 7,
+        "balls": [
+          "AC16",
+          "AD15",
+          "P15",
+          "R15",
+          "T15",
+          "U15",
+          "W16"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 7,
+        "target_domain": "core_high_di_dt",
+        "local_mlcc_target": "7x 1 uF + 2x 10 uF 0402 X5R",
+        "bulk_cap_target": "2x 47 uF 0805 X5R",
+        "stackup_plane": "In2/In5 split plane"
+      },
+      {
+        "rail_group": "VDD_VDENC_MEM",
+        "ball_count": 2,
+        "balls": [
+          "W17",
+          "Y17"
+        ],
+        "wired_in_rev_a": [],
+        "unwired_for_m2_copper": 2,
+        "target_domain": "core_sram",
+        "local_mlcc_target": "2x 1 uF + 1x 4.7 uF 0402 X5R",
+        "bulk_cap_target": "1x 22 uF 0603 X5R",
+        "stackup_plane": "In2/In5 island"
+      }
+    ],
+    "usb30_host2_balls": {
+      "C42": {
+        "pin_name": "PCIE20_2_RXN/SATA30_2_RXN/USB30_SSRXN",
+        "classification": "signal",
+        "rev_a_used": false
+      },
+      "D42": {
+        "pin_name": "PCIE20_2_RXP/SATA30_2_RXP/USB30_SSRXP",
+        "classification": "signal",
+        "rev_a_used": false
+      },
+      "D41": {
+        "pin_name": "PCIE20_2_TXN/SATA30_2_TXN/USB30_SSTXN",
+        "classification": "signal",
+        "rev_a_used": false
+      },
+      "E41": {
+        "pin_name": "PCIE20_2_TXP/SATA30_2_TXP/USB30_SSTXP",
+        "classification": "signal",
+        "rev_a_used": false
+      },
+      "H34": {
+        "pin_name": "PCIE20_SATA30_USB30_2_AVDD_1V8",
+        "classification": "power",
+        "rev_a_used": false
+      },
+      "J36": {
+        "pin_name": "PCIE20_SATA30_USB30_2_AVDD_0V85",
+        "classification": "power",
+        "rev_a_used": false
+      }
+    },
+    "usb20_phy_balls": {
+      "AW6": {
+        "pin_name": "USB20_HOST0_DP",
+        "classification": "signal",
+        "rev_a_used": true
+      },
+      "AV6": {
+        "pin_name": "USB20_HOST0_DM",
+        "classification": "signal",
+        "rev_a_used": true
+      },
+      "AT10": {
+        "pin_name": "USB20_AVDD_3V3",
+        "classification": "power",
+        "rev_a_used": false
+      },
+      "AT11": {
+        "pin_name": "USB20_DVDD_0V75_1",
+        "classification": "power",
+        "rev_a_used": false
+      },
+      "AT12": {
+        "pin_name": "USB20_DVDD_0V75_2",
+        "classification": "power",
+        "rev_a_used": false
+      },
+      "AT13": {
+        "pin_name": "USB20_AVDD_1V8_1",
+        "classification": "power",
+        "rev_a_used": false
+      },
+      "AT14": {
+        "pin_name": "USB20_AVDD_1V8_2",
+        "classification": "power",
+        "rev_a_used": false
+      }
+    },
+    "fu009_26_ball_bsdl_reconciliation": [
+      {
+        "ball_id": "AV38",
+        "classification": "signal",
+        "ballmap_pin_name": "GMAC1_RXCLK/SDIO_CLK_M1/MIPI_CAMERA0_CLK_M1/FSPI_CLK_M2/I2C4_SDA_M0/UART8_CTSN_M1/GPIO3_A5_d",
+        "rev_a_net": "AP_WIFI_SDIO_CLK",
+        "rev_b_disposition": "REASSIGNED_FSPI_M2",
+        "note": "FSPI_CLK_M2 -> U43.S2B (BootROM SPI-NOR boot clock)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "AT39",
+        "classification": "signal",
+        "ballmap_pin_name": "GMAC1_TXCLK/SDIO_CMD_M1/I2S3_SDI/AUDDSM_RP/UART8_RTSN_M1/SPI4_CS1_M1/GPIO3_A4_d",
+        "rev_a_net": "AP_WIFI_SDIO_CMD",
+        "rev_b_disposition": "FREED_IN_REVB",
+        "note": "Was AP_WIFI_SDIO_CMD; U25 moved to SDMMC (AR1/AU1/AV2/AR2/AV1/AT1)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "AR38",
+        "classification": "signal",
+        "ballmap_pin_name": "GMAC1_TXD2/SDIO_D0_M1/I2S3_MCLK/FSPI_D0_M2/I2C6_SDA_M4/PWM10_M0/SPI4_MISO_M1/GPIO3_A0_u",
+        "rev_a_net": "AP_WIFI_SDIO_D0",
+        "rev_b_disposition": "REASSIGNED_FSPI_M2",
+        "note": "FSPI_D0_M2 -> U43.S3B (BootROM SPI-NOR DI/IO0)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "AR37",
+        "classification": "signal",
+        "ballmap_pin_name": "GMAC1_TXD3/SDIO_D1_M1/I2S3_SCLK/AUDDSM_LN/FSPI_D2_M2/I2C6_SCL_M4/PWM11_IR_M0/SPI4_MOSI_M1/GPIO3_A1_u",
+        "rev_a_net": "AP_WIFI_SDIO_D1",
+        "rev_b_disposition": "REASSIGNED_FSPI_M2_ERRATA_CLOSED",
+        "note": "FSPI_D1_M2 -> U43.S4B; Linux rk3588-base-pinctrl.dtsi confirms GPIO3 RK_PA1 AF5 = fspi_d1_m2 (Rev 1.1 Table 2-1 typo says FSPI_D2_M2)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "AT38",
+        "classification": "signal",
+        "ballmap_pin_name": "GMAC1_RXD2/SDIO_D2_M1/I2S3_LRCK/AUDDSM_LP/FSPI_D2_M2/UART8_TX_M1/SPI4_CLK_M1/GPIO3_A2_u",
+        "rev_a_net": "AP_WIFI_SDIO_D2",
+        "rev_b_disposition": "RESERVED_QUAD_SPI_PHASE6",
+        "note": "Unconnected across 4-ch U43; true FSPI_D2_M2 (GPIO3 RK_PA2 AF5)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "AT40",
+        "classification": "signal",
+        "ballmap_pin_name": "GMAC1_RXD3/SDIO_D3_M1/I2S3_SDO/AUDDSM_RN/FSPI_D3_M2/UART8_RX_M1/SPI4_CS0_M1/GPIO3_A3_u",
+        "rev_a_net": "AP_WIFI_SDIO_D3",
+        "rev_b_disposition": "RESERVED_QUAD_SPI_PHASE6",
+        "note": "Unconnected across 4-ch U43; true FSPI_D3_M2 (GPIO3 RK_PA3 AF5)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "P40",
+        "classification": "signal",
+        "ballmap_pin_name": "I2S0_SDO3/I2S0_SDI2/PDM0_SDI2_M0/I2C1_SCL_M4/UART4_TX_M0/PWM0_M1/SPI1_CLK_M2/GPIO1_D2_d",
+        "rev_a_net": "NOR_SPI_CLK",
+        "rev_b_disposition": "FREED_IN_REVB",
+        "note": "Was non-BootROM NOR_SPI_CLK (SPI1_M2)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "R39",
+        "classification": "signal",
+        "ballmap_pin_name": "I2S0_SDI1/PDM0_SDI3_M0/I2C1_SDA_M4/UART4_RX_M0/PWM1_M1/SPI1_CS0_M2/GPIO1_D3_d",
+        "rev_a_net": "NOR_SPI_CS_N",
+        "rev_b_disposition": "FREED_IN_REVB",
+        "note": "Was non-BootROM NOR_SPI_CS_N (SPI1_M2)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "U38",
+        "classification": "signal",
+        "ballmap_pin_name": "I2S0_SDO2/I2S0_SDI3/PDM0_SDI1_M0/I2C7_SDA_M0/UART6_RX_M2/SPI1_MOSI_M2/GPIO1_D1_d",
+        "rev_a_net": "NOR_SPI_IO0",
+        "rev_b_disposition": "FREED_IN_REVB",
+        "note": "Was non-BootROM NOR_SPI_IO0 (SPI1_M2)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "U37",
+        "classification": "signal",
+        "ballmap_pin_name": "I2S0_SDO1/I2C7_SCL_M0/UART6_TX_M2/SPI1_MISO_M2/GPIO1_D0_d",
+        "rev_a_net": "NOR_SPI_IO1",
+        "rev_b_disposition": "FREED_IN_REVB",
+        "note": "Was non-BootROM NOR_SPI_IO1 (SPI1_M2)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "L40",
+        "classification": "signal",
+        "ballmap_pin_name": "PCIE20X1_1_WAKEN_M2/I2C2_SCL_M4/UART6_TX_M1/SPI4_MOSI_M2/GPIO1_A1_d",
+        "rev_a_net": "AP_BT_UART_TX",
+        "rev_b_disposition": "RETAINED_AF_VERIFIED",
+        "note": "UART6_TX_M1 (BT HCI UART TX)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "G40",
+        "classification": "signal",
+        "ballmap_pin_name": "PCIE20X1_1_CLKREQN_M2/DP0_HPDIN_M2/I2C2_SDA_M4/UART6_RX_M1/SPI4_MISO_M2/GPIO1_A0_d",
+        "rev_a_net": "AP_BT_UART_RX",
+        "rev_b_disposition": "RETAINED_AF_VERIFIED",
+        "note": "UART6_RX_M1 (BT HCI UART RX)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "D38",
+        "classification": "signal",
+        "ballmap_pin_name": "VOP_POST_EMPTY/I2C4_SDA_M3/UART6_RTSN_M1/PWM0_M2/SPI4_CLK_M2/GPIO1_A2_d",
+        "rev_a_net": "AP_BT_UART_RTS_N",
+        "rev_b_disposition": "RETAINED_AF_VERIFIED",
+        "note": "UART6_RTSN_M1 (BT HCI UART RTS_N)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "L39",
+        "classification": "signal",
+        "ballmap_pin_name": "I2C4_SCL_M3/UART6_CTSN_M1/PWM1_M2/SPI4_CS0_M2/GPIO1_A3_d",
+        "rev_a_net": "AP_BT_UART_CTS_N",
+        "rev_b_disposition": "RETAINED_AF_VERIFIED",
+        "note": "UART6_CTSN_M1 (BT HCI UART CTS_N)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "AG38",
+        "classification": "signal",
+        "ballmap_pin_name": "I2S1_SDI0_M1/GPU_AVS/UART0_TX_M0/I2C4_SCL_M2/PWM4_M0/GPIO0_C5_u",
+        "rev_a_net": "AP_GNSS_UART_TX",
+        "rev_b_disposition": "RETAINED_AF_VERIFIED",
+        "note": "UART0_TX_M0 (GNSS UART TX; M2: shield on In3.Cu/In4.Cu per FU-018)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "AL38",
+        "classification": "signal",
+        "ballmap_pin_name": "I2S1_LRCK_RX_M1/PDM0_CLK1_M1/PWM2_M0/UART0_RX_M0/I2C4_SDA_M2/DP0_HPDIN_M1/GPIO0_C4_d",
+        "rev_a_net": "AP_GNSS_UART_RX",
+        "rev_b_disposition": "RETAINED_AF_VERIFIED",
+        "note": "UART0_RX_M0 (GNSS UART RX)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "AH39",
+        "classification": "signal",
+        "ballmap_pin_name": "I2S1_MCLK_M1/JTAG_TCK_M2/I2C1_SCL_M0/UART2_TX_M0/PCIE20X1_1_CLKREQN_M0/GPIO0_B5_d",
+        "rev_a_net": "AP_CAM_I2C_SCL",
+        "rev_b_disposition": "REASSIGNED_UART2_M0",
+        "note": "UART2_TX_M0 (1.5 Mbps stock rk3588_ddr_* debug console)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "AH40",
+        "classification": "signal",
+        "ballmap_pin_name": "I2S1_SCLK_TX_M1/JTAG_TMS_M2/I2C1_SDA_M0/UART2_RX_M0/PCIE20X1_1_WAKEN_M0/GPIO0_B6_d",
+        "rev_a_net": "AP_CAM_I2C_SDA",
+        "rev_b_disposition": "REASSIGNED_UART2_M0",
+        "note": "UART2_RX_M0 (1.5 Mbps stock rk3588_ddr_* debug console)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "AG37",
+        "classification": "signal",
+        "ballmap_pin_name": "LITCPU_AVS/SPI3_CLK_M2/GPIO0_D3_u",
+        "rev_a_net": "AP_WL_REG_ON",
+        "rev_b_disposition": "RETAINED_AF_VERIFIED",
+        "note": "GPIO0_D3_u (AP_WL_REG_ON)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "AV22",
+        "classification": "signal",
+        "ballmap_pin_name": "BT1120_D13/PCIE20X1_2_CLKREQN_M1/HDMI_TX0_SCL_M0/I2C5_SDA_M1/SPI3_CLK_M1/GPIO4_B7_u",
+        "rev_a_net": "AP_BT_REG_ON",
+        "rev_b_disposition": "RETAINED_AF_VERIFIED",
+        "note": "GPIO (AP_BT_REG_ON)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "AW22",
+        "classification": "signal",
+        "ballmap_pin_name": "BT1120_D12/SATA0_ACT_LED_M0/I2C5_SCL_M1/PWM13_M1/SPI3_MOSI_M1/GPIO4_B6_d",
+        "rev_a_net": "AP_GNSS_RESET_N",
+        "rev_b_disposition": "RETAINED_AF_VERIFIED",
+        "note": "GPIO (AP_GNSS_RESET_N)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "AU23",
+        "classification": "signal",
+        "ballmap_pin_name": "BT1120_D11/UART9_RX_M1/PWM12_M1/SPI3_MISO_M1/GPIO4_B5_d",
+        "rev_a_net": "AP_GNSS_1PPS",
+        "rev_b_disposition": "RETAINED_AF_VERIFIED",
+        "note": "GPIO (AP_GNSS_1PPS)",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "AM2",
+        "classification": "signal",
+        "ballmap_pin_name": "DDR_CH0_A6_A",
+        "rev_a_net": "DRAM_CH0_ODT_CA_A",
+        "rev_b_disposition": "FLAGGED_M2_NET_RENAME_CHECK",
+        "note": "Ballmap says DDR_CH0_A6_A (LPDDR4X CA6/A6); Rev A.2 netlist labels DRAM_CH0_ODT_CA_A \u2014 verify JEDEC LPDDR4X CA6 vs ODT_CA pin-swap in M2 KiCad schematic",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "H1",
+        "classification": "signal",
+        "ballmap_pin_name": "DDR_CH0_A6_B",
+        "rev_a_net": "DRAM_CH0_ODT_CA_B",
+        "rev_b_disposition": "FLAGGED_M2_NET_RENAME_CHECK",
+        "note": "Ballmap says DDR_CH0_A6_B; Rev A.2 netlist labels DRAM_CH0_ODT_CA_B \u2014 verify in M2 schematic",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "B7",
+        "classification": "signal",
+        "ballmap_pin_name": "DDR_CH1_A6_C",
+        "rev_a_net": "DRAM_CH1_ODT_CA_A",
+        "rev_b_disposition": "FLAGGED_M2_NET_RENAME_CHECK",
+        "note": "Ballmap says DDR_CH1_A6_C; Rev A.2 netlist labels DRAM_CH1_ODT_CA_A \u2014 verify in M2 schematic",
+        "gnd_power_conflict": false
+      },
+      {
+        "ball_id": "A33",
+        "classification": "signal",
+        "ballmap_pin_name": "DDR_CH1_A6_D",
+        "rev_a_net": "DRAM_CH1_ODT_CA_B",
+        "rev_b_disposition": "FLAGGED_M2_NET_RENAME_CHECK",
+        "note": "Ballmap says DDR_CH1_A6_D; Rev A.2 netlist labels DRAM_CH1_ODT_CA_B \u2014 verify in M2 schematic",
+        "gnd_power_conflict": false
+      }
+    ]
+  },
+  "u3_stm32u575rit6_ds13737_audit": {
+    "mpn": "STM32U575RIT6",
+    "package": "LQFP-64 (10x10 mm, non-SMPS)",
+    "datasheet_ref": "ST DS13737 Rev 10",
+    "datasheet_sha256": "f3de0b5e62ad45ed46bdaf8dbebec358edae1fd3305c558c5835589085454345",
+    "power_ground_system_pins": {
+      "VBAT": [
+        1
+      ],
+      "NRST": [
+        7
+      ],
+      "VSSA_VREF_MINUS": [
+        12
+      ],
+      "VDDA_VREF_PLUS": [
+        13
+      ],
+      "VSS": [
+        18,
+        31,
+        47,
+        63
+      ],
+      "VDD": [
+        19,
+        32,
+        64
+      ],
+      "VDDUSB": [
+        48
+      ],
+      "PH3_BOOT0": [
+        60
+      ]
+    },
+    "rev_a_wired_count": 23,
+    "rev_b_delta_count": 18,
+    "total_unique_used_pins": 41,
+    "pin_conflict_count": 0,
+    "exti_irq_lines_existing": {
+      "PA0": 0,
+      "PA3": 3,
+      "PC5": 5,
+      "PC6": 6,
+      "PC7": 7,
+      "PC8": 8,
+      "PC9": 9
+    },
+    "exti_polled_lines": {
+      "PA8": 8
+    },
+    "ap_reset_sense": {
+      "u3_pin_number": 24,
+      "u3_pin_name": "PC4",
+      "u3_exti_line": 4,
+      "u3_io_structure": "FT_a (ST DS13737 Rev 10, 5 V tolerant powered, 1.8 V domain)",
+      "pull": "ext_10k_pd_sense_npor",
+      "monitored_net": "AP_NPOR (post-U18 SN74LVC1G08DBVR output feeding U1.V42 NPOR / U5 RESETB)",
+      "warm_reset_gate_policy": "Any falling edge on PC4 (EXTI4) asserts AP reset-sense IRQ: EC immediately deasserts PB0 (AP_RST_REL_H=0), re-acquires U43 SPI3 (SEL=0, EN_N=0), re-verifies U24 boot_idb + active slot against TROPIC01 (U2), and releases PB0 only after attestation passes.",
+      "existing_irq_exti_lines": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "polled_exti_line_avoided": 8,
+      "conflict_free": true
+    },
+    "spare_exti_pins_retained": [
+      "PA1 (pin 15, EXTI1)",
+      "PC13 (pin 2, EXTI13)",
+      "PB10 (pin 29, EXTI10)",
+      "PB15 (pin 36, EXTI15)"
+    ],
+    "pdf_page_check_note": "Raw DS13737 Rev 10 PDF bytes are not checked into this worktree; verbatim Table 26 page references for newly added u3_delta rows will be recorded in M2 Stage A truth expansion."
+  },
+  "adr0010_m2_key_b_audit": {
+    "socket_ref": "radio.baseband.U4",
+    "form_factor": "M.2 Socket 2 Key-B 3052 (75-pin, 0.5 mm pitch, notch pins 12-19)",
+    "primary_module": "Quectel RM520N-GL (-AA universal USB/PCIe SKU; NOT PCIe-only -AP)",
+    "voice_pcm_alternate_module": "Quectel RM520N-EU / EM060K-GL / RM255C-GL (0-Ohm PCM bridge populated)",
+    "redcap_alternate_module": "Quectel RM255C-GL (3GPP Rel-17 5G SA RedCap, 223/123 Mbps, 1T2R, USB 2.0 only)",
+    "rel19_upgrade_path": "Drop-in ready for 2027-2028 zero-NDA Sub-6 5G Rel-19 M.2 Key-B modules",
+    "supply_voltage_v": {
+      "min": 3.135,
+      "nominal": 3.7,
+      "max": 4.4,
+      "vcc_pins": [
+        2,
+        4,
+        70,
+        72,
+        74
+      ]
+    },
+    "gnd_pins_pci_sig_ref": [
+      3,
+      5,
+      11,
+      27,
+      33,
+      39,
+      45,
+      51,
+      57,
+      71,
+      73
+    ],
+    "signals": [
+      {
+        "pin": 1,
+        "signal": "CONFIG_3",
+        "rm520n_gl": "NC (host NM-0R)",
+        "rm255c_gl": "NC (host NM-0R)",
+        "voltage": "OD/1.8V",
+        "carrier_net": "M2_CONFIG_3_DNP"
+      },
+      {
+        "pin": 2,
+        "signal": "VCC",
+        "rm520n_gl": "VCC (3.135-4.4V)",
+        "rm255c_gl": "VCC (3.135-4.4V)",
+        "voltage": "3.7V nom",
+        "carrier_net": "VCC_BB_3V7"
+      },
+      {
+        "pin": 4,
+        "signal": "VCC",
+        "rm520n_gl": "VCC (3.135-4.4V)",
+        "rm255c_gl": "VCC (3.135-4.4V)",
+        "voltage": "3.7V nom",
+        "carrier_net": "VCC_BB_3V7"
+      },
+      {
+        "pin": 6,
+        "signal": "FULL_CARD_POWER_OFF#",
+        "rm520n_gl": "DI (int 100k PD, LOW=OFF)",
+        "rm255c_gl": "DI (active LOW=OFF)",
+        "voltage": "1.8V/3.3V",
+        "carrier_net": "BB_FULL_CARD_PWR_OFF_N"
+      },
+      {
+        "pin": 7,
+        "signal": "USB_DP",
+        "rm520n_gl": "USB 2.0 D+",
+        "rm255c_gl": "USB 2.0 D+",
+        "voltage": "USB2 90R",
+        "carrier_net": "BB_USB_DP (via U10)"
+      },
+      {
+        "pin": 8,
+        "signal": "W_DISABLE1#",
+        "rm520n_gl": "DI (int 100k PU, LOW=Airplane)",
+        "rm255c_gl": "DI (LOW=RF disable)",
+        "voltage": "1.8V/3.3V",
+        "carrier_net": "BB_W_DISABLE1_N"
+      },
+      {
+        "pin": 9,
+        "signal": "USB_DM",
+        "rm520n_gl": "USB 2.0 D-",
+        "rm255c_gl": "USB 2.0 D-",
+        "voltage": "USB2 90R",
+        "carrier_net": "BB_USB_DM (via U10)"
+      },
+      {
+        "pin": 20,
+        "signal": "PCM_CLK / RESERVED",
+        "rm520n_gl": "RESERVED (NC)",
+        "rm255c_gl": "PCM_CLK (verify PDF rev)*",
+        "voltage": "1.8V",
+        "carrier_net": "BB_PCM_CLK via 0R DNP strap R_PCM_CLK"
+      },
+      {
+        "pin": 21,
+        "signal": "CONFIG_0",
+        "rm520n_gl": "NC (host NM-0R)",
+        "rm255c_gl": "NC (host NM-0R)",
+        "voltage": "OD/1.8V",
+        "carrier_net": "M2_CONFIG_0_DNP"
+      },
+      {
+        "pin": 22,
+        "signal": "PCM_DIN / RESERVED",
+        "rm520n_gl": "RESERVED (NC)",
+        "rm255c_gl": "PCM_DIN (verify PDF rev)*",
+        "voltage": "1.8V",
+        "carrier_net": "BB_PCM_DIN via 0R DNP strap R_PCM_DIN"
+      },
+      {
+        "pin": 23,
+        "signal": "WAKE_ON_WAN#",
+        "rm520n_gl": "OD active-LOW 1s pulse",
+        "rm255c_gl": "OD active-LOW 1s pulse",
+        "voltage": "1.8V ext 10k PU",
+        "carrier_net": "BB_RI_WAKE (via U46 to U3.PC5 WKUP5)"
+      },
+      {
+        "pin": 24,
+        "signal": "PCM_DOUT / VDDIO_1V8",
+        "rm520n_gl": "VDDIO_1V8 (50 mA PO!)",
+        "rm255c_gl": "PCM_DOUT (verify PDF rev)*",
+        "voltage": "1.8V",
+        "carrier_net": "BB_PCM_DOUT via 0R DNP strap R_PCM_DOUT (MUST stay DNP on RM520N-GL!)"
+      },
+      {
+        "pin": 26,
+        "signal": "W_DISABLE2#",
+        "rm520n_gl": "DI GNSS disable",
+        "rm255c_gl": "OPTIONAL/RESERVED",
+        "voltage": "1.8V/3.3V",
+        "carrier_net": "BB_W_DISABLE2_N_TP"
+      },
+      {
+        "pin": 28,
+        "signal": "PCM_SYNC / RESERVED",
+        "rm520n_gl": "RESERVED (NC)",
+        "rm255c_gl": "PCM_SYNC (verify PDF rev)*",
+        "voltage": "1.8V",
+        "carrier_net": "BB_PCM_SYNC via 0R DNP strap R_PCM_SYNC"
+      },
+      {
+        "pin": 29,
+        "signal": "USB_SS_TX_M",
+        "rm520n_gl": "AO USB3 TX- (int AC cap)",
+        "rm255c_gl": "NC (USB 2.0 only)",
+        "voltage": "USB3 90R",
+        "carrier_net": "BB_USB3_RX_N (via U47.B0n -> U1.C42)"
+      },
+      {
+        "pin": 30,
+        "signal": "USIM1_RST",
+        "rm520n_gl": "DO (PD)",
+        "rm255c_gl": "DO (PD)",
+        "voltage": "1.8V/3.0V",
+        "carrier_net": "USIM1_RST -> J2"
+      },
+      {
+        "pin": 31,
+        "signal": "USB_SS_TX_P",
+        "rm520n_gl": "AO USB3 TX+ (int AC cap)",
+        "rm255c_gl": "NC (USB 2.0 only)",
+        "voltage": "USB3 90R",
+        "carrier_net": "BB_USB3_RX_P (via U47.B0p -> U1.D42)"
+      },
+      {
+        "pin": 32,
+        "signal": "USIM1_CLK",
+        "rm520n_gl": "DO (PD)",
+        "rm255c_gl": "DO (PD)",
+        "voltage": "1.8V/3.0V",
+        "carrier_net": "USIM1_CLK -> J2"
+      },
+      {
+        "pin": 34,
+        "signal": "USIM1_DATA",
+        "rm520n_gl": "DIO (PU)",
+        "rm255c_gl": "DIO (PU)",
+        "voltage": "1.8V/3.0V",
+        "carrier_net": "USIM1_DATA -> J2"
+      },
+      {
+        "pin": 35,
+        "signal": "USB_SS_RX_M",
+        "rm520n_gl": "AI USB3 RX-",
+        "rm255c_gl": "NC (USB 2.0 only)",
+        "voltage": "USB3 90R",
+        "carrier_net": "BB_USB3_TX_N (via U47.B1n <- 100nF <- U1.D41)"
+      },
+      {
+        "pin": 36,
+        "signal": "USIM1_VDD",
+        "rm520n_gl": "PO 1.8V/3.0V",
+        "rm255c_gl": "PO 1.8V/3.0V",
+        "voltage": "1.8V/3.0V",
+        "carrier_net": "USIM1_VDD -> J2"
+      },
+      {
+        "pin": 37,
+        "signal": "USB_SS_RX_P",
+        "rm520n_gl": "AI USB3 RX+",
+        "rm255c_gl": "NC (USB 2.0 only)",
+        "voltage": "USB3 90R",
+        "carrier_net": "BB_USB3_TX_P (via U47.B1p <- 100nF <- U1.E41)"
+      },
+      {
+        "pin": 66,
+        "signal": "USIM1_DET",
+        "rm520n_gl": "DI hot-plug detect",
+        "rm255c_gl": "DI hot-plug detect",
+        "voltage": "1.8V",
+        "carrier_net": "USIM1_DET -> J2"
+      },
+      {
+        "pin": 67,
+        "signal": "RESET#",
+        "rm520n_gl": "DI (int PU 1.8V, active LOW)",
+        "rm255c_gl": "DI (active LOW)",
+        "voltage": "1.8V",
+        "carrier_net": "BB_RESET_N"
+      },
+      {
+        "pin": 69,
+        "signal": "CONFIG_1",
+        "rm520n_gl": "GND internally",
+        "rm255c_gl": "GND internally",
+        "voltage": "0V",
+        "carrier_net": "M2_CONFIG_1_0R"
+      },
+      {
+        "pin": 70,
+        "signal": "VCC",
+        "rm520n_gl": "VCC (3.135-4.4V)",
+        "rm255c_gl": "VCC (3.135-4.4V)",
+        "voltage": "3.7V nom",
+        "carrier_net": "VCC_BB_3V7"
+      },
+      {
+        "pin": 72,
+        "signal": "VCC",
+        "rm520n_gl": "VCC (3.135-4.4V)",
+        "rm255c_gl": "VCC (3.135-4.4V)",
+        "voltage": "3.7V nom",
+        "carrier_net": "VCC_BB_3V7"
+      },
+      {
+        "pin": 74,
+        "signal": "VCC",
+        "rm520n_gl": "VCC (3.135-4.4V)",
+        "rm255c_gl": "VCC (3.135-4.4V)",
+        "voltage": "3.7V nom",
+        "carrier_net": "VCC_BB_3V7"
+      },
+      {
+        "pin": 75,
+        "signal": "CONFIG_2",
+        "rm520n_gl": "NC (host NM-0R)",
+        "rm255c_gl": "NC (host NM-0R)",
+        "voltage": "OD/1.8V",
+        "carrier_net": "M2_CONFIG_2_DNP"
+      }
+    ],
+    "ant_mhf4_ports": {
+      "RM520N-GL": [
+        "ANT0 (MHF4, 4x4 MIMO main)",
+        "ANT1 (MHF4, MIMO/div)",
+        "ANT2 (MHF4, MIMO)",
+        "ANT3 (MHF4, MIMO + GNSS L1)"
+      ],
+      "RM255C-GL": [
+        "ANT0 / MAIN (MHF4, 1T2R primary)",
+        "ANT1 / DIV (MHF4, diversity)",
+        "GNSS (MHF4, optional GNSS L1)"
+      ]
+    },
+    "pcie_lanes_unconnected": "Pins 41/43/47/49 (PER/PET) and 53/55 (REFCLK) intentionally NC on carrier \u2014 strict zero-DMA USB-only isolation per ADR 0010 & PROD-SEC-02.",
+    "pcm_strap_bridge_warning": "CRITICAL: On RM520N-GL (global data-only SKU), pin 24 is VDDIO_1V8 (50 mA power OUTPUT), while on RM520N-EU/EM060K-GL voice SKUs, pins 20/22/24/28 are 1.8 V PCM_CLK/DIN/DOUT/SYNC. Carrier MUST insert 4x 0-Ohm jumper resistors (R_PCM_CLK, R_PCM_DIN, R_PCM_DOUT, R_PCM_SYNC): populate ONLY on voice/PCM SKUs, keep DNP on RM520N-GL! RM255C-GL Hardware Design PDF is NDA/account-gated on Quectel Download Zone \u2014 verify Table 27 PCM pin numbers directly against downloaded RM255C-GL PDF before populating R_PCM_* for RM255C-GL."
+  },
+  "u47_usb3_iso_selection": {
+    "iso_ref": "security.usb3_iso.U47",
+    "mpn": "TMUXHS4212IRKSR",
+    "alternate_mpn": "HD3SS3212IRKSR",
+    "package": "VQFN-20 (RKS, 2.5x4.5 mm)",
+    "ti_doc_ref": "TI SLASEP7 (TMUXHS4212, 13 GHz BW, 5 Ohm typ / 8.4 Ohm max RON, 180 uA active / <2 uA shutdown)",
+    "supply_rail": "1V8_AON (supports single 1.8 V or 3.3 V VCC; 1.8 V avoids level-shift on SW1)",
+    "en_pin": "OEn (pin 2, active-LOW): driven LOW when SW1=ON via open-drain N-FET/inverter; ext 10 kOhm PU to 1V8_AON holds OEn=HIGH (shutdown/Hi-Z) when SW1=OFF or unpowered",
+    "sel_pin": "SEL (pin 9): tied LOW to GND (selects Port A <-> Port B; Port C NC)",
+    "ioff_isolation": "Power-off isolation prevents back-powering when VCC=0 V; internal 1 MOhm weak PD on A-port biases idle lines safely",
+    "ac_coupling_caps": "Place 2x 100 nF 0402/0201 X7R AC-coupling caps on U1 TX pairs (E41/D41 -> U47.A1p/A1n -> U4.37/35 USB_SS_RX). Do NOT duplicate external AC caps on RM520N-GL TX pairs (U4.31/29 -> U47.B0p/B0n -> U1.D42/C42) \u2014 RM520N-GL integrates internal TX AC caps (leave 0R/100nF dual-footprint for Rel-19 modules whose TX lacks internal caps).",
+    "channel_map": {
+      "U1.C42 USB30_SSRXN": "U47.A0n <-> U47.B0n <- U4.29 USB_SS_TX_M",
+      "U1.D42 USB30_SSRXP": "U47.A0p <-> U47.B0p <- U4.31 USB_SS_TX_P",
+      "U1.D41 USB30_SSTXN": "U47.A1n <-> U47.B1n -> U4.35 USB_SS_RX_M (100 nF AC cap on U1 TX)",
+      "U1.E41 USB30_SSTXP": "U47.A1p <-> U47.B1p -> U4.37 USB_SS_RX_P (100 nF AC cap on U1 TX)"
+    },
+    "phy_power_balls": {
+      "H34": "PCIE20_SATA30_USB30_2_AVDD_1V8",
+      "J36": "PCIE20_SATA30_USB30_2_AVDD_0V85"
+    },
+    "usb2_companion_path": "U1.AW6 (USB20_HOST0_DP) / U1.AV6 (USB20_HOST0_DM) -> U10 (TS3USB221ARSER, SW1-gated OE) -> U4.7 (USB_DP) / U4.9 (USB_DM)",
+    "impedance_ohm": 90
+  },
+  "vcc_bb_3v7_power_path": {
+    "rail_id": "VCC_BB_3V7",
+    "selected_topology": "TPS22975DSGR (6 A load switch directly off VSYS_NVDC, WSON-8-EP)",
+    "rejected_alternative": "TPS62A06DRLR (6 A synchronous buck-only: cannot boost above VIN; +49 mV UVLO margin vs +126 mV for TPS22975DSGR at VBAT=3.55 V, 3.0 A burst, plus inductor DCR & 2.2 MHz ripple)",
+    "source_ref": "power.bb_sw.U9",
+    "ti_doc_ref": "TI SLVSDD0B (Sep. 2017, TPS22975: RON 16 mOhm typ / 27 mOhm max proxy, QOD 230 Ohm typ, VBIAS 2.5-5.7 V)",
+    "vbias_connection": "Tie VBIAS (pin 4) to VSYS_NVDC (keeps VBIAS == VIN across 3.3-4.36 V for minimum RON)",
+    "on_pin_gating": "ON (pin 3) gated by SW1 (KILL_SW_CELL) with ext 10 kOhm PD",
+    "bq25890_vreg_constraint": "CRITICAL: Lock BQ25890 REG06 VREG <= 4.208 V (4.192 V recommended) so VSYS_NVDC ceiling stays <= 4.36 V (< 4.40 V M.2 abs max). Never program VREG=4.352 V!",
+    "bulk_capacitance": "2x 220 uF low-ESR polymer/tantalum (ESR <= 25 mOhm each) + 3x 22 uF + 4x 100 nF X5R MLCCs placed right at U4 pins 2/4/70/72/74",
+    "reverse_current_note": "TPS22975DSGR lacks True Reverse Current Blocking (body diode conducts if VOUT > VIN); acceptable because U4 has zero independent power source and QOD (230 Ohm) discharges 440 uF with tau=101 ms on SW1 turn-off. Consider TPS22976 (RCB) if a backup cell ever shares VCC_BB_3V7.",
+    "dropout_math": {
+      "r_vbat_to_vsys_mohm": 34.0,
+      "r_tps22975_plus_pcb_max_mohm": 42.0,
+      "r_tps62a06_buck_plus_dcr_pcb_max_mohm": 67.5,
+      "low_batt_3v55_3a_5g_burst": {
+        "vsys_v": 3.387,
+        "tps22975_min_v": 3.261,
+        "tps22975_margin_above_3v135_mv": 126,
+        "tps62a06_min_v": 3.184,
+        "tps62a06_margin_above_3v135_mv": 49
+      },
+      "low_batt_3v55_1v5_redcap_burst": {
+        "vsys_v": 3.438,
+        "tps22975_min_v": 3.375,
+        "tps22975_margin_above_3v135_mv": 240,
+        "tps62a06_min_v": 3.337,
+        "tps22975_vs_buck_advantage_mv": 38
+      },
+      "nom_batt_3v70_3a_5g_burst": {
+        "vsys_v": 3.537,
+        "tps22975_min_v": 3.411,
+        "tps22975_margin_above_3v135_mv": 276
+      },
+      "upper_rail_vreg_4v208": {
+        "vsys_max_v": 4.36,
+        "margin_below_4v40_mv": 40
+      }
+    }
+  }
+}
