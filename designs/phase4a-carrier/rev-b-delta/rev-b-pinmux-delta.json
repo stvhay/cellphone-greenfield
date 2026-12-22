@@ -1,0 +1,493 @@
+{
+  "schema_version": "0.1.0",
+  "base_intent": "designs/phase4a-carrier/rev-a-release/electrical-intent.json",
+  "base_source_sha256": "92d96cf7fa6163aad8746633a9b3b6bc0a843bc6356ed6b4ecaada8978deb78b",
+  "rev_b_source_sha256": "e99ef151f88120019139ed86ec1d626dbe2f24de621242b41d81543245b5729f",
+  "adr_ref": "ADR-0009",
+  "ballmap_ref": "designs/phase4a-carrier/rev-a-release/rk3588s-ballmap-rev1.1.json",
+  "datasheet_checks_required": [
+    "verify datasheet \u00a72.4 label FSPI_D1_M2 vs FSPI_D2_M2 on U1 ball AR37",
+    "verify RK3588S TRM SPI-NOR BootROM idbloader offset (0x00008000 inside boot_idb partition)",
+    "verify AP_RESET_SENSE / warm-reset gate routing so AP warm reboot cannot bypass EC re-verification of U24",
+    "DS13737_REV10_CHECK_AT_REVB_BSDL for U3 STM32U575RIT6 LQFP-64 non-SMPS",
+    "full U1 RK3588S 1253-ball power/ground/decoupling audit still required in Rev B copper spin"
+  ],
+  "u43_nor_mux_wiring": {
+    "mux_ref": "security.nor_mux.U43",
+    "mux_mpn": "TMUX1574PWR",
+    "flash_ref": "memory.boot_nor.U24",
+    "sel_pin": "U3.PB3 (ext 10 kOhm PD -> SEL=0 selects A-side = EC owns at reset)",
+    "en_n_pin": "U3.PB4 (ext 10 kOhm PU -> EN_N=1 Hi-Z isolated at reset)",
+    "a_side_ec_spi3": {
+      "S1A": "U3.PA15 SPI3_NSS (CS_N)",
+      "S2A": "U3.PC10 SPI3_SCK (CLK)",
+      "S3A": "U3.PC12 SPI3_MOSI (DI_IO0)",
+      "S4A": "U3.PC11 SPI3_MISO (DO_IO1)"
+    },
+    "b_side_ap_fspi_m2": {
+      "S1B": "U1.AU34 FSPI_CS0N_M2 (CS_N)",
+      "S2B": "U1.AV38 FSPI_CLK_M2 (CLK)",
+      "S3B": "U1.AR38 FSPI_D0_M2 (DI_IO0)",
+      "S4B": "U1.AR37 FSPI_D1_M2 (DO_IO1)"
+    },
+    "d_side_boot_nor": {
+      "D1": "U24.CS_N",
+      "D2": "U24.CLK",
+      "D3": "U24.DI_IO0",
+      "D4": "U24.DO_IO1"
+    },
+    "quad_spi_accounting": "1-bit/Dual SPI via 1x 4-channel TMUX1574PWR (U43); U24 WP_N (IO2) and HOLD_N (IO3) tied HIGH to 1V8_AON via 10 kOhm pull-ups; U1 AT38/AT40 marked RESERVED_QUAD_SPI_PHASE6 and NOT connected across U43."
+  },
+  "u44_u45_audio_wiring": {
+    "isolator_ref": "audio.bb_pcm_iso.U44",
+    "isolator_mpn": "TXU0304PWR",
+    "isolator_truth_sha256": "e521044328af129ecf1e9ec4851ba6609def125b9f4c90909198318fef3c3bbd",
+    "isolator_oe": "SW1 (KILL_SW_CELL) with external 10 kOhm pull-down (Ioff-rated Hi-Z off-state, zero back-powering)",
+    "clock_master": "audio.codec.U8 (ES8316 clocked by Y3 12.288 MHz osc enabled by U3.PB8 EC_AUD_MCLK_EN)",
+    "pcm_slave": "radio.baseband.U4 (EG25-G MiniPCIe pins 45/47/49/51)",
+    "u44_channels_3_plus_1": {
+      "BB_PCM_CLK": "U44.A1 -> U44.B1Y (U8 master -> U4 slave)",
+      "BB_PCM_SYNC": "U44.A2 -> U44.B2Y (U8 master -> U4 slave)",
+      "BB_PCM_DIN": "U44.A3 -> U44.B3Y (U8 codec TX -> U4 modem RX)",
+      "BB_PCM_DOUT": "U44.B4 -> U44.A4Y (U4 modem TX -> U8 codec RX)"
+    },
+    "mux_ref": "audio.pcm_mux.U45",
+    "mux_mpn": "TMUX1574PWR",
+    "mux_sel_pin": "U3.PB5 (ext 10 kOhm PD -> SEL=0 default selects A-side = U1 I2S0)",
+    "u45_a_side_ap_i2s0": {
+      "S1A": "U1.M42 I2S0_SCLK_TX",
+      "S2A": "U1.P39 I2S0_LRCK_TX",
+      "S3A": "U1.P41 I2S0_SDO0",
+      "S4A": "U1.N42 I2S0_SDI0"
+    },
+    "u45_b_side_u44_pcm": {
+      "S1B": "U44.A1 BB_PCM_CLK",
+      "S2B": "U44.A2 BB_PCM_SYNC",
+      "S3B": "U44.A4Y BB_PCM_DOUT",
+      "S4B": "U44.A3 BB_PCM_DIN"
+    },
+    "u45_d_side_codec": {
+      "D1": "U8.SCLK",
+      "D2": "U8.LRCK",
+      "D3": "U8.DSDIN",
+      "D4": "U8.ASDOUT"
+    },
+    "sw3_mic_kill_invariant": "SW3 (U12/U19 TS5A3159ADBVR) stays upstream of U8.LIN1 and MICBIAS"
+  },
+  "u1_freed_rev_a_balls": [
+    {
+      "ball_id": "P40",
+      "old_signal": "NOR_SPI_CLK (non-BootROM SPI1_M2)"
+    },
+    {
+      "ball_id": "R39",
+      "old_signal": "NOR_SPI_CS_N (non-BootROM SPI1_M2)"
+    },
+    {
+      "ball_id": "U37",
+      "old_signal": "NOR_SPI_IO1 (non-BootROM SPI1_M2)"
+    },
+    {
+      "ball_id": "U38",
+      "old_signal": "NOR_SPI_IO0 (non-BootROM SPI1_M2)"
+    },
+    {
+      "ball_id": "AT39",
+      "old_signal": "AP_WIFI_SDIO_CMD (old SDIO_M1)"
+    }
+  ],
+  "u1_delta": [
+    {
+      "ball_id": "AR38",
+      "ballmap_pin_name": "GMAC1_TXD2/SDIO_D0_M1/I2S3_MCLK/FSPI_D0_M2/I2C6_SDA_M4/PWM10_M0/SPI4_MISO_M1/GPIO3_A0_u",
+      "rev_b_signal": "FSPI_D0_M2",
+      "target_ref": "security.nor_mux.U43",
+      "change_type": "moved_from_sdio_m1_to_fspi_m2",
+      "rail": "1V8_AON",
+      "note": "bootrom_fspi_m2_u43_S3B_to_u24_DI_IO0"
+    },
+    {
+      "ball_id": "AR37",
+      "ballmap_pin_name": "GMAC1_TXD3/SDIO_D1_M1/I2S3_SCLK/AUDDSM_LN/FSPI_D2_M2/I2C6_SCL_M4/PWM11_IR_M0/SPI4_MOSI_M1/GPIO3_A1_u",
+      "rev_b_signal": "FSPI_D1_M2",
+      "target_ref": "security.nor_mux.U43",
+      "change_type": "moved_from_sdio_m1_to_fspi_m2",
+      "rail": "1V8_AON",
+      "note": "bootrom_fspi_m2_u43_S4B_to_u24_DO_IO1; verify datasheet \u00a72.4 label FSPI_D1_M2 vs FSPI_D2_M2"
+    },
+    {
+      "ball_id": "AT38",
+      "ballmap_pin_name": "GMAC1_RXD2/SDIO_D2_M1/I2S3_LRCK/AUDDSM_LP/FSPI_D2_M2/UART8_TX_M1/SPI4_CLK_M1/GPIO3_A2_u",
+      "rev_b_signal": "RESERVED_QUAD_SPI_PHASE6",
+      "target_ref": "unconnected",
+      "change_type": "reserved_quad_spi_phase6",
+      "rail": "1V8_AON",
+      "note": "NOT connected across 4-ch U43; U24 WP_N_IO2 tied HIGH to 1V8_AON via 10 kOhm pull-up (1-bit/Dual SPI)"
+    },
+    {
+      "ball_id": "AT40",
+      "ballmap_pin_name": "GMAC1_RXD3/SDIO_D3_M1/I2S3_SDO/AUDDSM_RN/FSPI_D3_M2/UART8_RX_M1/SPI4_CS0_M1/GPIO3_A3_u",
+      "rev_b_signal": "RESERVED_QUAD_SPI_PHASE6",
+      "target_ref": "unconnected",
+      "change_type": "reserved_quad_spi_phase6",
+      "rail": "1V8_AON",
+      "note": "NOT connected across 4-ch U43; U24 HOLD_N_IO3 tied HIGH to 1V8_AON via 10 kOhm pull-up (1-bit/Dual SPI)"
+    },
+    {
+      "ball_id": "AV38",
+      "ballmap_pin_name": "GMAC1_RXCLK/SDIO_CLK_M1/MIPI_CAMERA0_CLK_M1/FSPI_CLK_M2/I2C4_SDA_M0/UART8_CTSN_M1/GPIO3_A5_d",
+      "rev_b_signal": "FSPI_CLK_M2",
+      "target_ref": "security.nor_mux.U43",
+      "change_type": "moved_from_sdio_m1_to_fspi_m2",
+      "rail": "1V8_AON",
+      "note": "bootrom_fspi_m2_u43_S2B_to_u24_CLK"
+    },
+    {
+      "ball_id": "AU34",
+      "ballmap_pin_name": "CIF_D8/FSPI_CS0N_M2/CAN2_RX_M0/UART5_TX_M1/SPI3_CS0_M3/GPIO3_C4_u",
+      "rev_b_signal": "FSPI_CS0N_M2",
+      "target_ref": "security.nor_mux.U43",
+      "change_type": "added",
+      "rail": "1V8_AON",
+      "note": "bootrom_fspi_m2_u43_S1B_to_u24_CS_N"
+    },
+    {
+      "ball_id": "AR1",
+      "ballmap_pin_name": "SDMMC_CLK/PDM1_CLK0_M0/TEST_CLKOUT_M0/MCU_JTAG_TMS_M0/CAN0_RX_M1/UART5_TX_M0/GPIO4_D5_d",
+      "rev_b_signal": "SDMMC_CLK",
+      "target_ref": "radio.wifi_bt.U25",
+      "change_type": "moved_from_sdio_m1_to_sdmmc",
+      "rail": "1V8_AON",
+      "note": "1V8_VCCIO5"
+    },
+    {
+      "ball_id": "AU1",
+      "ballmap_pin_name": "SDMMC_CMD/PDM1_CLK1_M0/MCU_JTAG_TCK_M0/CAN0_TX_M1/UART5_RX_M0/PWM7_IR_M1/GPIO4_D4_u",
+      "rev_b_signal": "SDMMC_CMD",
+      "target_ref": "radio.wifi_bt.U25",
+      "change_type": "moved_from_sdio_m1_to_sdmmc",
+      "rail": "1V8_AON",
+      "note": "1V8_VCCIO5"
+    },
+    {
+      "ball_id": "AV2",
+      "ballmap_pin_name": "SDMMC_D0/PDM1_SDI3_M0/JTAG_TCK_M1/I2C3_SCL_M4/UART2_TX_M1/PWM8_M1/GPIO4_D0_u",
+      "rev_b_signal": "SDMMC_D0",
+      "target_ref": "radio.wifi_bt.U25",
+      "change_type": "moved_from_sdio_m1_to_sdmmc",
+      "rail": "1V8_AON",
+      "note": "1V8_VCCIO5"
+    },
+    {
+      "ball_id": "AR2",
+      "ballmap_pin_name": "SDMMC_D1/PDM1_SDI2_M0/JTAG_TMS_M1/I2C3_SDA_M4/UART2_RX_M1/PWM9_M1/GPIO4_D1_u",
+      "rev_b_signal": "SDMMC_D1",
+      "target_ref": "radio.wifi_bt.U25",
+      "change_type": "moved_from_sdio_m1_to_sdmmc",
+      "rail": "1V8_AON",
+      "note": "1V8_VCCIO5"
+    },
+    {
+      "ball_id": "AV1",
+      "ballmap_pin_name": "SDMMC_D2/PDM1_SDI1_M0/JTAG_TCK_M0/I2C8_SCL_M0/UART5_CTSN_M0/GPIO4_D2_u",
+      "rev_b_signal": "SDMMC_D2",
+      "target_ref": "radio.wifi_bt.U25",
+      "change_type": "moved_from_sdio_m1_to_sdmmc",
+      "rail": "1V8_AON",
+      "note": "1V8_VCCIO5"
+    },
+    {
+      "ball_id": "AT1",
+      "ballmap_pin_name": "SDMMC_D3/PDM1_SDI0_M0/JTAG_TMS_M0/I2C8_SDA_M0/UART5_RTSN_M0/PWM10_M1/GPIO4_D3_u",
+      "rev_b_signal": "SDMMC_D3",
+      "target_ref": "radio.wifi_bt.U25",
+      "change_type": "moved_from_sdio_m1_to_sdmmc",
+      "rail": "1V8_AON",
+      "note": "1V8_VCCIO5"
+    },
+    {
+      "ball_id": "AG39",
+      "ballmap_pin_name": "I2S1_SDI3_M1/PDM0_SDI1_M1/I2C6_SCL_M0/UART1_CTSN_M2/PWM7_IR_M0/SPI3_MISO_M2/GPIO0_D0_d",
+      "rev_b_signal": "I2C6_SCL_M0",
+      "target_ref": "camera.csi_iso.U40",
+      "change_type": "moved_from_ah39",
+      "rail": "1V8_AON",
+      "note": "1V8_AP_CAM_I2C"
+    },
+    {
+      "ball_id": "AL40",
+      "ballmap_pin_name": "I2S1_SDI2_M1/PDM0_SDI0_M1/I2C6_SDA_M0/UART1_RTSN_M2/PWM6_M0/SPI0_MISO_M0/GPIO0_C7_d",
+      "rev_b_signal": "I2C6_SDA_M0",
+      "target_ref": "camera.csi_iso.U40",
+      "change_type": "moved_from_ah40",
+      "rail": "1V8_AON",
+      "note": "1V8_AP_CAM_I2C"
+    },
+    {
+      "ball_id": "AH39",
+      "ballmap_pin_name": "I2S1_MCLK_M1/JTAG_TCK_M2/I2C1_SCL_M0/UART2_TX_M0/PCIE20X1_1_CLKREQN_M0/GPIO0_B5_d",
+      "rev_b_signal": "UART2_TX_M0",
+      "target_ref": "ap.core.U1",
+      "change_type": "reassigned_from_cam_i2c",
+      "rail": "1V8_AON",
+      "note": "stock_rk3588_ddr_1.5Mbps_console"
+    },
+    {
+      "ball_id": "AH40",
+      "ballmap_pin_name": "I2S1_SCLK_TX_M1/JTAG_TMS_M2/I2C1_SDA_M0/UART2_RX_M0/PCIE20X1_1_WAKEN_M0/GPIO0_B6_d",
+      "rev_b_signal": "UART2_RX_M0",
+      "target_ref": "ap.core.U1",
+      "change_type": "reassigned_from_cam_i2c",
+      "rail": "1V8_AON",
+      "note": "stock_rk3588_ddr_1.5Mbps_console"
+    },
+    {
+      "ball_id": "AY11",
+      "ballmap_pin_name": "TYPEC0_USB20_OTG_DP",
+      "rev_b_signal": "TYPEC0_USB20_OTG_DP",
+      "target_ref": "usb.conn.J1",
+      "change_type": "added",
+      "rail": "1V8_AON",
+      "note": "maskrom_2207_350b_via_d5"
+    },
+    {
+      "ball_id": "AY10",
+      "ballmap_pin_name": "TYPEC0_USB20_OTG_DM",
+      "rev_b_signal": "TYPEC0_USB20_OTG_DM",
+      "target_ref": "usb.conn.J1",
+      "change_type": "added",
+      "rail": "1V8_AON",
+      "note": "maskrom_2207_350b_via_d5"
+    },
+    {
+      "ball_id": "AU7",
+      "ballmap_pin_name": "TYPEC0_USB20_OTG0_REXT",
+      "rev_b_signal": "TYPEC0_USB20_OTG0_REXT",
+      "target_ref": "usb.conn.J1",
+      "change_type": "added",
+      "rail": "1V8_AON",
+      "note": "200ohm_rext_to_gnd"
+    },
+    {
+      "ball_id": "AV10",
+      "ballmap_pin_name": "TYPEC0_USB20_VBUSDET",
+      "rev_b_signal": "TYPEC0_USB20_VBUSDET",
+      "target_ref": "usb.conn.J1",
+      "change_type": "added",
+      "rail": "1V8_AON",
+      "note": "maskrom_vbusdet"
+    },
+    {
+      "ball_id": "AW15",
+      "ballmap_pin_name": "SARADC_IN0_BOOT",
+      "rev_b_signal": "SARADC_IN0_BOOT",
+      "target_ref": "usb.otg_esd.D5",
+      "change_type": "added",
+      "rail": "1V8_AON",
+      "note": "maskrom_boot_strap"
+    },
+    {
+      "ball_id": "M42",
+      "ballmap_pin_name": "I2S0_SCLK_TX/I2C6_SCL_M1/UART3_CTSN/PWM7_IR_M2/SPI4_CS0_M0/GPIO1_C3_d",
+      "rev_b_signal": "I2S0_SCLK_TX",
+      "target_ref": "audio.pcm_mux.U45",
+      "change_type": "added",
+      "rail": "1V8_AON",
+      "note": "1V8_audio_u45_S1A_SEL0_default_to_u8_SCLK"
+    },
+    {
+      "ball_id": "P39",
+      "ballmap_pin_name": "I2S0_LRCK_TX/I2C2_SCL_M3/UART4_RTSN/GPIO1_C5_d",
+      "rev_b_signal": "I2S0_LRCK_TX",
+      "target_ref": "audio.pcm_mux.U45",
+      "change_type": "added",
+      "rail": "1V8_AON",
+      "note": "1V8_audio_u45_S2A_SEL0_default_to_u8_LRCK"
+    },
+    {
+      "ball_id": "P41",
+      "ballmap_pin_name": "I2S0_SDO0/I2C4_SCL_M4/UART4_CTSN/GPIO1_C7_d",
+      "rev_b_signal": "I2S0_SDO0",
+      "target_ref": "audio.pcm_mux.U45",
+      "change_type": "added",
+      "rail": "1V8_AON",
+      "note": "1V8_audio_u45_S3A_SEL0_default_to_u8_DSDIN"
+    },
+    {
+      "ball_id": "N42",
+      "ballmap_pin_name": "I2S0_SDI0/GPIO1_D4_d",
+      "rev_b_signal": "I2S0_SDI0",
+      "target_ref": "audio.pcm_mux.U45",
+      "change_type": "added",
+      "rail": "1V8_AON",
+      "note": "1V8_audio_u45_S4A_SEL0_default_to_u8_ASDOUT"
+    },
+    {
+      "ball_id": "AK39",
+      "ballmap_pin_name": "I2S1_LRCK_TX_M1/PWM0_M0/I2C2_SCL_M0/CAN0_TX_M0/SPI0_CS1_M0/PCIE20X1_1_PERSTN_M0/GPIO0_B7_d",
+      "rev_b_signal": "I2C2_SCL_M0",
+      "target_ref": "ap.core.U1",
+      "change_type": "added",
+      "rail": "1V8_AON",
+      "note": "ap_ec_i2c_1V8_to_u3_0x38"
+    },
+    {
+      "ball_id": "AM40",
+      "ballmap_pin_name": "I2S1_SCLK_RX_M1/PDM0_CLK0_M1/PWM1_M0/I2C2_SDA_M0/CAN0_RX_M0/SPI0_MOSI_M0/GPIO0_C0_d",
+      "rev_b_signal": "I2C2_SDA_M0",
+      "target_ref": "ap.core.U1",
+      "change_type": "added",
+      "rail": "1V8_AON",
+      "note": "ap_ec_i2c_1V8_to_u3_0x38"
+    },
+    {
+      "ball_id": "AC37",
+      "ballmap_pin_name": "SPI2_CS1_M2/I2C1_SCL_M1/UART0_RX_M1/GPIO0_B0_z",
+      "rev_b_signal": "GPIO0_B0_z",
+      "target_ref": "ec.ctrl.U3",
+      "change_type": "added",
+      "rail": "1V8_AON",
+      "note": "ec_ap_int_n_wake_capable"
+    }
+  ],
+  "u3_delta": [
+    {
+      "pin_number": 46,
+      "pin_name": "PA13",
+      "rev_b_signal": "SWDIO",
+      "bus_id": null,
+      "pull": "header_1v8",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    },
+    {
+      "pin_number": 49,
+      "pin_name": "PA14",
+      "rev_b_signal": "SWCLK",
+      "bus_id": null,
+      "pull": "header_1v8",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    },
+    {
+      "pin_number": 7,
+      "pin_name": "NRST",
+      "rev_b_signal": "EC_NRST",
+      "bus_id": null,
+      "pull": "internal_pu",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    },
+    {
+      "pin_number": 42,
+      "pin_name": "PA9",
+      "rev_b_signal": "USART1_TX",
+      "bus_id": "ec_uart1",
+      "pull": "none",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    },
+    {
+      "pin_number": 43,
+      "pin_name": "PA10",
+      "rev_b_signal": "USART1_RX",
+      "bus_id": "ec_uart1",
+      "pull": "none",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    },
+    {
+      "pin_number": 34,
+      "pin_name": "PB13",
+      "rev_b_signal": "I2C2_SCL",
+      "bus_id": "ap_ec_i2c",
+      "i2c_addr_7bit": "0x38",
+      "pull": "ext_pu_1v8",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    },
+    {
+      "pin_number": 35,
+      "pin_name": "PB14",
+      "rev_b_signal": "I2C2_SDA",
+      "bus_id": "ap_ec_i2c",
+      "i2c_addr_7bit": "0x38",
+      "pull": "ext_pu_1v8",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    },
+    {
+      "pin_number": 33,
+      "pin_name": "PB12",
+      "rev_b_signal": "EC_AP_INT_N",
+      "bus_id": null,
+      "pull": "open_drain_ext_pu_1v8",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    },
+    {
+      "pin_number": 50,
+      "pin_name": "PA15",
+      "rev_b_signal": "SPI3_NSS",
+      "bus_id": "ec_spi3",
+      "pull": "none",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    },
+    {
+      "pin_number": 51,
+      "pin_name": "PC10",
+      "rev_b_signal": "SPI3_SCK",
+      "bus_id": "ec_spi3",
+      "pull": "none",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    },
+    {
+      "pin_number": 52,
+      "pin_name": "PC11",
+      "rev_b_signal": "SPI3_MISO",
+      "bus_id": "ec_spi3",
+      "pull": "none",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    },
+    {
+      "pin_number": 53,
+      "pin_name": "PC12",
+      "rev_b_signal": "SPI3_MOSI",
+      "bus_id": "ec_spi3",
+      "pull": "none",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    },
+    {
+      "pin_number": 55,
+      "pin_name": "PB3",
+      "rev_b_signal": "NOR_MUX_SEL",
+      "bus_id": null,
+      "pull": "ext_10k_pd_ec_owns_at_reset",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    },
+    {
+      "pin_number": 56,
+      "pin_name": "PB4",
+      "rev_b_signal": "NOR_MUX_EN_N",
+      "bus_id": null,
+      "pull": "ext_10k_pu_hiz_bbm",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    },
+    {
+      "pin_number": 57,
+      "pin_name": "PB5",
+      "rev_b_signal": "PCM_MUX_SEL",
+      "bus_id": null,
+      "pull": "ext_10k_pd_u1_default",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    },
+    {
+      "pin_number": 61,
+      "pin_name": "PB8",
+      "rev_b_signal": "MCLK_OSC_EN",
+      "bus_id": null,
+      "pull": "ext_10k_pd",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    },
+    {
+      "pin_number": 25,
+      "pin_name": "PC5",
+      "rev_b_signal": "BB_RI_WAKE_WKUP5",
+      "bus_id": null,
+      "pull": "gated_by_u46_sw1",
+      "provenance": "DS13737_REV10_CHECK_AT_REVB_BSDL"
+    }
+  ]
+}

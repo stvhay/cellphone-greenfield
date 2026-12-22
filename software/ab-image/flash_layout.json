@@ -1,0 +1,269 @@
+{
+  "schema_version": "1.0",
+  "target": "openphone-v1-rev-b",
+  "layout_revision": "D1-R2",
+  "coordinate_note": "Storage layout offsets and sizes are unsigned byte integers; zero overlaps; NOR erase-block aligned to 65536 B.",
+  "u24_spi_nor": {
+    "refdes": "U24",
+    "mpn": "W25Q256JWEIQ",
+    "vendor": "Winbond",
+    "capacity_bytes": 33554432,
+    "capacity_mib": 32,
+    "erase_block_bytes": 65536,
+    "page_size_bytes": 256,
+    "erased_byte": "0xFF",
+    "spi_voltage_v": 1.8,
+    "ec_verify_owner": "U3 STM32U575 via break-before-make SPI mux before AP_NPOR release",
+    "header_formats": {
+      "boot_nor": {
+        "magic": "OPBN",
+        "magic_u32_le": "0x4E42504F",
+        "size_bytes": 128,
+        "header_version": 1,
+        "signature_bytes": 64,
+        "flags_enum": {
+          "normal": 0,
+          "recovery": 1,
+          "boot_idb": 2
+        },
+        "signature_scope": "bytes [0..56] signed via TROPIC01 (or mock SHA-256 test key in pre-fab CI)"
+      },
+      "env_meta": {
+        "magic": "OPEM",
+        "magic_u32_le": "0x4D45504F",
+        "size_bytes": 64,
+        "max_tries": 3,
+        "min_rollback_counter_floor": 1,
+        "sequence_wrap_policy": "reject_uint32_max_increment",
+        "watchdog_timeout_s": 60,
+        "crc32_scope": "IEEE CRC-32 over bytes [0..28]",
+        "sha256_scope": "SHA-256 over bytes [0..32]"
+      }
+    },
+    "budgets": {
+      "boot_idb_max_bytes": 524288,
+      "boot_idb_max_kib": 512,
+      "boot_idb_payload_min_bytes": 32644,
+      "boot_idb_payload_max_bytes": 524160,
+      "boot_idb_rkns_file_offset_bytes": 32768,
+      "boot_idb_rkns_file_offset_hex": "0x00008000",
+      "boot_nor_slot_max_bytes": 3670016,
+      "boot_nor_slot_max_mib": 3.5,
+      "boot_nor_payload_max_bytes": 3669888,
+      "boot_nor_expected_fit_bytes": 1835008,
+      "recovery_max_bytes": 24641536,
+      "recovery_max_mib": 23.5,
+      "recovery_payload_max_bytes": 24641408,
+      "recovery_expected_fit_bytes": 16777216
+    },
+    "partitions": [
+      {
+        "name": "boot_idb",
+        "offset_bytes": 0,
+        "offset_hex": "0x00000000",
+        "size_bytes": 524288,
+        "size_hex": "0x00080000",
+        "size_mib": 0.5,
+        "slot_id": 0,
+        "opbn_flags": 2,
+        "rkns_file_offset_bytes": 32768,
+        "rkns_file_offset_hex": "0x00008000",
+        "contents": "OPBN header (slot_id=0, flags=2) + RK3588S BootROM RKNS idblock @ file offset 0x00008000 covered by EC SHA-256 + TROPIC01 sig",
+        "verified_by": "U3 + U2 TROPIC01 before AP_NPOR release (covers BootROM 0x00008000 RKNS region)"
+      },
+      {
+        "name": "boot_nor_a",
+        "offset_bytes": 524288,
+        "offset_hex": "0x00080000",
+        "size_bytes": 3670016,
+        "size_hex": "0x00380000",
+        "size_mib": 3.5,
+        "slot_id": 0,
+        "opbn_flags": 0,
+        "contents": "OPBN header (slot_id=0, flags=0) + rk3588_ddr_* (B1) + TF-A BL31 + U-Boot Slot A",
+        "verified_by": "U3 + U2 TROPIC01 before AP_NPOR release"
+      },
+      {
+        "name": "boot_nor_b",
+        "offset_bytes": 4194304,
+        "offset_hex": "0x00400000",
+        "size_bytes": 3670016,
+        "size_hex": "0x00380000",
+        "size_mib": 3.5,
+        "slot_id": 1,
+        "opbn_flags": 0,
+        "contents": "OPBN header (slot_id=1, flags=0) + rk3588_ddr_* (B1) + TF-A BL31 + U-Boot Slot B",
+        "verified_by": "U3 + U2 TROPIC01 before AP_NPOR release"
+      },
+      {
+        "name": "recovery",
+        "offset_bytes": 7864320,
+        "offset_hex": "0x00780000",
+        "size_bytes": 24641536,
+        "size_hex": "0x01780000",
+        "size_mib": 23.5,
+        "slot_id": 0,
+        "opbn_flags": 1,
+        "contents": "OPBN header (slot_id=0, flags=1) + minimal Alpine recovery kernel/initramfs + USB/serial tools",
+        "verified_by": "U3 + U2 TROPIC01; survives corrupt eMMC/UFS"
+      },
+      {
+        "name": "env_meta_a",
+        "offset_bytes": 32505856,
+        "offset_hex": "0x01F00000",
+        "size_bytes": 262144,
+        "size_hex": "0x00040000",
+        "size_mib": 0.25,
+        "contents": "OPEM redundant metadata copy A (higher valid sequence wins)",
+        "verified_by": "IEEE CRC-32 + SHA-256"
+      },
+      {
+        "name": "env_meta_b",
+        "offset_bytes": 32768000,
+        "offset_hex": "0x01F40000",
+        "size_bytes": 262144,
+        "size_hex": "0x00040000",
+        "size_mib": 0.25,
+        "contents": "OPEM redundant metadata copy B (higher valid sequence wins)",
+        "verified_by": "IEEE CRC-32 + SHA-256"
+      },
+      {
+        "name": "tropic01_nv_reserved",
+        "offset_bytes": 33030144,
+        "offset_hex": "0x01F80000",
+        "size_bytes": 524288,
+        "size_hex": "0x00080000",
+        "size_mib": 0.5,
+        "contents": "Reserved for TROPIC01 public cert chain, enrolled user pubkeys, and measured boot NV staging",
+        "verified_by": "U3 + U2 TROPIC01"
+      }
+    ]
+  },
+  "u23_block_storage": {
+    "refdes": "U23",
+    "gpt_alignment_bytes": 1048576,
+    "gpt_overhead_bytes": 33554432,
+    "dm_verity_block_bytes": 4096,
+    "dm_verity_superblock_bytes": 4096,
+    "dm_verity_format": "dm-verity-v1-superblock",
+    "dm_verity_storage_layout": "appended-gpt-partition",
+    "dm_verity_partition_max_bytes": 4294967296,
+    "dm_verity_hash_offset_contract": "Single GPT partition layout inside /dev/disk/by-partlabel/root_a or root_b (<= 4 GiB combined): [4096-aligned padded root data] || [4096 B dm-verity v1 superblock @ hash_offset = data_bytes] || [top-down Merkle tree]. Per-slot VERITY_HASH_OFFSET_A / VERITY_HASH_OFFSET_B (= data_blocks * 4096) are authenticated in signed FIT verity-roots.env.",
+    "common_fixed_partitions": [
+      {
+        "name": "boot_a",
+        "size_bytes": 134217728,
+        "size_mib": 128,
+        "fs_type": "fit-raw",
+        "readonly": true,
+        "contents": "Signed FIT image (Linux kernel + rk3588s-openphone-revb.dtb + initramfs with baked verity-roots.env) Slot A"
+      },
+      {
+        "name": "boot_b",
+        "size_bytes": 134217728,
+        "size_mib": 128,
+        "fs_type": "fit-raw",
+        "readonly": true,
+        "contents": "Signed FIT image (Linux kernel + rk3588s-openphone-revb.dtb + initramfs with baked verity-roots.env) Slot B"
+      },
+      {
+        "name": "root_a",
+        "size_bytes": 4294967296,
+        "size_mib": 4096,
+        "fs_type": "squashfs-erofs+dm-verity",
+        "readonly": true,
+        "contents": "Unified appended Slot A image (<= 4 GiB): [4096-aligned padded postmarketOS rootfs] || [4096 B dm-verity v1 superblock @ hash_offset = data_bytes] || [top-down Merkle tree]"
+      },
+      {
+        "name": "root_b",
+        "size_bytes": 4294967296,
+        "size_mib": 4096,
+        "fs_type": "squashfs-erofs+dm-verity",
+        "readonly": true,
+        "contents": "Unified appended Slot B image (<= 4 GiB): [4096-aligned padded postmarketOS rootfs] || [4096 B dm-verity v1 superblock @ hash_offset = data_bytes] || [top-down Merkle tree]"
+      }
+    ],
+    "fixed_partitions_total_bytes": 8858370048,
+    "fixed_partitions_total_gib": 8.25,
+    "profiles": {
+      "phase4a_emmc_64gb": {
+        "mpn": "FEMDNN064G-C9A61",
+        "interface": "eMMC 5.1 HS400",
+        "nominal_capacity_bytes": 64000000000,
+        "usable_after_vendor_reserve_bytes": 62537072640,
+        "gpt_overhead_bytes": 33554432,
+        "min_userdata_required_bytes": 32212254720,
+        "userdata_bytes": 53645148160,
+        "userdata_gib": 49.96,
+        "userdata_headroom_over_min_bytes": 21432893440,
+        "encryption": "LUKS2 sealed to TROPIC01 + user PIN/passphrase",
+        "partitions": [
+          {
+            "name": "boot_a",
+            "offset_bytes": 16777216,
+            "size_bytes": 134217728
+          },
+          {
+            "name": "boot_b",
+            "offset_bytes": 150994944,
+            "size_bytes": 134217728
+          },
+          {
+            "name": "root_a",
+            "offset_bytes": 285212672,
+            "size_bytes": 4294967296
+          },
+          {
+            "name": "root_b",
+            "offset_bytes": 4580179968,
+            "size_bytes": 4294967296
+          },
+          {
+            "name": "userdata",
+            "offset_bytes": 8875147264,
+            "size_bytes": 53645148160
+          }
+        ]
+      },
+      "phase6_evt1_128gb": {
+        "mpn": "TBD-128GB-UFS-OR-EMMC-EVT1",
+        "interface": "eMMC 5.1 or UFS (>= 128 GB)",
+        "nominal_capacity_bytes": 128000000000,
+        "usable_after_vendor_reserve_bytes": 125074145280,
+        "gpt_overhead_bytes": 33554432,
+        "min_userdata_required_bytes": 64424509440,
+        "userdata_bytes": 116182220800,
+        "userdata_gib": 108.2,
+        "userdata_headroom_over_min_bytes": 51757711360,
+        "encryption": "LUKS2 sealed to TROPIC01 + user PIN/passphrase",
+        "partitions": [
+          {
+            "name": "boot_a",
+            "offset_bytes": 16777216,
+            "size_bytes": 134217728
+          },
+          {
+            "name": "boot_b",
+            "offset_bytes": 150994944,
+            "size_bytes": 134217728
+          },
+          {
+            "name": "root_a",
+            "offset_bytes": 285212672,
+            "size_bytes": 4294967296
+          },
+          {
+            "name": "root_b",
+            "offset_bytes": 4580179968,
+            "size_bytes": 4294967296
+          },
+          {
+            "name": "userdata",
+            "offset_bytes": 8875147264,
+            "size_bytes": 116182220800
+          }
+        ]
+      }
+    }
+  }
+}

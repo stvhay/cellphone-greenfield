@@ -6,7 +6,10 @@ use std::process::ExitCode as StdExitCode;
 
 use clap::{Parser, Subcommand};
 use phone_contract::{ComponentTruth, ExitCode, PhoneBudget, serve_stdio};
-use sec_arch_mcp::{SecArchBundle, SecArchSession, parse_input_json};
+use sec_arch_mcp::SecArchSession;
+use sec_arch_mcp::rules::{
+    BootNorMuxSpec, EcProtocolSpec, SecArchExtras, parse_input_json_with_extras,
+};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -27,6 +30,10 @@ enum Command {
         budget: Option<PathBuf>,
         #[arg(long = "truth")]
         truths: Vec<PathBuf>,
+        #[arg(long = "boot-nor-mux")]
+        boot_nor_mux: Option<PathBuf>,
+        #[arg(long = "ec-protocol")]
+        ec_protocol: Option<PathBuf>,
         #[arg(long)]
         no_strict: bool,
         #[arg(long)]
@@ -41,6 +48,10 @@ enum Command {
         budget: Option<PathBuf>,
         #[arg(long = "truth")]
         truths: Vec<PathBuf>,
+        #[arg(long = "boot-nor-mux")]
+        boot_nor_mux: Option<PathBuf>,
+        #[arg(long = "ec-protocol")]
+        ec_protocol: Option<PathBuf>,
         #[arg(long)]
         lint: bool,
         #[arg(long)]
@@ -57,6 +68,10 @@ enum Command {
         budget: Option<PathBuf>,
         #[arg(long = "truth")]
         truths: Vec<PathBuf>,
+        #[arg(long = "boot-nor-mux")]
+        boot_nor_mux: Option<PathBuf>,
+        #[arg(long = "ec-protocol")]
+        ec_protocol: Option<PathBuf>,
         #[arg(long)]
         out: PathBuf,
         #[arg(long)]
@@ -81,19 +96,48 @@ fn read_input(spec: &str) -> Result<String, String> {
     }
 }
 
-fn load_bundle_json(
+fn load_bundle_and_extras(
     input: &str,
     budget_path: Option<&PathBuf>,
     truth_paths: &[PathBuf],
-) -> Result<Result<String, String>, String> {
+    boot_nor_mux_path: Option<&PathBuf>,
+    ec_protocol_path: Option<&PathBuf>,
+) -> Result<Result<(String, SecArchExtras), String>, String> {
     let raw = read_input(input)?;
-    if budget_path.is_none() && truth_paths.is_empty() {
-        return Ok(Ok(raw));
+    let mut extras = SecArchExtras::default();
+    if let Some(mp) = boot_nor_mux_path {
+        let m_raw = std::fs::read_to_string(mp)
+            .map_err(|e| format!("failed reading boot_nor_mux `{}`: {e}", mp.display()))?;
+        let spec: BootNorMuxSpec = match serde_json::from_str(&m_raw) {
+            Ok(s) => s,
+            Err(e) => return Ok(Err(format!("invalid BootNorMuxSpec: {e}"))),
+        };
+        extras.boot_nor_mux = Some(spec);
     }
-    let mut bundle: SecArchBundle = match parse_input_json(&raw) {
-        Ok(b) => b,
+    if let Some(ep) = ec_protocol_path {
+        let e_raw = std::fs::read_to_string(ep)
+            .map_err(|e| format!("failed reading ec_protocol `{}`: {e}", ep.display()))?;
+        let spec: EcProtocolSpec = match serde_json::from_str(&e_raw) {
+            Ok(s) => s,
+            Err(e) => return Ok(Err(format!("invalid EcProtocolSpec: {e}"))),
+        };
+        extras.ec_protocol = Some(spec);
+    }
+
+    if budget_path.is_none() && truth_paths.is_empty() {
+        return Ok(Ok((raw, extras)));
+    }
+
+    let (mut bundle, embedded_extras) = match parse_input_json_with_extras(&raw) {
+        Ok(pair) => pair,
         Err(e) => return Ok(Err(e)),
     };
+    if extras.boot_nor_mux.is_none() {
+        extras.boot_nor_mux = embedded_extras.boot_nor_mux;
+    }
+    if extras.ec_protocol.is_none() {
+        extras.ec_protocol = embedded_extras.ec_protocol;
+    }
     if let Some(bp) = budget_path {
         let b_raw = std::fs::read_to_string(bp)
             .map_err(|e| format!("failed reading budget `{}`: {e}", bp.display()))?;
@@ -118,7 +162,7 @@ fn load_bundle_json(
         bundle.component_truths.push(truth);
     }
     let merged = serde_json::to_string(&bundle).map_err(|e| e.to_string())?;
-    Ok(Ok(merged))
+    Ok(Ok((merged, extras)))
 }
 
 fn main() -> StdExitCode {
@@ -140,12 +184,20 @@ fn main() -> StdExitCode {
             input,
             budget,
             truths,
+            boot_nor_mux,
+            ec_protocol,
             no_strict,
             out,
             json: _,
         } => {
-            let merged = match load_bundle_json(&input, budget.as_ref(), &truths) {
-                Ok(Ok(s)) => s,
+            let (merged, extras) = match load_bundle_and_extras(
+                &input,
+                budget.as_ref(),
+                &truths,
+                boot_nor_mux.as_ref(),
+                ec_protocol.as_ref(),
+            ) {
+                Ok(Ok(pair)) => pair,
                 Ok(Err(parse_err)) => {
                     println!("{}", serde_json::json!({ "ok": false, "error": parse_err }));
                     return ExitCode::EvalError.into();
@@ -156,7 +208,7 @@ fn main() -> StdExitCode {
                 }
             };
             let strict = !no_strict;
-            let (code, payload) = session.eval_json(&merged, strict);
+            let (code, payload) = session.eval_json_with_extras(&merged, &extras, strict);
             let rendered = serde_json::to_string_pretty(&payload).unwrap_or_default();
             if let Some(out_path) = out
                 && let Err(e) = std::fs::write(&out_path, format!("{rendered}\n"))
@@ -175,14 +227,22 @@ fn main() -> StdExitCode {
             input,
             budget,
             truths,
+            boot_nor_mux,
+            ec_protocol,
             lint,
             target,
             topic,
             json: _,
         } => {
             if let Some(spec) = input {
-                let merged = match load_bundle_json(&spec, budget.as_ref(), &truths) {
-                    Ok(Ok(s)) => s,
+                let (merged, extras) = match load_bundle_and_extras(
+                    &spec,
+                    budget.as_ref(),
+                    &truths,
+                    boot_nor_mux.as_ref(),
+                    ec_protocol.as_ref(),
+                ) {
+                    Ok(Ok(pair)) => pair,
                     Ok(Err(parse_err)) => {
                         println!("{}", serde_json::json!({ "ok": false, "error": parse_err }));
                         return ExitCode::EvalError.into();
@@ -192,7 +252,7 @@ fn main() -> StdExitCode {
                         return ExitCode::CliIoError.into();
                     }
                 };
-                let _ = session.eval_json(&merged, false);
+                let _ = session.eval_json_with_extras(&merged, &extras, false);
             }
             let payload = session.inspect(topic.as_deref(), target.as_deref(), lint);
             println!(
@@ -209,11 +269,19 @@ fn main() -> StdExitCode {
             input,
             budget,
             truths,
+            boot_nor_mux,
+            ec_protocol,
             out,
             no_meta,
         } => {
-            let merged = match load_bundle_json(&input, budget.as_ref(), &truths) {
-                Ok(Ok(s)) => s,
+            let (merged, extras) = match load_bundle_and_extras(
+                &input,
+                budget.as_ref(),
+                &truths,
+                boot_nor_mux.as_ref(),
+                ec_protocol.as_ref(),
+            ) {
+                Ok(Ok(pair)) => pair,
                 Ok(Err(parse_err)) => {
                     println!("{}", serde_json::json!({ "ok": false, "error": parse_err }));
                     return ExitCode::EvalError.into();
@@ -223,7 +291,7 @@ fn main() -> StdExitCode {
                     return ExitCode::CliIoError.into();
                 }
             };
-            let (code, _) = session.eval_json(&merged, false);
+            let (code, _) = session.eval_json_with_extras(&merged, &extras, false);
             if code == 1 {
                 return ExitCode::EvalError.into();
             }

@@ -1,0 +1,89 @@
+{
+  "schema_version": "0.1.0",
+  "bus_id": "ap_ec_i2c",
+  "target_addr_7bit": "0x38",
+  "io_voltage_v": 1.8,
+  "ec_i2c1_sda_hold_ns": 150,
+  "opcodes": [
+    {
+      "opcode_hex": "0x01",
+      "name": "GET_SWITCH_STATE",
+      "direction": "read",
+      "actuates_kill_switch": false,
+      "relaxes_jeita_ovp": false,
+      "bypasses_rot_verify": false,
+      "mutates_boot_policy": false,
+      "description": "Read physical SW1-SW5 kill-switch states, button states, and latched transition flags; returns EC_ERR_BAD_STATE if input monitoring or initial sampling failed."
+    },
+    {
+      "opcode_hex": "0x02",
+      "name": "GET_RAIL_TELEMETRY",
+      "direction": "read",
+      "actuates_kill_switch": false,
+      "relaxes_jeita_ovp": false,
+      "bypasses_rot_verify": false,
+      "mutates_boot_policy": false,
+      "description": "Read INA232 (U27 0x48, U28 0x49, U30 0x4a, U31 0x4b) bus voltage, current, power, and validated ec_i2c1 t_HD;DAT hold time."
+    },
+    {
+      "opcode_hex": "0x03",
+      "name": "GET_BATTERY_PD",
+      "direction": "read",
+      "actuates_kill_switch": false,
+      "relaxes_jeita_ovp": false,
+      "bypasses_rot_verify": false,
+      "mutates_boot_policy": false,
+      "description": "Read BQ25890 charger/JEITA/fault status and FUSB302B USB-PD contract plus active charge cap."
+    },
+    {
+      "opcode_hex": "0x04",
+      "name": "GET_BOOT_STATUS",
+      "direction": "read",
+      "actuates_kill_switch": false,
+      "relaxes_jeita_ovp": false,
+      "bypasses_rot_verify": false,
+      "mutates_boot_policy": false,
+      "description": "Read active NOR slot (resp[0]: 0=A, 1=B, 2=recovery), tries remaining, rollback counter, watchdog state, flags (resp[15] bit0=AP_NPOR released, bit1=recovery active), and TROPIC01 measurement digest."
+    },
+    {
+      "opcode_hex": "0x05",
+      "name": "ACK_BOOT_OK",
+      "direction": "write",
+      "actuates_kill_switch": false,
+      "relaxes_jeita_ovp": false,
+      "bypasses_rot_verify": false,
+      "mutates_boot_policy": false,
+      "description": "Mark the currently verified active slot healthy, advance the TROPIC01 monotonic rollback floor, and disarm the 60 s rollback watchdog."
+    },
+    {
+      "opcode_hex": "0x06",
+      "name": "GET_WAKE_REASON",
+      "direction": "read",
+      "actuates_kill_switch": false,
+      "relaxes_jeita_ovp": false,
+      "bypasses_rot_verify": false,
+      "mutates_boot_policy": false,
+      "description": "Atomically read-to-clear the returned EC_AP_INT_N wake-reason bitmask (buttons, SW1-SW5, FUSB302B, RI, RTC alarm), preserving newly latched bits."
+    },
+    {
+      "opcode_hex": "0x07",
+      "name": "SET_RTC_ALARM",
+      "direction": "write",
+      "actuates_kill_switch": false,
+      "relaxes_jeita_ovp": false,
+      "bypasses_rot_verify": false,
+      "mutates_boot_policy": false,
+      "description": "Program (or cancel with 0) the XTAL_32K RTC wake alarm offset in seconds; returns EC_ERR_BAD_STATE if HAL hook is absent or fails."
+    },
+    {
+      "opcode_hex": "0x08",
+      "name": "SET_CHARGE_LIMIT_CONSERVATIVE",
+      "direction": "write",
+      "actuates_kill_switch": false,
+      "relaxes_jeita_ovp": false,
+      "bypasses_rot_verify": false,
+      "mutates_boot_policy": false,
+      "description": "Optionally tighten BQ25890 charge voltage/current caps strictly within <= 4208 mV and <= 2048 mA ceilings; returns EC_ERR_BAD_STATE if HAL hook is absent or fails."
+    }
+  ]
+}

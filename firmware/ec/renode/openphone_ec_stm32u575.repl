@@ -1,0 +1,31 @@
+// OpenPhone Rev B EC — Renode 1.17.1 Pre-Silicon Peripheral Platform Model
+// SPDX-License-Identifier: Apache-2.0
+//
+// HONESTY NOTE: Renode 1.17.1 does NOT ship a native `platforms/cpus/stm32u575.repl`
+// (Cortex-M33 STM32U5x peripheral set). Until upstream Renode adds STM32U575,
+// this bring-up model extends the loadable `platforms/cpus/stm32f4.repl` bus
+// topology to validate I2C1/I2C2/I2C3 and SPI3 peripheral attachment for U3:
+//   - I2C1: BQ25890 (0x6a) & INA232 (U27=0x48, U28=0x49, U30=0x4a, U31=0x4b)
+//   - I2C2: AP_EC_I2C target bus (0x38)
+//   - I2C3: FUSB302B USB-PD controller (0x22)
+//   - SPI3: U24 32 MiB SPI NOR flash (`SPI.Micron_MT25Q`, 4-byte command capable)
+//   - USART1: EC debug console (115200 8N1)
+
+using "platforms/cpus/stm32f4.repl"
+
+// I2C1 stub devices (D4-R2: BQ25890 @ 0x6A + 4x INA232 @ 0x48..0x4B)
+bq25890: Mocks.DummyI2CSlave @ i2c1 0x6A
+ina232_rs1: Mocks.DummyI2CSlave @ i2c1 0x48
+ina232_rs2: Mocks.DummyI2CSlave @ i2c1 0x49
+ina232_rs3: Mocks.DummyI2CSlave @ i2c1 0x4A
+ina232_rs4: Mocks.DummyI2CSlave @ i2c1 0x4B
+
+// I2C3 stub device (FUSB302B USB-PD controller @ 0x22)
+fusb302b: Mocks.DummyI2CSlave @ i2c3 0x22
+
+// U24 W25Q256JWEIQ 32 MiB SPI NOR flash attached directly to SPI3 (not bare sysbus MappedMemory)
+u24_nor_backing: Memory.MappedMemory
+    size: 0x02000000
+
+u24_nor: SPI.Micron_MT25Q @ spi3
+    underlyingMemory: u24_nor_backing

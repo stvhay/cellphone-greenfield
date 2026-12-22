@@ -1,0 +1,764 @@
+/dts-v1/;
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+	model = "OpenPhone v1 (openphone-v1-phase4a-carrier-revb)";
+	compatible = "openphone,openphone-v1-phase4a-carrier-revb";
+	openphone,board-id = "openphone-v1-phase4a-carrier-revb";
+	openphone,source-sha256 = "e99ef151f88120019139ed86ec1d626dbe2f24de621242b41d81543245b5729f";
+
+	regulators {
+		compatible = "openphone,regulators";
+
+		reg-1v8_aon {
+			compatible = "regulator-fixed";
+			regulator-name = "1V8_AON";
+			regulator-min-microvolt = <1746000>;
+			regulator-max-microvolt = <1854000>;
+			openphone,nominal-microvolt = <1800000>;
+			openphone,i-rated-ma = <1500>;
+			openphone,source-ref = "power.pmic.U5";
+		};
+
+		reg-vbat_pack {
+			compatible = "regulator-fixed";
+			regulator-name = "VBAT_PACK";
+			regulator-min-microvolt = <3272500>;
+			regulator-max-microvolt = <4427500>;
+			openphone,nominal-microvolt = <3850000>;
+			openphone,i-rated-ma = <10000>;
+			openphone,source-ref = "power.batt_conn.J12";
+		};
+
+		reg-vcc_3v3_bb {
+			compatible = "regulator-fixed";
+			regulator-name = "VCC_3V3_BB";
+			regulator-min-microvolt = <3135000>;
+			regulator-max-microvolt = <3465000>;
+			openphone,nominal-microvolt = <3300000>;
+			openphone,i-rated-ma = <6000>;
+			openphone,source-ref = "power.bb_buck.U9";
+		};
+
+		reg-vdd_3v3_io {
+			compatible = "regulator-fixed";
+			regulator-name = "VDD_3V3_IO";
+			regulator-min-microvolt = <3201000>;
+			regulator-max-microvolt = <3399000>;
+			openphone,nominal-microvolt = <3300000>;
+			openphone,i-rated-ma = <2000>;
+			openphone,source-ref = "power.pmic.U5";
+		};
+
+		reg-vdd_cam_1v2 {
+			compatible = "regulator-fixed";
+			regulator-name = "VDD_CAM_1V2";
+			regulator-min-microvolt = <1140000>;
+			regulator-max-microvolt = <1260000>;
+			openphone,nominal-microvolt = <1200000>;
+			openphone,i-rated-ma = <500>;
+			openphone,source-ref = "power.sw_cam1v2.U16";
+		};
+
+		reg-vdd_cam_1v2_pre {
+			compatible = "regulator-fixed";
+			regulator-name = "VDD_CAM_1V2_PRE";
+			regulator-min-microvolt = <1164000>;
+			regulator-max-microvolt = <1236000>;
+			openphone,nominal-microvolt = <1200000>;
+			openphone,i-rated-ma = <500>;
+			openphone,source-ref = "power.pmic.U5";
+		};
+
+		reg-vdd_cam_1v8 {
+			compatible = "regulator-fixed";
+			regulator-name = "VDD_CAM_1V8";
+			regulator-min-microvolt = <1710000>;
+			regulator-max-microvolt = <1890000>;
+			openphone,nominal-microvolt = <1800000>;
+			openphone,i-rated-ma = <300>;
+			openphone,source-ref = "power.sw_cam1v8.U41";
+		};
+
+		reg-vdd_cam_2v8 {
+			compatible = "regulator-fixed";
+			regulator-name = "VDD_CAM_2V8";
+			regulator-min-microvolt = <2660000>;
+			regulator-max-microvolt = <2940000>;
+			openphone,nominal-microvolt = <2800000>;
+			openphone,i-rated-ma = <500>;
+			openphone,source-ref = "power.sw_cam2v8.U15";
+		};
+
+		reg-vdd_cam_2v8_pre {
+			compatible = "regulator-fixed";
+			regulator-name = "VDD_CAM_2V8_PRE";
+			regulator-min-microvolt = <2716000>;
+			regulator-max-microvolt = <2884000>;
+			openphone,nominal-microvolt = <2800000>;
+			openphone,i-rated-ma = <500>;
+			openphone,source-ref = "power.pmic.U5";
+		};
+
+		reg-vdd_cpu_big_0v85 {
+			compatible = "regulator-fixed";
+			regulator-name = "VDD_CPU_BIG_0V85";
+			regulator-min-microvolt = <824500>;
+			regulator-max-microvolt = <875500>;
+			openphone,nominal-microvolt = <850000>;
+			openphone,i-rated-ma = <5000>;
+			openphone,source-ref = "power.pmic.U5";
+		};
+
+		reg-vdd_ddr_vdd2_1v1 {
+			compatible = "regulator-fixed";
+			regulator-name = "VDD_DDR_VDD2_1V1";
+			regulator-min-microvolt = <1067000>;
+			regulator-max-microvolt = <1133000>;
+			openphone,nominal-microvolt = <1100000>;
+			openphone,i-rated-ma = <2500>;
+			openphone,source-ref = "power.pmic.U5";
+		};
+
+		reg-vdd_ddr_vddq_0v6 {
+			compatible = "regulator-fixed";
+			regulator-name = "VDD_DDR_VDDQ_0V6";
+			regulator-min-microvolt = <570000>;
+			regulator-max-microvolt = <630000>;
+			openphone,nominal-microvolt = <600000>;
+			openphone,i-rated-ma = <1500>;
+			openphone,source-ref = "power.pmic.U5";
+		};
+
+		reg-vdd_gnss_3v3 {
+			compatible = "regulator-fixed";
+			regulator-name = "VDD_GNSS_3V3";
+			regulator-min-microvolt = <3135000>;
+			regulator-max-microvolt = <3465000>;
+			openphone,nominal-microvolt = <3300000>;
+			openphone,i-rated-ma = <400>;
+			openphone,source-ref = "power.sw_gnss.U17";
+		};
+
+		reg-vdd_logic_0v75 {
+			compatible = "regulator-fixed";
+			regulator-name = "VDD_LOGIC_0V75";
+			regulator-min-microvolt = <727500>;
+			regulator-max-microvolt = <772500>;
+			openphone,nominal-microvolt = <750000>;
+			openphone,i-rated-ma = <4000>;
+			openphone,source-ref = "power.pmic.U5";
+		};
+
+		reg-vdd_mic_1v8 {
+			compatible = "regulator-fixed";
+			regulator-name = "VDD_MIC_1V8";
+			regulator-min-microvolt = <1710000>;
+			regulator-max-microvolt = <1890000>;
+			openphone,nominal-microvolt = <1800000>;
+			openphone,i-rated-ma = <300>;
+			openphone,source-ref = "power.sw_mic.U14";
+		};
+
+		reg-vdd_wifi_vbat_3v7 {
+			compatible = "regulator-fixed";
+			regulator-name = "VDD_WIFI_VBAT_3V7";
+			regulator-min-microvolt = <3618600>;
+			regulator-max-microvolt = <3781400>;
+			openphone,nominal-microvolt = <3700000>;
+			openphone,i-rated-ma = <2000>;
+			openphone,source-ref = "power.wifi_buckboost.U29";
+		};
+
+		reg-vdd_wifi_vio_1v8 {
+			compatible = "regulator-fixed";
+			regulator-name = "VDD_WIFI_VIO_1V8";
+			regulator-min-microvolt = <1746000>;
+			regulator-max-microvolt = <1854000>;
+			openphone,nominal-microvolt = <1800000>;
+			openphone,i-rated-ma = <300>;
+			openphone,source-ref = "power.sw_wifi.U13";
+		};
+
+		reg-vsys_nvdc {
+			compatible = "regulator-fixed";
+			regulator-name = "VSYS_NVDC";
+			regulator-min-microvolt = <3295500>;
+			regulator-max-microvolt = <4504500>;
+			openphone,nominal-microvolt = <3900000>;
+			openphone,i-rated-ma = <6000>;
+			openphone,source-ref = "power.charger.U6";
+		};
+	};
+
+	ap_bt_uart {
+		compatible = "openphone,uart-bus";
+		openphone,bus-id = "ap_bt_uart";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		radio-wifi_uart_iso-u35@0 {
+			reg = <0x0>;
+			openphone,peripheral = "radio.wifi_uart_iso.U35";
+			openphone,signals = "A1", "A3Y";
+			openphone,mux-modes = "UART_RX", "UART_TX";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	ap_ec_i2c {
+		compatible = "openphone,i2c-bus";
+		openphone,bus-id = "ap_ec_i2c";
+		openphone,controller-peripheral = "ap.core.U1";
+		openphone,controller-signals = "I2C2_SCL_M0", "I2C2_SDA_M0";
+		openphone,controller-mux-modes = "I2C2_M0";
+		openphone,controller-bank-rails = "1V8_AON";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		ec-ctrl-u3@38 {
+			reg = <0x38>;
+			openphone,peripheral = "ec.ctrl.U3";
+			openphone,signals = "PB13", "PB14";
+			openphone,mux-modes = "AF4_I2C2";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	ap_fspi_m2 {
+		compatible = "openphone,fspi-bus";
+		openphone,bus-id = "ap_fspi_m2";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		security-nor_mux-u43@0 {
+			reg = <0x0>;
+			openphone,peripheral = "security.nor_mux.U43";
+			openphone,signals = "S1B_CS0N", "S2B_CLK", "S3B_D0", "S4B_D1";
+			openphone,mux-modes = "FSPI_M2";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	ap_gnss_uart {
+		compatible = "openphone,uart-bus";
+		openphone,bus-id = "ap_gnss_uart";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		radio-gnss_iso-u32@0 {
+			reg = <0x0>;
+			openphone,peripheral = "radio.gnss_iso.U32";
+			openphone,signals = "A1", "A3Y";
+			openphone,mux-modes = "UART_RX", "UART_TX";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	ap_i2c3 {
+		compatible = "openphone,i2c-bus";
+		openphone,bus-id = "ap_i2c3";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		audio-codec-u8@11 {
+			reg = <0x11>;
+			openphone,peripheral = "audio.codec.U8";
+			openphone,signals = "CCLK", "CDATA";
+			openphone,mux-modes = "I2C3_M0";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	ap_i2c6_m0 {
+		compatible = "openphone,i2c-bus";
+		openphone,bus-id = "ap_i2c6_m0";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		camera-csi_iso-u40@0 {
+			reg = <0x0>;
+			openphone,peripheral = "camera.csi_iso.U40";
+			openphone,signals = "CAM_I2C_SCL", "CAM_I2C_SDA";
+			openphone,mux-modes = "I2C6_M0";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	ap_i2s0 {
+		compatible = "openphone,i2s-bus";
+		openphone,bus-id = "ap_i2s0";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		audio-pcm_mux-u45@0 {
+			reg = <0x0>;
+			openphone,peripheral = "audio.pcm_mux.U45";
+			openphone,signals = "S1A_SCLK", "S2A_LRCK", "S3A_DSDIN", "S4A_ASDOUT";
+			openphone,mux-modes = "I2S0";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	ap_rot_spi_3v3 {
+		compatible = "openphone,spi-bus";
+		openphone,bus-id = "ap_rot_spi_3v3";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		security-rot-u2@0 {
+			reg = <0x0>;
+			openphone,peripheral = "security.rot.U2";
+			openphone,signals = "SPI_CSN", "SPI_SCK", "SPI_SDI", "SPI_SDO";
+			openphone,mux-modes = "SPI_3V3";
+			openphone,bank-rails = "VDD_3V3_IO";
+		};
+	};
+
+	ap_sdmmc {
+		compatible = "openphone,sdmmc-bus";
+		openphone,bus-id = "ap_sdmmc";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		radio-wifi_bt-u25@0 {
+			reg = <0x0>;
+			openphone,peripheral = "radio.wifi_bt.U25";
+			openphone,signals = "SDIO_CLK", "SDIO_CMD", "SDIO_DATA0", "SDIO_DATA1", "SDIO_DATA2", "SDIO_DATA3";
+			openphone,mux-modes = "SDMMC";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	ap_spi0 {
+		compatible = "openphone,spi-bus";
+		openphone,bus-id = "ap_spi0";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		security-rot_ap_xlat-u20@0 {
+			reg = <0x0>;
+			openphone,peripheral = "security.rot_ap_xlat.U20";
+			openphone,signals = "A1", "A2", "A3", "A4Y";
+			openphone,mux-modes = "SPI0_M2";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	ap_spi2 {
+		compatible = "openphone,spi-bus";
+		openphone,bus-id = "ap_spi2";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		power-pmic-u5@0 {
+			reg = <0x0>;
+			openphone,peripheral = "power.pmic.U5";
+			openphone,signals = "CLK", "CS", "MISO", "MOSI";
+			openphone,mux-modes = "SPI2_M2";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	ap_uart2_m0 {
+		compatible = "openphone,uart-bus";
+		openphone,bus-id = "ap_uart2_m0";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		ap-core-u1@0 {
+			reg = <0x0>;
+			openphone,peripheral = "ap.core.U1";
+			openphone,signals = "UART2_RX_M0", "UART2_TX_M0";
+			openphone,mux-modes = "UART2_M0";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	ap_usb2_otg0 {
+		compatible = "openphone,usb-bus";
+		openphone,bus-id = "ap_usb2_otg0";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		usb-conn-j1@0 {
+			reg = <0x0>;
+			openphone,peripheral = "usb.conn.J1";
+			openphone,signals = "OTG0_DM", "OTG0_DP", "OTG0_REXT_200R", "OTG0_VBUSDET";
+			openphone,mux-modes = "USB2_OTG0";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		usb-otg_esd-d5@1 {
+			reg = <0x1>;
+			openphone,peripheral = "usb.otg_esd.D5";
+			openphone,signals = "MASKROM_BOOT_STRAP";
+			openphone,mux-modes = "SARADC_IN0_BOOT";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	bb_pcm_i2s {
+		compatible = "openphone,i2s-bus";
+		openphone,bus-id = "bb_pcm_i2s";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		audio-bb_pcm_iso-u44@0 {
+			reg = <0x0>;
+			openphone,peripheral = "audio.bb_pcm_iso.U44";
+			openphone,signals = "A1", "A2", "A3", "A4Y";
+			openphone,mux-modes = "PCM_1V8";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		audio-pcm_mux-u45@1 {
+			reg = <0x1>;
+			openphone,peripheral = "audio.pcm_mux.U45";
+			openphone,signals = "S1B_PCM_CLK", "S2B_PCM_SYNC", "S3B_PCM_DOUT", "S4B_PCM_DIN";
+			openphone,mux-modes = "PCM_1V8";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	boot_nor_spi {
+		compatible = "openphone,spi-bus";
+		openphone,bus-id = "boot_nor_spi";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		memory-boot_nor-u24@0 {
+			reg = <0x0>;
+			openphone,peripheral = "memory.boot_nor.U24";
+			openphone,signals = "CLK", "CS_N", "DI_IO0", "DO_IO1";
+			openphone,mux-modes = "SPI_NOR_1V8";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	codec_aif_i2s {
+		compatible = "openphone,i2s-bus";
+		openphone,bus-id = "codec_aif_i2s";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		audio-codec-u8@0 {
+			reg = <0x0>;
+			openphone,peripheral = "audio.codec.U8";
+			openphone,signals = "ASDOUT", "DSDIN", "LRCK", "SCLK";
+			openphone,mux-modes = "I2S0";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	ec_i2c1 {
+		compatible = "openphone,i2c-bus";
+		openphone,bus-id = "ec_i2c1";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		telemetry-ina_vsys-u27@48 {
+			reg = <0x48>;
+			openphone,peripheral = "telemetry.ina_vsys.U27";
+			openphone,signals = "SCL", "SDA";
+			openphone,mux-modes = "I2C_SLAVE";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		telemetry-ina_bb-u28@49 {
+			reg = <0x49>;
+			openphone,peripheral = "telemetry.ina_bb.U28";
+			openphone,signals = "SCL", "SDA";
+			openphone,mux-modes = "I2C_SLAVE";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		telemetry-ina_cpu-u30@4a {
+			reg = <0x4a>;
+			openphone,peripheral = "telemetry.ina_cpu.U30";
+			openphone,signals = "SCL", "SDA";
+			openphone,mux-modes = "I2C_SLAVE";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		telemetry-ina_logic-u31@4b {
+			reg = <0x4b>;
+			openphone,peripheral = "telemetry.ina_logic.U31";
+			openphone,signals = "SCL", "SDA";
+			openphone,mux-modes = "I2C_SLAVE";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		power-charger-u6@6a {
+			reg = <0x6a>;
+			openphone,peripheral = "power.charger.U6";
+			openphone,signals = "SCL", "SDA";
+			openphone,mux-modes = "AF4_I2C1";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	ec_i2c3 {
+		compatible = "openphone,i2c-bus";
+		openphone,bus-id = "ec_i2c3";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		usb-pd-u7@22 {
+			reg = <0x22>;
+			openphone,peripheral = "usb.pd.U7";
+			openphone,signals = "SCL", "SDA";
+			openphone,mux-modes = "AF4_I2C3";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	ec_spi1 {
+		compatible = "openphone,spi-bus";
+		openphone,bus-id = "ec_spi1";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		security-rot_xlat-u11@0 {
+			reg = <0x0>;
+			openphone,peripheral = "security.rot_xlat.U11";
+			openphone,signals = "A1", "A2", "A3", "A4Y";
+			openphone,mux-modes = "AF5_SPI1";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	ec_spi3 {
+		compatible = "openphone,spi-bus";
+		openphone,bus-id = "ec_spi3";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		security-nor_mux-u43@0 {
+			reg = <0x0>;
+			openphone,peripheral = "security.nor_mux.U43";
+			openphone,signals = "S1A_CS_N", "S2A_SCK", "S3A_MOSI", "S4A_MISO";
+			openphone,mux-modes = "AF6_SPI3";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	ec_uart1 {
+		compatible = "openphone,uart-bus";
+		openphone,bus-id = "ec_uart1";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		ec-ctrl-u3@0 {
+			reg = <0x0>;
+			openphone,peripheral = "ec.ctrl.U3";
+			openphone,signals = "USART1_RX", "USART1_TX";
+			openphone,mux-modes = "AF7_USART1";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	gnss_uart_3v3 {
+		compatible = "openphone,uart-bus";
+		openphone,bus-id = "gnss_uart_3v3";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		radio-gnss-u26@0 {
+			reg = <0x0>;
+			openphone,peripheral = "radio.gnss.U26";
+			openphone,signals = "RXD", "TXD";
+			openphone,mux-modes = "UART_3V3";
+			openphone,bank-rails = "VDD_GNSS_3V3";
+		};
+	};
+
+	gpio {
+		compatible = "openphone,pinmux-bus";
+		openphone,bus-id = "gpio";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		ap-core-u1@0 {
+			reg = <0x0>;
+			openphone,peripheral = "ap.core.U1";
+			openphone,signals = "EC_AP_INT_N";
+			openphone,mux-modes = "GPIO_OD";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		audio-bb_pcm_iso-u44@1 {
+			reg = <0x1>;
+			openphone,peripheral = "audio.bb_pcm_iso.U44";
+			openphone,signals = "OE";
+			openphone,mux-modes = "GPIO_PP";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		audio-mclk_osc-y3@2 {
+			reg = <0x2>;
+			openphone,peripheral = "audio.mclk_osc.Y3";
+			openphone,signals = "OE";
+			openphone,mux-modes = "GPIO_PP";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		audio-pcm_mux-u45@3 {
+			reg = <0x3>;
+			openphone,peripheral = "audio.pcm_mux.U45";
+			openphone,signals = "SEL";
+			openphone,mux-modes = "GPIO_PP";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		ec-ctrl-u3@4 {
+			reg = <0x4>;
+			openphone,peripheral = "ec.ctrl.U3";
+			openphone,signals = "EC_AP_INT_N", "NRST", "SWCLK", "SWDIO";
+			openphone,mux-modes = "GPIO0_B0_Z", "NRST", "SWD";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		security-bb_ri_gate-u46@5 {
+			reg = <0x5>;
+			openphone,peripheral = "security.bb_ri_gate.U46";
+			openphone,signals = "Y";
+			openphone,mux-modes = "WKUP5";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		security-kill_schmitt-u39@6 {
+			reg = <0x6>;
+			openphone,peripheral = "security.kill_schmitt.U39";
+			openphone,signals = "2Y";
+			openphone,mux-modes = "GPIO_IN";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		security-nor_mux-u43@7 {
+			reg = <0x7>;
+			openphone,peripheral = "security.nor_mux.U43";
+			openphone,signals = "EN_N", "SEL";
+			openphone,mux-modes = "GPIO_PP";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		security-rot_ap_xlat-u20@8 {
+			reg = <0x8>;
+			openphone,peripheral = "security.rot_ap_xlat.U20";
+			openphone,signals = "OE";
+			openphone,mux-modes = "GPIO_PP";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		security-rot_xlat-u11@9 {
+			reg = <0x9>;
+			openphone,peripheral = "security.rot_xlat.U11";
+			openphone,signals = "OE";
+			openphone,mux-modes = "GPIO_PP";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		security-rst_gate-u18@a {
+			reg = <0xa>;
+			openphone,peripheral = "security.rst_gate.U18";
+			openphone,signals = "B";
+			openphone,mux-modes = "GPIO_PP";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		security-wifi_lpo_gate-u42@b {
+			reg = <0xb>;
+			openphone,peripheral = "security.wifi_lpo_gate.U42";
+			openphone,signals = "A";
+			openphone,mux-modes = "LSCO_32K_OUT";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		ui-btn_power-sw6@c {
+			reg = <0xc>;
+			openphone,peripheral = "ui.btn_power.SW6";
+			openphone,signals = "BTN_POWER_N";
+			openphone,mux-modes = "GPIO_IN_PU";
+			openphone,bank-rails = "1V8_AON";
+		};
+
+		ui-btn_volume-sw7@d {
+			reg = <0xd>;
+			openphone,peripheral = "ui.btn_volume.SW7";
+			openphone,signals = "BTN_VOLUME_N";
+			openphone,mux-modes = "GPIO_IN_PU";
+			openphone,bank-rails = "1V8_AON";
+		};
+	};
+
+	rot_spi_3v3 {
+		compatible = "openphone,spi-bus";
+		openphone,bus-id = "rot_spi_3v3";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		security-rot-u2@0 {
+			reg = <0x0>;
+			openphone,peripheral = "security.rot.U2";
+			openphone,signals = "SPI_CSN", "SPI_SCK", "SPI_SDI", "SPI_SDO";
+			openphone,mux-modes = "SPI_3V3";
+			openphone,bank-rails = "VDD_3V3_IO";
+		};
+	};
+
+	rot-boot-chain {
+		compatible = "openphone,rot-boot-chain";
+		openphone,rot-ref = "security.rot.U2";
+		openphone,ap-ref = "ap.core.U1";
+		openphone,measured-boot = <1>;
+		openphone,anti-rollback-counters = <1>;
+		openphone,debug-fuse-locked = <0>;
+		openphone,boot-flash-layer = "buried_shielded";
+	};
+
+	kill-switches {
+		compatible = "openphone,kill-switches";
+
+		kill_sw_cam {
+			openphone,switch-id = "kill_sw_cam";
+			openphone,domain = "camera";
+			openphone,cut-rails = "VDD_CAM_1V2", "VDD_CAM_1V8", "VDD_CAM_2V8";
+			openphone,isolated-signals = "CAM_I2C_SCL", "CAM_I2C_SDA", "CSI0_CLK_N", "CSI0_CLK_P", "CSI0_D0_N", "CSI0_D0_P", "CSI0_D1_N", "CSI0_D1_P";
+			openphone,ec-telemetry-readonly = <1>;
+		};
+
+		kill_sw_cell {
+			openphone,switch-id = "kill_sw_cell";
+			openphone,domain = "cellular";
+			openphone,cut-rails = "VCC_3V3_BB";
+			openphone,isolated-signals = "BB_PCM_CLK", "BB_PCM_DIN", "BB_PCM_DOUT", "BB_PCM_SYNC", "BB_RI_WAKE", "BB_USB_DM", "BB_USB_DP";
+			openphone,ec-telemetry-readonly = <1>;
+		};
+
+		kill_sw_gnss {
+			openphone,switch-id = "kill_sw_gnss";
+			openphone,domain = "gnss";
+			openphone,cut-rails = "VDD_GNSS_3V3";
+			openphone,isolated-signals = "AP_GNSS_UART_RX", "AP_GNSS_UART_TX", "GNSS_1PPS", "GNSS_RESET_N", "GNSS_UART_RX", "GNSS_UART_TX", "RXD", "TXD";
+			openphone,ec-telemetry-readonly = <1>;
+		};
+
+		kill_sw_mic {
+			openphone,switch-id = "kill_sw_mic";
+			openphone,domain = "microphone";
+			openphone,cut-rails = "VDD_MIC_1V8";
+			openphone,isolated-signals = "MICBIAS", "TRRS_MIC_IN";
+			openphone,ec-telemetry-readonly = <1>;
+		};
+
+		kill_sw_wifi {
+			openphone,switch-id = "kill_sw_wifi";
+			openphone,domain = "wifi_bt";
+			openphone,cut-rails = "VDD_WIFI_VBAT_3V7", "VDD_WIFI_VIO_1V8";
+			openphone,isolated-signals = "BT_UART_CTS_N", "BT_UART_RTS_N", "BT_UART_RX", "BT_UART_TX", "SDIO_CLK", "SDIO_CMD", "SDIO_DATA0", "SDIO_DATA1", "SDIO_DATA2", "SDIO_DATA3", "WIFI_BT_REG_ON", "WIFI_LPO_32K", "WIFI_SDIO_CLK", "WIFI_SDIO_CMD", "WIFI_SDIO_D0", "WIFI_SDIO_D1", "WIFI_SDIO_D2", "WIFI_SDIO_D3", "WIFI_WL_REG_ON";
+			openphone,ec-telemetry-readonly = <1>;
+		};
+	};
+};

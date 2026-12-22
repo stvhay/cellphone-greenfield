@@ -102,6 +102,200 @@ struct BusDevice {
     addr: Option<(u32, String)>,
 }
 
+fn bus_compatible(bus_id: &str) -> &'static str {
+    let lower = bus_id.to_ascii_lowercase();
+    let has_prefix = |pfx: &str| {
+        lower.starts_with(pfx) || lower.split(['_', '-']).any(|tok| tok.starts_with(pfx))
+    };
+    if has_prefix("i2c") {
+        "openphone,i2c-bus"
+    } else if has_prefix("fspi") {
+        "openphone,fspi-bus"
+    } else if has_prefix("spi") {
+        "openphone,spi-bus"
+    } else if has_prefix("i2s") {
+        "openphone,i2s-bus"
+    } else if has_prefix("uart") {
+        "openphone,uart-bus"
+    } else if has_prefix("sdmmc") || has_prefix("sdio") {
+        "openphone,sdmmc-bus"
+    } else if has_prefix("usb") {
+        "openphone,usb-bus"
+    } else {
+        "openphone,pinmux-bus"
+    }
+}
+
+fn is_ec_bus(bus_id: &str) -> bool {
+    let lower = bus_id.to_ascii_lowercase();
+    lower.starts_with("ec_i2c")
+        || lower.starts_with("ec_spi")
+        || lower.starts_with("ec_uart")
+        || lower == "ap_ec_i2c"
+}
+
+fn is_ec_gpio(p: &PinmuxAssignment) -> bool {
+    let no_bus = p
+        .bus_id
+        .as_deref()
+        .map(|s| s.trim().is_empty() || s.eq_ignore_ascii_case("gpio"))
+        .unwrap_or(true);
+    if !no_bus {
+        return false;
+    }
+    p.pad_id.to_ascii_uppercase().starts_with("EC_")
+        || p.peripheral.to_ascii_lowercase().starts_with("ec.")
+}
+
+fn write_bus_device_nodes(
+    out: &mut String,
+    bus_id: &str,
+    dev_map: BTreeMap<String, BusDevice>,
+    indent: &str,
+    extra_bus_props: &[&str],
+) {
+    let bus_node = dts_node_prefix(bus_id);
+    let bus_esc = escape_dts_string(bus_id);
+    let compat = bus_compatible(bus_id);
+
+    let mut devices: Vec<BusDevice> = dev_map.into_values().collect();
+    devices.sort_by(|a, b| {
+        a.addr
+            .as_ref()
+            .map(|x| x.0)
+            .cmp(&b.addr.as_ref().map(|x| x.0))
+            .then_with(|| a.peripheral.cmp(&b.peripheral))
+    });
+
+    let has_any_addr = devices.iter().any(|d| d.addr.is_some());
+    let is_i2c_with_targets = compat == "openphone,i2c-bus" && has_any_addr;
+    let (controllers, child_devices): (Vec<BusDevice>, Vec<BusDevice>) = if is_i2c_with_targets {
+        devices.into_iter().partition(|d| d.addr.is_none())
+    } else {
+        (Vec::new(), devices)
+    };
+    let assign_synthetic_reg = !has_any_addr && !child_devices.is_empty();
+
+    let _ = writeln!(out);
+    let _ = writeln!(out, "{indent}{bus_node} {{");
+    let _ = writeln!(out, "{indent}\tcompatible = \"{compat}\";");
+    let _ = writeln!(out, "{indent}\topenphone,bus-id = \"{bus_esc}\";");
+    for prop in extra_bus_props {
+        let _ = writeln!(out, "{indent}\t{prop}");
+    }
+    if !controllers.is_empty() {
+        let ctrl_peripherals = controllers
+            .iter()
+            .map(|c| format!("\"{}\"", escape_dts_string(&c.peripheral)))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut ctrl_signals = BTreeSet::new();
+        let mut ctrl_mux_modes = BTreeSet::new();
+        let mut ctrl_bank_rails = BTreeSet::new();
+        for c in &controllers {
+            ctrl_signals.extend(c.signals.iter().cloned());
+            ctrl_mux_modes.extend(c.mux_modes.iter().cloned());
+            ctrl_bank_rails.extend(c.bank_rails.iter().cloned());
+        }
+        let _ = writeln!(
+            out,
+            "{indent}\topenphone,controller-peripheral = {ctrl_peripherals};"
+        );
+        if !ctrl_signals.is_empty() {
+            let joined = ctrl_signals
+                .iter()
+                .map(|s| format!("\"{}\"", escape_dts_string(s)))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let _ = writeln!(out, "{indent}\topenphone,controller-signals = {joined};");
+        }
+        if !ctrl_mux_modes.is_empty() {
+            let joined = ctrl_mux_modes
+                .iter()
+                .map(|s| format!("\"{}\"", escape_dts_string(s)))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let _ = writeln!(out, "{indent}\topenphone,controller-mux-modes = {joined};");
+        }
+        if !ctrl_bank_rails.is_empty() {
+            let joined = ctrl_bank_rails
+                .iter()
+                .map(|s| format!("\"{}\"", escape_dts_string(s)))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let _ = writeln!(out, "{indent}\topenphone,controller-bank-rails = {joined};");
+        }
+    }
+    if has_any_addr || assign_synthetic_reg {
+        let _ = writeln!(out, "{indent}\t#address-cells = <1>;");
+        let _ = writeln!(out, "{indent}\t#size-cells = <0>;");
+    }
+
+    let mut used_addrs: BTreeSet<u32> = child_devices
+        .iter()
+        .filter_map(|d| d.addr.as_ref().map(|x| x.0))
+        .collect();
+    let mut next_synth: u32 = 0;
+
+    for dev in child_devices {
+        let reg_val = if let Some((addr, _)) = dev.addr {
+            Some(addr)
+        } else if has_any_addr || assign_synthetic_reg {
+            while used_addrs.contains(&next_synth) {
+                next_synth = next_synth.saturating_add(1);
+            }
+            let chosen = next_synth;
+            used_addrs.insert(chosen);
+            next_synth = next_synth.saturating_add(1);
+            Some(chosen)
+        } else {
+            None
+        };
+
+        let _ = writeln!(out);
+        if let Some(rv) = reg_val {
+            let _ = writeln!(out, "{indent}\t{}@{rv:x} {{", dev.node_name);
+            let _ = writeln!(out, "{indent}\t\treg = <0x{rv:x}>;");
+        } else {
+            let _ = writeln!(out, "{indent}\t{} {{", dev.node_name);
+        }
+        let _ = writeln!(
+            out,
+            "{indent}\t\topenphone,peripheral = \"{}\";",
+            escape_dts_string(&dev.peripheral)
+        );
+        if !dev.signals.is_empty() {
+            let joined = dev
+                .signals
+                .iter()
+                .map(|s| format!("\"{}\"", escape_dts_string(s)))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let _ = writeln!(out, "{indent}\t\topenphone,signals = {joined};");
+        }
+        if !dev.mux_modes.is_empty() {
+            let joined = dev
+                .mux_modes
+                .iter()
+                .map(|s| format!("\"{}\"", escape_dts_string(s)))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let _ = writeln!(out, "{indent}\t\topenphone,mux-modes = {joined};");
+        }
+        if !dev.bank_rails.is_empty() {
+            let joined = dev
+                .bank_rails
+                .iter()
+                .map(|s| format!("\"{}\"", escape_dts_string(s)))
+                .collect::<Vec<_>>()
+                .join(", ");
+            let _ = writeln!(out, "{indent}\t\topenphone,bank-rails = {joined};");
+        }
+        let _ = writeln!(out, "{indent}\t}};");
+    }
+    let _ = writeln!(out, "{indent}}};");
+}
+
 /// Generates a valid `/dts-v1/;` Devicetree source that compiles cleanly with
 /// `dtc -I dts -O dtb -Werror`.
 #[must_use]
@@ -155,101 +349,7 @@ pub fn generate_dts(intent: &ElectricalIntent) -> String {
         emit_pinmux_into_bus_map(&mut buses, p);
     }
     for (bus_id, dev_map) in buses {
-        let bus_node = dts_node_prefix(&bus_id);
-        let bus_esc = escape_dts_string(&bus_id);
-        let bus_lower = bus_id.to_ascii_lowercase();
-        let compat = if bus_lower.starts_with("i2c") {
-            "openphone,i2c-bus"
-        } else if bus_lower.starts_with("spi") {
-            "openphone,spi-bus"
-        } else {
-            "openphone,pinmux-bus"
-        };
-
-        let mut devices: Vec<BusDevice> = dev_map.into_values().collect();
-        devices.sort_by(|a, b| {
-            a.addr
-                .as_ref()
-                .map(|x| x.0)
-                .cmp(&b.addr.as_ref().map(|x| x.0))
-                .then_with(|| a.peripheral.cmp(&b.peripheral))
-        });
-
-        let has_any_addr = devices.iter().any(|d| d.addr.is_some());
-        let assign_synthetic_reg = !has_any_addr && !devices.is_empty();
-
-        let _ = writeln!(out);
-        let _ = writeln!(out, "\t{bus_node} {{");
-        let _ = writeln!(out, "\t\tcompatible = \"{compat}\";");
-        let _ = writeln!(out, "\t\topenphone,bus-id = \"{bus_esc}\";");
-        if has_any_addr || assign_synthetic_reg {
-            let _ = writeln!(out, "\t\t#address-cells = <1>;");
-            let _ = writeln!(out, "\t\t#size-cells = <0>;");
-        }
-
-        let mut used_addrs: BTreeSet<u32> = devices
-            .iter()
-            .filter_map(|d| d.addr.as_ref().map(|x| x.0))
-            .collect();
-        let mut next_synth: u32 = 0;
-
-        for dev in devices {
-            let reg_val = if let Some((addr, _)) = dev.addr {
-                Some(addr)
-            } else if has_any_addr || assign_synthetic_reg {
-                while used_addrs.contains(&next_synth) {
-                    next_synth = next_synth.saturating_add(1);
-                }
-                let chosen = next_synth;
-                used_addrs.insert(chosen);
-                next_synth = next_synth.saturating_add(1);
-                Some(chosen)
-            } else {
-                None
-            };
-
-            let _ = writeln!(out);
-            if let Some(rv) = reg_val {
-                let _ = writeln!(out, "\t\t{}@{rv:x} {{", dev.node_name);
-                let _ = writeln!(out, "\t\t\treg = <0x{rv:x}>;");
-            } else {
-                let _ = writeln!(out, "\t\t{} {{", dev.node_name);
-            }
-            let _ = writeln!(
-                out,
-                "\t\t\topenphone,peripheral = \"{}\";",
-                escape_dts_string(&dev.peripheral)
-            );
-            if !dev.signals.is_empty() {
-                let joined = dev
-                    .signals
-                    .iter()
-                    .map(|s| format!("\"{}\"", escape_dts_string(s)))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                let _ = writeln!(out, "\t\t\topenphone,signals = {joined};");
-            }
-            if !dev.mux_modes.is_empty() {
-                let joined = dev
-                    .mux_modes
-                    .iter()
-                    .map(|s| format!("\"{}\"", escape_dts_string(s)))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                let _ = writeln!(out, "\t\t\topenphone,mux-modes = {joined};");
-            }
-            if !dev.bank_rails.is_empty() {
-                let joined = dev
-                    .bank_rails
-                    .iter()
-                    .map(|s| format!("\"{}\"", escape_dts_string(s)))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                let _ = writeln!(out, "\t\t\topenphone,bank-rails = {joined};");
-            }
-            let _ = writeln!(out, "\t\t}};");
-        }
-        let _ = writeln!(out, "\t}};");
+        write_bus_device_nodes(&mut out, &bus_id, dev_map, "\t", &[]);
     }
 
     // 3. /rot-boot-chain node
@@ -392,6 +492,18 @@ fn emit_pinmux_into_bus_map(
     }
 }
 
+/// Canonical hardware kill-switch sense index matching SW1..SW5 and `ec_protocol.h`.
+fn canonical_sense_index(domain: &str) -> Option<usize> {
+    match domain {
+        "cellular" => Some(0),
+        "wifi_bt" => Some(1),
+        "microphone" => Some(2),
+        "camera" => Some(3),
+        "gnss" => Some(4),
+        _ => None,
+    }
+}
+
 /// Generates a deterministic Zephyr EC devicetree overlay (`ec-zephyr.overlay`)
 /// covering kill-switch GPIOs/rails and read-only EC telemetry bindings.
 #[must_use]
@@ -408,14 +520,38 @@ pub fn generate_ec_overlay(intent: &ElectricalIntent) -> String {
     let _ = writeln!(out, "\topenphone_ec_killswitches {{");
     let _ = writeln!(out, "\t\tcompatible = \"gpio-keys\";");
 
-    let mut switches: Vec<_> = intent.kill_switches.iter().collect();
-    switches.sort_by(|a, b| a.switch_id.cmp(&b.switch_id));
-    for (idx, sw) in switches.iter().enumerate() {
+    let mut switches: Vec<_> = intent
+        .kill_switches
+        .iter()
+        .map(|sw| {
+            let domain_str = serde_json::to_value(sw.domain)
+                .ok()
+                .and_then(|v| v.as_str().map(String::from))
+                .unwrap_or_else(|| String::from("unknown"));
+            let base = canonical_sense_index(&domain_str);
+            (sw, domain_str, base)
+        })
+        .collect();
+    switches.sort_by(|a, b| {
+        a.2.unwrap_or(usize::MAX)
+            .cmp(&b.2.unwrap_or(usize::MAX))
+            .then_with(|| a.0.switch_id.cmp(&b.0.switch_id))
+    });
+    let mut used_indices = BTreeSet::new();
+    let mut next_fallback = 5usize;
+    for (sw, domain_str, base_idx) in switches {
+        let idx = match base_idx {
+            Some(i) if used_indices.insert(i) => i,
+            _ => {
+                while !used_indices.insert(next_fallback) {
+                    next_fallback += 1;
+                }
+                let chosen = next_fallback;
+                next_fallback += 1;
+                chosen
+            }
+        };
         let node = dts_node_prefix(&sw.switch_id);
-        let domain_str = serde_json::to_value(sw.domain)
-            .ok()
-            .and_then(|v| v.as_str().map(String::from))
-            .unwrap_or_else(|| String::from("unknown"));
         let mut cut = sw.cut_rails.clone();
         cut.sort();
         let ro = sw.ec_telemetry_readonly.unwrap_or(true);
@@ -448,6 +584,83 @@ pub fn generate_ec_overlay(intent: &ElectricalIntent) -> String {
         let _ = writeln!(out, "\t\t}};");
     }
     let _ = writeln!(out, "\t}};");
+    // Sorted EC bus/peripheral bindings (ec_i2c*, ec_spi*, ec_uart*, ap_ec_i2c)
+    let mut ec_buses: BTreeMap<String, BTreeMap<String, BusDevice>> = BTreeMap::new();
+    let mut ec_i2c1_has_0x4a = false;
+    for p in &intent.pinmux_assignments {
+        if let Some(bus_id) = p.bus_id.as_deref().filter(|s| is_ec_bus(s)) {
+            emit_pinmux_into_bus_map(&mut ec_buses, p);
+            if bus_id.eq_ignore_ascii_case("ec_i2c1")
+                && p.i2c_addr_7bit
+                    .as_deref()
+                    .and_then(normalize_i2c_addr)
+                    .is_some_and(|(val, _)| val == 0x4a)
+            {
+                ec_i2c1_has_0x4a = true;
+            }
+        }
+    }
+    if !ec_buses.is_empty() {
+        let _ = writeln!(out);
+        let _ = writeln!(out, "\topenphone_ec_buses {{");
+        let _ = writeln!(out, "\t\tcompatible = \"openphone,ec-buses\";");
+        for (bus_id, dev_map) in ec_buses {
+            let extra: &[&str] = if bus_id.eq_ignore_ascii_case("ec_i2c1") && ec_i2c1_has_0x4a {
+                // TI INA232 (A0=SDA @ 0x4a) requires >= 100 ns t_HD;DAT hold time.
+                &["openphone,min-sda-hold-ns = <100>;"]
+            } else {
+                &[]
+            };
+            write_bus_device_nodes(&mut out, &bus_id, dev_map, "\t\t", extra);
+        }
+        let _ = writeln!(out, "\t}};");
+    }
+
+    // Sorted EC wake/control GPIOs when present
+    let mut ec_gpios: Vec<&PinmuxAssignment> = intent
+        .pinmux_assignments
+        .iter()
+        .filter(|p| is_ec_gpio(p))
+        .collect();
+    ec_gpios.sort_by(|a, b| a.pad_id.cmp(&b.pad_id));
+    if !ec_gpios.is_empty() {
+        let _ = writeln!(out);
+        let _ = writeln!(out, "\topenphone_ec_gpios {{");
+        let _ = writeln!(out, "\t\tcompatible = \"openphone,ec-gpios\";");
+        for p in ec_gpios {
+            let node = dts_node_prefix(&p.pad_id);
+            let _ = writeln!(out);
+            let _ = writeln!(out, "\t\t{node} {{");
+            let _ = writeln!(
+                out,
+                "\t\t\topenphone,pad-id = \"{}\";",
+                escape_dts_string(&p.pad_id)
+            );
+            let _ = writeln!(
+                out,
+                "\t\t\topenphone,peripheral = \"{}\";",
+                escape_dts_string(&p.peripheral)
+            );
+            let _ = writeln!(
+                out,
+                "\t\t\topenphone,signal = \"{}\";",
+                escape_dts_string(&p.signal)
+            );
+            let _ = writeln!(
+                out,
+                "\t\t\topenphone,mux-mode = \"{}\";",
+                escape_dts_string(&p.mux_mode)
+            );
+            let _ = writeln!(
+                out,
+                "\t\t\topenphone,bank-rail = \"{}\";",
+                escape_dts_string(&p.bank_rail)
+            );
+            let _ = writeln!(out, "\t\t}};");
+        }
+        let _ = writeln!(out, "\t}};");
+    }
+
     let _ = writeln!(out);
     let _ = writeln!(out, "\topenphone_ec_telemetry {{");
     let _ = writeln!(out, "\t\tcompatible = \"openphone,ec-telemetry\";");

@@ -1,0 +1,59 @@
+# Maintainer: OpenPhone Contributors <maintainers@example.invalid>
+pkgname=device-openphone-v1
+pkgdesc="OpenPhone v1 (RK3588S Rev B, postmarketOS mainline, immutable dm-verity A/B)"
+pkgver=0.1.0
+pkgrel=0
+url="https://postmarketos.org"
+license="Apache-2.0"
+arch="aarch64"
+options="!check !archcheck"
+# Waydroid is intentionally NOT listed in default depends (opt-in via OpenPhone Companion).
+depends="
+	postmarketos-base
+	linux-postmarketos-rockchip
+	phosh
+	modemmanager
+	eg25-manager
+	pipewire
+	pipewire-pulse
+	wireplumber
+	flatpak
+	cryptsetup
+	device-mapper
+	i2c-tools
+	openrc
+"
+subpackages="$pkgname-openrc"
+source="
+	deviceinfo
+	verity-roots.env
+	openphone-boot-ack.initd
+	initfs-hook-verity-tropic.sh
+"
+
+package() {
+	install -Dm644 "$srcdir/deviceinfo" \
+		"$pkgdir/etc/deviceinfo"
+
+	# Pre-build placeholder config; replaced with release dm-verity roots when baking the signed FIT initramfs.
+	install -Dm644 "$srcdir/verity-roots.env" \
+		"$pkgdir/etc/openphone/verity-roots.env"
+
+	# OpenRC service: sends ACK_BOOT_OK (0x05) to AP_EC_I2C 0x38 ONLY after live dm-verity root verification.
+	install -Dm755 "$srcdir/openphone-boot-ack.initd" \
+		"$pkgdir/etc/init.d/openphone-boot-ack"
+
+	# Initramfs hook: read-only dm-verity root (authenticated verity-roots.env) + TROPIC01 LUKS2 unseal.
+	install -Dm755 "$srcdir/initfs-hook-verity-tropic.sh" \
+		"$pkgdir/usr/share/mkinitfs/hooks/00-openphone-verity-tropic.sh"
+}
+
+openrc() {
+	pkgdesc="$pkgdesc (OpenRC boot-ack service)"
+	install_if="$pkgname=$pkgver-r$pkgrel openrc"
+	mkdir -p "$subpkgdir/etc/init.d" "$subpkgdir/etc/runlevels/default"
+	mv "$pkgdir/etc/init.d/openphone-boot-ack" "$subpkgdir/etc/init.d/"
+	ln -sf /etc/init.d/openphone-boot-ack "$subpkgdir/etc/runlevels/default/openphone-boot-ack"
+}
+
+sha512sums=""

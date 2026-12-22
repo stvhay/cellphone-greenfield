@@ -565,3 +565,353 @@ fn cli_exit_codes_0_1_2_3() {
     assert_eq!(fail_val["ok"], false);
     assert_eq!(fail_val["strict_failed"], true);
 }
+
+#[test]
+fn revb_bus_compatibles_and_ec_overlay_ina232_hold_time() {
+    let mut bundle = load_baseline_bundle();
+    bundle.intent.pinmux_assignments.extend([
+        PinmuxAssignment {
+            pad_id: String::from("AP_M42_I2S0_SCLK_TX"),
+            peripheral: String::from("audio.codec.U8"),
+            signal: String::from("SCLK"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("I2S0"),
+            bus_id: Some(String::from("ap_i2s0")),
+            i2c_addr_7bit: None,
+        },
+        PinmuxAssignment {
+            pad_id: String::from("AP_AH39_UART2_TX_M0"),
+            peripheral: String::from("ap.core.U1"),
+            signal: String::from("UART2_TX_M0"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("UART2_M0"),
+            bus_id: Some(String::from("ap_uart2_m0")),
+            i2c_addr_7bit: None,
+        },
+        PinmuxAssignment {
+            pad_id: String::from("AP_AR1_SDMMC_CLK"),
+            peripheral: String::from("radio.wifi_bt.U25"),
+            signal: String::from("SDIO_CLK"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("SDMMC"),
+            bus_id: Some(String::from("ap_sdmmc")),
+            i2c_addr_7bit: None,
+        },
+        PinmuxAssignment {
+            pad_id: String::from("AP_AR38_FSPI_D0_M2"),
+            peripheral: String::from("memory.boot_nor.U24"),
+            signal: String::from("DI_IO0"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("FSPI_M2"),
+            bus_id: Some(String::from("ap_fspi_m2")),
+            i2c_addr_7bit: None,
+        },
+        PinmuxAssignment {
+            pad_id: String::from("AP_AY11_USB20_OTG_DP"),
+            peripheral: String::from("usb.conn.J1"),
+            signal: String::from("OTG0_DP"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("USB2_OTG0"),
+            bus_id: Some(String::from("ap_usb2_otg0")),
+            i2c_addr_7bit: None,
+        },
+        PinmuxAssignment {
+            pad_id: String::from("INA_U30_I2C1_SCL"),
+            peripheral: String::from("telemetry.ina_cpu.U30"),
+            signal: String::from("SCL"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("I2C_SLAVE"),
+            bus_id: Some(String::from("ec_i2c1")),
+            i2c_addr_7bit: Some(String::from("0x4A")),
+        },
+        PinmuxAssignment {
+            pad_id: String::from("EC_PB13_I2C2_SCL"),
+            peripheral: String::from("ec.ctrl.U3"),
+            signal: String::from("PB13"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("AF4_I2C2"),
+            bus_id: Some(String::from("ap_ec_i2c")),
+            i2c_addr_7bit: Some(String::from("0x38")),
+        },
+        PinmuxAssignment {
+            pad_id: String::from("EC_PA15_SPI3_NSS"),
+            peripheral: String::from("security.nor_mux.U43"),
+            signal: String::from("S1A_CS_N"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("AF6_SPI3"),
+            bus_id: Some(String::from("ec_spi3")),
+            i2c_addr_7bit: None,
+        },
+        PinmuxAssignment {
+            pad_id: String::from("EC_PC5_BB_RI_WAKE"),
+            peripheral: String::from("security.bb_ri_gate.U46"),
+            signal: String::from("Y"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("WKUP5"),
+            bus_id: None,
+            i2c_addr_7bit: None,
+        },
+    ]);
+
+    let (report, _, _) = evaluate_fw_hil(&bundle, true);
+    assert!(report.is_clean(), "expected clean report, got: {report:#?}");
+
+    let dts = generate_dts(&bundle.intent);
+    for compat in [
+        "openphone,i2s-bus",
+        "openphone,uart-bus",
+        "openphone,sdmmc-bus",
+        "openphone,fspi-bus",
+        "openphone,usb-bus",
+        "openphone,i2c-bus",
+        "openphone,spi-bus",
+    ] {
+        assert!(dts.contains(compat), "missing `{compat}` in DTS:\n{dts}");
+    }
+
+    let ov = generate_ec_overlay(&bundle.intent);
+    assert!(ov.contains("openphone_ec_buses"), "overlay:\n{ov}");
+    assert!(ov.contains("openphone_ec_gpios"), "overlay:\n{ov}");
+    assert!(
+        ov.contains("openphone,min-sda-hold-ns = <100>;"),
+        "expected INA232 hold time in overlay:\n{ov}"
+    );
+    assert!(ov.contains("openphone,bus-id = \"ec_i2c1\";"));
+    assert!(ov.contains("openphone,bus-id = \"ap_ec_i2c\";"));
+    assert!(ov.contains("openphone,bus-id = \"ec_spi3\";"));
+    assert!(ov.contains("EC_PC5_BB_RI_WAKE"));
+}
+
+#[test]
+fn revb_collisions_uart2_i2c_0x38_0x4a_and_3v3_on_1v8_aon() {
+    // 1. UART2_M0 (AH39) pad collision
+    let mut b_uart = load_baseline_bundle();
+    b_uart.intent.pinmux_assignments.extend([
+        PinmuxAssignment {
+            pad_id: String::from("AP_AH39_UART2_TX_M0"),
+            peripheral: String::from("ap.core.U1"),
+            signal: String::from("UART2_TX_M0"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("UART2_M0"),
+            bus_id: Some(String::from("ap_uart2_m0")),
+            i2c_addr_7bit: None,
+        },
+        PinmuxAssignment {
+            pad_id: String::from("AP_AH39_UART2_TX_M0"),
+            peripheral: String::from("camera.csi_iso.U40"),
+            signal: String::from("CAM_I2C_SCL"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("I2C1_M0"),
+            bus_id: Some(String::from("ap_i2c1_m0")),
+            i2c_addr_7bit: None,
+        },
+    ]);
+    assert!(has_subcode(
+        &evaluate_fw_hil(&b_uart, true).0,
+        "PINMUX_CONFLICT"
+    ));
+
+    // 2. Duplicate 0x38 on ap_ec_i2c
+    let mut b_38 = load_baseline_bundle();
+    b_38.intent.pinmux_assignments.extend([
+        PinmuxAssignment {
+            pad_id: String::from("EC_PB13_I2C2_SCL"),
+            peripheral: String::from("ec.ctrl.U3"),
+            signal: String::from("PB13"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("AF4_I2C2"),
+            bus_id: Some(String::from("ap_ec_i2c")),
+            i2c_addr_7bit: Some(String::from("0x38")),
+        },
+        PinmuxAssignment {
+            pad_id: String::from("AP_OTHER_0X38"),
+            peripheral: String::from("sensors.aux.U99"),
+            signal: String::from("SCL"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("I2C2_M0"),
+            bus_id: Some(String::from("ap_ec_i2c")),
+            i2c_addr_7bit: Some(String::from("0x38")),
+        },
+    ]);
+    assert!(has_subcode(
+        &evaluate_fw_hil(&b_38, true).0,
+        "BUS_ADDR_COLLISION"
+    ));
+
+    // 3. Duplicate 0x4a on ec_i2c1 (case-insensitive)
+    let mut b_4a = load_baseline_bundle();
+    b_4a.intent.pinmux_assignments.extend([
+        PinmuxAssignment {
+            pad_id: String::from("INA_U30_I2C1_SCL"),
+            peripheral: String::from("telemetry.ina_cpu.U30"),
+            signal: String::from("SCL"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("I2C_SLAVE"),
+            bus_id: Some(String::from("ec_i2c1")),
+            i2c_addr_7bit: Some(String::from("0x4a")),
+        },
+        PinmuxAssignment {
+            pad_id: String::from("INA_DUP_I2C1_SCL"),
+            peripheral: String::from("telemetry.ina_dup.U98"),
+            signal: String::from("SCL"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("I2C_SLAVE"),
+            bus_id: Some(String::from("ec_i2c1")),
+            i2c_addr_7bit: Some(String::from("0x4A")),
+        },
+    ]);
+    assert!(has_subcode(
+        &evaluate_fw_hil(&b_4a, true).0,
+        "BUS_ADDR_COLLISION"
+    ));
+
+    // 4. 3.3 V peer_io_v on 1V8_AON
+    let mut b_v = load_baseline_bundle();
+    b_v.intent.pinmux_assignments.push(PinmuxAssignment {
+        pad_id: String::from("EC_PB5_PCM_MUX_SEL"),
+        peripheral: String::from("audio.pcm_mux.U45"),
+        signal: String::from("SEL"),
+        bank_rail: String::from("1V8_AON"),
+        peer_io_v: 3.3,
+        mux_mode: String::from("GPIO_PP"),
+        bus_id: None,
+        i2c_addr_7bit: None,
+    });
+    assert!(has_subcode(
+        &evaluate_fw_hil(&b_v, true).0,
+        "IO_BANK_VOLTAGE_CONFLICT"
+    ));
+}
+
+#[test]
+fn ec_overlay_uses_canonical_sw1_to_sw5_sense_index_order() {
+    let bundle = load_baseline_bundle();
+    let ov = generate_ec_overlay(&bundle.intent);
+
+    let expected = [
+        ("kill_sw_cell", "cellular", 0usize),
+        ("kill_sw_wifi", "wifi_bt", 1usize),
+        ("kill_sw_mic", "microphone", 2usize),
+        ("kill_sw_cam", "camera", 3usize),
+        ("kill_sw_gnss", "gnss", 4usize),
+    ];
+    for (node, domain, idx) in expected {
+        let needle = format!(
+            "\t\t{node} {{\n\t\t\tlabel = \"{node}\";\n\t\t\topenphone,domain = \"{domain}\";\n\t\t\topenphone,sense-index = <{idx}>;"
+        );
+        assert!(
+            ov.contains(&needle),
+            "expected canonical sense-index {idx} for {node} ({domain}) in overlay:\n{ov}"
+        );
+    }
+}
+
+#[test]
+fn i2c_bus_emits_controller_props_without_synthetic_reg_zero() {
+    let mut bundle = load_baseline_bundle();
+    bundle.intent.pinmux_assignments.extend([
+        PinmuxAssignment {
+            pad_id: String::from("AP_AK39_I2C2_SCL_M0"),
+            peripheral: String::from("ap.core.U1"),
+            signal: String::from("I2C2_SCL_M0"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("I2C2_M0"),
+            bus_id: Some(String::from("ap_ec_i2c")),
+            i2c_addr_7bit: None,
+        },
+        PinmuxAssignment {
+            pad_id: String::from("AP_AM40_I2C2_SDA_M0"),
+            peripheral: String::from("ap.core.U1"),
+            signal: String::from("I2C2_SDA_M0"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("I2C2_M0"),
+            bus_id: Some(String::from("ap_ec_i2c")),
+            i2c_addr_7bit: None,
+        },
+        PinmuxAssignment {
+            pad_id: String::from("EC_PB13_I2C2_SCL"),
+            peripheral: String::from("ec.ctrl.U3"),
+            signal: String::from("PB13"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("AF4_I2C2"),
+            bus_id: Some(String::from("ap_ec_i2c")),
+            i2c_addr_7bit: Some(String::from("0x38")),
+        },
+        PinmuxAssignment {
+            pad_id: String::from("EC_PB14_I2C2_SDA"),
+            peripheral: String::from("ec.ctrl.U3"),
+            signal: String::from("PB14"),
+            bank_rail: String::from("1V8_AON"),
+            peer_io_v: 1.8,
+            mux_mode: String::from("AF4_I2C2"),
+            bus_id: Some(String::from("ap_ec_i2c")),
+            i2c_addr_7bit: Some(String::from("0x38")),
+        },
+    ]);
+
+    for (label, text) in [
+        ("dts", generate_dts(&bundle.intent)),
+        ("overlay", generate_ec_overlay(&bundle.intent)),
+    ] {
+        let bus_start = text
+            .find("ap_ec_i2c {")
+            .unwrap_or_else(|| panic!("missing ap_ec_i2c in {label}:\n{text}"));
+        let bus_slice = &text[bus_start..];
+        let bus_end = bus_slice
+            .find("\n\t};")
+            .or_else(|| bus_slice.find("\n\t\t};"))
+            .unwrap_or(bus_slice.len());
+        let block = &bus_slice[..bus_end];
+
+        assert!(
+            !block.contains("ap-core-u1@0"),
+            "synthetic controller child node leaked into {label} ap_ec_i2c:\n{block}"
+        );
+        assert!(
+            !block.contains("reg = <0x0>;"),
+            "synthetic reg = <0x0> leaked into {label} ap_ec_i2c:\n{block}"
+        );
+        assert!(
+            block.contains("openphone,controller-peripheral = \"ap.core.U1\";"),
+            "missing controller-peripheral in {label}:\n{block}"
+        );
+        assert!(
+            block.contains("openphone,controller-signals = \"I2C2_SCL_M0\", \"I2C2_SDA_M0\";"),
+            "missing controller-signals in {label}:\n{block}"
+        );
+        assert!(
+            block.contains("openphone,controller-mux-modes = \"I2C2_M0\";"),
+            "missing controller-mux-modes in {label}:\n{block}"
+        );
+        assert!(
+            block.contains("openphone,controller-bank-rails = \"1V8_AON\";"),
+            "missing controller-bank-rails in {label}:\n{block}"
+        );
+        assert!(
+            block.contains("ec-ctrl-u3@38 {"),
+            "missing real target ec-ctrl-u3@38 in {label}:\n{block}"
+        );
+        assert!(
+            block.contains("reg = <0x38>;"),
+            "missing real target reg = <0x38> in {label}:\n{block}"
+        );
+    }
+}

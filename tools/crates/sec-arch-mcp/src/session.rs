@@ -1,5 +1,6 @@
 //! Stateful copy-on-write evaluation session wrapping `TxStack`.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use phone_contract::{
@@ -9,14 +10,68 @@ use phone_contract::{
 use serde_json::{Value, json};
 
 use crate::rules::{
-    SecArchBundle, SecurityProofGraph, TOOL_NAME, evaluate_security, parse_input_json,
+    SecArchBundle, SecArchExtras, SecurityProofGraph, TOOL_NAME, evaluate_security_with_extras,
+    parse_input_json_with_extras,
 };
 use crate::topics::{TOPICS, lookup_topic};
+
+/// Recursively renders a JSON value in deterministic canonical form (sorted object keys, compact).
+fn write_canonical_json(val: &Value, out: &mut String) -> Result<(), String> {
+    match val {
+        Value::Object(map) => {
+            let sorted: BTreeMap<&str, &Value> = map.iter().map(|(k, v)| (k.as_str(), v)).collect();
+            out.push('{');
+            for (idx, (k, v)) in sorted.into_iter().enumerate() {
+                if idx > 0 {
+                    out.push(',');
+                }
+                let encoded_k = serde_json::to_string(k).map_err(|e| e.to_string())?;
+                out.push_str(&encoded_k);
+                out.push(':');
+                write_canonical_json(v, out)?;
+            }
+            out.push('}');
+        }
+        Value::Array(items) => {
+            out.push('[');
+            for (idx, item) in items.iter().enumerate() {
+                if idx > 0 {
+                    out.push(',');
+                }
+                write_canonical_json(item, out)?;
+            }
+            out.push(']');
+        }
+        primitive => {
+            let encoded = serde_json::to_string(primitive).map_err(|e| e.to_string())?;
+            out.push_str(&encoded);
+        }
+    }
+    Ok(())
+}
+
+fn canonical_effective_source_sha256(state: &SecArchState) -> Result<String, String> {
+    if state.extras.is_empty() {
+        return Ok(state
+            .raw_json
+            .as_deref()
+            .map(|s| sha256_hex(s.as_bytes()))
+            .unwrap_or_else(|| sha256_hex(b"")));
+    }
+    let effective = json!({
+        "bundle": state.bundle,
+        "extras": state.extras
+    });
+    let mut canonical = String::new();
+    write_canonical_json(&effective, &mut canonical)?;
+    Ok(sha256_hex(canonical.as_bytes()))
+}
 
 /// Immutable snapshot held inside `TxStack`.
 #[derive(Debug, Clone, Default)]
 pub struct SecArchState {
     pub bundle: Option<SecArchBundle>,
+    pub extras: SecArchExtras,
     pub raw_json: Option<String>,
     pub last_report: Option<VerifierReport>,
     pub last_proof: Option<SecurityProofGraph>,
@@ -51,10 +106,24 @@ impl SecArchSession {
     ///
     /// When `strict == true`, parse failures (`1`) and Layer 1 errors (`3`) roll state back atomically.
     pub fn eval_json(&mut self, raw: &str, strict: bool) -> (u8, Value) {
+        self.eval_json_with_extras(raw, &SecArchExtras::default(), strict)
+    }
+
+    /// Evaluates JSON payload with optional CLI/override [`SecArchExtras`] against CoW state.
+    ///
+    /// Embedded `boot_nor_mux` / `ec_protocol` keys in `raw` are honored and overridden by any
+    /// `Some(...)` fields in `extras_override`. When `strict == true`, parse failures (`1`) and
+    /// Layer 1 errors (`3`) roll state back atomically.
+    pub fn eval_json_with_extras(
+        &mut self,
+        raw: &str,
+        extras_override: &SecArchExtras,
+        strict: bool,
+    ) -> (u8, Value) {
         let result: Result<(VerifierReport, SecurityProofGraph), (u8, Value)> =
             self.stack.apply(strict, |state| {
-                let bundle = match parse_input_json(raw) {
-                    Ok(b) => b,
+                let (bundle, mut extras) = match parse_input_json_with_extras(raw) {
+                    Ok(pair) => pair,
                     Err(msg) => {
                         return Err((
                             1_u8,
@@ -67,8 +136,20 @@ impl SecArchSession {
                         ));
                     }
                 };
-                let (report, proof) = evaluate_security(&bundle, strict);
+                if extras_override.boot_nor_mux.is_some() {
+                    extras.boot_nor_mux = extras_override.boot_nor_mux.clone();
+                }
+                if extras_override.ec_protocol.is_some() {
+                    extras.ec_protocol = extras_override.ec_protocol.clone();
+                }
+                let extras_ref = if extras.is_empty() {
+                    None
+                } else {
+                    Some(&extras)
+                };
+                let (report, proof) = evaluate_security_with_extras(&bundle, extras_ref, strict);
                 state.bundle = Some(bundle);
+                state.extras = extras;
                 state.raw_json = Some(raw.to_string());
                 state.last_report = Some(report.clone());
                 state.last_proof = Some(proof.clone());
@@ -160,11 +241,7 @@ impl SecArchSession {
 
         let mut meta_written: Option<String> = None;
         if emit_meta {
-            let source_sha = state
-                .raw_json
-                .as_deref()
-                .map(|s| sha256_hex(s.as_bytes()))
-                .unwrap_or_else(|| sha256_hex(b""));
+            let source_sha = canonical_effective_source_sha256(state)?;
             let meta = ScultaMeta {
                 schema_version: String::from(SCULTA_META_SCHEMA_VERSION),
                 producer: ProducerMeta {
