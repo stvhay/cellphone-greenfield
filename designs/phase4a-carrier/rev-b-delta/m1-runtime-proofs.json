@@ -1,0 +1,227 @@
+{
+  "schema_version": "1.0",
+  "milestone": "M1 Wave 1b",
+  "campaign": "revb-preorder-campaign",
+  "closes_followups": [
+    "FU-027",
+    "FU-029"
+  ],
+  "overall_passed": true,
+  "proofs": {
+    "dtc": {
+      "passed": true,
+      "container_image": "cellphone-sw-builder:v0.1.0",
+      "tool_version": "Version: DTC 1.7.0",
+      "command_summary": "dtc -I dts -O dtb rk3588s-openphone-revb.dts & stm32u575_openphone_revb.overlay",
+      "exit_code": 0,
+      "sha256": "40a8dcb84bfc59fdf33f12b0a9709992d128b584bb14315ac3e47001f61b956e",
+      "metrics": {
+        "rk3588s_dtb_bytes": 15908,
+        "rk3588s_dtb_sha256": "40a8dcb84bfc59fdf33f12b0a9709992d128b584bb14315ac3e47001f61b956e",
+        "rk3588s_dts_sha256": "20e44689cdaa5f9633bf720cc8a63813d1429ac637e0b79d2bfa846a9245f01c",
+        "stm32u575_dtbo_bytes": 6508,
+        "stm32u575_dtbo_sha256": "e1076e6567bd2e4f79cee979d10ccae444f7698317f33ac5be8aad4928a3e555",
+        "stm32u575_overlay_sha256": "6e8bfa0ee6cd3c0c802196ee45c9e300aa43513b439c949e4d8cfde40a587afb",
+        "warnings": 0,
+        "errors": 0
+      }
+    },
+    "zephyr_west_build": {
+      "passed": true,
+      "container_image": "cellphone-sw-builder:v0.1.0",
+      "tool_version": "Zephyr (VERSION_MAJOR = 4 VERSION_MINOR = 2), west v1.5.0, Zephyr SDK 0.17.0",
+      "command_summary": "west build -b nucleo_u575zi_q firmware/ec -- -DDTC_OVERLAY_FILE=boards/openphone_ec_revb.overlay",
+      "exit_code": 0,
+      "sha256": "fb2bb0ea2430643d80c44d94c60d3b7df27392b7fdacae3a285e5c939c9eaf58",
+      "metrics": {
+        "target_board": "nucleo_u575zi_q",
+        "soc_family": "stm32u575",
+        "overlay_file": "firmware/ec/boards/openphone_ec_revb.overlay",
+        "elf_bytes": 1561960,
+        "text_bytes": 57084,
+        "data_bytes": 1356,
+        "bss_bytes": 13479,
+        "flash_used_bytes": 58444,
+        "flash_pct": "2.79%",
+        "ram_used_bytes": 14832,
+        "ram_pct": "1.89%",
+        "config_pm_enabled": true,
+        "config_pm_device_enabled": true,
+        "st_stm32u5_rcc_path_compiled": true,
+        "verified_symbols": [
+          "openphone_ec_pm_state_exit",
+          "openphone_ec_on_clock_or_resume",
+          "ec_i2c1_select_clock_hz",
+          "ec_boot_gate_release",
+          "main"
+        ],
+        "warnings": 0,
+        "errors": 0
+      }
+    },
+    "renode_1_17_1": {
+      "passed": true,
+      "container_image": "cellphone-solvers:v0.1.0",
+      "tool_version": "Renode, version 1.17.1 (1.17.1+20261123gite91f8232b)",
+      "command_summary": "renode --disable-xwt --console (positive 7-child, LoadELF zephyr.elf, broken-include neg, missing-child neg)",
+      "exit_code": 0,
+      "sha256": "a1d2697e8204937a630f6a32ab9b8be76e0bd3f6922cd139a33014fddae41f46",
+      "metrics": {
+        "positive_7_child_rc": 0,
+        "positive_sentinel_seen": true,
+        "verified_children": [
+          "bq25890",
+          "ina232_rs1",
+          "ina232_rs2",
+          "ina232_rs3",
+          "ina232_rs4",
+          "fusb302b",
+          "u24_nor"
+        ],
+        "load_elf_rc": 0,
+        "load_elf_sentinel_seen": true,
+        "load_elf_sha256": "fb2bb0ea2430643d80c44d94c60d3b7df27392b7fdacae3a285e5c939c9eaf58",
+        "negative_broken_include_raw_cli_rc": 0,
+        "negative_broken_include_wrapper_exit_code": 1,
+        "negative_broken_include_sentinel_seen": false,
+        "negative_missing_child_raw_cli_rc": 0,
+        "negative_missing_child_wrapper_exit_code": 1,
+        "negative_missing_child_sentinel_seen": false,
+        "renode_cli_error_note": "Renode 1.17.1 CLI returns raw exit 0 on include script errors; harness asserts abort message + absent sentinel and maps negative failures to non-zero exit."
+      }
+    },
+    "veritysetup_parity": {
+      "passed": true,
+      "container_image": "cellphone-sw-builder:v0.1.0",
+      "tool_version": "veritysetup 2.7.0 flags: UDEV BLKID KEYRING FIPS KERNEL_CAPI HW_OPAL",
+      "command_summary": "veritysetup format/verify/tamper parity across 1, 2, 128, 129, 16385 4 KiB blocks + 4 GiB bound check",
+      "exit_code": 0,
+      "sha256": "db10c22cf2757cb54328d9b6fb3d03290cae3a68db61137dfab185283d6a9ca7",
+      "metrics": {
+        "fixtures": [
+          {
+            "blocks": 1,
+            "data_bytes": 4096,
+            "verity_bytes": 4096,
+            "levels_bottom_up": [],
+            "root_hash": "89c834e12a571eb592e7be85af941373987ad08f42e2d4ce9295768e1f3ad617",
+            "root_hash_match": true,
+            "exact_hash_tree_bytes_match": true,
+            "exact_appended_bytes_match": true,
+            "verify_py_rc": 0,
+            "verify_tamper_rc": 1,
+            "verity_sha256": "21abb080149eb11b5cff259e58872f588df647644515503407aae268b00a2824"
+          },
+          {
+            "blocks": 2,
+            "data_bytes": 8192,
+            "verity_bytes": 8192,
+            "levels_bottom_up": [
+              1
+            ],
+            "root_hash": "5176063a17703ca05ba4306488eed618010250d5ac51ea3daa3b84a9595c0424",
+            "root_hash_match": true,
+            "exact_hash_tree_bytes_match": true,
+            "exact_appended_bytes_match": true,
+            "verify_py_rc": 0,
+            "verify_tamper_rc": 2,
+            "verity_sha256": "82099250f92a28ad3e7647523b95a704d98f032253ec892174477711ad76fbf9"
+          },
+          {
+            "blocks": 128,
+            "data_bytes": 524288,
+            "verity_bytes": 8192,
+            "levels_bottom_up": [
+              1
+            ],
+            "root_hash": "c8f081a335caa43c0c60fa20076e6034b18b99756c9e5555705554180c3be750",
+            "root_hash_match": true,
+            "exact_hash_tree_bytes_match": true,
+            "exact_appended_bytes_match": true,
+            "verify_py_rc": 0,
+            "verify_tamper_rc": 2,
+            "verity_sha256": "3817b3e555950c4e3e98df45b114557d5766f201ddac3112bf2dd4054f90509b"
+          },
+          {
+            "blocks": 129,
+            "data_bytes": 528384,
+            "verity_bytes": 16384,
+            "levels_bottom_up": [
+              2,
+              1
+            ],
+            "root_hash": "a48d5f5c57aa91ed236b69bdc168bf7e43c02b9c06ffe37259a6e8a46c15a537",
+            "root_hash_match": true,
+            "exact_hash_tree_bytes_match": true,
+            "exact_appended_bytes_match": true,
+            "verify_py_rc": 0,
+            "verify_tamper_rc": 2,
+            "verity_sha256": "72311ac587cb9f5663a460d889fd677057c81f0d2e3a460b9d3f074aec79a661"
+          },
+          {
+            "blocks": 16385,
+            "data_bytes": 67112960,
+            "verity_bytes": 544768,
+            "levels_bottom_up": [
+              129,
+              2,
+              1
+            ],
+            "root_hash": "5dceb95e0e6f8cc54027deb063c0916021f5fb5a5a0f842a4c737859a5239798",
+            "root_hash_match": true,
+            "exact_hash_tree_bytes_match": true,
+            "exact_appended_bytes_match": true,
+            "verify_py_rc": 0,
+            "verify_tamper_rc": 2,
+            "verity_sha256": "8f06da2e09ca06a73a6f6c797774730e452f443a50b3f06022367bc7d6f8224e"
+          }
+        ],
+        "bound_check_4gib": {
+          "rejects_1048576_blocks": true,
+          "max_fitting_blocks": 1040382
+        }
+      }
+    },
+    "qemu_switch_root_fu029": {
+      "passed": true,
+      "container_image": "cellphone-sw-builder:v0.1.0",
+      "tool_version": "qemu-system-aarch64 8.2.2 + Alpine 3.21.3 vmlinuz-virt",
+      "command_summary": "qemu-system-aarch64 -M virt -cpu cortex-a57 -m 512M -net none (FU-029 switch_root + BusyBox stat + set -eu)",
+      "exit_code": 0,
+      "sha256": "9e24e2ae4db247fe7f05034b7b2d351a0c8b1e5cb0f174e58789476493fd0b97",
+      "metrics": {
+        "vmlinuz_virt_sha256": "9e24e2ae4db247fe7f05034b7b2d351a0c8b1e5cb0f174e58789476493fd0b97",
+        "minirootfs_sha256": "ead8a4b37867bd19e7417dd078748e2312c0aea364403d96758d63ea8ff261ea",
+        "minirootfs_official_sha256_verified": true,
+        "guest_kernel": "Linux (none) 6.12.115-0-virt #1-Alpine SMP PREEMPT_DYNAMIC 2026-11-01 15:08:12 aarch64 Linux",
+        "guest_busybox": "BusyBox v1.37.0 (2025-01-17 18:12:01 UTC) multi-call binary.",
+        "stat_blkdev_hex_to_dec": "103:b -> 259:11",
+        "stat_mapper_hex_to_dec": "fd:0 -> 253:0",
+        "hook_sourced_under_set_eu_ok": true,
+        "verified_root_env_survived_switch_root": true,
+        "boot_ack_failclosed_without_dmsetup": true,
+        "boot_ack_check_and_send_ok": true
+      }
+    },
+    "qemu_baremetal_ab": {
+      "passed": true,
+      "container_image": "cellphone-solvers:v0.1.0",
+      "tool_version": "qemu-system-aarch64 8.2.2",
+      "command_summary": "python3 -O software/ab-image/qemu/run_qemu_ab_proof.py --remote",
+      "exit_code": 0,
+      "sha256": "39d7938b1273304f25a797c1336fe9cae3ccca71176d3ed2af461565943f49a7",
+      "metrics": {
+        "scenarios_passed": 6,
+        "scenarios_total": 6,
+        "scenario_names": [
+          "both_slots_bad_halt",
+          "corrupt_slot_b_rollback_a",
+          "exhausted_slot_b_rollback_a",
+          "invalid_active_slot_9",
+          "ota_slot_b",
+          "slot_a_healthy"
+        ]
+      }
+    }
+  }
+}
