@@ -539,6 +539,7 @@ int ec_boot_gate_release(ec_core_state_t *state,
     ec_opem_record_t env;
     ec_env_source_t env_src = EC_ENV_SOURCE_NONE;
     uint32_t trusted_floor = 0U;
+    uint32_t idb_floor = 1U;
     uint32_t effective_floor = 0U;
     ec_opbn_header_t idb_hdr;
     uint8_t idb_measurement[32];
@@ -607,7 +608,21 @@ int ec_boot_gate_release(ec_core_state_t *state,
         goto fail_closed;
     }
 
-    /* 4. Read authoritative monotonic rollback floor from TROPIC01 (fail closed on error/0). */
+    /* 3b. Flush any pending RAM env_dirty OPEM record (warm re-entry without NV journal). */
+    if (state->env_dirty &&
+        state->env_source != EC_ENV_SOURCE_NONE &&
+        hal->nor_erase_sector != NULL &&
+        hal->nor_program != NULL) {
+        ec_env_source_t flushed_src = state->env_source;
+        rc = opem_commit_alt(hal, state->env_source, &state->env, &flushed_src);
+        if (rc != EC_RC_OK) {
+            goto fail_closed;
+        }
+        state->env_source = flushed_src;
+        state->env_dirty = false;
+    }
+
+    /* 4. Read authoritative monotonic rollback floors from TROPIC01 (MC0: boot_nor A/B, MC1: boot_idb). */
     if (hal->rot_get_monotonic_floor(hal->ctx, &trusted_floor) != 0) {
         rc = EC_RC_ERR_IO;
         goto fail_closed;
@@ -617,6 +632,18 @@ int ec_boot_gate_release(ec_core_state_t *state,
         goto fail_closed;
     }
     state->trusted_monotonic_floor = trusted_floor;
+
+    if (hal->rot_get_idb_monotonic_floor != NULL) {
+        if (hal->rot_get_idb_monotonic_floor(hal->ctx, &idb_floor) != 0) {
+            rc = EC_RC_ERR_IO;
+            goto fail_closed;
+        }
+        if (idb_floor == 0U) {
+            rc = EC_RC_ERR_ROLLBACK;
+            goto fail_closed;
+        }
+    }
+    state->trusted_idb_floor = idb_floor;
 
     /* 5. Read redundant OPEM records from env_meta_a (0x01F00000) & env_meta_b (0x01F40000). */
     if (hal->nor_read(hal->ctx, EC_NOR_ENV_META_A_OFFSET, raw_env_a, sizeof(raw_env_a)) != 0) {
@@ -631,6 +658,24 @@ int ec_boot_gate_release(ec_core_state_t *state,
         goto fail_closed;
     }
 
+    /* 5b. Reconcile any newer OPEM record durably captured in the EC-internal NV journal. */
+    if (hal->nv_load_opem != NULL) {
+        uint8_t raw_nv[EC_OPEM_RECORD_SIZE];
+        ec_opem_record_t nv_env;
+
+        if (hal->nv_load_opem(hal->ctx, raw_nv) == 0 &&
+            ec_opem_decode(raw_nv, &nv_env) == EC_RC_OK &&
+            nv_env.sequence > env.sequence) {
+            env = nv_env;
+            if (hal->nor_erase_sector != NULL && hal->nor_program != NULL) {
+                rc = opem_commit_alt(hal, env_src, &env, &env_src);
+                if (rc != EC_RC_OK) {
+                    goto fail_closed;
+                }
+            }
+        }
+    }
+
     state->env = env;
     state->env_source = env_src;
 
@@ -639,19 +684,20 @@ int ec_boot_gate_release(ec_core_state_t *state,
                           ? trusted_floor
                           : env.min_rollback_counter;
 
-    /* 6. Verify boot_idb (0x00000000, slot_id=0, flags=EC_OPBN_FLAG_IDB) FIRST! */
+    /* 6. Verify boot_idb (0x00000000, slot_id=0, flags=EC_OPBN_FLAG_IDB) against independent MC1 idb_floor! */
     rc = verify_opbn_region(hal,
                             EC_NOR_BOOT_IDB_OFFSET,
                             EC_NOR_BOOT_IDB_SIZE,
                             0U,
                             EC_OPBN_FLAG_IDB,
-                            trusted_floor,
+                            idb_floor,
                             &idb_hdr,
                             idb_measurement);
     if (rc != EC_RC_OK) {
         goto fail_closed;
     }
     state->idb_verified = true;
+    state->idb_rollback_counter = idb_hdr.rollback_counter;
     memcpy(state->idb_measurement_sha256, idb_measurement, 32U);
 
     /* 7. Pending slot accounting (boot_ok == 0) + durable OPEM commit BEFORE AP_NPOR release. */
@@ -879,34 +925,49 @@ int ec_boot_ack_ok(ec_core_state_t *state)
         new_floor = 1U;
     }
 
-    /* Advance TROPIC01 monotonic rollback floor ONLY on real ACK_BOOT_OK. */
+    ec_opem_record_t ack_env;
+    uint8_t raw_ack[EC_OPEM_RECORD_SIZE];
+
+    ack_env = state->env;
+    ack_env.min_rollback_counter = new_floor;
+    ack_env.boot_ok = 1U;
+    ack_env.last_good_slot = state->env.active_slot;
+    ack_env.tries_remaining = EC_OPEM_MAX_TRIES;
+    ack_env.sequence = next_seq;
+    ec_opem_encode(&ack_env, raw_ack);
+
+    /* Advance TROPIC01 monotonic rollback floors (MC0 boot_nor + optional MC1 boot_idb) ONLY on real ACK_BOOT_OK. */
     if (state->hal == NULL || state->hal->rot_commit_monotonic_floor == NULL) {
         return EC_RC_ERR_BAD_STATE;
     }
+    uint32_t new_idb_floor = state->trusted_idb_floor;
+    if (state->idb_rollback_counter > new_idb_floor) {
+        new_idb_floor = state->idb_rollback_counter;
+    }
+    if (new_idb_floor == 0U) {
+        new_idb_floor = 1U;
+    }
+
     if (state->hal->rot_commit_monotonic_floor(state->hal->ctx, new_floor) != 0) {
+        return EC_RC_ERR_IO;
+    }
+    if (state->hal->rot_commit_idb_monotonic_floor != NULL &&
+        state->hal->rot_commit_idb_monotonic_floor(state->hal->ctx, new_idb_floor) != 0) {
+        return EC_RC_ERR_IO;
+    }
+
+    /* NEVER write AP-owned U24 NOR during ACK_BOOT_OK; persist to EC-internal NV journal if provided. */
+    if (state->hal->nv_save_opem != NULL &&
+        state->hal->nv_save_opem(state->hal->ctx, raw_ack) != 0) {
         return EC_RC_ERR_IO;
     }
 
     state->trusted_monotonic_floor = new_floor;
-    state->env.min_rollback_counter = new_floor;
-    state->env.boot_ok = 1U;
-    state->env.last_good_slot = state->env.active_slot;
-    state->env.tries_remaining = EC_OPEM_MAX_TRIES;
-    state->env.sequence = next_seq;
+    state->trusted_idb_floor = new_idb_floor;
+    state->env = ack_env;
     state->watchdog_armed = false;
     state->watchdog_elapsed_ms = 0U;
     state->env_dirty = true;
-
-    /* NEVER write AP-owned NOR! Commit immediately ONLY if EC currently owns U24. */
-    if (!state->ap_npor_released &&
-        state->mux.sel == EC_NOR_MUX_OWNER_EC &&
-        !state->mux.en_n) {
-        ec_env_source_t new_src = state->env_source;
-        if (opem_commit_alt(state->hal, state->env_source, &state->env, &new_src) == EC_RC_OK) {
-            state->env_source = new_src;
-            state->env_dirty = false;
-        }
-    }
 
     return EC_RC_OK;
 }

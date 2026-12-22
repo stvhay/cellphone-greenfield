@@ -288,6 +288,15 @@ def check_overlay_and_renode_contracts() -> None:
     require("runMacro $verify_platform" in resc, "test_ec_bringup.resc must invoke `runMacro $verify_platform`")
     require(RENODE_SENTINEL in resc, f"test_ec_bringup.resc must emit {RENODE_SENTINEL}")
 
+    # 7. zephyr_main.c routes both watchdog expiry and BTN_POWER cold-start through ec_boot_gate_release
+    zmain = (SRC_DIR / "zephyr_main.c").read_text(encoding="utf-8")
+    require("should_trigger_wdog" in zmain and "do_cold_start" in zmain, "zephyr_main.c missing watchdog/cold-start flags")
+    require("if (should_trigger_wdog || do_cold_start)" in zmain, "zephyr_main.c must route both watchdog and cold-start to boot gate")
+    require("ec_boot_gate_release(&g_ec_state, &g_zephyr_hal, &br)" in zmain, "zephyr_main.c must call ec_boot_gate_release()")
+    require("g_cold_start_requested" in zmain, "zephyr_main.c missing BTN_POWER cold-start trigger")
+    require("zephyr_nv_save_opem" in zmain and "zephyr_nv_load_opem" in zmain, "zephyr_main.c missing NV OPEM journal hooks")
+    require("zephyr_get_i2c1_pclk_hz()" in zmain, "zephyr_main.c must query clock_control PCLK with fallback")
+
     print("[PASS] Overlay & Renode 1.17.1 parity (INA232 0x48-0x4b, TIMINGR 0x30962939, D1-R2, D6-R2, SPI3 MT25Q)")
 
 

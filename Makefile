@@ -72,7 +72,8 @@ phase4a-gate1-self-test:
 	python3 scripts/check_gate1_review_pack.py --self-test
 
 prefab-sw-check:
-	python3 scripts/check_prefab_sw_track.py
+	$(CARGO_RUN) build --quiet --manifest-path tools/Cargo.toml -p sec-arch-mcp -p fw-hil-mcp -p ee-verify-mcp
+	python3 -O scripts/check_prefab_sw_track.py
 
 phase4a-smoke-remote:
 	@set -e; \

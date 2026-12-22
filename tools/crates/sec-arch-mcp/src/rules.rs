@@ -622,6 +622,21 @@ fn is_nor_spi_link_id(link_id: &str) -> bool {
     has_any_token(&toks, &["nor", "flash", "fspi", "boot", "mux"])
 }
 
+fn tmux1574_channel_side(signal: &str) -> Option<char> {
+    let s = signal.trim().to_ascii_uppercase();
+    let bytes = s.as_bytes();
+    if bytes.len() < 3 || bytes[0] != b'S' || !(b'1'..=b'4').contains(&bytes[1]) {
+        return None;
+    }
+    if bytes[2] != b'A' && bytes[2] != b'B' {
+        return None;
+    }
+    if bytes.len() > 3 && bytes[3].is_ascii_alphanumeric() {
+        return None;
+    }
+    Some(bytes[2] as char)
+}
+
 fn audit_boot_nor_mux(
     mux: &BootNorMuxSpec,
     intent: &ElectricalIntent,
@@ -899,6 +914,73 @@ fn audit_boot_nor_mux(
             Some(1.0),
             None,
         ));
+    }
+
+    // Enforce TI TMUX1574 Table 1 SEL polarity: SEL=0 selects A-side (S1A-S4A), SEL=1 selects B-side (S1B-S4B).
+    if mux
+        .mux_mpn
+        .trim()
+        .to_ascii_uppercase()
+        .starts_with("TMUX1574")
+        && mux.ec_owns_at_reset
+    {
+        let ec_mux_pins: Vec<_> = intent
+            .pinmux_assignments
+            .iter()
+            .filter(|p| p.peripheral == mux.mux_ref && p.bus_id.as_deref() == Some(ec_bus))
+            .collect();
+        let ap_mux_pins: Vec<_> = intent
+            .pinmux_assignments
+            .iter()
+            .filter(|p| p.peripheral == mux.mux_ref && p.bus_id.as_deref() == Some(ap_bus))
+            .collect();
+
+        if ec_mux_pins.is_empty()
+            || !ec_mux_pins
+                .iter()
+                .all(|p| tmux1574_channel_side(&p.signal) == Some('A'))
+        {
+            ok = false;
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::Unconnected,
+                    "ROT_BOOTCHAIN_BROKEN",
+                    mux.mux_ref.clone(),
+                    format!(
+                        "Boot NOR mux `{}` (`{}`) must route EC SPI bus `{}` through A-side channels `S1A`..`S4A` (TI TMUX1574 selects A when `SEL=0` at reset).",
+                        mux.mux_ref, mux.mux_mpn, mux.ec_spi_bus
+                    ),
+                    "Wire `ec_spi_bus` pins on `mux_ref` strictly to `S1A_*`..`S4A_*` so the 10k pull-down on `SEL` gives EC ownership at reset.",
+                ),
+                None,
+                Some(0.0),
+                Some(1.0),
+                None,
+            ));
+        }
+        if ap_mux_pins.is_empty()
+            || !ap_mux_pins
+                .iter()
+                .all(|p| tmux1574_channel_side(&p.signal) == Some('B'))
+        {
+            ok = false;
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::Unconnected,
+                    "ROT_BOOTCHAIN_BROKEN",
+                    mux.mux_ref.clone(),
+                    format!(
+                        "Boot NOR mux `{}` (`{}`) must route AP FSPI bus `{}` through B-side channels `S1B`..`S4B` (TI TMUX1574 selects B when `SEL=1`).",
+                        mux.mux_ref, mux.mux_mpn, mux.ap_fspi_bus
+                    ),
+                    "Wire `ap_fspi_bus` pins on `mux_ref` strictly to `S1B_*`..`S4B_*` so AP takes ownership only when EC drives `SEL=1`.",
+                ),
+                None,
+                Some(0.0),
+                Some(1.0),
+                None,
+            ));
+        }
     }
 
     // Require BOTH EC->RoT/NOR and AP->RoT/NOR SPI links on non-outer layers (buried_shielded or inner)

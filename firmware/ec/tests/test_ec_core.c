@@ -44,6 +44,7 @@ typedef struct mock_hw {
     uint8_t           *nor;
     uint8_t            rot_key[32];
     uint32_t           trusted_floor;
+    uint32_t           trusted_idb_floor;
     uint32_t           floor_commit_count;
 
     bool               en_n;
@@ -57,6 +58,9 @@ typedef struct mock_hw {
     bool               rot_bbm_violation;
     bool               npor_seen_high_before_extend;
     bool               nor_written_while_ap_owned;
+    uint32_t           nor_writes_while_ap_released;
+    bool               nv_opem_valid;
+    uint8_t            nv_opem[EC_OPEM_RECORD_SIZE];
 
     uint32_t           extend_count;
     bool               idb_extended;
@@ -110,6 +114,9 @@ static int mock_nor_read(void *ctx, uint32_t offset, uint8_t *buf, size_t len)
 static int mock_nor_erase_sector(void *ctx, uint32_t offset)
 {
     mock_hw_t *hw = (mock_hw_t *)ctx;
+    if (hw->ap_npor_released) {
+        hw->nor_writes_while_ap_released++;
+    }
     if (hw->ap_npor_released || (!hw->en_n && hw->sel == EC_NOR_MUX_OWNER_AP)) {
         hw->nor_written_while_ap_owned = true;
         return -1;
@@ -128,6 +135,9 @@ static int mock_nor_program(void *ctx, uint32_t offset, const uint8_t *data, siz
     mock_hw_t *hw = (mock_hw_t *)ctx;
     size_t i;
 
+    if (hw->ap_npor_released) {
+        hw->nor_writes_while_ap_released++;
+    }
     if (hw->ap_npor_released || (!hw->en_n && hw->sel == EC_NOR_MUX_OWNER_AP)) {
         hw->nor_written_while_ap_owned = true;
         return -1;
@@ -193,6 +203,26 @@ static int mock_rot_commit_floor(void *ctx, uint32_t new_floor)
     }
     hw->trusted_floor = new_floor;
     hw->floor_commit_count++;
+    return 0;
+}
+
+static int mock_rot_get_idb_floor(void *ctx, uint32_t *out_floor)
+{
+    mock_hw_t *hw = (mock_hw_t *)ctx;
+    if (hw->fail_rot_get_floor) {
+        return -1;
+    }
+    *out_floor = hw->trusted_idb_floor;
+    return 0;
+}
+
+static int mock_rot_commit_idb_floor(void *ctx, uint32_t new_floor)
+{
+    mock_hw_t *hw = (mock_hw_t *)ctx;
+    if (new_floor < hw->trusted_idb_floor) {
+        return -1;
+    }
+    hw->trusted_idb_floor = new_floor;
     return 0;
 }
 
@@ -296,12 +326,31 @@ static int mock_rtc_set(void *ctx, uint32_t s)
     return 0;
 }
 
+static int mock_nv_save_opem(void *ctx, const uint8_t raw_opem[EC_OPEM_RECORD_SIZE])
+{
+    mock_hw_t *hw = (mock_hw_t *)ctx;
+    memcpy(hw->nv_opem, raw_opem, EC_OPEM_RECORD_SIZE);
+    hw->nv_opem_valid = true;
+    return 0;
+}
+
+static int mock_nv_load_opem(void *ctx, uint8_t raw_opem_out[EC_OPEM_RECORD_SIZE])
+{
+    mock_hw_t *hw = (mock_hw_t *)ctx;
+    if (!hw->nv_opem_valid) {
+        return -1;
+    }
+    memcpy(raw_opem_out, hw->nv_opem, EC_OPEM_RECORD_SIZE);
+    return 0;
+}
+
 static void mock_hw_init(mock_hw_t *hw, uint8_t *nor_buf)
 {
     memset(hw, 0, sizeof(*hw));
     memset(nor_buf, 0xFF, EC_NOR_TOTAL_SIZE);
     hw->nor = nor_buf;
     hw->trusted_floor = 1U;
+    hw->trusted_idb_floor = 1U;
     hw->en_n = true;
     hw->sel = EC_NOR_MUX_OWNER_EC;
     hw->ap_npor_released = false;
@@ -328,6 +377,10 @@ static ec_hal_t mock_make_hal(mock_hw_t *hw)
     hal.i2c1_apply_and_verify_timingr = mock_i2c1_apply_verify;
     hal.charger_set_conservative_limit = mock_charger_cap;
     hal.rtc_set_alarm_s = mock_rtc_set;
+    hal.nv_save_opem = mock_nv_save_opem;
+    hal.nv_load_opem = mock_nv_load_opem;
+    hal.rot_get_idb_monotonic_floor = mock_rot_get_idb_floor;
+    hal.rot_commit_idb_monotonic_floor = mock_rot_commit_idb_floor;
     return hal;
 }
 
@@ -1035,6 +1088,74 @@ static void test_watchdog_durable_rollback_powerloss_and_reverify(uint8_t *nor_b
     ec_core_state_init(&st, &hal);
     CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
     CHECK(res.selected_slot == 1U && res.env_sequence == 31U && res.env_source == EC_ENV_SOURCE_B);
+
+    /* 5. Cold-reboot ACK_BOOT_OK persistence via EC-internal NV journal + independent MC0/MC1 floors. */
+    mock_hw_init(&hw, nor_buf);
+    hw.trusted_floor = 2U;
+    hw.trusted_idb_floor = 2U;
+    hal = mock_make_hal(&hw);
+    write_boot_idb(&hw, 2U);
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 10U, 1U, 3U, 0U, 2U, 0U);
+    write_boot_slot(&hw, 0U, 2U, EC_OPBN_FLAG_NORMAL, payload_a, (uint32_t)sizeof(payload_a));
+    write_boot_slot(&hw, 1U, 5U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
+    ec_core_state_init(&st, &hal);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(res.selected_slot == 1U && st.env.boot_ok == 0U && hw.ap_npor_released);
+    CHECK(ec_boot_ack_ok(&st) == EC_RC_OK);
+    CHECK(hw.nor_writes_while_ap_released == 0U && !hw.nor_written_while_ap_owned);
+    CHECK(hw.nv_opem_valid && hw.trusted_floor == 5U && hw.trusted_idb_floor == 2U);
+    /* Complete RAM reset simulating cold reboot: NV journal reconciles boot_ok=1 into U24 NOR! */
+    ec_core_state_init(&st, &hal);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(res.selected_slot == 1U && st.env.boot_ok == 1U && !st.watchdog_armed);
+    CHECK(st.env.last_good_slot == 1U && hw.trusted_floor == 5U && hw.trusted_idb_floor == 2U);
+    {
+        ec_opem_record_t nor_rec;
+        ec_env_source_t nor_src = EC_ENV_SOURCE_NONE;
+        CHECK(ec_opem_select_best(hw.nor + EC_NOR_ENV_META_A_OFFSET,
+                                  hw.nor + EC_NOR_ENV_META_B_OFFSET,
+                                  &nor_rec,
+                                  &nor_src) == EC_RC_OK);
+        CHECK(nor_rec.boot_ok == 1U && nor_rec.active_slot == 1U && nor_rec.min_rollback_counter == 5U);
+    }
+    /* Verify MC1 independently rejects boot_idb downgrade to v1 (< 2). */
+    write_boot_idb(&hw, 1U);
+    ec_core_state_init(&st, &hal);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_ROLLBACK);
+    CHECK(!hw.ap_npor_released && hw.en_n);
+    /* Restore boot_idb v2, verify MC0 independently rejects Slot B downgrade to v4 (< 5) (and Slot A v2 < 5). */
+    write_boot_idb(&hw, 2U);
+    write_boot_slot(&hw, 1U, 4U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
+    ec_core_state_init(&st, &hal);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_ERR_ROLLBACK);
+    CHECK(!hw.ap_npor_released && hw.en_n);
+
+    /* 6. Warm-reboot env_dirty flush WITHOUT NV journal (nv_save_opem/nv_load_opem = NULL). */
+    mock_hw_init(&hw, nor_buf);
+    hw.trusted_floor = 2U;
+    hw.trusted_idb_floor = 2U;
+    hal = mock_make_hal(&hw);
+    hal.nv_save_opem = NULL;
+    hal.nv_load_opem = NULL;
+    write_boot_idb(&hw, 2U);
+    write_env_record(hw.nor, EC_NOR_ENV_META_A_OFFSET, 10U, 1U, 3U, 0U, 2U, 0U);
+    write_boot_slot(&hw, 0U, 2U, EC_OPBN_FLAG_NORMAL, payload_a, (uint32_t)sizeof(payload_a));
+    write_boot_slot(&hw, 1U, 5U, EC_OPBN_FLAG_NORMAL, payload_b, (uint32_t)sizeof(payload_b));
+    ec_core_state_init(&st, &hal);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(ec_boot_ack_ok(&st) == EC_RC_OK);
+    CHECK(st.env_dirty && hw.nor_writes_while_ap_released == 0U && !hw.nor_written_while_ap_owned);
+    CHECK(ec_boot_gate_release(&st, &hal, &res) == EC_RC_OK);
+    CHECK(res.selected_slot == 1U && st.env.boot_ok == 1U && !st.watchdog_armed && !st.env_dirty);
+    {
+        ec_opem_record_t nor_rec;
+        ec_env_source_t nor_src = EC_ENV_SOURCE_NONE;
+        CHECK(ec_opem_select_best(hw.nor + EC_NOR_ENV_META_A_OFFSET,
+                                  hw.nor + EC_NOR_ENV_META_B_OFFSET,
+                                  &nor_rec,
+                                  &nor_src) == EC_RC_OK);
+        CHECK(nor_rec.boot_ok == 1U && nor_rec.active_slot == 1U);
+    }
 
     printf("[PASS] test_watchdog_durable_rollback_powerloss_and_reverify\n");
 }

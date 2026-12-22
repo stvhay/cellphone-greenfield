@@ -351,6 +351,8 @@ typedef struct ec_core_state {
     bool                  rot_verified;
     uint32_t              trusted_monotonic_floor;
     uint32_t              active_rollback_counter;
+    uint32_t              trusted_idb_floor;
+    uint32_t              idb_rollback_counter;
     uint8_t               idb_measurement_sha256[32];
     uint8_t               measurement_sha256[32];
     bool                  ap_npor_released;

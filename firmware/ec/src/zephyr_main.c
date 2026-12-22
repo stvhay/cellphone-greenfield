@@ -9,6 +9,11 @@
 #ifdef __ZEPHYR__
 
 #include <zephyr/device.h>
+#include <zephyr/drivers/clock_control.h>
+#if DT_NODE_HAS_PROP(DT_NODELABEL(i2c1), clocks) && \
+    DT_NODE_HAS_COMPAT(DT_CLOCKS_CTLR(DT_NODELABEL(i2c1)), st_stm32_rcc)
+#include <zephyr/drivers/clock_control/stm32_clock_control.h>
+#endif
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/i2c.h>
 #include <zephyr/drivers/spi.h>
@@ -61,6 +66,11 @@ static ec_core_state_t g_ec_state;
 static ec_i2c_target_ctx_t g_i2c_target_ctx;
 static struct k_spinlock g_ec_lock;
 static uint32_t g_rot_monotonic_floor = 1U;
+static uint32_t g_rot_idb_monotonic_floor = 1U;
+/* Target STM32U575 BKPSRAM / internal-flash NV journal slot for Phase 5 board bring-up. */
+static bool g_nv_opem_valid;
+static uint8_t g_nv_opem_buf[EC_OPEM_RECORD_SIZE];
+static volatile bool g_cold_start_requested;
 
 /* GPIO interrupt callbacks + deferred work item for sampling input pins safely. */
 static struct gpio_callback g_gpio_cb_a;
@@ -180,6 +190,28 @@ static int zephyr_rot_commit_monotonic_floor(void *ctx, uint32_t new_floor)
     return 0;
 }
 
+static int zephyr_rot_get_idb_monotonic_floor(void *ctx, uint32_t *out_floor)
+{
+    ARG_UNUSED(ctx);
+    if (out_floor == NULL || !device_is_ready(spi1_dev)) {
+        return -ENODEV;
+    }
+    /* Production firmware queries TROPIC01 MC1 (independent boot_idb counter) over SPI1. */
+    *out_floor = g_rot_idb_monotonic_floor;
+    return 0;
+}
+
+static int zephyr_rot_commit_idb_monotonic_floor(void *ctx, uint32_t new_floor)
+{
+    ARG_UNUSED(ctx);
+    if (!device_is_ready(spi1_dev) || new_floor < g_rot_idb_monotonic_floor) {
+        return -EINVAL;
+    }
+    /* Production firmware advances TROPIC01 MC1 only after ACK_BOOT_OK. */
+    g_rot_idb_monotonic_floor = new_floor;
+    return 0;
+}
+
 static int zephyr_rot_set_mux_oe(void *ctx, bool ec_oe, bool ap_oe)
 {
     int rc;
@@ -233,6 +265,44 @@ static int zephyr_ap_set_int_n_asserted(void *ctx, bool asserted)
     return gpio_pin_set_dt(&ap_int_n_gpio, asserted ? 1 : 0);
 }
 
+static int zephyr_nv_save_opem(void *ctx, const uint8_t raw_opem[EC_OPEM_RECORD_SIZE])
+{
+    ARG_UNUSED(ctx);
+    if (raw_opem == NULL) {
+        return -EINVAL;
+    }
+    memcpy(g_nv_opem_buf, raw_opem, EC_OPEM_RECORD_SIZE);
+    g_nv_opem_valid = true;
+    return 0;
+}
+
+static int zephyr_nv_load_opem(void *ctx, uint8_t raw_opem_out[EC_OPEM_RECORD_SIZE])
+{
+    ARG_UNUSED(ctx);
+    if (raw_opem_out == NULL || !g_nv_opem_valid) {
+        return -ENOENT;
+    }
+    memcpy(raw_opem_out, g_nv_opem_buf, EC_OPEM_RECORD_SIZE);
+    return 0;
+}
+
+static uint32_t zephyr_get_i2c1_pclk_hz(void)
+{
+#if DT_NODE_HAS_PROP(DT_NODELABEL(i2c1), clocks) && \
+    DT_NODE_HAS_COMPAT(DT_CLOCKS_CTLR(DT_NODELABEL(i2c1)), st_stm32_rcc)
+    const struct device *clk_dev = DEVICE_DT_GET(DT_CLOCKS_CTLR(DT_NODELABEL(i2c1)));
+    const struct stm32_pclken pclken = STM32_DT_CLOCK_INFO(DT_NODELABEL(i2c1));
+    uint32_t rate_hz = 0U;
+
+    if (device_is_ready(clk_dev) &&
+        clock_control_get_rate(clk_dev, (clock_control_subsys_t)&pclken, &rate_hz) == 0 &&
+        rate_hz > 0U) {
+        return rate_hz;
+    }
+#endif
+    return EC_STM32U5_PCLK_HZ;
+}
+
 static int zephyr_i2c1_apply_and_verify_timingr(void *ctx, uint32_t timingr, uint32_t pclk_hz)
 {
     uint32_t cr1;
@@ -281,6 +351,10 @@ static const ec_hal_t g_zephyr_hal = {
     .i2c1_apply_and_verify_timingr = zephyr_i2c1_apply_and_verify_timingr,
     .charger_set_conservative_limit = NULL,
     .rtc_set_alarm_s = NULL,
+    .nv_save_opem = zephyr_nv_save_opem,
+    .nv_load_opem = zephyr_nv_load_opem,
+    .rot_get_idb_monotonic_floor = zephyr_rot_get_idb_monotonic_floor,
+    .rot_commit_idb_monotonic_floor = zephyr_rot_commit_idb_monotonic_floor,
 };
 
 static int sample_physical_inputs(uint8_t *switch_mask_out,
@@ -341,6 +415,11 @@ static void input_sample_work_handler(struct k_work *work)
     }
 
     key = k_spin_lock(&g_ec_lock);
+    if (btn_pwr &&
+        g_ec_state.wake.btn_power_pressed == 0U &&
+        (g_ec_state.halted_safe || !g_ec_state.ap_npor_released)) {
+        g_cold_start_requested = true;
+    }
     ec_wake_update_switches(&g_ec_state, sw_mask);
     ec_wake_set_button(&g_ec_state, true, btn_pwr);
     ec_wake_set_button(&g_ec_state, false, btn_vol);
@@ -544,7 +623,7 @@ int main(void)
     /* Program and readback-verify I2C1->TIMINGR for U30 INA232 >= 100 ns t_HD;DAT. */
     rc = ec_i2c1_configure_and_verify(&g_ec_state,
                                       &g_zephyr_hal,
-                                      EC_STM32U5_PCLK_HZ,
+                                      zephyr_get_i2c1_pclk_hz(),
                                       EC_I2C1_BUS_FREQ_HZ,
                                       &tr);
     if (rc != EC_RC_OK) {
@@ -590,10 +669,15 @@ int main(void)
 
     while (1) {
         bool should_trigger_wdog = false;
+        bool do_cold_start = false;
         k_spinlock_key_t key;
 
         k_sleep(K_MSEC(1000));
         key = k_spin_lock(&g_ec_lock);
+        if (g_cold_start_requested) {
+            g_cold_start_requested = false;
+            do_cold_start = true;
+        }
         if (g_ec_state.watchdog_armed && g_ec_state.env.boot_ok == 0U && !g_ec_state.halted_safe) {
             uint32_t timeout = (g_ec_state.watchdog_timeout_ms > 0U)
                                    ? g_ec_state.watchdog_timeout_ms
@@ -601,14 +685,31 @@ int main(void)
             if (timeout > 1000U && g_ec_state.watchdog_elapsed_ms < (timeout - 1000U)) {
                 g_ec_state.watchdog_elapsed_ms += 1000U;
             } else {
+                /* Atomically claim watchdog expiry under lock so racing ACK_BOOT_OK fails closed. */
+                g_ec_state.watchdog_armed = false;
+                g_ec_state.ap_npor_released = false;
+                g_ec_state.mux.ap_npor_released = false;
+                g_ec_state.rot_verified = false;
+                g_ec_state.reset_count += 1U;
+                g_ec_state.watchdog_elapsed_ms = 0U;
                 should_trigger_wdog = true;
             }
         }
         k_spin_unlock(&g_ec_lock, key);
 
-        if (should_trigger_wdog) {
-            /* Run SPI3 NOR re-verification in thread context with IRQs enabled. */
-            (void)ec_watchdog_tick(&g_ec_state, 1000U);
+        if (should_trigger_wdog || do_cold_start) {
+            /* Drive AP_NPOR=0 and run SPI3 NOR re-verification in thread context with IRQs enabled. */
+            (void)zephyr_ap_set_npor_released(NULL, false);
+            if (ec_boot_gate_release(&g_ec_state, &g_zephyr_hal, &br) == EC_RC_OK) {
+                LOG_INF("U24 boot re-verified (%s): idb=%d slot=%u rollback=%u fallback=%d",
+                        should_trigger_wdog ? "watchdog" : "cold-start",
+                        br.idb_verified ? 1 : 0, br.selected_slot, br.rollback_counter,
+                        br.fallback_used ? 1 : 0);
+            } else {
+                LOG_ERR("U24 boot re-verify FAILED (%s): %s; AP_NPOR held LOW",
+                        should_trigger_wdog ? "watchdog" : "cold-start",
+                        ec_rc_str(br.last_error));
+            }
         }
     }
     return 0;

@@ -759,16 +759,16 @@ fn load_revb_fixture_bundle() -> SecArchBundle {
         ),
         add_pin(
             "AP_AV38_FSPI_CLK_M2",
-            "memory.boot_nor.U24",
-            "CLK",
+            "security.nor_mux.U43",
+            "S2B_CLK",
             "FSPI_M2",
             Some("ap_fspi_m2"),
             None,
         ),
         add_pin(
             "AP_AU34_FSPI_CS0N_M2",
-            "memory.boot_nor.U24",
-            "CS_N",
+            "security.nor_mux.U43",
+            "S1B_CS0N",
             "FSPI_M2",
             Some("ap_fspi_m2"),
             None,
@@ -1488,6 +1488,22 @@ fn boot_nor_mux_validation_pass_and_all_failure_modes() {
         .intent
         .pinmux_assignments
         .retain(|p| !(p.peripheral == "security.nor_mux.U43" && p.signal == "EN_N"));
+    let mut ec_wrong_side = load_revb_fixture_bundle();
+    ec_wrong_side
+        .intent
+        .pinmux_assignments
+        .iter_mut()
+        .find(|p| p.pad_id == "EC_PA15_SPI3_NSS")
+        .expect("ec_spi3 cs pin")
+        .signal = String::from("S1B_CS_N");
+    let mut ap_wrong_side = load_revb_fixture_bundle();
+    ap_wrong_side
+        .intent
+        .pinmux_assignments
+        .iter_mut()
+        .find(|p| p.pad_id == "AP_AU34_FSPI_CS0N_M2")
+        .expect("ap_fspi_m2 cs pin")
+        .signal = String::from("S1A_CS0N");
 
     for (label, b_bad) in [
         ("missing_ec_nor_link", no_ec_nor),
@@ -1495,6 +1511,8 @@ fn boot_nor_mux_validation_pass_and_all_failure_modes() {
         ("outer_layer_nor_link", outer_nor),
         ("missing_sel_pinmux", no_sel),
         ("missing_en_n_pinmux", no_en_n),
+        ("ec_spi3_wrong_sel_side", ec_wrong_side),
+        ("ap_fspi_m2_wrong_sel_side", ap_wrong_side),
     ] {
         let (rep, proof) = evaluate_security_with_extras(&b_bad, Some(&valid_extras), true);
         assert!(

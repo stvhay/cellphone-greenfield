@@ -79,6 +79,16 @@ typedef struct ec_hal {
 
     /* Program XTAL_32K RTC wake alarm offset in seconds (0 cancels). Returns 0 on success. */
     int (*rtc_set_alarm_s)(void *ctx, uint32_t seconds_from_now);
+
+    /* Optional EC-internal NV journal (e.g., STM32U575 internal flash/BKPSRAM)
+     * for durably recording ACK_BOOT_OK while AP owns U24 NOR. */
+    int (*nv_save_opem)(void *ctx, const uint8_t raw_opem[64]);
+    int (*nv_load_opem)(void *ctx, uint8_t raw_opem_out[64]);
+
+    /* Optional independent TROPIC01 monotonic counter (MC1) for non-A/B boot_idb.
+     * When NULL, boot_idb rollback floor defaults to 1. */
+    int (*rot_get_idb_monotonic_floor)(void *ctx, uint32_t *out_floor);
+    int (*rot_commit_idb_monotonic_floor)(void *ctx, uint32_t new_floor);
 } ec_hal_t;
 
 #ifdef __cplusplus

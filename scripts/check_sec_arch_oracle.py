@@ -151,8 +151,8 @@ def main() -> int:
             },
             {
                 "pad_id": "AP_AV38_FSPI_CLK_M2",
-                "peripheral": "memory.boot_nor.U24",
-                "signal": "CLK",
+                "peripheral": "security.nor_mux.U43",
+                "signal": "S2B_CLK",
                 "bank_rail": "1V8_AON",
                 "peer_io_v": 1.8,
                 "mux_mode": "FSPI_M2",
