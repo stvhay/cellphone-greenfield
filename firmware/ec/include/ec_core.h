@@ -20,40 +20,50 @@ extern "C" {
 #endif
 
 /* ============================================================================
- * U24 (W25Q256JWEIQ) 32 MiB 64 KiB-aligned partition map
+ * D1-R2: U24 (W25Q256JWEIQ) 32 MiB 64 KiB-aligned partition map
  * ============================================================================ */
 #define EC_NOR_TOTAL_SIZE               0x02000000U /* 33,554,432 B (32 MiB) */
 
-#define EC_NOR_HEADER_OFFSET            0x00000000U
-#define EC_NOR_HEADER_SIZE              0x00010000U /* 65,536 B */
+#define EC_NOR_BOOT_IDB_OFFSET          0x00000000U
+#define EC_NOR_BOOT_IDB_SIZE            0x00080000U /* 524,288 B (512 KiB); 0x8000 holds RKNS idblock */
 
-#define EC_NOR_BOOT_A_OFFSET            0x00010000U
-#define EC_NOR_BOOT_A_SIZE              0x00400000U /* 4,194,304 B */
+#define EC_NOR_BOOT_A_OFFSET            0x00080000U
+#define EC_NOR_BOOT_A_SIZE              0x00380000U /* 3,670,016 B (3.5 MiB) */
 
-#define EC_NOR_BOOT_B_OFFSET            0x00410000U
-#define EC_NOR_BOOT_B_SIZE              0x00400000U /* 4,194,304 B */
+#define EC_NOR_BOOT_B_OFFSET            0x00400000U
+#define EC_NOR_BOOT_B_SIZE              0x00380000U /* 3,670,016 B (3.5 MiB) */
 
-#define EC_NOR_RECOVERY_OFFSET          0x00810000U
-#define EC_NOR_RECOVERY_SIZE            0x01700000U /* 24,117,248 B */
+#define EC_NOR_RECOVERY_OFFSET          0x00780000U
+#define EC_NOR_RECOVERY_SIZE            0x01780000U /* 24,641,536 B (23.5 MiB) */
 
-#define EC_NOR_ENV_META_A_OFFSET        0x01F10000U
-#define EC_NOR_ENV_META_A_SIZE          0x00040000U /* 262,144 B */
+#define EC_NOR_ENV_META_A_OFFSET        0x01F00000U
+#define EC_NOR_ENV_META_A_SIZE          0x00040000U /* 262,144 B (256 KiB) */
 
-#define EC_NOR_ENV_META_B_OFFSET        0x01F50000U
-#define EC_NOR_ENV_META_B_SIZE          0x00040000U /* 262,144 B */
+#define EC_NOR_ENV_META_B_OFFSET        0x01F40000U
+#define EC_NOR_ENV_META_B_SIZE          0x00040000U /* 262,144 B (256 KiB) */
 
-#define EC_NOR_TROPIC01_NV_OFFSET       0x01F90000U
-#define EC_NOR_TROPIC01_NV_SIZE         0x00070000U /* 458,752 B */
+#define EC_NOR_TROPIC01_NV_OFFSET       0x01F80000U
+#define EC_NOR_TROPIC01_NV_SIZE         0x00080000U /* 524,288 B (512 KiB) */
 
 /* ============================================================================
- * OPBN 128-byte LE boot_nor header
+ * D2-R2: OPBN 128-byte LE boot_nor / boot_idb / recovery header
  * ============================================================================ */
 #define EC_OPBN_MAGIC                   0x4E42504FU /* "OPBN" LE */
 #define EC_OPBN_HEADER_VERSION          1U
 #define EC_OPBN_HEADER_SIZE             128U
 #define EC_OPBN_SIGNED_LEN              56U
-#define EC_OPBN_MAX_PAYLOAD_SIZE        (EC_NOR_BOOT_A_SIZE - EC_OPBN_HEADER_SIZE)
-#define EC_OPBN_FLAG_RECOVERY           (1U << 0)
+
+#define EC_OPBN_FLAG_NORMAL             0U
+#define EC_OPBN_FLAG_RECOVERY           (1U << 0)   /* 1 */
+#define EC_OPBN_FLAG_IDB                (1U << 1)   /* 2 */
+
+#define EC_OPBN_IDB_MAX_PAYLOAD_SIZE      (EC_NOR_BOOT_IDB_SIZE - EC_OPBN_HEADER_SIZE)
+#define EC_OPBN_SLOT_MAX_PAYLOAD_SIZE     (EC_NOR_BOOT_A_SIZE - EC_OPBN_HEADER_SIZE)
+#define EC_OPBN_RECOVERY_MAX_PAYLOAD_SIZE (EC_NOR_RECOVERY_SIZE - EC_OPBN_HEADER_SIZE)
+#define EC_OPBN_MAX_PAYLOAD_SIZE          EC_OPBN_SLOT_MAX_PAYLOAD_SIZE
+
+/* TROPIC01 measurement slot index for boot_idb (normal slots use 0 and 1). */
+#define EC_ROT_MEAS_SLOT_IDB            2U
 
 typedef struct ec_opbn_header {
     uint32_t magic;
@@ -68,7 +78,7 @@ typedef struct ec_opbn_header {
 } ec_opbn_header_t;
 
 /* ============================================================================
- * OPEM 64-byte LE env_meta record
+ * D3-R2: OPEM 64-byte LE env_meta record
  * ============================================================================ */
 #define EC_OPEM_MAGIC                   0x4D45504FU /* "OPEM" LE */
 #define EC_OPEM_RECORD_SIZE             64U
@@ -97,6 +107,48 @@ typedef struct ec_opem_record {
 } ec_opem_record_t;
 
 /* ============================================================================
+ * W25Q256JW 4-byte SPI wire commands (leaves chip in 3-byte default mode for BootROM)
+ * ============================================================================ */
+#define EC_W25Q_CMD_WRITE_ENABLE        0x06U
+#define EC_W25Q_CMD_READ_SR1            0x05U
+#define EC_W25Q_CMD_READ_3B             0x03U
+#define EC_W25Q_CMD_READ_4B             0x13U
+#define EC_W25Q_CMD_PAGE_PROGRAM_4B     0x12U
+#define EC_W25Q_CMD_SECTOR_ERASE_4B     0x21U
+
+#define EC_W25Q_SR1_WIP_MASK            0x01U
+#define EC_W25Q_SR1_WEL_MASK            0x02U
+
+#define EC_W25Q_SECTOR_SIZE             4096U
+#define EC_W25Q_PAGE_SIZE               256U
+#define EC_W25Q_CMD_4B_HDR_LEN          5U
+#define EC_W25Q_MAX_PP_FRAME_LEN        (EC_W25Q_CMD_4B_HDR_LEN + EC_W25Q_PAGE_SIZE)
+#define EC_W25Q_WIP_POLL_MAX            100000U
+
+typedef int (*ec_spi_xfer_fn)(void *spi_ctx,
+                              const uint8_t *tx_hdr,
+                              size_t tx_hdr_len,
+                              const uint8_t *tx_payload,
+                              size_t tx_payload_len,
+                              uint8_t *rx_payload,
+                              size_t rx_payload_len);
+
+int ec_w25q_build_read_4b(uint32_t addr, uint8_t out_cmd[EC_W25Q_CMD_4B_HDR_LEN]);
+int ec_w25q_build_write_enable(uint8_t out_cmd[1]);
+int ec_w25q_build_read_sr1(uint8_t out_cmd[1]);
+int ec_w25q_build_sector_erase_4b(uint32_t addr, uint8_t out_cmd[EC_W25Q_CMD_4B_HDR_LEN]);
+int ec_w25q_build_page_program_4b(uint32_t addr,
+                                  const uint8_t *data,
+                                  size_t len,
+                                  uint8_t *out_frame,
+                                  size_t out_cap,
+                                  size_t *out_len);
+
+int ec_w25q_read(ec_spi_xfer_fn xfer, void *spi_ctx, uint32_t offset, uint8_t *buf, size_t len);
+int ec_w25q_erase_sector(ec_spi_xfer_fn xfer, void *spi_ctx, uint32_t offset);
+int ec_w25q_program(ec_spi_xfer_fn xfer, void *spi_ctx, uint32_t offset, const uint8_t *data, size_t len);
+
+/* ============================================================================
  * Return codes for core helpers
  * ============================================================================ */
 #define EC_RC_OK                        0
@@ -112,6 +164,9 @@ typedef struct ec_opem_record {
 #define EC_RC_ERR_NO_VALID_SLOT         (-10)
 #define EC_RC_ERR_I2C_HOLD              (-11)
 #define EC_RC_ERR_I2C_RANGE             (-12)
+#define EC_RC_ERR_SEQ_OVERFLOW          (-13)
+#define EC_RC_ERR_BAD_STATE             (-14)
+#define EC_RC_ERR_IDB_VERIFY            (-15)
 
 /* ============================================================================
  * Little-endian encoding/decoding helpers
@@ -201,6 +256,8 @@ typedef struct ec_i2c_timing_result {
     uint32_t actual_bus_hz;
 } ec_i2c_timing_result_t;
 
+struct ec_core_state;
+
 int ec_i2c_calc_timingr(const ec_i2c_timing_params_t *params,
                         ec_i2c_timing_result_t *out);
 int ec_i2c_validate_timingr(uint32_t pclk_hz,
@@ -208,14 +265,22 @@ int ec_i2c_validate_timingr(uint32_t pclk_hz,
                             uint32_t timingr,
                             uint32_t min_hd_dat_ns,
                             ec_i2c_timing_result_t *out);
+int ec_i2c1_configure_and_verify(struct ec_core_state *state,
+                                 const ec_hal_t *hal,
+                                 uint32_t pclk_hz,
+                                 uint32_t bus_freq_hz,
+                                 ec_i2c_timing_result_t *out);
 
 /* ============================================================================
- * Break-before-make TMUX1574 audit tracker
+ * Break-before-make TMUX1574 (U43) + TROPIC01 TXU0304 OE (PB1/PB2) tracker
  * ============================================================================ */
 typedef struct ec_mux_tracker {
-    bool               en_n;             /* true = Hi-Z, false = active */
-    ec_nor_mux_owner_t sel;              /* EC (0) or AP (1) */
-    bool               bbm_violation;    /* true if SEL ever changed while en_n == false */
+    bool               en_n;              /* true = Hi-Z, false = active */
+    ec_nor_mux_owner_t sel;               /* EC (0) or AP (1) */
+    bool               bbm_violation;     /* true if SEL ever changed while en_n == false */
+    bool               rot_ec_oe;         /* PB1 EC->TROPIC01 OE */
+    bool               rot_ap_oe;         /* PB2 AP->TROPIC01 OE */
+    bool               rot_bbm_violation; /* true if both OEs asserted or switched without break */
     bool               ap_npor_released;
     bool               npor_before_verify;
     uint32_t           transition_count;
@@ -226,6 +291,8 @@ int ec_mux_bbm_switch(ec_mux_tracker_t *t,
                       const ec_hal_t *hal,
                       ec_nor_mux_owner_t target_owner);
 int ec_mux_set_isolated(ec_mux_tracker_t *t, const ec_hal_t *hal);
+int ec_rot_mux_bbm_switch(ec_mux_tracker_t *t, const ec_hal_t *hal, bool to_ap);
+int ec_rot_mux_isolate(ec_mux_tracker_t *t, const ec_hal_t *hal);
 
 /* ============================================================================
  * Rail telemetry, battery/PD, wake state, and consolidated EC state
@@ -260,13 +327,17 @@ typedef struct ec_wake_state {
 
 typedef struct ec_boot_result {
     bool            ok;
+    bool            idb_verified;
     uint32_t        selected_slot;
     uint32_t        rollback_counter;
+    uint32_t        trusted_floor;
     bool            fallback_used;
+    bool            rolled_back;
     bool            ap_npor_released;
     bool            bbm_ok;
     ec_env_source_t env_source;
     uint32_t        env_sequence;
+    uint8_t         idb_measurement_sha256[32];
     uint8_t         measurement_sha256[32];
     int             last_error;
 } ec_boot_result_t;
@@ -276,8 +347,11 @@ typedef struct ec_core_state {
     ec_opem_record_t      env;
     ec_env_source_t       env_source;
     bool                  env_dirty;
+    bool                  idb_verified;
     bool                  rot_verified;
+    uint32_t              trusted_monotonic_floor;
     uint32_t              active_rollback_counter;
+    uint8_t               idb_measurement_sha256[32];
     uint8_t               measurement_sha256[32];
     bool                  ap_npor_released;
     bool                  halted_safe;
@@ -290,7 +364,7 @@ typedef struct ec_core_state {
     bool                  rolled_back;
 
     /* Telemetry, power, wake, RTC */
-    ec_rail_sample_t      rails[4]; /* U27, U28, U30, U31 */
+    ec_rail_sample_t      rails[4]; /* U27 0x48, U28 0x49, U30 0x4a, U31 0x4b */
     uint32_t              ec_i2c1_sda_hold_ns;
     ec_battery_pd_state_t battery_pd;
     ec_wake_state_t       wake;
@@ -310,15 +384,26 @@ int ec_opem_select_best(const uint8_t raw_a[EC_OPEM_RECORD_SIZE],
                         ec_env_source_t *source_out);
 
 int ec_opbn_decode(const uint8_t raw[EC_OPBN_HEADER_SIZE], ec_opbn_header_t *out);
+int ec_opbn_decode_region(const uint8_t raw[EC_OPBN_HEADER_SIZE],
+                          uint32_t expected_slot,
+                          uint32_t expected_flags,
+                          uint32_t max_payload_size,
+                          ec_opbn_header_t *out);
 void ec_opbn_encode(const ec_opbn_header_t *hdr, uint8_t out[EC_OPBN_HEADER_SIZE]);
 
-/* Core boot verification orchestrator */
+/* Core boot gate & release orchestrator (SOLE caller of ap_set_npor_released(true)) */
+int ec_boot_gate_release(ec_core_state_t *state,
+                         const ec_hal_t *hal,
+                         ec_boot_result_t *result_out);
+
+/* Compatibility alias calling ec_boot_gate_release() */
 int ec_boot_verify_and_release(ec_core_state_t *state,
                                const ec_hal_t *hal,
                                ec_boot_result_t *result_out);
 
-/* Watchdog & ACK_BOOT_OK */
+/* Watchdog, ACK_BOOT_OK & deferred env flush */
 int ec_boot_ack_ok(ec_core_state_t *state);
+int ec_boot_flush_env(ec_core_state_t *state);
 int ec_watchdog_tick(ec_core_state_t *state, uint32_t delta_ms);
 
 /* State initialization */
@@ -332,6 +417,11 @@ void ec_wake_signal_fusb302b(ec_core_state_t *state);
 void ec_wake_signal_modem_ri(ec_core_state_t *state);
 void ec_wake_signal_rtc_alarm(ec_core_state_t *state);
 void ec_wake_clear(ec_core_state_t *state, uint32_t clear_mask);
+void ec_wake_pop_mask(ec_core_state_t *state, uint32_t clear_mask, uint8_t clear_sw_flags);
+void ec_wake_pop_all(ec_core_state_t *state,
+                     uint32_t *reason_mask_out,
+                     uint8_t *sw_transitions_out,
+                     bool *pending_after_out);
 
 /* Human-readable helpers */
 const char *ec_env_source_str(ec_env_source_t src);

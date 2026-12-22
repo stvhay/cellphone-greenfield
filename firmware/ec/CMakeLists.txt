@@ -13,6 +13,7 @@ target_include_directories(app PRIVATE
 target_sources(app PRIVATE
   src/ec_sha256.c
   src/ec_i2c_timing.c
+  src/ec_w25q256_wire.c
   src/ec_boot_verify.c
   src/ec_protocol.c
   src/ec_wake.c

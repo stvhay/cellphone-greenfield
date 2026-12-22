@@ -94,21 +94,71 @@ void ec_wake_signal_rtc_alarm(ec_core_state_t *state)
 
 void ec_wake_clear(ec_core_state_t *state, uint32_t clear_mask)
 {
-    state->wake.wake_reason_mask &= ~clear_mask;
+    uint8_t clear_sw = 0U;
+
     if ((clear_mask & EC_WAKE_SW1_CELL) != 0U) {
-        state->wake.sw_transition_flags &= (uint8_t)(~EC_SW1_CELL_BIT);
+        clear_sw |= EC_SW1_CELL_BIT;
     }
     if ((clear_mask & EC_WAKE_SW2_WIFI_BT) != 0U) {
-        state->wake.sw_transition_flags &= (uint8_t)(~EC_SW2_WIFI_BT_BIT);
+        clear_sw |= EC_SW2_WIFI_BT_BIT;
     }
     if ((clear_mask & EC_WAKE_SW3_MIC) != 0U) {
-        state->wake.sw_transition_flags &= (uint8_t)(~EC_SW3_MIC_BIT);
+        clear_sw |= EC_SW3_MIC_BIT;
     }
     if ((clear_mask & EC_WAKE_SW4_CAM) != 0U) {
-        state->wake.sw_transition_flags &= (uint8_t)(~EC_SW4_CAM_BIT);
+        clear_sw |= EC_SW4_CAM_BIT;
     }
     if ((clear_mask & EC_WAKE_SW5_GNSS) != 0U) {
-        state->wake.sw_transition_flags &= (uint8_t)(~EC_SW5_GNSS_BIT);
+        clear_sw |= EC_SW5_GNSS_BIT;
     }
+    ec_wake_pop_mask(state, clear_mask, clear_sw);
+}
+
+void ec_wake_pop_mask(ec_core_state_t *state, uint32_t clear_mask, uint8_t clear_sw_flags)
+{
+    if (state == NULL) {
+        return;
+    }
+    /* Clear ONLY the specified bits so any concurrently latched bits remain intact. */
+    state->wake.wake_reason_mask &= ~clear_mask;
+    state->wake.sw_transition_flags &= (uint8_t)(~clear_sw_flags);
     wake_sync_int_n(state);
+}
+
+void ec_wake_pop_all(ec_core_state_t *state,
+                     uint32_t *reason_mask_out,
+                     uint8_t *sw_transitions_out,
+                     bool *pending_after_out)
+{
+    uint32_t snapped_mask;
+    uint8_t snapped_sw;
+
+    if (state == NULL) {
+        if (reason_mask_out != NULL) {
+            *reason_mask_out = 0U;
+        }
+        if (sw_transitions_out != NULL) {
+            *sw_transitions_out = 0U;
+        }
+        if (pending_after_out != NULL) {
+            *pending_after_out = false;
+        }
+        return;
+    }
+
+    /* Callers in interrupt environments (zephyr_main.c) hold k_spinlock across this call. */
+    snapped_mask = state->wake.wake_reason_mask;
+    snapped_sw = state->wake.sw_transition_flags;
+
+    ec_wake_pop_mask(state, snapped_mask, snapped_sw);
+
+    if (reason_mask_out != NULL) {
+        *reason_mask_out = snapped_mask;
+    }
+    if (sw_transitions_out != NULL) {
+        *sw_transitions_out = snapped_sw;
+    }
+    if (pending_after_out != NULL) {
+        *pending_after_out = state->wake.int_n_asserted;
+    }
 }

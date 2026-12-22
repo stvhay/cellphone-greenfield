@@ -23,7 +23,7 @@
       "relaxes_jeita_ovp": false,
       "bypasses_rot_verify": false,
       "mutates_boot_policy": false,
-      "description": "Read INA232 (U27, U28, U30, U31) bus voltage, current, power, and ec_i2c1 t_HD;DAT hold time."
+      "description": "Read INA232 (U27 0x48, U28 0x49, U30 0x4a, U31 0x4b) bus voltage, current, power, and validated ec_i2c1 t_HD;DAT hold time."
     },
     {
       "opcode_hex": "0x03",
@@ -53,7 +53,7 @@
       "relaxes_jeita_ovp": false,
       "bypasses_rot_verify": false,
       "mutates_boot_policy": false,
-      "description": "Mark the currently verified active slot healthy and disarm the 60 s boot-health rollback watchdog."
+      "description": "Mark the currently verified active slot healthy, advance the TROPIC01 monotonic rollback floor, and disarm the 60 s rollback watchdog."
     },
     {
       "opcode_hex": "0x06",
@@ -63,7 +63,7 @@
       "relaxes_jeita_ovp": false,
       "bypasses_rot_verify": false,
       "mutates_boot_policy": false,
-      "description": "Read the latched EC_AP_INT_N wake-reason bitmask (buttons, SW1-SW5, FUSB302B, RI, RTC alarm)."
+      "description": "Atomically read-to-clear the returned EC_AP_INT_N wake-reason bitmask (buttons, SW1-SW5, FUSB302B, RI, RTC alarm), preserving newly latched bits."
     },
     {
       "opcode_hex": "0x07",
@@ -73,7 +73,7 @@
       "relaxes_jeita_ovp": false,
       "bypasses_rot_verify": false,
       "mutates_boot_policy": false,
-      "description": "Program (or cancel with 0) the XTAL_32K RTC wake alarm offset in seconds."
+      "description": "Program (or cancel with 0) the XTAL_32K RTC wake alarm offset in seconds; returns EC_ERR_BAD_STATE if HAL hook is absent or fails."
     },
     {
       "opcode_hex": "0x08",
@@ -83,7 +83,7 @@
       "relaxes_jeita_ovp": false,
       "bypasses_rot_verify": false,
       "mutates_boot_policy": false,
-      "description": "Optionally tighten BQ25890 charge voltage/current caps strictly within <= 4208 mV and <= 2048 mA ceilings."
+      "description": "Optionally tighten BQ25890 charge voltage/current caps strictly within <= 4208 mV and <= 2048 mA ceilings; returns EC_ERR_BAD_STATE if HAL hook is absent or fails."
     }
   ]
 }

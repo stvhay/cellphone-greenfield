@@ -240,3 +240,45 @@ int ec_i2c_calc_timingr(const ec_i2c_timing_params_t *params,
     *out = best;
     return EC_RC_OK;
 }
+
+int ec_i2c1_configure_and_verify(ec_core_state_t *state,
+                                 const ec_hal_t *hal,
+                                 uint32_t pclk_hz,
+                                 uint32_t bus_freq_hz,
+                                 ec_i2c_timing_result_t *out)
+{
+    ec_i2c_timing_params_t params;
+    ec_i2c_timing_result_t tr;
+    int rc;
+
+    if (state == NULL || hal == NULL || hal->i2c1_apply_and_verify_timingr == NULL) {
+        if (state != NULL) {
+            state->ec_i2c1_sda_hold_ns = 0U;
+        }
+        return EC_RC_ERR_ARG;
+    }
+
+    /* Withhold success telemetry until hardware readback passes validation. */
+    state->ec_i2c1_sda_hold_ns = 0U;
+
+    params.pclk_hz = pclk_hz;
+    params.bus_freq_hz = bus_freq_hz;
+    params.min_hd_dat_ns = EC_I2C1_MIN_SDA_HOLD_NS;
+    params.target_hd_dat_ns = EC_I2C1_TARGET_SDA_HOLD_NS;
+
+    rc = ec_i2c_calc_timingr(&params, &tr);
+    if (rc != EC_RC_OK) {
+        return rc;
+    }
+
+    if (hal->i2c1_apply_and_verify_timingr(hal->ctx, tr.timingr, pclk_hz) != 0) {
+        state->ec_i2c1_sda_hold_ns = 0U;
+        return EC_RC_ERR_I2C_HOLD;
+    }
+
+    state->ec_i2c1_sda_hold_ns = tr.t_hd_dat_ns;
+    if (out != NULL) {
+        *out = tr;
+    }
+    return EC_RC_OK;
+}
