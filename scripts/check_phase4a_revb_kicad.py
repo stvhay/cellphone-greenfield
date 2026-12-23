@@ -317,6 +317,18 @@ def connectivity(tree, ids):
         require(key not in seen and a != b, "duplicate or zero track " + net)
         seen.add(key)
         add(net, [layer], a, b, w / 2, "track")
+    # An outline can cover both CPU rail islands even when foreign tracks
+    # separate their fills. Require a routed connection before joining zones.
+    north, shunt = (98.0, 65.8), (91.9, 86.45)
+    cpu_bridge = {
+        xy: find(i)
+        for i, layers, xy in vias["VDD_CPU_BIG_0V85"]
+        if "B.Cu" in layers and xy in (north, shunt)
+    }
+    require(
+        cpu_bridge.keys() == {north, shunt} and cpu_bridge[north] == cpu_bridge[shunt],
+        "VDD_CPU_BIG_0V85 lacks a routed connection from the U1 north escape to RS3",
+    )
     for zone in children(tree, "zone"):
         net, layer = field(zone, "net_name")[0], field(zone, "layer")[0]
         for contour in children(zone, "filled_polygon") or children(zone, "polygon"):
@@ -671,6 +683,13 @@ def self_test(components, tree):
     owner[1] = next(n[1] for n in children(tree, "net") if s_val(n[2]) == "GND")
     rejects(connectivity, tree, ids)
     owner[1] = before
+    cpu_crossover = next(
+        s for s in children(tree, "segment")
+        if ids[field(s, "net")[0]] == "VDD_CPU_BIG_0V85"
+        and field(s, "layer")[0] == "In6.Cu"
+        and (93.95, 65.3) in (point(s, "start"), point(s, "end"))
+    )
+    rejects(connectivity, [s for s in tree if s is not cpu_crossover], ids)
     # Reinsert the baseline U4 clearance failure on an inner copper layer.
     hole_segment = [
         "segment",
