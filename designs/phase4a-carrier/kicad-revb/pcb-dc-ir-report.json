@@ -1,0 +1,303 @@
+{
+  "method": "connected_conductor_2d_fd_mesh_kirchhoff_G_V_eq_I",
+  "mesh_h_max_scale": 1.0,
+  "copper_thickness_um": 35.0,
+  "r_sheet_mohm_per_sq": 0.4857,
+  "paths": [
+    {
+      "shunt": "RS1",
+      "ina": "U27",
+      "rail": "VSYS_NVDC",
+      "v_nom_v": 3.8,
+      "i_max_a": 7.2,
+      "r_pcb_limit_mohm": null,
+      "r_shunt_mohm": 2.0,
+      "leg_pre": {
+        "net": "VSYS_NVDC_PRE",
+        "r_mohm": 2.885,
+        "span_mm": 9.938,
+        "zone_layers": [
+          "B.Cu"
+        ],
+        "mesh_cells": 1260,
+        "via_layer_pairs": {
+          "F.Cu<->B.Cu": 10,
+          "F.Cu<->In1.Cu": 2,
+          "In1.Cu<->In6.Cu": 7,
+          "In6.Cu<->B.Cu": 5
+        }
+      },
+      "leg_post": {
+        "net": "VSYS_NVDC",
+        "r_mohm": 2.962,
+        "span_mm": 44.983,
+        "zone_layers": [
+          "In5.Cu"
+        ],
+        "mesh_cells": 3736,
+        "via_layer_pairs": {
+          "F.Cu<->B.Cu": 4,
+          "F.Cu<->In1.Cu": 22,
+          "In1.Cu<->In6.Cu": 52
+        }
+      },
+      "r_gnd_return_mohm": 0.667,
+      "r_pcb_total_mohm": 6.514,
+      "r_total_incl_shunt_mohm": 8.514,
+      "v_drop_mv": 61.3,
+      "v_drop_pct": 1.613,
+      "pass": true
+    },
+    {
+      "shunt": "RS2",
+      "ina": "U28",
+      "rail": "VCC_BB_3V7",
+      "v_nom_v": 3.79,
+      "i_max_a": 4.0,
+      "r_pcb_limit_mohm": null,
+      "r_shunt_mohm": 2.0,
+      "leg_pre": {
+        "net": "VCC_BB_3V7_PRE",
+        "r_mohm": 1.657,
+        "span_mm": 3.806,
+        "zone_layers": [
+          "B.Cu"
+        ],
+        "mesh_cells": 432,
+        "via_layer_pairs": {
+          "F.Cu<->B.Cu": 8,
+          "F.Cu<->In1.Cu": 6,
+          "In1.Cu<->In6.Cu": 19,
+          "In6.Cu<->B.Cu": 10
+        }
+      },
+      "leg_post": {
+        "net": "VCC_BB_3V7",
+        "r_mohm": 1.631,
+        "span_mm": 19.117,
+        "zone_layers": [
+          "In5.Cu"
+        ],
+        "mesh_cells": 2512,
+        "via_layer_pairs": {
+          "F.Cu<->B.Cu": 4,
+          "F.Cu<->In1.Cu": 19,
+          "In1.Cu<->In6.Cu": 53
+        }
+      },
+      "r_gnd_return_mohm": 0.278,
+      "r_pcb_total_mohm": 3.566,
+      "r_total_incl_shunt_mohm": 5.566,
+      "v_drop_mv": 22.26,
+      "v_drop_pct": 0.587,
+      "pass": true
+    },
+    {
+      "shunt": "RS3",
+      "ina": "U30",
+      "rail": "VDD_CPU_BIG_0V85",
+      "v_nom_v": 0.85,
+      "i_max_a": 3.0,
+      "r_pcb_limit_mohm": 4.5,
+      "r_shunt_mohm": 2.0,
+      "leg_pre": {
+        "net": "VDD_CPU_BIG_0V85_PRE",
+        "r_mohm": 1.872,
+        "span_mm": 12.263,
+        "zone_layers": [
+          "B.Cu"
+        ],
+        "mesh_cells": 1176,
+        "via_layer_pairs": {
+          "F.Cu<->B.Cu": 16,
+          "F.Cu<->In1.Cu": 2
+        }
+      },
+      "leg_post": {
+        "net": "VDD_CPU_BIG_0V85",
+        "r_mohm": 1.132,
+        "span_mm": 20.102,
+        "zone_layers": [
+          "B.Cu",
+          "In5.Cu"
+        ],
+        "mesh_cells": 2068,
+        "via_layer_pairs": {
+          "F.Cu<->B.Cu": 8,
+          "F.Cu<->In1.Cu": 6,
+          "In1.Cu<->In6.Cu": 19,
+          "In6.Cu<->B.Cu": 14
+        }
+      },
+      "r_gnd_return_mohm": 0.393,
+      "r_pcb_total_mohm": 3.397,
+      "r_total_incl_shunt_mohm": 5.397,
+      "v_drop_mv": 16.19,
+      "v_drop_pct": 1.905,
+      "pass": true
+    },
+    {
+      "shunt": "RS4",
+      "ina": "U31",
+      "rail": "VDD_LOGIC_0V75",
+      "v_nom_v": 0.75,
+      "i_max_a": 3.0,
+      "r_pcb_limit_mohm": 4.5,
+      "r_shunt_mohm": 2.0,
+      "leg_pre": {
+        "net": "VDD_LOGIC_0V75_PRE",
+        "r_mohm": 1.158,
+        "span_mm": 5.81,
+        "zone_layers": [
+          "B.Cu",
+          "In5.Cu"
+        ],
+        "mesh_cells": 473,
+        "via_layer_pairs": {
+          "F.Cu<->B.Cu": 15,
+          "F.Cu<->In1.Cu": 2
+        }
+      },
+      "leg_post": {
+        "net": "VDD_LOGIC_0V75",
+        "r_mohm": 1.564,
+        "span_mm": 18.363,
+        "zone_layers": [
+          "B.Cu",
+          "In5.Cu"
+        ],
+        "mesh_cells": 2024,
+        "via_layer_pairs": {
+          "F.Cu<->B.Cu": 6,
+          "F.Cu<->In1.Cu": 7,
+          "In1.Cu<->In6.Cu": 13,
+          "In6.Cu<->B.Cu": 3
+        }
+      },
+      "r_gnd_return_mohm": 0.294,
+      "r_pcb_total_mohm": 3.016,
+      "r_total_incl_shunt_mohm": 5.016,
+      "v_drop_mv": 15.05,
+      "v_drop_pct": 2.006,
+      "pass": true
+    }
+  ],
+  "kelvin_pairs": [
+    {
+      "shunt": "RS1",
+      "ina": "U27",
+      "pre": {
+        "connected": true,
+        "layers": [
+          "F.Cu"
+        ],
+        "widths": [
+          0.15
+        ],
+        "length_mm": 5.893,
+        "via_on_ina_pad": false
+      },
+      "post": {
+        "connected": true,
+        "layers": [
+          "F.Cu"
+        ],
+        "widths": [
+          0.15
+        ],
+        "length_mm": 5.519,
+        "via_on_ina_pad": false
+      },
+      "length_delta_mm": 0.374,
+      "pass": true
+    },
+    {
+      "shunt": "RS2",
+      "ina": "U28",
+      "pre": {
+        "connected": true,
+        "layers": [
+          "F.Cu"
+        ],
+        "widths": [
+          0.15
+        ],
+        "length_mm": 4.456,
+        "via_on_ina_pad": false
+      },
+      "post": {
+        "connected": true,
+        "layers": [
+          "F.Cu"
+        ],
+        "widths": [
+          0.15
+        ],
+        "length_mm": 5.006,
+        "via_on_ina_pad": false
+      },
+      "length_delta_mm": 0.55,
+      "pass": true
+    },
+    {
+      "shunt": "RS3",
+      "ina": "U30",
+      "pre": {
+        "connected": true,
+        "layers": [
+          "F.Cu"
+        ],
+        "widths": [
+          0.15
+        ],
+        "length_mm": 8.975,
+        "via_on_ina_pad": false
+      },
+      "post": {
+        "connected": true,
+        "layers": [
+          "F.Cu"
+        ],
+        "widths": [
+          0.15
+        ],
+        "length_mm": 10.075,
+        "via_on_ina_pad": false
+      },
+      "length_delta_mm": 1.1,
+      "pass": true
+    },
+    {
+      "shunt": "RS4",
+      "ina": "U31",
+      "pre": {
+        "connected": true,
+        "layers": [
+          "F.Cu"
+        ],
+        "widths": [
+          0.15
+        ],
+        "length_mm": 6.325,
+        "via_on_ina_pad": false
+      },
+      "post": {
+        "connected": true,
+        "layers": [
+          "F.Cu"
+        ],
+        "widths": [
+          0.15
+        ],
+        "length_mm": 5.925,
+        "via_on_ina_pad": false
+      },
+      "length_delta_mm": 0.4,
+      "pass": true
+    }
+  ],
+  "all_pass": true,
+  "zone_geometry": "Offline estimate from unfilled zone outlines. Excludes antipads and fill clearances.",
+  "project": "openphone-v1-phase4a-revb",
+  "source_pcb_sha256": "fbb9b804854e95db0f84cf061f12e4f2ed51b570af8e132a9ae32b9d04b31212"
+}

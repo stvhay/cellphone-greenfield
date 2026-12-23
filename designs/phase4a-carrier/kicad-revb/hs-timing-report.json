@@ -1,0 +1,468 @@
+{
+  "method": "Sum of planar PCB segments including branches, excluding barrels and component delays. 6 ps/mm nominal. Lane spread compares mean copper lengths. No impedance or SI sign-off.",
+  "buses": [
+    {
+      "bus_id": "dram_lpddr4x_ch0",
+      "target_ohm": 80.0,
+      "limit_ps": 15.0,
+      "sections": [
+        {
+          "net_p": "DRAM_CH0_CK_P",
+          "net_n": "DRAM_CH0_CK_N",
+          "length_p_mm": 23.52527,
+          "length_n_mm": 22.54932,
+          "intra_pair_mm": 0.97596,
+          "intra_pair_ps": 5.8557
+        },
+        {
+          "net_p": "DRAM_CH0_CK_t_B",
+          "net_n": "DRAM_CH0_CK_c_B",
+          "length_p_mm": 13.16633,
+          "length_n_mm": 12.99551,
+          "intra_pair_mm": 0.17082,
+          "intra_pair_ps": 1.0249
+        },
+        {
+          "net_p": "DRAM_CH0_DQS0_P",
+          "net_n": "DRAM_CH0_DQS0_N",
+          "length_p_mm": 22.98667,
+          "length_n_mm": 23.10474,
+          "intra_pair_mm": 0.11807,
+          "intra_pair_ps": 0.7084
+        },
+        {
+          "net_p": "DRAM_CH0_DQS0_t_B",
+          "net_n": "DRAM_CH0_DQS0_c_B",
+          "length_p_mm": 26.5626,
+          "length_n_mm": 26.71398,
+          "intra_pair_mm": 0.15138,
+          "intra_pair_ps": 0.9083
+        },
+        {
+          "net_p": "DRAM_CH0_DQS1_P",
+          "net_n": "DRAM_CH0_DQS1_N",
+          "length_p_mm": 20.2682,
+          "length_n_mm": 20.43084,
+          "intra_pair_mm": 0.16264,
+          "intra_pair_ps": 0.9759
+        },
+        {
+          "net_p": "DRAM_CH0_DQS1_t_B",
+          "net_n": "DRAM_CH0_DQS1_c_B",
+          "length_p_mm": 45.91539,
+          "length_n_mm": 45.91398,
+          "intra_pair_mm": 0.00141,
+          "intra_pair_ps": 0.0085
+        }
+      ],
+      "lanes": [
+        {
+          "lane": "DRAM_CH0_CK_P",
+          "mean_mm": 23.0373,
+          "skew_ps": 5.8557
+        },
+        {
+          "lane": "DRAM_CH0_CK_t_B",
+          "mean_mm": 13.08092,
+          "skew_ps": 1.0249
+        },
+        {
+          "lane": "DRAM_CH0_DQS0_P",
+          "mean_mm": 23.0457,
+          "skew_ps": 0.7084
+        },
+        {
+          "lane": "DRAM_CH0_DQS0_t_B",
+          "mean_mm": 26.63829,
+          "skew_ps": 0.9083
+        },
+        {
+          "lane": "DRAM_CH0_DQS1_P",
+          "mean_mm": 20.34952,
+          "skew_ps": 0.9758
+        },
+        {
+          "lane": "DRAM_CH0_DQS1_t_B",
+          "mean_mm": 45.91469,
+          "skew_ps": 0.0085
+        }
+      ],
+      "max_intra_pair_ps": 5.8557,
+      "inter_pair_spread_ps": 197.0026,
+      "within_target": true
+    },
+    {
+      "bus_id": "dram_lpddr4x_ch1",
+      "target_ohm": 80.0,
+      "limit_ps": 15.0,
+      "sections": [
+        {
+          "net_p": "DRAM_CH1_CK_P",
+          "net_n": "DRAM_CH1_CK_N",
+          "length_p_mm": 56.60982,
+          "length_n_mm": 56.68107,
+          "intra_pair_mm": 0.07126,
+          "intra_pair_ps": 0.4275
+        },
+        {
+          "net_p": "DRAM_CH1_CK_t_B",
+          "net_n": "DRAM_CH1_CK_c_B",
+          "length_p_mm": 72.82099,
+          "length_n_mm": 72.98667,
+          "intra_pair_mm": 0.16569,
+          "intra_pair_ps": 0.9941
+        },
+        {
+          "net_p": "DRAM_CH1_DQS0_P",
+          "net_n": "DRAM_CH1_DQS0_N",
+          "length_p_mm": 43.99551,
+          "length_n_mm": 44.08107,
+          "intra_pair_mm": 0.08557,
+          "intra_pair_ps": 0.5134
+        },
+        {
+          "net_p": "DRAM_CH1_DQS0_t_B",
+          "net_n": "DRAM_CH1_DQS0_c_B",
+          "length_p_mm": 33.43084,
+          "length_n_mm": 33.58667,
+          "intra_pair_mm": 0.15583,
+          "intra_pair_ps": 0.935
+        },
+        {
+          "net_p": "DRAM_CH1_DQS1_P",
+          "net_n": "DRAM_CH1_DQS1_N",
+          "length_p_mm": 59.51398,
+          "length_n_mm": 59.3755,
+          "intra_pair_mm": 0.13848,
+          "intra_pair_ps": 0.8309
+        },
+        {
+          "net_p": "DRAM_CH1_DQS1_t_B",
+          "net_n": "DRAM_CH1_DQS1_c_B",
+          "length_p_mm": 86.63084,
+          "length_n_mm": 86.4682,
+          "intra_pair_mm": 0.16264,
+          "intra_pair_ps": 0.9759
+        }
+      ],
+      "lanes": [
+        {
+          "lane": "DRAM_CH1_CK_P",
+          "mean_mm": 56.64544,
+          "skew_ps": 0.4275
+        },
+        {
+          "lane": "DRAM_CH1_CK_t_B",
+          "mean_mm": 72.90383,
+          "skew_ps": 0.9941
+        },
+        {
+          "lane": "DRAM_CH1_DQS0_P",
+          "mean_mm": 44.03829,
+          "skew_ps": 0.5134
+        },
+        {
+          "lane": "DRAM_CH1_DQS0_t_B",
+          "mean_mm": 33.50876,
+          "skew_ps": 0.935
+        },
+        {
+          "lane": "DRAM_CH1_DQS1_P",
+          "mean_mm": 59.44474,
+          "skew_ps": 0.8309
+        },
+        {
+          "lane": "DRAM_CH1_DQS1_t_B",
+          "mean_mm": 86.54952,
+          "skew_ps": 0.9758
+        }
+      ],
+      "max_intra_pair_ps": 0.9941,
+      "inter_pair_spread_ps": 318.2446,
+      "within_target": true
+    },
+    {
+      "bus_id": "disp_dsi0",
+      "target_ohm": 100.0,
+      "limit_ps": 10.0,
+      "sections": [
+        {
+          "net_p": "DSI0_CLK_P",
+          "net_n": "DSI0_CLK_N",
+          "length_p_mm": 109.2302,
+          "length_n_mm": 109.13577,
+          "intra_pair_mm": 0.09443,
+          "intra_pair_ps": 0.5666
+        },
+        {
+          "net_p": "DSI0_D0_P",
+          "net_n": "DSI0_D0_N",
+          "length_p_mm": 83.73577,
+          "length_n_mm": 83.93577,
+          "intra_pair_mm": 0.2,
+          "intra_pair_ps": 1.2
+        },
+        {
+          "net_p": "DSI0_D1_P",
+          "net_n": "DSI0_D1_N",
+          "length_p_mm": 77.8173,
+          "length_n_mm": 77.8173,
+          "intra_pair_mm": 0.0,
+          "intra_pair_ps": 0.0
+        }
+      ],
+      "lanes": [
+        {
+          "lane": "DSI0_CLK_P",
+          "mean_mm": 109.18299,
+          "skew_ps": 0.5666
+        },
+        {
+          "lane": "DSI0_D0_P",
+          "mean_mm": 83.83577,
+          "skew_ps": 1.2
+        },
+        {
+          "lane": "DSI0_D1_P",
+          "mean_mm": 77.8173,
+          "skew_ps": 0.0
+        }
+      ],
+      "max_intra_pair_ps": 1.2,
+      "inter_pair_spread_ps": 188.1941,
+      "within_target": true
+    },
+    {
+      "bus_id": "cam_csi0",
+      "target_ohm": 100.0,
+      "limit_ps": 10.0,
+      "sections": [
+        {
+          "net_p": "CSI0_CLK_P",
+          "net_n": "CSI0_CLK_N",
+          "length_p_mm": 15.54399,
+          "length_n_mm": 15.48942,
+          "intra_pair_mm": 0.05457,
+          "intra_pair_ps": 0.3274
+        },
+        {
+          "net_p": "AP_CSI0_CLK_P",
+          "net_n": "AP_CSI0_CLK_N",
+          "length_p_mm": 60.95477,
+          "length_n_mm": 60.75953,
+          "intra_pair_mm": 0.19524,
+          "intra_pair_ps": 1.1714
+        },
+        {
+          "net_p": "CSI0_D0_P",
+          "net_n": "CSI0_D0_N",
+          "length_p_mm": 16.15917,
+          "length_n_mm": 16.22396,
+          "intra_pair_mm": 0.06479,
+          "intra_pair_ps": 0.3887
+        },
+        {
+          "net_p": "AP_CSI0_D0_P",
+          "net_n": "AP_CSI0_D0_N",
+          "length_p_mm": 65.47819,
+          "length_n_mm": 65.59888,
+          "intra_pair_mm": 0.12069,
+          "intra_pair_ps": 0.7242
+        },
+        {
+          "net_p": "CSI0_D1_P",
+          "net_n": "CSI0_D1_N",
+          "length_p_mm": 18.5489,
+          "length_n_mm": 18.4846,
+          "intra_pair_mm": 0.0643,
+          "intra_pair_ps": 0.3858
+        },
+        {
+          "net_p": "AP_CSI0_D1_P",
+          "net_n": "AP_CSI0_D1_N",
+          "length_p_mm": 63.14679,
+          "length_n_mm": 62.95481,
+          "intra_pair_mm": 0.19197,
+          "intra_pair_ps": 1.1518
+        }
+      ],
+      "lanes": [
+        {
+          "lane": "CSI0_CLK_P",
+          "mean_mm": 76.37385,
+          "skew_ps": 1.4989
+        },
+        {
+          "lane": "CSI0_D0_P",
+          "mean_mm": 81.7301,
+          "skew_ps": 1.1129
+        },
+        {
+          "lane": "CSI0_D1_P",
+          "mean_mm": 81.56755,
+          "skew_ps": 1.5377
+        }
+      ],
+      "max_intra_pair_ps": 1.5377,
+      "inter_pair_spread_ps": 32.1375,
+      "within_target": true
+    },
+    {
+      "bus_id": "bb_usb2",
+      "target_ohm": 90.0,
+      "limit_ps": 25.0,
+      "sections": [
+        {
+          "net_p": "BB_USB_DP",
+          "net_n": "BB_USB_DM",
+          "length_p_mm": 57.42227,
+          "length_n_mm": 57.45747,
+          "intra_pair_mm": 0.0352,
+          "intra_pair_ps": 0.2112
+        },
+        {
+          "net_p": "AP_BB_USB_DP",
+          "net_n": "AP_BB_USB_DM",
+          "length_p_mm": 48.71625,
+          "length_n_mm": 48.645,
+          "intra_pair_mm": 0.07126,
+          "intra_pair_ps": 0.4275
+        },
+        {
+          "net_p": "TYPEC0_USB20_OTG_DP",
+          "net_n": "TYPEC0_USB20_OTG_DM",
+          "length_p_mm": 66.01183,
+          "length_n_mm": 66.20659,
+          "intra_pair_mm": 0.19476,
+          "intra_pair_ps": 1.1686
+        }
+      ],
+      "lanes": [
+        {
+          "lane": "USB20_HOST0",
+          "mean_mm": 106.1205,
+          "skew_ps": 0.2163
+        },
+        {
+          "lane": "TYPEC0_USB20_OTG_DP",
+          "mean_mm": 66.10921,
+          "skew_ps": 1.1686
+        }
+      ],
+      "max_intra_pair_ps": 1.1686,
+      "inter_pair_spread_ps": 240.0677,
+      "within_target": true
+    },
+    {
+      "bus_id": "usbc_usb3",
+      "target_ohm": 90.0,
+      "limit_ps": 5.0,
+      "sections": [
+        {
+          "net_p": "USBC_TX_P",
+          "net_n": "USBC_TX_N",
+          "length_p_mm": 85.30376,
+          "length_n_mm": 85.32844,
+          "intra_pair_mm": 0.02468,
+          "intra_pair_ps": 0.1481
+        },
+        {
+          "net_p": "USBC_RX_P",
+          "net_n": "USBC_RX_N",
+          "length_p_mm": 52.63672,
+          "length_n_mm": 52.77468,
+          "intra_pair_mm": 0.13795,
+          "intra_pair_ps": 0.8277
+        }
+      ],
+      "lanes": [
+        {
+          "lane": "USBC_TX_P",
+          "mean_mm": 85.3161,
+          "skew_ps": 0.1481
+        },
+        {
+          "lane": "USBC_RX_P",
+          "mean_mm": 52.7057,
+          "skew_ps": 0.8278
+        }
+      ],
+      "max_intra_pair_ps": 0.8278,
+      "inter_pair_spread_ps": 195.6624,
+      "within_target": true
+    },
+    {
+      "bus_id": "bb_usb3",
+      "target_ohm": 90.0,
+      "limit_ps": 5.0,
+      "sections": [
+        {
+          "net_p": "BB_USB3_TX_P",
+          "net_n": "BB_USB3_TX_N",
+          "length_p_mm": 30.15009,
+          "length_n_mm": 30.20872,
+          "intra_pair_mm": 0.05863,
+          "intra_pair_ps": 0.3518
+        },
+        {
+          "net_p": "USB30_SSTXP",
+          "net_n": "USB30_SSTXN",
+          "length_p_mm": 38.67733,
+          "length_n_mm": 38.48361,
+          "intra_pair_mm": 0.19372,
+          "intra_pair_ps": 1.1623
+        },
+        {
+          "net_p": "M2_SS_TX_P",
+          "net_n": "M2_SS_TX_N",
+          "length_p_mm": 87.82342,
+          "length_n_mm": 87.63774,
+          "intra_pair_mm": 0.18569,
+          "intra_pair_ps": 1.1141
+        },
+        {
+          "net_p": "BB_USB3_RX_P",
+          "net_n": "BB_USB3_RX_N",
+          "length_p_mm": 73.56372,
+          "length_n_mm": 73.68311,
+          "intra_pair_mm": 0.11939,
+          "intra_pair_ps": 0.7163
+        },
+        {
+          "net_p": "USB30_SSRXP",
+          "net_n": "USB30_SSRXN",
+          "length_p_mm": 43.00208,
+          "length_n_mm": 42.80208,
+          "intra_pair_mm": 0.2,
+          "intra_pair_ps": 1.2
+        },
+        {
+          "net_p": "M2_SS_RX_P",
+          "net_n": "M2_SS_RX_N",
+          "length_p_mm": 13.76481,
+          "length_n_mm": 13.69971,
+          "intra_pair_mm": 0.0651,
+          "intra_pair_ps": 0.3906
+        }
+      ],
+      "lanes": [
+        {
+          "lane": "USB30_HOST2_TX",
+          "mean_mm": 156.49045,
+          "skew_ps": 1.9246
+        },
+        {
+          "lane": "USB30_HOST2_RX",
+          "mean_mm": 130.25776,
+          "skew_ps": 0.8743
+        }
+      ],
+      "max_intra_pair_ps": 1.9246,
+      "inter_pair_spread_ps": 157.3961,
+      "within_target": true
+    }
+  ],
+  "all_within_target": true,
+  "project": "openphone-v1-phase4a-revb",
+  "source_pcb_sha256": "fbb9b804854e95db0f84cf061f12e4f2ed51b570af8e132a9ae32b9d04b31212"
+}
