@@ -5,7 +5,10 @@ from __future__ import annotations
 
 import argparse
 import copy
+import csv
 import math
+import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -13,6 +16,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import generate_phase4a_revb_kicad as gen
+from check_phase4a_kicad import HEX64_RE, canonical_sha256, raw_sha256
 from generate_phase4a_revb_kicad import (
     DEFAULT_OUT_DIR as ROOT,
     PROJECT_NAME,
@@ -29,6 +33,24 @@ from generate_phase4a_revb_kicad import (
 
 PCB = ROOT / (PROJECT_NAME + ".kicad_pcb")
 EXPECTED_VERSION = "9.0.9"
+MANIFEST_NAME = "fab-export-manifest.json"
+DIAGNOSTIC_NAMES = ("erc-report.json", "drc-report.json")
+SOURCE_NAMES = (
+    PROJECT_NAME + ".kicad_pro",
+    PROJECT_NAME + ".kicad_sch",
+    PCB.name,
+    "openphone_phase4a_revb.kicad_sym",
+    "fp-lib-table",
+    "sym-lib-table",
+    "footprint-provenance.json",
+    "netlist-revb.json",
+)
+CPL_NAME = f"cpl/{PROJECT_NAME}-cpl.csv"
+CPL_FIELDS = ("refdes", "val", "package", "pos_x_mm", "pos_y_mm", "rot_deg", "side")
+CPL_HEADER = ("Ref", "Val", "Package", "PosX", "PosY", "Rot", "Side")
+PRIVATE_PATH = re.compile(r"file://|(?:^|[\s\"'=:(<])(?:[/\\][^\s]|[A-Za-z]:[/\\])", re.I)
+SHEET_UUID_PATH = re.compile(r"(?:/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})+")
+REPORT_SCHEMAS = {kind: f"https://schemas.kicad.org/{kind}.v1.json" for kind in ("erc", "drc")}
 
 
 def require(ok, message):
@@ -188,6 +210,32 @@ def distance(a, b, c, d):
     return min(point_distance(a, c, d), point_distance(b, c, d), point_distance(c, a, b), point_distance(d, a, b))
 
 
+def check_npth_clearance(tree):
+    holes = []
+    for fp in children(tree, "footprint"):
+        fp_x, fp_y = point(fp, "at")
+        fp_rot = float((field(fp, "at") + [0])[2])
+        ref = next(s_val(p[2]) for p in children(fp, "property") if s_val(p[1]) == "Reference")
+        for pad in children(fp, "pad"):
+            if s_val(pad[2]) != "np_thru_hole":
+                continue
+            center = gen.xform_kicad(fp_x, fp_y, fp_rot, *point(pad, "at"))
+            pad_rot = float((field(pad, "at") + [0])[2])
+            a, b, radius = gen.npth_drill(pad)
+            holes.append((ref, gen.xform_kicad(*center, pad_rot, *a), gen.xform_kicad(*center, pad_rot, *b), radius))
+
+    def check(a, b, r, label):
+        for ref, c, d, drill_r in holes:
+            gap = distance(a, b, c, d) - r - drill_r
+            require(gap >= 0.150 - 1e-6, f"{label} at {a} clears {ref} NPTH at {c} by {gap:.4f} mm, minimum 0.150 mm")
+
+    for net, layer, a, b, width in tracks(tree):
+        check(a, b, width / 2, f"{net} {layer} track")
+    for via in children(tree, "via"):
+        xy = point(via, "at")
+        check(xy, xy, float(field(via, "size")[0]) / 2, "via")
+
+
 def connectivity(tree, ids):
     """Graph of same-layer copper contacts. Vias join only their actual span.
     In offline mode zone outlines predict plane contacts pending physical refill.
@@ -296,6 +344,8 @@ def verify_reports(reports):
         dc["all_pass"] and len(dc["paths"]) == 4 and all(p["pass"] and 0 < p["v_drop_pct"] <= 3 for p in dc["paths"]),
         "DC limit or Kelvin failure",
     )
+    pcb_limits = {p["shunt"]: p["r_pcb_total_mohm"] for p in dc["paths"] if p["shunt"] in ("RS3", "RS4")}
+    require(pcb_limits.keys() == {"RS3", "RS4"} and all(0 < r <= 4.50 for r in pcb_limits.values()), "RS3/RS4 PCB resistance")
     hs = reports["hs-timing-report.json"]
     require(
         {x["bus_id"] for x in hs["buses"]}
@@ -309,6 +359,204 @@ def verify_reports(reports):
     )
     if not hs["all_within_target"]:
         print("OPEN: HS targets exceeded. Timing report is characterization only.")
+
+
+def check_public_paths(value, field_name=None):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            check_public_paths(key)
+            check_public_paths(item, key)
+    elif isinstance(value, list):
+        for item in value:
+            check_public_paths(item)
+    elif isinstance(value, str):
+        if field_name == "$schema" and value in REPORT_SCHEMAS.values():
+            return
+        if field_name == "uuid_path" and SHEET_UUID_PATH.fullmatch(value):
+            return
+        require(not PRIVATE_PATH.search(value), "private path in live output")
+
+
+def clean_report_summary(erc, drc):
+    for kind, report, source in (("erc", erc, PROJECT_NAME + ".kicad_sch"), ("drc", drc, PCB.name)):
+        require(report.get("$schema") == REPORT_SCHEMAS[kind], kind + " report schema")
+        require(
+            report.get("source") == source
+            and report.get("kicad_version") == EXPECTED_VERSION
+            and report.get("coordinate_units") == "mm"
+            and set(report.get("included_severities", [])) == {"error", "warning", "exclusion"}
+            and isinstance(report.get("date"), str) and bool(report["date"]),
+            kind + " report metadata",
+        )
+        check_public_paths(report)
+    sheets = erc.get("sheets")
+    require(
+        isinstance(sheets, list)
+        and bool(sheets)
+        and all(
+            isinstance(s, dict) and isinstance(s.get("path"), str)
+            and isinstance(s.get("uuid_path"), str) and s.get("violations") == []
+            for s in sheets
+        ),
+        "invalid ERC sheets or ERC violations",
+    )
+    require(
+        all(drc.get(k) == [] for k in ("violations", "unconnected_items", "schematic_parity")),
+        "invalid DRC report or DRC/parity violations",
+    )
+    erc_summary = {"errors": 0, "warnings": 0, "warning_types": {}}
+    drc_summary = {**erc_summary, "unconnected_items": 0, "schematic_parity_issues": 0}
+    return {"erc_summary": erc_summary, "drc_summary": drc_summary}
+
+
+def read_live_report(path, source):
+    report = read(path)
+    raw_source = report.get("source", "")
+    require(isinstance(raw_source, str) and re.split(r"[/\\]", raw_source)[-1] == source, "live report source")
+    return {**report, "source": source}
+
+
+def file_identity(path):
+    return {"bytes": path.stat().st_size, "sha256": raw_sha256(path)}
+
+
+def reference_artifacts():
+    return {
+        row["path"].replace("openphone-v1-phase4a", PROJECT_NAME): row["kind"]
+        for row in read(gen.BASE / MANIFEST_NAME)["artifacts"]
+    }
+
+
+def artifact_kind(path):
+    require(isinstance(path, str), "invalid fabrication artifact path")
+    directory, _, name = path.partition("/")
+    prefix = PROJECT_NAME + ("." if directory == "ipc2581" else "-")
+    require("/" not in name and "\\" not in name and name.startswith(prefix), "invalid fabrication artifact path")
+    suffix = Path(name).suffix
+    if directory == "gerbers":
+        return "gerber_job" if suffix == ".gbrjob" else "gerber"
+    kind = {
+        ("cpl", ".csv"): "cpl",
+        ("drill", ".gbr"): "drill_map",
+        ("drill", ".drl"): "excellon_drill",
+        ("ipc2581", ".xml"): "ipc2581",
+    }.get((directory, suffix))
+    require(kind is not None, "unknown fabrication artifact kind")
+    return kind
+
+
+def parse_cpl(path):
+    with path.open(encoding="utf-8", newline="") as file:
+        csv_rows = csv.reader(file)
+        require(tuple(next(csv_rows, ())) == CPL_HEADER, "unexpected CPL header")
+        result = []
+        for row in csv_rows:
+            require(len(row) == len(CPL_FIELDS), "unexpected CPL row")
+            values = [*row[:3], *map(float, row[3:6]), row[6]]
+            result.append(dict(zip(CPL_FIELDS, values)))
+    return sorted(result, key=lambda row: row["refdes"])
+
+
+def cpl_position_error(tree, rows):
+    origin = point(children(tree, "setup")[0], "aux_axis_origin")
+    require(origin == (gen.BOARD_CX, gen.BOARD_CY), "unexpected CPL drill origin")
+    placements = {}
+    for fp in children(tree, "footprint"):
+        if field(fp, "layer") != ["F.Cu"] or any("exclude_from_pos_files" in attr for attr in children(fp, "attr")):
+            continue
+        ref = next(s_val(p[2]) for p in children(fp, "property") if s_val(p[1]) == "Reference")
+        placements[ref] = gen.k2b(*point(fp, "at"))
+    refs = [row["refdes"] for row in rows]
+    require(bool(refs) and refs == sorted(placements), "CPL reference coverage or order")
+    worst = 0.0
+    for row in rows:
+        require(set(row) == set(CPL_FIELDS) and row["side"] == "top", "invalid CPL row")
+        require(all(isinstance(row[k], str) for k in ("val", "package")), "invalid CPL text")
+        x, y, angle = (row[key] for key in ("pos_x_mm", "pos_y_mm", "rot_deg"))
+        require(all(type(v) in (int, float) and math.isfinite(v) for v in (x, y, angle)), "invalid CPL coordinate")
+        expected_x, expected_y = placements[row["refdes"]]
+        error = max(abs(x - expected_x), abs(y - expected_y))
+        require(error <= 0.01 + 1e-9, f"CPL position drift on {row['refdes']}: {error:.4f} mm > 0.01 mm")
+        worst = max(worst, error)
+    return round(worst, 6)
+
+
+def manifest_metadata():
+    return {
+        "schema_version": "0.1.0",
+        "project": PROJECT_NAME,
+        "revision": "rev-b",
+        "stackup": "8L 1+N+1 HDI (150 x 100 x 1.60 mm)",
+        "u1_pinout_disclosure": "CLOSED_1253_OF_1253_WITH_4_DRAM_ODT_CA_QUARANTINED",
+        "kicad_cli_version": EXPECTED_VERSION,
+    }
+
+
+def check_image_digest(image):
+    require(
+        isinstance(image, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/:-]*@sha256:[a-f0-9]{64}", image),
+        "KiCad image digest",
+    )
+
+
+def verify_fab_manifest(work, tree, erc, drc, manifest):
+    expected = {
+        **manifest_metadata(),
+        **clean_report_summary(erc, drc),
+        "source_files": {name: file_identity(work / name) for name in SOURCE_NAMES},
+    }
+    rows = manifest.get("cpl_rows")
+    require(isinstance(rows, list), "missing CPL rows")
+    expected.update(cpl_rows=rows, cpl_placements=len(rows), cpl_max_position_error_mm=cpl_position_error(tree, rows))
+    image = manifest.get("kicad_image_digest")
+    check_image_digest(image)
+    artifacts = manifest.get("artifacts")
+    require(isinstance(artifacts, list), "missing fabrication artifacts")
+    kinds = {}
+    for artifact in artifacts:
+        require(set(artifact) == {"path", "kind", "bytes", "sha256", "canonical_sha256"}, "invalid artifact fields")
+        path = artifact["path"]
+        kind = artifact_kind(path)
+        require(path not in kinds and kind == artifact["kind"], "duplicate artifact or kind mismatch")
+        require(type(artifact["bytes"]) is int and artifact["bytes"] > 0, "empty artifact")
+        require(all(HEX64_RE.fullmatch(artifact[k]) for k in ("sha256", "canonical_sha256")), "invalid artifact SHA-256")
+        kinds[path] = kind
+    require(list(kinds) == sorted(kinds), "unsorted fabrication artifacts")
+    require(reference_artifacts().items() <= kinds.items(), "missing expected fabrication artifacts")
+    expected.update(kicad_image_digest=image, artifacts=artifacts, artifact_counts=dict(Counter(kinds.values())))
+    require(manifest == expected, "fabrication manifest metadata, counts, or source hashes differ")
+    check_public_paths(manifest)
+
+
+def build_fab_manifest(work, export, image, erc, drc):
+    summaries = clean_report_summary(erc, drc)
+    tree = parse_sexpr((work / PCB.name).read_text())
+    rows = parse_cpl(export / CPL_NAME)
+    artifacts = []
+    for path in sorted(export.rglob("*"), key=lambda p: p.relative_to(export).as_posix()):
+        relative = path.relative_to(export).as_posix()
+        if path.is_file() and relative not in (*DIAGNOSTIC_NAMES, "fp-sha-check.json"):
+            artifacts.append(
+                {
+                    "path": relative,
+                    "kind": artifact_kind(relative),
+                    **file_identity(path),
+                    "canonical_sha256": canonical_sha256(path),
+                }
+            )
+    manifest = {
+        **manifest_metadata(),
+        "kicad_image_digest": image,
+        "source_files": {name: file_identity(work / name) for name in SOURCE_NAMES},
+        **summaries,
+        "cpl_placements": len(rows),
+        "cpl_max_position_error_mm": cpl_position_error(tree, rows),
+        "artifact_counts": dict(Counter(a["kind"] for a in artifacts)),
+        "artifacts": artifacts,
+        "cpl_rows": rows,
+    }
+    verify_fab_manifest(work, tree, erc, drc, manifest)
+    return manifest
 
 
 def offline():
@@ -334,11 +582,17 @@ def offline():
         "reference silk",
     )
     escapes = check_shield(tree)
+    check_npth_clearance(tree)
     connectivity(tree, ids)
     result = gen.reports(pcb)
     for name, report in result.items():
         require(read(ROOT / name) == report, name + " differs from PCB")
     verify_reports(result)
+    live_files = (*DIAGNOSTIC_NAMES, MANIFEST_NAME)
+    if any((ROOT / name).exists() for name in live_files):
+        require(all((ROOT / name).is_file() for name in live_files), "incomplete live fabrication report set")
+        erc, drc, manifest = (read(ROOT / name) for name in live_files)
+        verify_fab_manifest(ROOT, tree, erc, drc, manifest)
     print("FU-018 In1 escape totals mm", {k: round(v, 3) for k, v in escapes.items()})
 
     def count(tag):
@@ -417,13 +671,71 @@ def self_test(components, tree):
     owner[1] = next(n[1] for n in children(tree, "net") if s_val(n[2]) == "GND")
     rejects(connectivity, tree, ids)
     owner[1] = before
+    # Reinsert the baseline U4 clearance failure on an inner copper layer.
+    hole_segment = [
+        "segment",
+        ["start", "54.2", "39.8"],
+        ["end", "54.6", "39.8"],
+        ["width", "0.08"],
+        ["layer", "In2.Cu"],
+        ["net", next(nid for nid, net in ids.items() if net == "KILL_SW_WIFI")],
+    ]
+    rejects(check_npth_clearance, [*tree, hole_segment])
+    hole_via = ["via", ["at", "53.8", "41.0"], ["size", "0.2"], ["layers", "In6.Cu", "B.Cu"]]
+    rejects(check_npth_clearance, [*tree, hole_via])
+    self_test_fab_manifest(rejects)
     print(
         f"FU-017 horizontal + vertical off-center holes excluded, solid control connected. {count}/{count} negative mutations rejected."
     )
 
 
+def self_test_fab_manifest(rejects):
+    with tempfile.TemporaryDirectory() as td:
+        work = Path(td)
+        export = work / "export"
+        for path in reference_artifacts():
+            artifact = export / path
+            artifact.parent.mkdir(parents=True, exist_ok=True)
+            artifact.write_text("CreationDate,2026-12-22T03:01:16+0000*\n")
+        for name in SOURCE_NAMES:
+            (work / name).write_text("synthetic source\n")
+        (work / PCB.name).write_text(
+            '(kicad_pcb (setup (aux_axis_origin 100 75))'
+            ' (footprint "Test:Part" (layer "F.Cu") (at 81.5 36) (property "Reference" "U1"))'
+            ' (footprint "Test:Part" (layer "F.Cu") (at 62 102.5) (property "Reference" "C1")))'
+        )
+        reports = []
+        for name, source in zip(DIAGNOSTIC_NAMES, (PROJECT_NAME + ".kicad_sch", PCB.name)):
+            gen.dump(export / name, {**read(gen.BASE / name), "source": "/work/" + source})
+            reports.append(read_live_report(export / name, source))
+        erc, drc = reports
+        gen.dump(export / "fp-sha-check.json", {"checked": 40, "mismatches": []})
+        cpl = export / CPL_NAME
+        placements = 'Ref,Val,Package,PosX,PosY,Rot,Side\nU1,Test,Part,-18.49,39.0,90,top\nC1,Test,Part,-38,-27.5,0,top\n'
+        cpl.write_text(placements)
+        image = "example/kicad@sha256:" + "a" * 64
+        manifest = build_fab_manifest(work, export, image, erc, drc)
+        require(manifest["cpl_max_position_error_mm"] == 0.01 and manifest["cpl_placements"] == 2, "CPL boundary fixture")
+        require(erc["source"] == PROJECT_NAME + ".kicad_sch" and drc["source"] == PCB.name, "sanitized report sources")
+        require(manifest["artifact_counts"] == read(gen.BASE / MANIFEST_NAME)["artifact_counts"], "artifact kinds")
+        require(any(row["sha256"] != row["canonical_sha256"] for row in manifest["artifacts"]), "timestamps canonicalized")
+        cpl.write_text(placements.replace("-18.49", "-18.489"))
+        rejects(build_fab_manifest, work, export, image, erc, drc)
+        tree = parse_sexpr((work / PCB.name).read_text())
+        rejects(verify_fab_manifest, work, tree, erc, {**drc, "source": "/work/" + PCB.name}, manifest)
+        rejects(verify_fab_manifest, work, tree, {**erc, "other_path": "/private/tmp/project"}, drc, manifest)
+        rejects(verify_fab_manifest, work, tree, erc, {**drc, "violations": [{"severity": "warning"}]}, manifest)
+        (work / SOURCE_NAMES[0]).write_text("changed source\n")
+        rejects(verify_fab_manifest, work, tree, erc, drc, manifest)
+
+
 def remote():
-    require(subprocess.check_output([RUNNER_SH, "--version"], text=True).strip() == EXPECTED_VERSION, "KiCad version")
+    image = os.environ.get("CG_KICAD_IMAGE") or read(REPO_ROOT / "solvers" / "KICAD_IMAGE_LOCK.json")["repo_digest"]
+    check_image_digest(image)
+    require(
+        subprocess.check_output([RUNNER_SH, "--image", image, "--version"], text=True).strip() == EXPECTED_VERSION,
+        "KiCad version",
+    )
     # Stage only the project, never transfer ignored local outputs.
     with tempfile.TemporaryDirectory() as td:
         work = Path(td) / "project"
@@ -432,11 +744,9 @@ def remote():
         if "(filled_polygon " in pcb.read_text():
             # Refill the supplied board without discarding offline layout edits.
             text = pcb.read_text()
-            import re
-
             text = re.sub(r"(?ms)^\t\t\(filled_polygon .*?^\t\t\)\n", "", text)
             pcb.write_text(text.replace("(fill yes (thermal_gap", "(fill (thermal_gap"))
-        gen.fill_zones_remote(work, work)
+        gen.fill_zones_remote(work, work, image=image)
         out = ROOT / "out"
         out.mkdir(exist_ok=True)
         export = Path(tempfile.mkdtemp(dir=out, prefix="live-"))
@@ -477,6 +787,8 @@ kicad-cli pcb export pos \
         subprocess.run(
             [
                 RUNNER_SH,
+                "--image",
+                image,
                 "--workdir",
                 work,
                 "--pull-dir",
@@ -490,20 +802,19 @@ kicad-cli pcb export pos \
             ],
             check=True,
         )
-        erc, drc = [read(export / f"{tool}-report.json") for tool in ("erc", "drc")]
-        require(erc["kicad_version"] == drc["kicad_version"] == EXPECTED_VERSION, "report version")
-        require(erc["sheets"] and not any(sheet["violations"] for sheet in erc["sheets"]), "ERC violations")
-        require(
-            not any(drc[k] for k in ("violations", "unconnected_items", "schematic_parity")), "DRC or parity errors"
-        )
-        require(not read(export / "fp-sha-check.json")["mismatches"], "official footprint mismatch")
-        # Same stack, hole spans, plot layers and pinned exporter as the reference release.
-        for artifact in read(gen.BASE / "fab-export-manifest.json")["artifacts"]:
-            path = export / artifact["path"].replace("openphone-v1-phase4a", PROJECT_NAME)
-            require(path.is_file() and path.stat().st_size > 0, "missing or empty " + path.name)
+        erc = read_live_report(export / DIAGNOSTIC_NAMES[0], PROJECT_NAME + ".kicad_sch")
+        drc = read_live_report(export / DIAGNOSTIC_NAMES[1], PCB.name)
+        clean_report_summary(erc, drc)
+        checked = read(export / "fp-sha-check.json")
+        expected_count = len(read(work / "footprint-provenance.json")["official_footprints"])
+        require(checked == {"checked": expected_count, "mismatches": []}, "official footprint mismatch")
         gen.update_reports(work)
-        verify_reports({name: read(work / name) for name in ("hs-timing-report.json", "pcb-dc-ir-report.json")})
-        for name in [PCB.name, "hs-timing-report.json", "pcb-dc-ir-report.json"]:
+        engineering_reports = ("hs-timing-report.json", "pcb-dc-ir-report.json")
+        verify_reports({name: read(work / name) for name in engineering_reports})
+        manifest = build_fab_manifest(work, export, image, erc, drc)
+        for name, document in zip((*DIAGNOSTIC_NAMES, MANIFEST_NAME), (erc, drc, manifest)):
+            gen.dump(work / name, document)
+        for name in (PCB.name, *engineering_reports, *DIAGNOSTIC_NAMES, MANIFEST_NAME):
             shutil.copyfile(work / name, ROOT / name)
         print("KiCad 9.0.9 ERC/DRC and schematic parity clean, exports verified")
 
