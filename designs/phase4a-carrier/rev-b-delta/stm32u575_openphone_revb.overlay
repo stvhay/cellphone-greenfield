@@ -1,5 +1,5 @@
 /* Generated deterministically by fw-hil-mcp */
-/* board-id: openphone-v1-phase4a-carrier-revb | source-sha256: 3a95b46c8818f79f442704554f25485cd3551972de03dbcc92caad2a24a3d93c */
+/* board-id: openphone-v1-phase4a-carrier-revb | source-sha256: 963a3852ca4bd2d8f1a08dc0fd9a5c8fb18a439773d4a231a44f663665d029db */
 
 / {
 	openphone_ec_killswitches {
@@ -188,14 +188,6 @@
 			openphone,bank-rail = "1V8_AON";
 		};
 
-		ap_d39_gpio1_a6_d {
-			openphone,pad-id = "AP_D39_GPIO1_A6_d";
-			openphone,peripheral = "ec.ctrl.U3";
-			openphone,signal = "AP_ALIVE_EC";
-			openphone,mux-mode = "GPIO1_A6_d";
-			openphone,bank-rail = "1V8_AON";
-		};
-
 		ec_kill_sw_mic_n_in {
 			openphone,pad-id = "EC_KILL_SW_MIC_N_IN";
 			openphone,peripheral = "security.kill_schmitt.U39";
@@ -324,6 +316,14 @@
 			openphone,bank-rail = "1V8_AON";
 		};
 
+		ec_pb3_u55_a_nor_mux_sel {
+			openphone,pad-id = "EC_PB3_U55_A_NOR_MUX_SEL";
+			openphone,peripheral = "security.fspi_trap_or.U55";
+			openphone,signal = "A";
+			openphone,mux-mode = "GPIO_IN";
+			openphone,bank-rail = "1V8_AON";
+		};
+
 		ec_pb4_nor_mux_en_n {
 			openphone,pad-id = "EC_PB4_NOR_MUX_EN_N";
 			openphone,peripheral = "security.nor_mux.U43";
@@ -379,19 +379,11 @@
 			openphone,mux-mode = "WKUP5";
 			openphone,bank-rail = "1V8_AON";
 		};
-
-		ec_pd2_ap_alive_ec {
-			openphone,pad-id = "EC_PD2_AP_ALIVE_EC";
-			openphone,peripheral = "ap.core.U1";
-			openphone,signal = "AP_ALIVE_EC";
-			openphone,mux-mode = "EXTI2_IN";
-			openphone,bank-rail = "1V8_AON";
-		};
 	};
 
 	openphone_ec_telemetry {
 		compatible = "openphone,ec-telemetry";
-		openphone,source-sha256 = "3a95b46c8818f79f442704554f25485cd3551972de03dbcc92caad2a24a3d93c";
+		openphone,source-sha256 = "963a3852ca4bd2d8f1a08dc0fd9a5c8fb18a439773d4a231a44f663665d029db";
 		openphone,rot-measured-boot = <1>;
 	};
 };
