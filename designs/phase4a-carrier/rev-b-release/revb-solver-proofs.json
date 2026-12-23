@@ -1,7 +1,7 @@
 {
   "schema_version": "revb.solver-proofs.v1",
   "scope": "STAGE_A_SIMULATION_SCREEN",
-  "simulated_at_utc": "2026-12-23T04:08:40+00:00",
+  "simulated_at_utc": "2026-12-23T04:26:32+00:00",
   "solver_image": "cellphone-solvers:v0.1.0",
   "versions": {
     "ngspice": "42",
@@ -9,7 +9,7 @@
     "csxcad": "0.8.0",
     "scikit_rf": "2.3.0"
   },
-  "stage_a_manifest_sha256": "fe5aa4d4b55eb3e59fed8dd653ceeeea7969b2f188f9c92cfc26b931ad29a051",
+  "stage_a_manifest_sha256": "f99b5c7e47368e1830cc9c3978ee430a3bb42e8f2aeafdbc6c7d128bd440a70e",
   "inputs_sha256": {
     "openems_gcpw_sma_launch.py": "f39c78b55f2065dc23fdaff0bb94093d60891a7d6b43cda82d4da772b41d42b7",
     "stackup.kicad_pcb": "21dd7c5d8ea975300b4e0ad0f436cdae15cd92670261f3f99bee703722920865",
