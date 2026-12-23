@@ -29,7 +29,7 @@ struct BundleOverrides {
     mech: Option<PathBuf>,
     #[arg(long = "truth")]
     truths: Vec<PathBuf>,
-    #[arg(long = "part")]
+    #[arg(long = "part", visible_alias = "part-record")]
     parts: Vec<PathBuf>,
     #[arg(long = "report")]
     reports: Vec<PathBuf>,

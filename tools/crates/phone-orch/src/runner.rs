@@ -311,6 +311,7 @@ fn run_single_verifier(
                 budget: Some(bundle.budget.clone()),
                 sim_results: None,
                 openems: None,
+                sma_launch: None,
             };
             let (report, _proof) = evaluate_rf(&rf_bundle, false);
             (String::from("ran"), Some(report))
@@ -336,72 +337,81 @@ fn run_single_verifier(
 }
 
 /// Exact 52 canonical domain subcodes registered in `CONTRACT.md` §4.
-pub const REGISTERED_SUBCODES: &[&str] = &[
+pub const REGISTERED_SUBCODES: &[(&str, DiagnosticCode)] = &[
     // §4.1 Catalog, Silicon Truth & Provenance (7)
-    "PINOUT_UNVERIFIED",
-    "ERRATA_UNMITIGATED",
-    "SILICON_NDA_LOCKED",
-    "DRIVER_MISSING_MAINLINE",
-    "PART_EOL_NRND",
-    "SINGLE_SOURCE_CRITICAL",
-    "LOCKFILE_DRIFT",
+    ("PINOUT_UNVERIFIED", DiagnosticCode::AssetIntegrity),
+    ("ERRATA_UNMITIGATED", DiagnosticCode::EvidenceCompleteness),
+    ("SILICON_NDA_LOCKED", DiagnosticCode::AssetIntegrity),
+    (
+        "DRIVER_MISSING_MAINLINE",
+        DiagnosticCode::EvidenceCompleteness,
+    ),
+    ("PART_EOL_NRND", DiagnosticCode::AssetIntegrity),
+    ("SINGLE_SOURCE_CRITICAL", DiagnosticCode::Reproducibility),
+    ("LOCKFILE_DRIFT", DiagnosticCode::Reproducibility),
     // §4.2 Power, Sequencing & Battery (10)
-    "RAIL_OVERCURRENT",
-    "RAIL_SEQ_CYCLE",
-    "RAIL_SEQ_ORDER_VIOLATION",
-    "RAIL_VOLTAGE_MISMATCH",
-    "BATT_SAFETY_MISSING",
-    "PD_SINK_UNPROTECTED",
-    "IR_DROP_EXCEEDED",
-    "PDN_IMPEDANCE_EXCEEDED",
-    "SPICE_INSTABILITY",
-    "SPICE_RIPPLE_EXCEEDED",
+    ("RAIL_OVERCURRENT", DiagnosticCode::ErcError),
+    ("RAIL_SEQ_CYCLE", DiagnosticCode::Overconstrained),
+    ("RAIL_SEQ_ORDER_VIOLATION", DiagnosticCode::Timing),
+    ("RAIL_VOLTAGE_MISMATCH", DiagnosticCode::ErcError),
+    ("BATT_SAFETY_MISSING", DiagnosticCode::ErcError),
+    ("PD_SINK_UNPROTECTED", DiagnosticCode::ErcError),
+    ("IR_DROP_EXCEEDED", DiagnosticCode::DrcError),
+    ("PDN_IMPEDANCE_EXCEEDED", DiagnosticCode::DrcError),
+    ("SPICE_INSTABILITY", DiagnosticCode::Phase),
+    ("SPICE_RIPPLE_EXCEEDED", DiagnosticCode::Clipping),
     // §4.3 PCB Signal Integrity & HDI Physics (9)
-    "RETURN_PATH_SPLIT",
-    "HOT_LOOP_AREA",
-    "DECOUPLING_IMPEDANCE",
-    "DIFF_PAIR_SKEW",
-    "DIFF_PAIR_UNCOUPLED_LEN",
-    "CROSSTALK_RUN",
-    "KELVIN_TOPOLOGY",
-    "VIA_AMPACITY",
-    "HDI_FAB_CAPABILITY",
+    ("RETURN_PATH_SPLIT", DiagnosticCode::DrcError),
+    ("HOT_LOOP_AREA", DiagnosticCode::DrcError),
+    ("DECOUPLING_IMPEDANCE", DiagnosticCode::DrcError),
+    ("DIFF_PAIR_SKEW", DiagnosticCode::DrcError),
+    ("DIFF_PAIR_UNCOUPLED_LEN", DiagnosticCode::DrcError),
+    ("CROSSTALK_RUN", DiagnosticCode::Clearance),
+    ("KELVIN_TOPOLOGY", DiagnosticCode::DrcError),
+    ("VIA_AMPACITY", DiagnosticCode::DrcError),
+    ("HDI_FAB_CAPABILITY", DiagnosticCode::DrcError),
     // §4.4 RF, Antenna & SAR (6)
-    "RF_S11_OUT_OF_BAND",
-    "RF_EFFICIENCY_LOW",
-    "RF_ISOLATION_LOW",
-    "RF_HARMONIC_DESENSE",
-    "RF_SAR_LIMIT_EXCEEDED",
-    "ANTENNA_KEEPOUT_VIOLATION",
+    ("RF_S11_OUT_OF_BAND", DiagnosticCode::ScaleIntegrity),
+    ("RF_EFFICIENCY_LOW", DiagnosticCode::ScaleIntegrity),
+    ("RF_ISOLATION_LOW", DiagnosticCode::Clearance),
+    ("RF_HARMONIC_DESENSE", DiagnosticCode::Collision),
+    ("RF_SAR_LIMIT_EXCEEDED", DiagnosticCode::Clipping),
+    ("ANTENNA_KEEPOUT_VIOLATION", DiagnosticCode::Clearance),
     // §4.5 Mechanical, Assembly & Thermal (7)
-    "Z_STACKUP_OVERFLOW",
-    "FPC_BEND_RADIUS_VIOLATION",
-    "ASSEMBLY_UNREACHABLE",
-    "THERMAL_SKIN_LIMIT",
-    "THERMAL_JUNCTION_LIMIT",
-    "THERMAL_BATT_CHARGE_LIMIT",
-    "ACOUSTIC_FEEDBACK_LEAK",
+    ("Z_STACKUP_OVERFLOW", DiagnosticCode::Overflow),
+    ("FPC_BEND_RADIUS_VIOLATION", DiagnosticCode::Clearance),
+    ("ASSEMBLY_UNREACHABLE", DiagnosticCode::Occlusion),
+    ("THERMAL_SKIN_LIMIT", DiagnosticCode::Overflow),
+    ("THERMAL_JUNCTION_LIMIT", DiagnosticCode::Overflow),
+    ("THERMAL_BATT_CHARGE_LIMIT", DiagnosticCode::Overflow),
+    ("ACOUSTIC_FEEDBACK_LEAK", DiagnosticCode::Clearance),
     // §4.6 Hardware Security & Openness (8)
-    "BASEBAND_DMA_EXPOSED",
-    "KILLSWITCH_BACKPOWER_PATH",
-    "KILLSWITCH_BUS_HANG",
-    "ROT_BOOTCHAIN_BROKEN",
-    "DEBUG_PORT_UNFUSED",
-    "SENSITIVE_TRACE_EXPOSED",
-    "USB_BADUSB_UNPROTECTED",
-    "BLOB_POLICY_VIOLATION",
+    ("BASEBAND_DMA_EXPOSED", DiagnosticCode::ErcError),
+    ("KILLSWITCH_BACKPOWER_PATH", DiagnosticCode::ErcError),
+    ("KILLSWITCH_BUS_HANG", DiagnosticCode::ErcError),
+    ("ROT_BOOTCHAIN_BROKEN", DiagnosticCode::Unconnected),
+    ("DEBUG_PORT_UNFUSED", DiagnosticCode::AssetIntegrity),
+    ("SENSITIVE_TRACE_EXPOSED", DiagnosticCode::Clearance),
+    ("USB_BADUSB_UNPROTECTED", DiagnosticCode::ErcError),
+    ("BLOB_POLICY_VIOLATION", DiagnosticCode::AssetIntegrity),
     // §4.7 Firmware & Pinmux (5)
-    "PINMUX_CONFLICT",
-    "IO_BANK_VOLTAGE_CONFLICT",
-    "BUS_ADDR_COLLISION",
-    "DTS_NETLIST_DRIFT",
-    "PRE_SILICON_BOOT_FAIL",
+    ("PINMUX_CONFLICT", DiagnosticCode::Collision),
+    ("IO_BANK_VOLTAGE_CONFLICT", DiagnosticCode::ErcError),
+    ("BUS_ADDR_COLLISION", DiagnosticCode::Collision),
+    ("DTS_NETLIST_DRIFT", DiagnosticCode::Reproducibility),
+    ("PRE_SILICON_BOOT_FAIL", DiagnosticCode::Timing),
 ];
 
 /// Returns `true` when `subcode` matches one of the 52 registered `CONTRACT.md` §4 subcodes.
 #[must_use]
 pub fn is_registered_subcode(subcode: &str) -> bool {
-    REGISTERED_SUBCODES.contains(&subcode)
+    registered_code(subcode).is_some()
+}
+
+fn registered_code(subcode: &str) -> Option<DiagnosticCode> {
+    REGISTERED_SUBCODES
+        .iter()
+        .find_map(|&(name, code)| (name == subcode).then_some(code))
 }
 
 fn collect_subcodes(report: &VerifierReport) -> BTreeSet<String> {
@@ -433,55 +443,69 @@ fn compute_delta(prev: Option<&VerifierReport>, current: &VerifierReport) -> Del
     }
 }
 
+type FindingKey = (String, Option<String>, Option<String>);
+
 #[derive(Default)]
 struct DiagDeduper {
-    cross_source_owner: BTreeMap<(String, String, String), String>,
-    seen_exact: BTreeSet<(String, String, String, String, String)>,
-    seen_fallback: BTreeSet<(String, String, String, String)>,
+    diagnostics: Vec<(usize, Diagnostic)>,
+    owners: BTreeMap<FindingKey, (usize, bool)>,
 }
 
-fn append_dedup_diag(
-    out: &mut Vec<Diagnostic>,
-    deduper: &mut DiagDeduper,
-    source_verifier: &str,
-    diag: Diagnostic,
-) {
-    // Preserve multiple diagnostics with distinct `message` emitted by the SAME verifier for a
-    // shared `(code, subcode, target)` (e.g., board outline width AND height overruns), while
-    // deduplicating findings across DIFFERENT verifiers sharing `(code, subcode, target)` (keep
-    // first). When `subcode` or `target` is absent, fall back to `(code, subcode, target, message)`.
-    let code = String::from(diag.code.as_str());
-    if let (Some(subcode), Some(target)) = (diag.subcode.clone(), diag.target.clone()) {
-        let cross_key = (code.clone(), subcode.clone(), target.clone());
-        match deduper.cross_source_owner.get(&cross_key) {
-            Some(owner) if owner != source_verifier => return,
-            Some(_) => {}
-            None => {
-                deduper
-                    .cross_source_owner
-                    .insert(cross_key, String::from(source_verifier));
+impl DiagDeduper {
+    fn push(&mut self, source: usize, mut diag: Diagnostic) {
+        if diag
+            .subcode
+            .as_deref()
+            .is_some_and(|sub| registered_code(sub) != Some(diag.code))
+        {
+            diag.subcode = None;
+        }
+        if diag.subcode.is_some() && diag.target.is_some() {
+            let is_error = diag.severity == Severity::Error;
+            let owner = self
+                .owners
+                .entry(Self::key(&diag))
+                .or_insert((source, is_error));
+            if is_error && !owner.1 {
+                *owner = (source, true);
             }
         }
-        let exact_key = (
-            String::from(source_verifier),
-            code,
-            subcode,
-            target,
-            diag.message.clone(),
-        );
-        if deduper.seen_exact.insert(exact_key) {
-            out.push(diag);
+        self.diagnostics.push((source, diag));
+    }
+
+    fn key(diag: &Diagnostic) -> FindingKey {
+        (
+            String::from(diag.code.as_str()),
+            diag.subcode.clone(),
+            diag.target.clone(),
+        )
+    }
+
+    fn finish(self) -> Vec<Diagnostic> {
+        let mut out: Vec<Diagnostic> = Vec::new();
+        let mut exact = BTreeMap::new();
+        // The first source at the strongest severity owns the finding. Within that
+        // source preserve distinct messages. Findings without a subcode or target
+        // deduplicate only when the message matches too.
+        for (source, diag) in self.diagnostics {
+            let key = Self::key(&diag);
+            if self
+                .owners
+                .get(&key)
+                .is_some_and(|&(owner, _)| owner != source)
+            {
+                continue;
+            }
+            let index = exact
+                .entry((key, diag.message.clone()))
+                .or_insert(out.len());
+            if *index == out.len() {
+                out.push(diag);
+            } else if diag.severity == Severity::Error && out[*index].severity != Severity::Error {
+                out[*index] = diag;
+            }
         }
-    } else {
-        let fallback_key = (
-            code,
-            diag.subcode.clone().unwrap_or_default(),
-            diag.target.clone().unwrap_or_default(),
-            diag.message.clone(),
-        );
-        if deduper.seen_fallback.insert(fallback_key) {
-            out.push(diag);
-        }
+        out
     }
 }
 
@@ -507,10 +531,9 @@ pub fn evaluate_orch_with_cache(
     };
 
     let mut deduper = DiagDeduper::default();
-    let mut all_diags = Vec::new();
 
     for diag in master.diagnostics {
-        append_dedup_diag(&mut all_diags, &mut deduper, "master", diag);
+        deduper.push(0, diag);
     }
 
     let mut verifiers_run = Vec::new();
@@ -518,7 +541,8 @@ pub fn evaluate_orch_with_cache(
     let mut verifiers_skipped = Vec::new();
     let mut verifier_details = Vec::new();
 
-    for kind in VerifierKind::ALL {
+    for (slot, kind) in VerifierKind::ALL.into_iter().enumerate() {
+        let source = slot + 1;
         let tool = kind.tool_name();
 
         if let Some(ref allowed) = only_filter
@@ -566,7 +590,7 @@ pub fn evaluate_orch_with_cache(
                 .iter()
                 .chain(cached.report.warnings.iter())
             {
-                append_dedup_diag(&mut all_diags, &mut deduper, tool, diag.clone());
+                deduper.push(source, diag.clone());
             }
             verifiers_cached.push(String::from(tool));
             verifier_details.push(VerifierExecutionEntry {
@@ -592,7 +616,7 @@ pub fn evaluate_orch_with_cache(
                 let err_cnt = rep.summary.errors;
                 let warn_cnt = rep.summary.warnings;
                 for diag in rep.errors.iter().chain(rep.warnings.iter()) {
-                    append_dedup_diag(&mut all_diags, &mut deduper, tool, diag.clone());
+                    deduper.push(source, diag.clone());
                 }
                 cache.insert(
                     String::from(tool),
@@ -640,42 +664,53 @@ pub fn evaluate_orch_with_cache(
     let mut external_reports_ingested = 0_usize;
     for (idx, ext) in bundle.external_reports.iter().enumerate() {
         external_reports_ingested += 1;
-        let ext_source = format!("external:{idx}");
+        let source = VerifierKind::ALL.len() + 1 + idx;
         let ext_tool = ext.tool.as_deref().unwrap_or("unknown");
         for diag in ext.errors.iter().chain(ext.warnings.iter()) {
-            if let Some(sub) = diag.subcode.as_deref()
-                && !is_registered_subcode(sub)
-            {
-                let orig_target = diag.target.as_deref().unwrap_or("unspecified");
-                append_dedup_diag(
-                    &mut all_diags,
-                    &mut deduper,
-                    &ext_source,
-                    Diagnostic {
-                        code: DiagnosticCode::EvidenceCompleteness,
-                        subcode: None,
-                        severity: Severity::Error,
-                        target: Some(format!("external_reports[{idx}]")),
-                        location: None,
-                        message: format!(
-                            "External report #{idx} (`{ext_tool}`) carries unregistered subcode `{sub}` for target `{orig_target}`."
-                        ),
-                        measured: None,
-                        limit: None,
-                        hint: Some(String::from(
-                            "Use one of the 52 canonical subcodes registered in CONTRACT.md §4 or omit `subcode`.",
-                        )),
-                        suggested_fix: None,
-                    },
-                );
+            if let Some(sub) = diag.subcode.as_deref() {
+                let issue = match registered_code(sub) {
+                    None => Some(format!("unregistered subcode `{sub}`")),
+                    Some(expected) if expected != diag.code => Some(format!(
+                        "subcode `{sub}` under `{}` (expected `{}`)",
+                        diag.code.as_str(),
+                        expected.as_str(),
+                    )),
+                    _ => None,
+                };
+                if let Some(issue) = issue {
+                    let orig_target = diag.target.as_deref().unwrap_or("unspecified");
+                    deduper.push(
+                        source,
+                        Diagnostic {
+                            code: DiagnosticCode::EvidenceCompleteness,
+                            subcode: None,
+                            severity: Severity::Error,
+                            target: Some(format!("external_reports[{idx}]")),
+                            location: None,
+                            message: format!(
+                                "External report #{idx} (`{ext_tool}`) carries {issue} for target `{orig_target}`."
+                            ),
+                            measured: None,
+                            limit: None,
+                            hint: Some(String::from(
+                                "Use the canonical code and subcode pairing from CONTRACT.md §4 or omit `subcode`.",
+                            )),
+                            suggested_fix: None,
+                        },
+                    );
+                }
             }
-            append_dedup_diag(&mut all_diags, &mut deduper, &ext_source, diag.clone());
+            deduper.push(source, diag.clone());
         }
     }
 
     let elapsed_total_ms = total_start.elapsed().as_millis() as u64;
-    let mut report =
-        VerifierReport::from_diagnostics(TOOL_NAME, strict, Some(elapsed_total_ms), all_diags);
+    let mut report = VerifierReport::from_diagnostics(
+        TOOL_NAME,
+        strict,
+        Some(elapsed_total_ms),
+        deduper.finish(),
+    );
 
     let delta = compute_delta(prev_report, &report);
 
@@ -729,6 +764,17 @@ pub fn evaluate_orch_with_cache(
     report
         .facts
         .insert(String::from("source_sha256"), json!(master.source_sha256));
+    if let Some(sec) = cache.get(VerifierKind::SecArch.tool_name())
+        && verifier_details
+            .iter()
+            .any(|entry| entry.verifier == VerifierKind::SecArch && entry.status == "ran")
+    {
+        for key in ["blob_disclosures", "allowed_by_tier"] {
+            if let Some(fact) = sec.report.facts.get(key) {
+                report.facts.insert(String::from(key), fact.clone());
+            }
+        }
+    }
     report.facts.insert(
         String::from("lockfile_status"),
         json!(master.lockfile_status),
