@@ -1,0 +1,1302 @@
+#!/usr/bin/env python3
+"""Screen the filled Rev B PCB independently of the router and its reports.
+
+Run with uv run --frozen python. Distances are mm, resistances mOhm. Each
+connected filled polygon is one ideal node. This deliberately optimistic
+screen cannot certify plane spreading, thermal rise, impedance or EMI.
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+from collections import defaultdict
+from dataclasses import dataclass, field
+from functools import cached_property
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+import sys
+
+import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.sparse.linalg import splu
+from scipy.spatial import cKDTree
+
+BASE = Path(__file__).resolve().parents[1] / "designs/phase4a-carrier"
+PCB = BASE / "kicad-revb/openphone-v1-phase4a-revb.kicad_pcb"
+INTENT = BASE / "rev-b-release/electrical-intent.json"
+LAYERS = ("F.Cu", *(f"In{i}.Cu" for i in range(1, 7)), "B.Cu")
+DIELECTRIC = (0.065, 0.175, 0.215, 0.380, 0.215, 0.175, 0.065)
+Z = np.cumsum([0.0, *(h + 0.035 for h in DIELECTRIC)])
+SHEET = 1.72e-8 / 35e-6 * 1000
+EPS = 1e-7
+BUCKS = {
+    1: ((50, 51), "VDD_CPU_BIG_0V85_PRE", 2.6),
+    2: ((35, 36), "VDD_LOGIC_0V75_PRE", 3.0),
+    4: ((23,), "VDD_3V3_IO", 0.760),
+    5: ((44,), "VDD_DDR_VDD2_1V1", 1.35),
+    6: ((29,), "VDD_CAM_2V8_PRE", 0.354),
+    7: ((47,), "VDD_DDR_VDDQ_0V6", 0.600),
+    8: ((6,), "1V8_AON", 0.772),
+    9: ((68,), "VDD_CAM_1V2_PRE", 0.309),
+}
+VBUS = dict(
+    rail_id="VBUS_USB_C",
+    source_ref="J1",
+    sinks=["U6", "U7"],
+    v_nom_v=5.0,
+    i_rated_ma=3000.0,
+    load_ma_steady=1500.0,
+    load_ma_burst=2500.0,
+    max_ir_drop_pct=3.0,
+)
+Point = tuple[float, float]
+
+
+def parse(text):
+    """KiCad S-expressions. Collapse long coordinate lists before tokenization."""
+    polygons = []
+
+    def packed(match):
+        body = match[1].replace("(xy", " ").replace(")", " ")
+        polygons.append(np.fromstring(body, sep=" ").reshape(-1, 2))
+        return f"(points_array {len(polygons) - 1})"
+
+    text = re.sub(r"\(pts\s*((?:\(xy\s+[^()]+\)\s*)+)\)", packed, text)
+    stack = [[]]
+    for token in re.findall(r'"(?:[^"\\]|\\.)*"|[()]|[^()"\s]+', text):
+        if token == "(":
+            stack.append([])
+        elif token == ")":
+            item = stack.pop()
+            stack[-1].append(item)
+        else:
+            stack[-1].append(token[1:-1] if token.startswith('"') else token)
+    if len(stack) != 1 or len(stack[0]) != 1 or stack[0][0][0] != "kicad_pcb":
+        raise ValueError("expected one balanced KiCad PCB")
+    return stack[0][0], polygons
+
+
+def children(node, tag):
+    return (x for x in node if isinstance(x, list) and x and x[0] == tag)
+
+
+def values(node, tag):
+    return next(children(node, tag), [])[1:]
+
+
+def point(node, tag):
+    x, y = values(node, tag)[:2]
+    return float(x), float(y)
+
+
+def transform(origin, rotation, xy):
+    a = math.radians(rotation)
+    c, s = math.cos(a), math.sin(a)
+    return (round(origin[0] + xy[0] * c + xy[1] * s, 7), round(origin[1] + xy[1] * c - xy[0] * s, 7))
+
+
+@dataclass(frozen=True)
+class Pad:
+    name: str
+    net: str
+    xy: Point
+    size: Point
+    shape: str
+    layers: tuple
+    angle: float = 0.0
+    drill: float = 0.0
+    ratio: float = 0.0
+
+    def touches(self, xy, radius):
+        x, y = transform((0, 0), -self.angle, (xy[0] - self.xy[0], xy[1] - self.xy[1]))
+        w, h = self.size
+        corner = min(w, h) * (0.5 if self.shape in ("circle", "oval") else self.ratio)
+        return (
+            math.hypot(max(0, abs(x) - w / 2 + corner), max(0, abs(y) - h / 2 + corner)) <= corner + radius + EPS
+        )
+
+
+@dataclass(frozen=True)
+class Trace:
+    a: Point
+    b: Point
+    width: float
+    layer: int
+
+    @property
+    def length(self):
+        return math.dist(self.a, self.b)
+
+
+@dataclass(frozen=True)
+class Via:
+    xy: Point
+    size: float
+    drill: float
+    lo: int
+    hi: int
+    micro: bool = False
+
+
+@dataclass
+class Polygon:
+    layer: int
+    xy: np.ndarray
+
+    @cached_property
+    def edges(self):
+        a, b = self.xy, np.roll(self.xy, -1, axis=0)
+        return a[:, 0], a[:, 1], b[:, 0], b[:, 1]
+
+    def distance(self, xy):
+        """Minimum distance to filled copper, including hole contours and via tangency."""
+        x, y = xy
+        a, b, c, d = self.edges
+        crossing = (b > y) != (d > y)
+        xx = a[crossing] + (y - b[crossing]) * (c[crossing] - a[crossing]) / (d[crossing] - b[crossing])
+        if np.count_nonzero(xx > x) % 2:
+            return 0.0
+        dx, dy = c - a, d - b
+        t = np.clip(((x - a) * dx + (y - b) * dy) / np.maximum(dx * dx + dy * dy, 1e-30), 0, 1)
+        return float(np.sqrt(np.min((a + t * dx - x) ** 2 + (b + t * dy - y) ** 2)))
+
+
+@dataclass
+class Copper:
+    pads: list[Pad] = field(default_factory=list)
+    traces: list[Trace] = field(default_factory=list)
+    vias: list[Via] = field(default_factory=list)
+    fills: list[Polygon] = field(default_factory=list)
+
+    @property
+    def length(self):
+        return sum(t.length for t in self.traces)
+
+    def pins(self, ref):
+        return list(dict.fromkeys(p.name for p in self.pads if p.name.split(".")[0] == ref))
+
+
+class Board:
+    def __init__(self, text):
+        tree, polygons = parse(text)
+        self.nets = defaultdict(Copper)
+        self.pads = {}
+        self.courtyards = {}
+        self.land_shapes = defaultdict(dict)
+        self.graphs = {}
+        self.errors = []
+        self.results = {}
+        self.sha = hashlib.sha256(text.encode()).hexdigest()
+        ids = {n[1]: n[2] for n in children(tree, "net")}
+        if next(children(tree, "arc"), None):
+            raise ValueError("copper arcs require arc extraction")
+        stack = values(values(tree, "setup"), "stackup")
+        layers = list(children(stack, "layer"))
+        cu = [(x[1], float(values(x, "thickness")[0])) for x in layers if x[1] in LAYERS]
+        die = [float(values(x, "thickness")[0]) for x in layers if x[1].startswith("dielectric")]
+        self.check(
+            cu == [(layer, 0.035) for layer in LAYERS] and tuple(die) == DIELECTRIC,
+            "stack",
+            "unexpected thickness or layer order",
+        )
+        for fp in children(tree, "footprint"):
+            ref = next(p[2] for p in children(fp, "property") if p[1] == "Reference")
+            origin = point(fp, "at")
+            rot = float((values(fp, "at") + [0])[2])
+            for rect in children(fp, "fp_rect"):
+                if values(rect, "layer")[0].endswith(".CrtYd"):
+                    a, b = point(rect, "start"), point(rect, "end")
+                    center = transform(origin, rot, tuple((x + y) / 2 for x, y in zip(a, b)))
+                    self.courtyards[ref] = (center, min(abs(x - y) for x, y in zip(a, b)) / 2)
+            for item in children(fp, "pad"):
+                if not values(item, "net"):
+                    continue
+                net = ids[values(item, "net")[0]]
+                names = values(item, "layers")
+                span = tuple(i for i, layer in enumerate(LAYERS) if layer in names or "*.Cu" in names)
+                if not span:
+                    continue
+                xy = transform(origin, rot, point(item, "at"))
+                drill = (values(item, "drill") or [0])[0]
+                pad = Pad(
+                    ref + "." + item[1],
+                    net,
+                    xy,
+                    point(item, "size"),
+                    item[3],
+                    span,
+                    float((values(item, "at") + [0])[2]),
+                    float(drill) if drill != "oval" else 0.0,
+                    float((values(item, "roundrect_rratio") or [0])[0]),
+                )
+                self.nets[net].pads.append(pad)
+                self.pads.setdefault(pad.name, pad)
+                if ref in ("J10", "J11") and item[1] == "1":
+                    for layer in span:
+                        self.land_shapes[ref][layer] = (pad.shape, *pad.size)
+                    for spec in children(values(item, "padstack"), "layer"):
+                        if spec[1] in LAYERS and values(spec, "size"):
+                            self.land_shapes[ref][LAYERS.index(spec[1])] = (
+                                (values(spec, "shape") or [item[3]])[0],
+                                *point(spec, "size"),
+                            )
+                    if values(item, "remove_unused_layers") == ["yes"]:
+                        for layer in range(1, 7):
+                            self.land_shapes[ref].pop(layer, None)
+        for item in children(tree, "segment"):
+            self.nets[ids[values(item, "net")[0]]].traces.append(
+                Trace(
+                    point(item, "start"),
+                    point(item, "end"),
+                    float(values(item, "width")[0]),
+                    LAYERS.index(values(item, "layer")[0]),
+                )
+            )
+        for item in children(tree, "via"):
+            lo, hi = sorted(map(LAYERS.index, values(item, "layers")))
+            self.nets[ids[values(item, "net")[0]]].vias.append(
+                Via(
+                    point(item, "at"),
+                    float(values(item, "size")[0]),
+                    float(values(item, "drill")[0]),
+                    lo,
+                    hi,
+                    item[1] == "micro",
+                )
+            )
+        for zone in children(tree, "zone"):
+            if not values(zone, "net"):
+                continue
+            net = ids[values(zone, "net")[0]]
+            for fill in children(zone, "filled_polygon"):
+                xy = polygons[int(values(fill, "points_array")[0])]
+                self.nets[net].fills.append(Polygon(LAYERS.index(values(fill, "layer")[0]), xy))
+        self.check({p.layer for p in self.nets["GND"].fills} >= {1, 6}, "stack", "missing GND fills")
+
+    def check(self, ok, code, detail):
+        if not ok:
+            self.errors.append(f"{code} {detail}")
+
+    def graph(self, net):
+        if net not in self.graphs:
+            self.graphs[net] = Network(self.nets[net])
+        return self.graphs[net]
+
+    def measure(self, net, sources, sinks, code="M2C-2", loads=None):
+        try:
+            return self.graph(net).solve(sources, sinks, loads)
+        except ValueError as exc:
+            self.check(False, code, f"{net} {exc}")
+            return None
+
+
+def ampacity(area, inner):
+    """IPC-2221 screening curve, area in square mm converted to square mil."""
+    return (0.024 if inner else 0.048) * 20**0.44 * (area / 0.0254**2) ** 0.725
+
+
+class Network:
+    """Union ideal contacts, split traces at taps, then solve the grounded Laplacian."""
+
+    def __init__(self, copper):
+        parent, nodes, edges = {}, defaultdict(dict), []
+
+        def find(k):
+            parent.setdefault(k, k)
+            while k != parent[k]:
+                parent[k] = parent[parent[k]]
+                k = parent[k]
+            return k
+
+        def join(a, b):
+            parent[find(a)] = find(b)
+
+        def contact(layer, xy, radius):
+            locations = nodes[layer]
+            locations[xy] = max(locations.get(xy, 0.0), radius)
+            return layer, xy
+
+        for via in copper.vias:
+            area = math.pi * via.drill * (0.020 if via.micro else 0.025)
+            previous = contact(via.lo, via.xy, via.size / 2)
+            for i in range(via.lo + 1, via.hi + 1):
+                b = contact(i, via.xy, via.size / 2)
+                edges.append(
+                    (
+                        previous,
+                        b,
+                        0.0172 * (Z[i] - Z[i - 1]) / area,
+                        ampacity(area, True),
+                        f"via {via.drill:g} mm {via.xy} {LAYERS[i - 1]}-{LAYERS[i]}",
+                    )
+                )
+                previous = b
+        for pad in copper.pads:
+            for layer in pad.layers:
+                join(pad.name, contact(layer, pad.xy, 0))
+        by_layer = defaultdict(list)
+        for t in copper.traces:
+            by_layer[t.layer].append(t)
+            for xy in (t.a, t.b):
+                contact(t.layer, xy, t.width / 2)
+        for layer, locations in nodes.items():
+            pts = list(locations)
+            radii = list(locations.values())
+            tree = cKDTree(pts)
+            rmax = max(radii)
+            for p in copper.pads:
+                if layer in p.layers:
+                    for i in tree.query_ball_point(p.xy, math.hypot(*p.size) / 2 + rmax + EPS):
+                        if p.touches(pts[i], radii[i]):
+                            join(p.name, (layer, pts[i]))
+            for via in copper.vias:
+                if via.lo <= layer <= via.hi:
+                    for i in tree.query_ball_point(via.xy, via.size / 2 + rmax + EPS):
+                        if math.dist(pts[i], via.xy) <= via.size / 2 + radii[i] + EPS:
+                            join((layer, via.xy), (layer, pts[i]))
+            for j, poly in enumerate(copper.fills):
+                if poly.layer != layer:
+                    continue
+                for xy, r in locations.items():
+                    if poly.distance(xy) <= r + EPS:
+                        join(("fill", j), (layer, xy))
+            for t in by_layer[layer]:
+                x, y = t.a
+                dx, dy = t.b[0] - x, t.b[1] - y
+                length = t.length
+                if not length:
+                    continue
+                dx, dy = dx / length, dy / length
+                cuts = [(0.0, t.a), (length, t.b)]
+                mid = ((x + t.b[0]) / 2, (y + t.b[1]) / 2)
+                for i in tree.query_ball_point(mid, length / 2 + rmax + t.width / 2):
+                    q = pts[i]
+                    if q in (t.a, t.b):
+                        continue
+                    a, b = q[0] - x, q[1] - y
+                    s = min(length, max(0.0, a * dx + b * dy))
+                    if math.hypot(a - s * dx, b - s * dy) <= radii[i] + t.width / 2 + EPS:
+                        cuts.append((s, q))
+                cuts.sort()
+                for (u, a), (v, b) in zip(cuts, cuts[1:]):
+                    if v - u < EPS:
+                        join((layer, a), (layer, b))
+                    else:
+                        edges.append(
+                            (
+                                (layer, a),
+                                (layer, b),
+                                SHEET * (v - u) / t.width,
+                                ampacity(t.width * 0.035, layer not in (0, 7)),
+                                f"{LAYERS[layer]} {t.width:g} mm {a} to {b}",
+                            )
+                        )
+        self.ends = {p.name: find(p.name) for p in copper.pads}
+        self.edges = [(find(a), find(b), r, cap, label) for a, b, r, cap, label in edges if find(a) != find(b)]
+        self.residual = 0.0
+
+    def solve(self, sources, sinks, loads=None):
+        """Unit current at each sink, with the connected source pins at zero V.
+
+        The diagonal gives the resistance to each pad. The full transfer matrix
+        also gives the minimum drop when receivers are ideally shorted together.
+        Optional loads are in amperes and use the actual branch currents.
+        """
+        if not sources or not sinks:
+            raise ValueError("missing source or sink")
+        missing = set(sources).union(sinks) - self.ends.keys()
+        if missing:
+            raise ValueError("missing pads " + ", ".join(sorted(missing)))
+        numbering = {self.ends[p]: 0 for p in sources}
+        n = 1
+        for a, b, *_ in self.edges:
+            for p in (a, b):
+                if p not in numbering:
+                    numbering[p] = n
+                    n += 1
+        at = np.array([numbering.get(self.ends[p], -1) for p in sinks])
+        a = np.array([numbering[e[0]] for e in self.edges], dtype=int)
+        b = np.array([numbering[e[1]] for e in self.edges], dtype=int)
+        g = np.array([1 / e[2] for e in self.edges])
+        mat = coo_matrix((np.r_[g, g, -g, -g], (np.r_[a, b, a, b], np.r_[a, b, b, a])), shape=(n, n)).tocsc()
+        _, component = connected_components(mat, directed=False)
+        bad = [p for p, i in zip(sinks, at) if i < 0 or component[i] != component[0]]
+        if bad:
+            raise ValueError("open to " + ", ".join(bad))
+        active = np.flatnonzero(component == component[0])[1:]
+        rhs = np.zeros((n, len(at)))
+        rhs[at, np.arange(len(at))] = 1
+        rhs[0] -= 1
+        v = np.zeros_like(rhs)
+        if len(active):
+            lap = mat[active, :][:, active].tocsc()
+            factor = splu(lap)
+            v[active] = factor.solve(rhs[active])
+            v[active] += factor.solve(rhs[active] - lap @ v[active])
+        residual = float(np.max(np.abs(mat @ v - rhs)))
+        self.residual = max(residual, self.residual)
+        if not residual < 1e-9:
+            raise ValueError(f"KCL residual {residual:g} A")
+        transfer = v[at]
+        diagonal = np.diag(transfer)
+        shorted = 0.0 if 0 in at else 1 / float(np.linalg.pinv(transfer, hermitian=True).sum())
+        out = dict(
+            r_mohm=dict(zip(sinks, diagonal.tolist())),
+            shorted_mohm=shorted,
+            worst_mohm=float(max(diagonal)),
+            kcl_a=residual,
+        )
+        if loads is not None:
+            volts = v @ np.array(loads)
+            amps = np.abs((volts[a] - volts[b]) * g)
+            out["overloads"] = [
+                dict(path=e[4], current_a=float(i), limit_a=e[3])
+                for i, e in zip(amps, self.edges)
+                if i > e[3] + EPS
+            ]
+        return out
+
+
+def check_bucks(b):
+    rows = {}
+    for i, (pins, rail, amps) in BUCKS.items():
+        net, part = f"U5_SW{i}", f"L_BUCK{i}"
+        sources = [f"U5.{p}" for p in pins]
+        targets = sources + [part + ".1"]
+        expected = {**dict.fromkeys(targets, net), part + ".2": rail}
+        if i in (6, 9):
+            expected["U5.30" if i == 6 else "U5.67"] = rail
+        actual = {pin: b.pads[pin].net if pin in b.pads else None for pin in expected}
+        c = b.nets[net]
+        correct = actual == expected and set(p.name for p in c.pads) == set(targets)
+        b.check(correct, "U5", f"{part} switch/output topology {actual}")
+        b.check(0 < c.length <= 3.5 + EPS, "U5", f"{net} {c.length:.4f} mm, require (0,3.5]")
+        rows[part] = dict(pin_nets=actual, switch_mm=c.length, topology_ok=correct)
+        if correct:
+            rows[part]["dc"] = feed(b, net, sources, [part + ".1"], [amps])
+    b.results["bucks"] = rows
+
+
+def feed(b, net, sources, sinks, amps):
+    row = b.measure(net, sources, sinks, loads=amps)
+    if row and row["overloads"]:
+        worst = max(row["overloads"], key=lambda x: x["current_a"] / x["limit_a"])
+        b.check(
+            False,
+            "M2C-2",
+            f"{net} {worst['path']} {worst['current_a']:.3f} A > "
+            f"{worst['limit_a']:.3f} A ({len(row['overloads'])} overloaded sections)",
+        )
+    return row
+
+
+def check_feeds(b):
+    feeds = {
+        "VBUS_USB_C": (b.nets["VBUS_USB_C"].pins("J1"), ["U6.1"], [2.5]),
+        "U6_SW": (["U6.19", "U6.20"], ["L4.1"], [2.5]),
+        "BB_SW1": (["U9.8"], ["L_BB.1"], [5.14]),
+        "BB_SW2": (["U9.10"], ["L_BB.2"], [5.14]),
+        "VSYS_NVDC": (["RS1.2"], ["U9.7"], [5.14]),
+        "VBAT_PACK": (["J12.1"], ["U6.13", "U6.14"], [3.8, 3.8]),
+    }
+    b.results["feeds"] = {net: feed(b, net, *args) for net, args in feeds.items()}
+
+
+def check_sense(b):
+    net = "VDD_USB3_PHY_0V85"
+    ball, tap = "U1.J36", "R_U51_FB_UP.1"
+    path = b.measure(net, ["FB_J36.2"], [ball, tap], "M2C-3")
+    shared = b.measure(net, [tap], [ball], "M2C-3")
+    result = {}
+    if path and shared:
+        r = (path["r_mohm"][ball] + shared["worst_mohm"] - path["r_mohm"][tap]) / 2
+        result["J36"] = dict(post_sense_mohm=r, drop_mv=0.15 * r, min_ball_v=0.84673 - 0.00015 * r)
+        b.check(-EPS <= r <= 25.0 + EPS, "M2C-3", f"U1.J36 post-sense {r:.4f} mOhm > 25")
+    for name, ic, top, bottom, output in [
+        ("U9_FB", "U9.14", "R_FB_UP", "R_FB_BT", "U9.11"),
+        ("U29_FB", "U29.4", "R1", "R2", "U29.6"),
+        ("PMIC_FB6", "U5.31", "R31", "R32", "U5.30"),
+        ("PMIC_FB9", "U5.66", "R33", "R34", "U5.67"),
+    ]:
+        divider = [top + ".2", bottom + ".1"]
+        b.check(
+            {p.name for p in b.nets[name].pads} == {ic, *divider}
+            and bottom + ".2" in b.pads
+            and b.pads[bottom + ".2"].net == "GND",
+            "M2C-3",
+            name + " divider topology",
+        )
+        upper = b.pads.get(output)
+        result[name] = dict(
+            divider=b.measure(name, [ic], divider, "M2C-3"),
+            output_tap=b.measure(upper.net if upper else "", [output], [top + ".1"], "M2C-3"),
+        )
+    b.results["sense"] = result
+
+
+def check_rails(b, intent):
+    declared = {r["rail_id"]: r for r in intent["power_rails"]}
+    b.check(len(declared) == len(intent["power_rails"]) == 22, "M2C-2", "expected 22 unique rails")
+    b.check("VBUS_USB_C" in declared, "M2C-2", "VBUS_USB_C undeclared")
+    # Still evaluate the physical feed on an old board that omitted it.
+    usb = declared.setdefault("VBUS_USB_C", VBUS)
+    for k, v in VBUS.items():
+        if isinstance(v, float):
+            b.check(usb.get(k) == v, "M2C-2", "VBUS_USB_C " + k)
+    rows = {}
+    series = {
+        "VSYS_NVDC": ("VSYS_NVDC_PRE", ["U6.15", "U6.16"], "RS1"),
+        "VCC_BB_3V7": ("VCC_BB_3V7_PRE", ["U9.11", "U9.12", "U9.13"], "RS2"),
+        "VDD_CPU_BIG_0V85": ("VDD_CPU_BIG_0V85_PRE", None, "RS3"),
+        "VDD_LOGIC_0V75": ("VDD_LOGIC_0V75_PRE", None, "RS4"),
+        "VDD_USB3_PHY_1V8": ("PLDO2", ["U5.58"], "FB_H34"),
+        "VDD_USB3_PHY_0V85": ("U51_OUT", ["U51.10", "U51.11"], "FB_J36"),
+    }
+
+    # Do not count VOUT sense pins as additional sources. On an uncorrected
+    # board explicitly measure from the SW pins for baseline comparison only.
+    def buck_source(net):
+        for i, (pins, rail, _) in BUCKS.items():
+            if net == rail:
+                part = f"L_BUCK{i}.2"
+                return [part] if part in b.pads else [f"U5.{k}" for k in pins]
+        return []
+
+    for name, r in declared.items():
+        c = b.nets[name]
+        src = buck_source(name) or c.pins(r["source_ref"].split(".")[-1])
+        row = rows[name] = dict(missing_sinks=[], max_ir_drop_pct=r["max_ir_drop_pct"])
+        pre = 0.0
+        if name in series:
+            before, pins, part = series[name]
+            leg = b.measure(before, pins or buck_source(before), [part + ".1"])
+            row["pre"] = leg
+            if not leg:
+                continue
+            pre, src = leg["worst_mohm"], [part + ".2"]
+        sinks = []
+        for target in r["sinks"]:
+            pads = c.pins(target.split(".")[-1])
+            if not pads:
+                row["missing_sinks"].append(target)
+                b.check(False, "M2C-2", f"{name} has no copper pad at declared load {target}")
+            sinks.extend(pads)
+        row["sources"] = src
+        post = b.measure(name, src, sinks)
+        if not post:
+            continue
+        row["post"] = post
+        worst = pre + post["worst_mohm"]
+        row["source_to_pad_mohm"] = {p: v + pre for p, v in post["r_mohm"].items()}
+        row["all_sinks_shorted_mohm"] = pre + post["shorted_mohm"]
+        row["worst_source_to_pad_mohm"] = worst
+        if name == "VDD_USB3_PHY_0V85":
+            if "J36" not in b.results["sense"]:
+                continue
+            worst = b.results["sense"]["J36"]["post_sense_mohm"]
+        row["r_path_mohm"] = worst
+        row["drop_pct"] = worst * r["load_ma_burst"] / 10000 / r["v_nom_v"]
+        b.check(
+            row["drop_pct"] <= r["max_ir_drop_pct"] + EPS,
+            "M2C-2",
+            f"{name} worst {worst:.3f} mOhm {row['drop_pct']:.3f}% > {r['max_ir_drop_pct']}%",
+        )
+        if name == "VBUS_USB_C":
+            b.check(worst <= 25 + EPS, "M2C-2", f"VBUS_USB_C {worst:.3f} mOhm > 25")
+        if name == "1V8_AON":
+            for pin in ("U51.1", "U51.2"):
+                if pin not in post["r_mohm"]:
+                    b.check(False, "M2C-2", "1V8_AON missing " + pin)
+                    continue
+                drop = 0.1553 * post["r_mohm"][pin]
+                row[pin + "_mv"] = drop
+                b.check(drop <= 35 + EPS, "M2C-2", f"{pin} {drop:.3f} mV > 35")
+    b.results["rails"] = rows
+
+
+def placement_bound(b):
+    """Minimax lower bound for two switch paths, independent of translation and rotation.
+
+    The courtyard inscribed disks require center offset |d| >= r1+r2.
+    The pair of pad-center vectors is d +/- (u-v), where u and v span
+    half each pad pitch. Mean squared length is |d|^2 + |u-v|^2, so at
+    least one leg is as long as the RMS. Account for off-center pads too.
+    """
+    pairs = (("U9.8", "U9.10"), ("L_BB.1", "L_BB.2"))
+    if not {"L_BB", "U9"} <= b.courtyards.keys() or not all(p in b.pads for pair in pairs for p in pair):
+        b.check(False, "M2C-5", "missing switch footprints or rectangular courtyards")
+        return
+    radii, offsets, pitches = [], [], []
+    for ref, (a, c) in zip(("U9", "L_BB"), pairs):
+        center, radius = b.courtyards[ref]
+        x, y = b.pads[a].xy, b.pads[c].xy
+        radii.append(radius)
+        offsets.append(math.dist(center, tuple((i + j) / 2 for i, j in zip(x, y))))
+        pitches.append(math.dist(x, y))
+    delta = max(0.0, sum(radii) - sum(offsets))
+    mismatch = abs(pitches[0] - pitches[1]) / 2
+    minimum = math.hypot(delta, mismatch)
+    max_spacing = math.sqrt(4.5**2 - mismatch**2) if mismatch <= 4.5 else None
+    b.results["switch_geometry"] = dict(
+        courtyard_inradii_mm=radii,
+        pad_pitches_mm=pitches,
+        min_midpoint_spacing_mm=delta,
+        max_spacing_for_limit_mm=max_spacing,
+        lower_bound_longer_leg_mm=minimum,
+        limit_mm=4.5,
+    )
+    b.check(
+        minimum <= 4.5 + EPS, "M2C-5", f"U9/L_BB same-side minimum longer pad-center path {minimum:.6f} mm > 4.5"
+    )
+
+
+def check_passives(b):
+    rows = {}
+
+    def check(pin, pad, limit, *, same_layer=False, via_part=None):
+        key = f"{pin}-{pad}"
+        if pin not in b.pads or pad not in b.pads:
+            b.check(False, "M2C-5", key + " missing")
+            return
+        p, q = b.pads[pin], b.pads[pad]
+        d = math.dist(p.xy, q.xy)
+        b.check(d <= limit + EPS, "M2C-5", f"{key} {d:.3f} mm > {limit}")
+        legs = [(pin, pad)] if not via_part else [(pin, via_part + ".1"), (via_part + ".2", pad)]
+        row = rows[key] = dict(distance_mm=d, limit_mm=limit)
+        resistance = 0.0
+        for a, c in legs:
+            if a not in b.pads:
+                b.check(False, "M2C-5", a + " missing")
+                return
+            net = b.pads[a].net
+            dc = b.measure(net, [a], [c], "M2C-5")
+            if not dc:
+                return
+            resistance += dc["worst_mohm"]
+            if same_layer:
+                cu = b.nets[net]
+                front = Copper(
+                    [p for p in cu.pads if 0 in p.layers],
+                    [t for t in cu.traces if t.layer == 0],
+                    [],
+                    [f for f in cu.fills if f.layer == 0],
+                )
+                try:
+                    r = Network(front).solve([a], [c])["worst_mohm"]
+                    row["front_mohm"] = row.get("front_mohm", 0) + r
+                except ValueError:
+                    b.check(False, "M2C-5", key + " no F.Cu path")
+        row["r_mohm"] = resistance
+        if pin == "U3.30":
+            b.check(row.get("front_mohm", math.inf) <= 10 + EPS, "M2C-5", key + " VCAP exceeds F.Cu budget")
+            row["esr_budget_exclusive_mohm"] = 20 - resistance
+
+    check("U3.30", "C_U3_VCAP.1", 2.5, same_layer=True)
+    for number in (1, 2):
+        check("U9.18", f"C_U9_VCC{number}.1", 3.5, same_layer=True)
+        check(f"U9.{21 - number}", f"C_U9_BOOT{number}.1", 3.5, same_layer=True)
+        check(f"U9.{6 + 2 * number}", f"L_BB.{number}", 4.5, same_layer=True)
+    for suffix in ("1", "2", "_HF"):
+        check("U9.7", f"C_U9_IN{suffix}.1", 3.5 if suffix == "_HF" else 4.5, same_layer=True)
+    for number in (1, 2, 3):
+        check("U9.11", f"C_BB_OUT{number}.1", 4.5, same_layer=True)
+    for a, c in [
+        ("15", "R_COMP_U9.1"),
+        ("15", "C_HF_U9.1"),
+        ("17", "C_COMP_U9.2"),
+        ("14", "R_FB_UP.2"),
+        ("14", "R_FB_BT.1"),
+    ]:
+        check("U9." + a, c, 4.5, same_layer=True)
+    check("U6.23", "C72.1", 3.5)
+    for pin in ("19", "20"):
+        check("U6." + pin, "L4.1", 4.0)
+    for i, (pins, _, _) in BUCKS.items():
+        for pin in pins:
+            check(f"U5.{pin}", f"L_BUCK{i}.1", 4.5)
+    check("U51.10", "C_U51_OUT.1", 3.5)
+    check("U51.9", "C_U51_FF.2", 3.5)
+    for pad in ("C_J36_100N.1", "D6.2"):
+        check("U51.10", pad, 4.5, via_part="FB_J36")
+    b.results["passives"] = rows
+    placement_bound(b)
+
+
+def line_distance(p, t):
+    x, y = t.a
+    dx, dy = t.b[0] - x, t.b[1] - y
+    s = min(1.0, max(0.0, ((p[0] - x) * dx + (p[1] - y) * dy) / max(t.length**2, 1e-30)))
+    return math.hypot(p[0] - x - s * dx, p[1] - y - s * dy)
+
+
+def front_distance(c, xy):
+    return min(
+        [line_distance(xy, t) - t.width / 2 for t in c.traces if t.layer == 0]
+        + [f.distance(xy) for f in c.fills if f.layer == 0],
+        default=math.inf,
+    )
+
+
+def check_coupon(b):
+    # Read literal assignments only. Never execute the solver during an offline audit.
+    source = BASE / "rev-b-release/rf/openems_gcpw_sma_launch.py"
+    constants = {}
+    for item in ast.parse(source.read_text()).body:
+        if not isinstance(item, ast.Assign):
+            continue
+        try:
+            val = ast.literal_eval(item.value)
+        except (TypeError, ValueError):
+            continue
+        target = item.targets[0]
+        if isinstance(target, ast.Tuple):
+            constants.update((n.id, v) for n, v in zip(target.elts, val))
+        elif isinstance(target, ast.Name):
+            constants[target.id] = val
+    for name, v in dict(
+        WIDTH=0.120,
+        GAP=0.150,
+        TOP_PAD_RADIUS=0.95,
+        BOTTOM_PAD_RADIUS=0.90,
+        PIN_RADIUS=0.7,
+        ANTIPAD_RADIUS=2.42,
+        TAPER_ROOT_X=0.82,
+        TAPER_ROOT_HALF=0.42,
+        MATCH_START=1.17,
+        MATCH_STOP=2.15,
+        MATCH_HALF=0.27,
+        TRACE_START=2.65,
+        VIA_Y=0.53,
+        VIA_PITCH=0.75,
+        VIA_DRILL=0.2,
+        VIA_PAD=0.4,
+    ).items():
+        b.check(constants.get(name) == v, "M2C-1", "coupon constant " + name)
+
+
+def launch(b, ref, net):
+    c, ground = b.nets[net], b.nets["GND"]
+    p = b.pads.get(ref + ".1")
+    if not p or p.net != net or not c.traces:
+        b.check(False, "M2C-1", ref + " missing signal pad or traces")
+        return {}
+
+    def require(ok, detail):
+        b.check(ok, "M2C-1", ref + " " + detail)
+
+    origin = p.xy
+    lands = b.land_shapes[ref]
+    require(
+        lands == {0: ("circle", 1.9, 1.9), 7: ("circle", 1.8, 1.8)} and p.drill == 1.4,
+        "signal lands must be round 0.95/0.90 mm radii, no inner lands",
+    )
+    planes = {}
+    for layer in (1, 4, 5, 6, 7):
+        distances = [
+            f.distance(origin) for name, cu in b.nets.items() if name != net for f in cu.fills if f.layer == layer
+        ]
+        r = min(distances, default=None)
+        planes[LAYERS[layer]] = r
+        require(
+            (r is None and layer not in (1, 6)) or (r is not None and r >= 2.42 - EPS),
+            f"{LAYERS[layer]} antipad {r} mm, need >=2.42",
+        )
+    row = dict(
+        net=net,
+        lands=lands,
+        plane_clearance_mm=planes,
+        total_mm=c.length,
+        off_front_mm=sum(t.length for t in c.traces if t.layer != 0),
+        widths_mm=sorted(set(t.width for t in c.traces)),
+        fence_vias=0,
+    )
+    require(not c.vias and row["off_front_mm"] == 0, "RF must stay on F.Cu")
+    # Recover launch axis from the start of the uniform line.
+    starts = [q for t in c.traces if t.layer == 0 for q in (t.a, t.b) if abs(math.dist(q, origin) - 2.65) <= 0.005]
+    require(bool(starts), "no taper terminating at 2.65 mm")
+    widths_ok = True
+    for t in c.traces:
+        far = max(math.dist(q, origin) for q in (t.a, t.b))
+        if far > 2.655:
+            widths_ok &= abs(t.width - 0.120) <= 0.005 + EPS
+        elif not (0.115 - EPS <= t.width <= 0.84 + EPS):
+            widths_ok = False
+    require(widths_ok, "RF width outside coupon")
+    if not starts:
+        require(False, "no launch axis for ground fence or coplanar gaps")
+        return row
+    a = math.atan2(starts[0][1] - origin[1], starts[0][0] - origin[0])
+
+    def coord(x, y):
+        return transform(origin, -math.degrees(a), (x, y))
+
+    # Sample both sides of the taper and the two coplanar ground edges.
+    taper, gap = True, True
+    for x in np.linspace(0.84, 2.65, 47):
+        half = np.interp(x, [0.82, 1.17, 2.15, 2.65], [0.42, 0.27, 0.27, 0.06])
+        for sign in (-1, 1):
+            inside = coord(x, sign * (half - 0.005))
+            outside = coord(x, sign * (half + 0.005))
+            taper &= front_distance(c, inside) <= EPS and front_distance(c, outside) > EPS
+            if x > 1.5:
+                gap &= (
+                    front_distance(ground, coord(x, sign * (half + 0.145))) > EPS
+                    and front_distance(ground, coord(x, sign * (half + 0.155))) <= EPS
+                )
+    require(taper, "0.54 mm matching section or taper absent")
+    for t in c.traces:
+        if t.layer or abs(t.width - 0.12) > 0.005 + EPS or not t.length:
+            continue
+        for s in np.linspace(0.0, 1.0, max(3, math.ceil(t.length / 0.1) + 1)):
+            dx, dy = t.b[0] - t.a[0], t.b[1] - t.a[1]
+            x, y = t.a[0] + s * dx, t.a[1] + s * dy
+            if math.dist(origin, (x, y)) < 2.65 - EPS:
+                continue
+            for sign in (-1, 1):
+
+                def ground_at(r):
+                    return front_distance(ground, (x - sign * dy * r / t.length, y + sign * dx * r / t.length))
+
+                gap &= ground_at(t.width / 2 + 0.145) > EPS and ground_at(t.width / 2 + 0.155) <= EPS
+            if not gap:
+                break
+    require(gap, "0.150 mm coplanar ground gaps")
+    for j in range(6):
+        for side in (-1, 1):
+            q = coord(3.5 + 0.75 * j, side * 0.53)
+            if any(
+                v.lo == 0 and v.hi == 7 and v.size == 0.4 and v.drill == 0.2 and math.dist(q, v.xy) <= 0.005 + EPS
+                for v in ground.vias
+            ):
+                row["fence_vias"] += 1
+    require(row["fence_vias"] >= 12, "missing ground fence vias")
+    row.update(taper_ok=bool(taper), gap_ok=bool(gap))
+    return row
+
+
+def sections(bus):
+    for pair in bus["diff_pairs"]:
+        p, n = pair["net_p"], pair["net_n"]
+        yield p, n
+        if p.startswith("DRAM"):
+            yield p[:-1] + "t_B", n[:-1] + "c_B"
+        elif p.startswith("CSI"):
+            yield "AP_" + p, "AP_" + n
+        elif p.startswith("BB_USB3_"):
+            yield "USB30_SS" + p[-4:-2] + "P", "USB30_SS" + p[-4:-2] + "N"
+            yield "M2_SS_" + p[-4:], "M2_SS_" + n[-4:]
+        elif p == "BB_USB_DP":
+            yield "AP_" + p, "AP_" + n
+            yield "TYPEC0_USB20_OTG_DP", "TYPEC0_USB20_OTG_DM"
+
+
+def estimate_z(layer, width, gap):
+    """Nominal IPC-style edge-coupled microstrip / stripline screening only.
+
+    Inner layer height is the distance to the nearer L2 or L7 reference.
+    This symmetric approximation does not certify asymmetric stripline.
+    """
+    if layer in (0, 7):
+        h = DIELECTRIC[0]
+        z = 87 / math.sqrt(4.1 + 1.41) * math.log(5.98 * h / (0.8 * width + 0.035))
+        return 2 * z * (1 - 0.48 * math.exp(-0.96 * gap / h))
+    if layer in (1, 6):
+        return None
+    h = min(Z[layer] - Z[1], Z[6] - Z[layer]) - 0.035
+    z = 60 / math.sqrt(4.4) * math.log(1.9 * (2 * h + 0.035) / (0.8 * width + 0.035))
+    return float(2 * z * (1 - 0.347 * math.exp(-2.9 * gap / h)))
+
+
+def coupled(first, second):
+    """Union same-layer parallel projections. Crossings do not count as coupling."""
+    length = 0.0
+    geometry = set()
+    for t in first:
+        if not t.length:
+            continue
+        x, y = t.a
+        dx, dy = (t.b[0] - x) / t.length, (t.b[1] - y) / t.length
+        spans = []
+        for u in second:
+            if t.layer != u.layer:
+                continue
+            ax, ay = u.a[0] - x, u.a[1] - y
+            bx, by = u.b[0] - x, u.b[1] - y
+            if abs((bx - ax) * dy - (by - ay) * dx) > EPS:
+                continue
+            pitch = abs(ax * dy - ay * dx)
+            gap = pitch - (t.width + u.width) / 2
+            if pitch > 0.4 + EPS or gap < 0.075 - EPS:
+                continue
+            a, b = sorted((ax * dx + ay * dy, bx * dx + by * dy))
+            a, b = max(0.0, a), min(t.length, b)
+            if b - a > EPS:
+                spans.append((a, b))
+                geometry.add((t.layer, t.width, u.width, round(gap, 6)))
+        last = 0.0
+        for lo, hi in sorted(spans):
+            length += max(0.0, hi - max(last, lo))
+            last = max(last, hi)
+    return length, geometry
+
+
+def transitions(p, n, ground):
+    # Require a one-to-one matching by actual span and position. The
+    # 0.40 mm trace pitch need not be maintained inside a 0.40 mm via land.
+    matches = {}
+
+    def pair(i, seen):
+        x = p[i]
+        for j, y in enumerate(n):
+            if j in seen or (x.lo, x.hi) != (y.lo, y.hi) or math.dist(x.xy, y.xy) > 1.0 + EPS:
+                continue
+            seen.add(j)
+            if j not in matches or pair(matches[j], seen):
+                matches[j] = i
+                return True
+        return False
+
+    matched = len(p) == len(n) and all(pair(i, set()) for i in range(len(p)))
+    missing = sum(
+        not any(g.lo <= v.lo and g.hi >= v.hi and math.dist(g.xy, v.xy) <= 1.0 + EPS for g in ground)
+        for v in p + n
+    )
+    return matched, missing
+
+
+def check_pair(b, bus, p, n):
+    plus, minus = b.nets[p], b.nets[n]
+    cp, geometry = coupled(plus.traces, minus.traces)
+    cn, _ = coupled(minus.traces, plus.traces)
+    uncoupled = max(plus.length - cp, minus.length - cn)
+    skew = 6 * abs(plus.length - minus.length)
+    matched, missing = transitions(plus.vias, minus.vias, b.nets["GND"].vias)
+    b.check(
+        plus.length and minus.length and uncoupled <= bus["max_uncoupled_mm"] + EPS,
+        "M2C-4",
+        f"{p}/{n} {uncoupled:.3f} mm uncoupled, limit {bus['max_uncoupled_mm']}",
+    )
+    b.check(matched and not missing, "M2C-4", f"{p}/{n} via match={matched}, {missing} missing returns")
+    b.check(skew <= min(0.91, bus["max_skew_ps"]) + EPS, "M2C-4", f"{p}/{n} skew {skew:.4f} ps")
+    impedances = []
+    for layer, w1, w2, gap in sorted(geometry):
+        z = estimate_z(layer, w1, gap)
+        impedances.append(dict(layer=LAYERS[layer], widths_mm=[w1, w2], gap_mm=gap, z_diff_ohm=z))
+    # Compare the nominal design values at whole-ohm precision.
+    ok = impedances and all(
+        r["widths_mm"][0] == r["widths_mm"][1]
+        and r["z_diff_ohm"] is not None
+        and round(r["z_diff_ohm"]) == bus["z0_ohm"]
+        for r in impedances
+    )
+    b.check(ok, "M2C-4", f"{p}/{n} width/gap not matched to {bus['z0_ohm']} ohm")
+    return dict(
+        bus=bus["bus_id"],
+        net_p=p,
+        net_n=n,
+        p_mm=plus.length,
+        n_mm=minus.length,
+        coupled_p_mm=cp,
+        coupled_n_mm=cn,
+        uncoupled_mm=uncoupled,
+        skew_ps=skew,
+        max_uncoupled_mm=bus["max_uncoupled_mm"],
+        matched_vias=matched,
+        missing_returns=missing,
+        target_ohm=bus["z0_ohm"],
+        geometries=impedances,
+    )
+
+
+def check_dram(b, name, strobe):
+    data = b.nets[name].length
+    lengths = [b.nets[s].length for s in strobe]
+    delta = max(abs(data - v) for v in lengths)
+    b.check(data and min(lengths) and delta <= 2.5 + EPS, "M2C-4", f"{name} DQS mismatch {delta * 6:.3f} ps")
+    return dict(data_mm=data, strobe=strobe, strobe_mm=lengths, worst_skew_ps=delta * 6)
+
+
+def check_buses(b, intent):
+    buses = intent["high_speed_buses"]
+    pairs = [check_pair(b, bus, p, n) for bus in buses for p, n in sections(bus)]
+    b.check(
+        len({bus["bus_id"] for bus in buses}) == 7 and len({r["net_p"] for r in pairs}) == 32,
+        "M2C-4",
+        "expected 7 buses and 32 unique sections",
+    )
+    data, absent = {}, []
+    for ch in (0, 1):
+        for side in ("A", "B"):
+            base = f"DRAM_CH{ch}_"
+            for byte in (0, 1):
+                strobe = [base + f"DQS{byte}_" + leg for leg in (("P", "N") if side == "A" else ("t_B", "c_B"))]
+                for i in range(byte * 8, byte * 8 + 8):
+                    name = base + f"DQ{i}_{side}"
+                    if name in b.nets:
+                        data[name] = check_dram(b, name, strobe)
+                    else:
+                        absent.append(name)
+                name = base + f"DMI{byte}_{side}"
+                data[name] = check_dram(b, name, strobe)
+    b.check(not absent, "M2C-4", f"{len(absent)} DQ nets missing from byte lanes")
+    b.results.update(pairs=pairs, dram=data, missing_dq=absent)
+
+
+def audit(text, intent):
+    b = Board(text)
+    check_bucks(b)
+    check_coupon(b)
+    b.results["rf"] = {r: launch(b, r, n) for r, n in (("J10", "RF_WIFI_50OHM"), ("J11", "RF_GNSS_50OHM"))}
+    check_sense(b)
+    check_rails(b, intent)
+    check_feeds(b)
+    check_buses(b, intent)
+    check_passives(b)
+    return dict(
+        source_pcb_sha256=b.sha,
+        method="35 um Cu, 1.72e-8 ohm m. Ideal contacts and filled polygon supernodes. "
+        "Worst single-pad burst and shorted-sink lower bound. Copper only, excluding series devices. "
+        "IPC-2221 20 C screening, 20/25 um micro/mechanical plating. "
+        "Same-layer parallel coupling. Nominal impedance screen, not SI sign-off. "
+        "Via match and return search radius 1 mm. Pad-center distances.",
+        worst_kcl_a=max((g.residual for g in b.graphs.values()), default=0.0),
+        **b.results,
+        errors=b.errors,
+        passed=not b.errors,
+    )
+
+
+def pdn_models(report):
+    if not report["passed"] or len(report["rails"]) != 22:
+        raise ValueError("PDN export blocked by copper audit")
+    return [dict(rail_id=n, r_path_mohm=r["r_path_mohm"]) for n, r in report["rails"].items()]
+
+
+def self_test():
+    """Known analytical circuits and valid geometries followed by single changes."""
+    from dataclasses import replace
+
+    tests = []
+
+    def expect(ok, name):
+        if not ok:
+            raise ValueError("self-test failed: " + name)
+        tests.append(name)
+
+    def fixture():
+        b = Board.__new__(Board)
+        b.nets = defaultdict(Copper)
+        b.pads, b.graphs, b.results, b.courtyards, b.land_shapes = {}, {}, {}, {}, {}
+        b.errors = []
+        return b
+
+    def pad(name, xy, net="N"):
+        return Pad(name, net, xy, (0.2, 0.2), "circle", (0,))
+
+    a, z = pad("A.1", (0.0, 0.0)), pad("Z.1", (10.0, 0.0))
+    trace = Trace(a.xy, z.xy, 0.1, 0)
+    test = Copper([a, z], [trace])
+    result = Network(test).solve([a.name], [z.name], [2.5])
+    expect(abs(result["worst_mohm"] - 100 * SHEET) < 1e-9 and result["kcl_a"] < 1e-9, "100 squares and KCL")
+    expect(len(result["overloads"]) == 1, "narrow VBUS rejected")
+    wide = Network(Copper([a, z], [replace(trace, width=1.0)])).solve([a.name], [z.name], [2.5])
+    expect(not wide["overloads"], "wide VBUS")
+    # Six independent via barrels between two equipotential filled sheets.
+    box = np.array([[-1.0, -1.0], [11.0, -1.0], [11.0, 1.0], [-1.0, 1.0]])
+    vias = [Via((i + 1.0, 0.0), 0.2, 0.1, 0, 1, True) for i in range(6)]
+    array = Copper([a, replace(z, layers=(1,))], vias=vias, fills=[Polygon(layer, box) for layer in (0, 1)])
+    multi = Network(array).solve([a.name], [z.name], [2.5])
+    expect(not multi["overloads"] and multi["worst_mohm"] > 0, "filled sheets and parallel vias")
+    array.vias = vias[:1]
+    single = Network(array).solve([a.name], [z.name], [2.5])
+    expect(
+        single["overloads"] and abs(single["worst_mohm"] / multi["worst_mohm"] - 6) < EPS,
+        "removed power array rejected",
+    )
+    other = replace(z, layers=(1,))
+    via = Via(z.xy, 0.2, 0.1, 0, 1, True)
+    dc = Network(Copper([a, other], [replace(trace, width=1.0)], [via])).solve([a.name], [z.name], [2.5])
+    expect(len(dc["overloads"]) == 1 and "via" in dc["overloads"][0]["path"], "single microvia rejected")
+    try:
+        Network(Copper([a, other], [trace])).solve([a.name], [z.name])
+    except ValueError as exc:
+        expect("open" in str(exc), "unconnected layers rejected")
+    else:
+        raise ValueError("shorted disjoint layers")
+    poly = Polygon(0, np.array([[0.0, 0.0], [0.0, 5.0], [5.0, 5.0], [5.0, 0.0]]))
+    expect(
+        poly.distance((1.0, 1.0)) == 0 and abs(poly.distance((5.09, 2.0)) - 0.09) < EPS,
+        "polygon interior and edge",
+    )
+    side = pad("Z.2", (0.0, 10.0))
+    parallel = Network(Copper([a, z, side], [trace, replace(trace, b=side.xy)])).solve(
+        [a.name], [z.name, side.name]
+    )
+    expect(abs(parallel["shorted_mohm"] - 50 * SHEET) < EPS, "parallel receiver bound")
+
+    def rf(layer=0, width=0.12, aperture=2.42):
+        b = fixture()
+        name = "RF_WIFI_50OHM"
+        p = replace(pad("J10.1", (0.0, 0.0), name), drill=1.4)
+        b.pads[p.name] = p
+        b.land_shapes["J10"] = {0: ("circle", 1.9, 1.9), 7: ("circle", 1.8, 1.8)}
+        taper = np.array([[0.82, 0.42], [1.17, 0.27], [2.15, 0.27], [2.65, 0.06]])
+        b.nets[name] = Copper(
+            [p],
+            [Trace((2.65, 0.0), (8.0, 0.0), width, layer)],
+            fills=[Polygon(0, np.vstack([taper, taper[::-1] * [1, -1]]))],
+        )
+        ground = b.nets["GND"]
+        for layer in (1, 4, 5, 6, 7):
+            ground.fills.append(Polygon(layer, np.array([[aperture, -2], [aperture, 2], [9, 2], [9, -2]])))
+        for s in (-1, 1):
+            ground.fills.append(
+                Polygon(
+                    0, np.array([[1.5, 0.42], [2.15, 0.42], [2.65, 0.21], [9, 0.21], [9, 2], [1.5, 2]]) * [1, s]
+                )
+            )
+            ground.vias.extend(Via((3.5 + 0.75 * j, s * 0.53), 0.4, 0.2, 0, 7) for j in range(6))
+        launch(b, "J10", name)
+        return " ".join(b.errors)
+
+    expect(not rf(), "nominal coupon")
+    expect("F.Cu" in rf(layer=3), "inner RF rejected")
+    expect("width" in rf(width=0.08), "0.08 mm RF rejected")
+    expect("antipad" in rf(aperture=0.85), "0.85 mm antipad rejected")
+
+    b = fixture()
+    bus = dict(bus_id="test", z0_ohm=90, max_uncoupled_mm=1.0, max_skew_ps=5.0)
+    b.nets["P"].traces = [replace(trace, width=0.091)]
+    b.nets["N"].traces = [Trace((0.0, 0.241), (10.0, 0.241), 0.091, 0)]
+    check_pair(b, bus, "P", "N")
+    expect(not b.errors, "nominal 90 ohm pair")
+    b.nets["N"].traces[0] = replace(b.nets["N"].traces[0], layer=3)
+    check_pair(b, bus, "P", "N")
+    expect(any("uncoupled" in e for e in b.errors), "equal length layer swap rejected")
+    b.errors.clear()
+    b.nets["DQ"].traces = [trace]
+    check_dram(b, "DQ", ["P", "N"])
+    expect(not b.errors, "matched DQ")
+    b.nets["DQ"].traces.append(replace(trace, a=(10.0, 0.0), b=(20.0, 0.0)))
+    check_dram(b, "DQ", ["P", "N"])
+    expect(any("DQS mismatch" in e for e in b.errors), "DQ +10 mm rejected")
+
+    def vcap(x):
+        b = fixture()
+        pins = [pad("U3.30", (0.0, 0.0)), pad("C_U3_VCAP.1", (x, 0.0))]
+        b.pads = {p.name: p for p in pins}
+        b.nets["N"] = Copper(pins, [Trace(pins[0].xy, pins[1].xy, 0.25, 0)])
+        check_passives(b)
+        return [e for e in b.errors if "VCAP" in e]
+
+    expect(not vcap(1.0), "nearby VCAP")
+    expect(any("mm >" in e for e in vcap(6.0)), "VCAP +5 mm rejected")
+
+    b = fixture()
+    b.courtyards = {"U9": ((0.0, 0.0), 2.0), "L_BB": ((0.0, 7.5), 5.5)}
+    b.pads = {
+        k: pad(k, xy)
+        for k, xy in (
+            ("U9.8", (-0.54, 0.0)),
+            ("U9.10", (0.54, 0.0)),
+            ("L_BB.1", (-4.0, 7.5)),
+            ("L_BB.2", (4.0, 7.5)),
+        )
+    }
+    placement_bound(b)
+    length = math.dist(b.pads["U9.8"].xy, b.pads["L_BB.1"].xy)
+    expect(
+        b.errors and abs(length - b.results["switch_geometry"]["lower_bound_longer_leg_mm"]) < EPS,
+        "best aligned L_BB placement still exceeds limit",
+    )
+
+    def kelvin(x):
+        b = fixture()
+        n = "VDD_USB3_PHY_0V85"
+        points = [pad("FB_J36.2", (0.0, 0.0), n), pad("U1.J36", (10.0, 0.0), n), pad("R_U51_FB_UP.1", (x, 2.0), n)]
+        b.nets[n] = Copper(points, [trace, Trace((x, 0.0), (x, 2.0), 0.1, 0)])
+        check_sense(b)
+        return b.results["sense"]["J36"]["post_sense_mohm"]
+
+    expect(abs(kelvin(10.0)) < EPS and kelvin(0.0) > 25.0, "Kelvin tap at load vs source")
+
+    b = fixture()
+    for i, (pins, rail, _) in BUCKS.items():
+        sw = f"U5_SW{i}"
+        part = f"L_BUCK{i}"
+        points = [pad(f"U5.{p}", (0.0, 0.0), sw) for p in pins] + [pad(part + ".1", (1.0, 0.0), sw)]
+        b.nets[sw] = Copper(points, [Trace((0.0, 0.0), (1.0, 0.0), 1.5, 0)])
+        b.pads.update({p.name: p for p in points})
+        b.pads[part + ".2"] = pad(part + ".2", (3.0, 0.0), rail)
+        if i in (6, 9):
+            key = "U5.30" if i == 6 else "U5.67"
+            b.pads[key] = pad(key, (4.0, 0.0), rail)
+    check_bucks(b)
+    expect(not b.errors, "eight switch nodes")
+    b.pads["U5.44"] = replace(b.pads["U5.44"], net=BUCKS[5][1])
+    check_bucks(b)
+    expect(any("L_BUCK5" in e for e in b.errors), "direct SW-to-rail rejected")
+    b = fixture()
+    check_rails(b, dict(power_rails=[]))
+    expect(any("VBUS_USB_C undeclared" in e for e in b.errors), "missing VBUS intent rejected")
+    try:
+        pdn_models(dict(passed=False))
+    except ValueError:
+        expect(True, "failed PDN export refused")
+    else:
+        raise ValueError("exported failed audit")
+    return tests
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("--pcb", type=Path, default=PCB)
+    args.add_argument("--intent", type=Path, default=INTENT)
+    args.add_argument("--json", action="store_true")
+    args.add_argument("--self-test", action="store_true")
+    args.add_argument("--export-pdn-models", type=Path)
+    opt = args.parse_args()
+    if opt.self_test:
+        if opt.export_pdn_models:
+            args.error("self-test does not export measured copper")
+        tests = self_test()
+        print(json.dumps(dict(passed=True, tests=tests)) if opt.json else f"PASS {len(tests)} copper self-tests")
+        return 0
+    report = audit(opt.pcb.read_text(), json.loads(opt.intent.read_text()))
+    if opt.export_pdn_models:
+        if report["passed"]:
+            opt.export_pdn_models.write_text(json.dumps(pdn_models(report), indent=2, allow_nan=False) + "\n")
+        else:
+            print("PDN export blocked by copper audit", file=sys.stderr)
+    if opt.json:
+        print(json.dumps(report, indent=2, allow_nan=False))
+    else:
+        print("Rev B filled copper | ideal filled zones | worst single-pad burst")
+        for name, row in report["rails"].items():
+            if "r_path_mohm" in row:
+                print(
+                    f"{name:26s} {row['r_path_mohm']:9.3f} mOhm {row['drop_pct']:8.3f}% / "
+                    f"{row['max_ir_drop_pct']:.2f}%" + (" (incomplete)" if row["missing_sinks"] else "")
+                )
+            else:
+                print(f"{name:26s} no measurable path")
+        for error in report["errors"]:
+            print("FAIL", error)
+        print(
+            f"{'PASS' if report['passed'] else 'FAIL'} {len(report['errors'])} findings, "
+            f"max KCL residual {report['worst_kcl_a']:.3g} A"
+        )
+    return int(not report["passed"])
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, IndexError, KeyError, RuntimeError, StopIteration) as exc:
+        print(f"Copper audit error: {exc.strerror if isinstance(exc, OSError) else exc}", file=sys.stderr)
+        sys.exit(2)
