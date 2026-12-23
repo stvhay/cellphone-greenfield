@@ -2,6 +2,18 @@
 
 Canonical cross-tool interface contract, Draft 2020-12 JSON Schemas, v1 reference baseline, verification matrix, live tooling-readiness audit, and phased roadmap for **agent-native design of a modern, open, secure smartphone** (`tools/` houses the 8-crate Apache-2.0 Rust verifier workspace + `phone-orch`).
 
+## ONE-TIME PRE-WORK GATE: Structural Audit & Ratchet Setup *(remove this section once complete)*
+
+> **Before proceeding with new feature work** (unless the user explicitly asks to skip/defer this gate for an urgent task), run this one-time structural audit and guardrail setup:
+>
+> 1. **Read-only structural audit (`docs/plans/structural-audit.md`):** Consult `~/.agents/knowledge/skills/vendor/community/codebase-design/SKILL.md` and produce a concise architecture map ranking hotspots by `LOC × churn`, separating:
+>    - **Pass A (deduplication / mechanical):** Resolve the active copy-and-diverge KiCad generator pair (`scripts/generate_phase4a_kicad.py` 4.5kL vs `scripts/generate_phase4a_revb_kicad.py` 6.0kL — 58% exact substantive line overlap, both actively edited: either factor out the shared core or freeze Rev A as archival) and split/consolidate oversized test suites (`software/ab-image/test_ab_rollback.py` 3.9kL, `tools/crates/sec-arch-mcp/tests/security_suite.rs` 2.8kL).
+>    - **Pass B (production seams, 1 hotspot per slice):** Proposed deep-module splits for high-churn production/verifier monoliths (`scripts/check_phase4a_carrier.py` 6.0kL, `scripts/check_revb_dts_contract.py` 3.5kL, `tools/crates/sec-arch-mcp/src/rules.rs` 3.5kL, `scripts/build_gate1_leadership_pack.py` 2.8kL).
+>    - **Test consolidation / deletion:** Flag overfitted (internal-pinned) or redundant tests to merge or delete.
+> 2. **Zero-Day-1-error size ratchet:** Add a lightweight ratchet baseline (e.g., `.size-ratchet.json` + check wired into `make check`) enforcing `new files <= 800 LOC` and `existing allowlisted files cannot grow past recorded LOC` (ratcheting down automatically as files shrink).
+> 3. **Confirm scope & execute cleanly:** Present the audit map and proposed Pass A / Pass B slices to the user for go-ahead (never mix structural refactors with feature work).
+> 4. **Self-removal (mandatory):** Once the audit map and ratchet baseline are committed to `main` (and any approved one-time cleanup passes are finished or scheduled as follow-ups), **delete this entire `## ONE-TIME PRE-WORK GATE` section** from `AGENTS.md` in the completion commit.
+
 ## Current Status (2026-12-22)
 
 - **Phases 0–3 complete:** Draft 2020-12 contract spine (`25/25` `DiagnosticCode` + `52/52` subcodes), 3D MCAD enclosure (`#2`), live `RK3588S` + `EG25-G` + staged `TROPIC01` RoT selection ([ADR 0007](docs/adr/0007-rk3588s-v1-target-and-imx95-watchlist.md)), remote `x86_64` solver container (`cellphone-solvers:v0.1.0`), and 8-crate Rust workspace.
