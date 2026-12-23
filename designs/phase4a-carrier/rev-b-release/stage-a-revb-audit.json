@@ -474,6 +474,6 @@
     "spice/d6_u51_powerdown_clamp.sp": "7897f4390ce454e9fe763d0064671c40c9bd6103b9fb0bdd41dba23b63ff4456",
     "spice/u51_cnr_ss_dnp_startup.sp": "5f49c30ea1b6004c6437f3812be46274e0fe0aa2dbbabb7890123946b831bcb1",
     "spice/u9_low_vin_and_vcc_decay.sp": "7c5f5a14c73841f484c5119151456d2484a860a68eb9cfd4673730109058247e",
-    "rf/openems_gcpw_sma_launch.py": "51ea1f0e161d986161326343caf6b35206ce9f65631b11d8f76685a3b4af2d3b"
+    "rf/openems_gcpw_sma_launch.py": "387aab9e64757fe95b557565fd28262e560b4b5d923c0c66915bdccb451fccbb"
   }
 }

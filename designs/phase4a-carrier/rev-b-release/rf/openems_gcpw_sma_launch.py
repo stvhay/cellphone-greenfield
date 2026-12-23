@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -16,23 +17,34 @@ DIELECTRICS = ((.065, 4.1), (.175, 4.4), (.215, 4.3), (.380, 4.4),
                (.215, 4.3), (.175, 4.4), (.065, 4.1))
 LOSS_TAN = .02
 WIDTH, GAP = .120, .150
+HALF, SLOT_EDGE = WIDTH / 2, WIDTH / 2 + GAP
 PAD_HALF, PIN_RADIUS = 1.15, .70
 GROUND_PIN_OFFSET, GROUND_PAD_RADIUS = 2.55, 1.10
 ANTIPAD_RADIUS = 1.90
 VIA_DRILL, VIA_PAD = .20, .40
+VIA_WALL = .025
+VIA_BARREL_RADIUS = (VIA_DRILL + VIA_WALL) / 2
 VIA_Y, VIA_PITCH = .53, .75
-TRACE_START, BOARD_END = 3., 16.
+TRACE_START, BOARD_END = 1.70, 16.
 BOARD_START, BOARD_HALF = -5.5, 5.
 BOX_MIN = (-8., -8., -10.)
-BOX_MAX = (BOARD_END, 8., 6.)
+BOX_MAX = (BOARD_END, 8., 5.)
+PML_CELLS = 8
+PML = f"PML_{PML_CELLS}"
+BOUNDARIES = (PML, "MUR", PML, PML, "MUR", PML)
+FEED_SHIFT, MEAS_SHIFT = 2., 4.
+GCPW_PORT_STOP = 8.
+MAX_TIMESTEPS, END_CRITERIA = 120_000, 1e-4
 F_MIN, F_MAX, POINTS = 700_000_000, 6_000_000_000, 531
 REFERENCE_OHM = 50.
 COAX_ER = 2.1
 COAX_B = PIN_RADIUS * math.exp(REFERENCE_OHM * math.sqrt(COAX_ER) / 60)
 COAX_SHELL = COAX_B + .30
-VIA_X = tuple(3.5 + i * VIA_PITCH for i in range(16))
+# End the stitching before the port so its feed and probes see a uniform lead.
+VIA_X = tuple(3.5 + i * VIA_PITCH for i in range(6))
 GEOMETRY_ASSUMPTIONS = ("ADR 0008 and frozen KiCad nominal stack; idealized SMA coax and through-hole pins; "
-                        "assumed coupon taper, stitching and plane antipad; PEC with lossy FR4")
+                        "assumed coupon taper, stitching and plane antipad; zero-thickness planar PEC foils, "
+                        "lossy FR4 at nominal dielectric thicknesses, solder masks omitted")
 
 
 def stack():
@@ -57,19 +69,20 @@ def geometry(pcb):
         r'\(thickness ([\d.]+)\) \(material "FR4"\) \(epsilon_r ([\d.]+)\) \(loss_tangent ([\d.]+)\)', block))
     copper, _ = stack()
     clearance = ANTIPAD_RADIUS - math.hypot(PAD_HALF, PAD_HALF)
-    slot_edge = WIDTH / 2 + GAP
     ground_pin_inner = math.hypot(GROUND_PIN_OFFSET, GROUND_PIN_OFFSET) - GROUND_PAD_RADIUS
     checks = {
         "frozen stack parity": (coppers == (COPPER,) * 8 and masks == (MASK,) * 2 and
                                 dielectrics == tuple((*layer, LOSS_TAN) for layer in DIELECTRICS)),
         "1.60 mm finished thickness": math.isclose(-copper[-1][1] + 2 * MASK, 1.6),
         "DRC trace/space": min(WIDTH, GAP, clearance) >= .075,
-        "launch/taper": PIN_RADIUS < PAD_HALF < TRACE_START < VIA_X[0] < VIA_X[-1] < BOARD_END,
+        "launch/taper": (PIN_RADIUS < PAD_HALF < TRACE_START < VIA_X[0] < VIA_X[-1]
+                         and VIA_X[-1] + VIA_PAD / 2 < GCPW_PORT_STOP < BOARD_END
+                         and math.hypot(TRACE_START, HALF) < ANTIPAD_RADIUS),
         "ground pins and shell": ANTIPAD_RADIUS < COAX_B < ground_pin_inner < COAX_SHELL,
         "coax and board fit": (GROUND_PIN_OFFSET + GROUND_PAD_RADIUS < min(-BOARD_START, BOARD_HALF)
                                and BOX_MIN[2] < copper[-1][1] - 5),
         "via annulus and slot": (VIA_DRILL == .20 and VIA_PAD == .40 and
-                                slot_edge < VIA_Y - VIA_PAD / 2 and VIA_PITCH > VIA_PAD),
+                                SLOT_EDGE < VIA_Y - VIA_PAD / 2 and VIA_PITCH > VIA_PAD),
         "frequency grid": (F_MIN, F_MAX, POINTS) == (700_000_000, 6_000_000_000, 531),
     }
     failures = [name for name, ok in checks.items() if not ok]
@@ -78,22 +91,101 @@ def geometry(pcb):
     return clearance
 
 
-def simulate(work, source_port):
+def sheet_elevations():
+    """Collapse the foils while keeping the nominal dielectric intervals."""
+    z = [0.]
+    for thickness, _ in DIELECTRICS:
+        z.append(round(z[-1] - thickness, 6))
+    return z
+
+
+def mesh_lines(z):
+    """Use the same graded grid for offline checks and the live Yee mesh."""
+    def span(start, stop, cells):
+        return [start + i * (stop - start) / cells for i in range(cells + 1)]
+
+    # Place x lines through the plated barrel walls, leaving the port lead uniform.
+    via_x = [line for x in VIA_X for line in
+             (x - VIA_BARREL_RADIUS, x + VIA_BARREL_RADIUS, x + VIA_PITCH / 2)]
+    x = [*span(BOX_MIN[0], BOARD_START, PML_CELLS), *span(BOARD_START, -3., 9),
+         *span(-3., -PAD_HALF, 9), *span(-PAD_HALF, -PIN_RADIUS, 2),
+         *span(-PIN_RADIUS, PIN_RADIUS, 8), *span(PIN_RADIUS, PAD_HALF, 2),
+         *span(PAD_HALF, TRACE_START, 3), *span(TRACE_START, 3., 7),
+         3.18, *via_x, GCPW_PORT_STOP, 8.30, 8.65,
+         *span(9., BOARD_END, 14)]
+
+    # Straddle the strip and ground edges with fine cells, placing the edge
+    # off-center to resolve the fringing field. The y grid also hits the via axis.
+    y_positive = [.0175, .0525, .095, .140, .185, .230, .282, .347, .43,
+                  VIA_Y, VIA_Y + VIA_BARREL_RADIUS, .78, .94,
+                  *span(1.12, 3., 9), *span(3., BOARD_HALF, 7),
+                  *span(BOARD_HALF, BOX_MAX[1], PML_CELLS + 1)]
+    y = [-value for value in reversed(y_positive)] + y_positive
+
+    # Use 0.5 mm in the uniform coax, then grade up to the stack. Keep two
+    # cells across L1–L2 and the exact z line for every foil.
+    axial = [*span(BOX_MIN[2], -2.5, 15), -2.10, -1.81, -1.61, -1.47, -1.37,
+             *z, z[0] - .0325, z[1] - .045, z[1] - .105, z[2] - .087,
+             z[3] - .190, z[4] - .128, z[5] - .0875]
+    # Local refinement above the signal avoids a step from 0.0325 mm to air pitch.
+    axial += [.045, .108, .195, .315, .48, .71, 1.03,
+              *span(1.45, BOX_MAX[2], PML_CELLS)]
+    return tuple(tuple(sorted({round(line, 9) for line in axis})) for axis in (x, y, axial))
+
+
+def check_mesh(lines, z):
+    steps = [tuple(right - left for left, right in zip(axis, axis[1:])) for axis in lines]
+    # openEMS counts the outer grid lines in its reported FDTD dimensions.
+    dims = tuple(map(len, lines))
+    total_cells = math.prod(dims)
+    min_dz = min(steps[2])
+    if total_cells > 450_000 or min_dz < .030:
+        raise ValueError(f"Invalid coupon mesh: {total_cells} cells, min_dz_mm={min_dz:.4f}")
+    for widths, max_cell, ratio in zip(steps, (.8, .8, 1.), (1.45, 1.45, 1.5)):
+        if max(widths) > max_cell + 1e-8 or any(
+            max(a, b) > ratio * min(a, b) + 1e-8 for a, b in zip(widths, widths[1:])
+        ):
+            raise ValueError("Invalid coupon mesh grading")
+
+    x, y, axial = lines
+    if not (x[PML_CELLS] < -COAX_SHELL and y[PML_CELLS] < -COAX_SHELL
+            and y[-1 - PML_CELLS] > COAX_SHELL and axial[-1 - PML_CELLS] > z[0]):
+        raise ValueError("Transverse PML overlaps a port cross-section")
+
+    # Both ports place three voltage probes on consecutive grid lines, with
+    # current probes centered between them. Check the full probe span.
+    for axis, start, stop, direction in ((0, BOARD_END, GCPW_PORT_STOP, -1),
+                                         (2, BOX_MIN[2], z[-1], 1)):
+        grid = lines[axis]
+        feed = start + direction * FEED_SHIFT
+        meas = grid.index(start + direction * MEAS_SHIFT)
+        if BOUNDARIES[2 * axis + (direction < 0)] != "MUR" or feed not in grid:
+            raise ValueError("Port feed must be on the grid inside its MUR termination")
+        probes = sorted(direction * (pos - start) for pos in grid[meas - 1:meas + 2])
+        if not 0 < FEED_SHIFT < probes[0] < probes[-1] < direction * (stop - start):
+            raise ValueError("Port feed and probes must be inside the uniform lead")
+        if not math.isclose(probes[1] - probes[0], probes[2] - probes[1]):
+            raise ValueError("Port probes must have symmetric spacing")
+    return (*dims, total_cells), min_dz
+
+
+def simulate(work, source_port, z, lines):
     import numpy as np
     from CSXCAD import ContinuousStructure
     from openEMS import openEMS
     from scipy.constants import epsilon_0
 
     csx = ContinuousStructure()
-    fdtd = openEMS(NrTS=420000, EndCriteria=1e-6)
+    fdtd = openEMS(NrTS=MAX_TIMESTEPS, EndCriteria=END_CRITERIA)
     fdtd.SetCSX(csx)
-    fdtd.SetGaussExcite((F_MIN + F_MAX) / 2, (F_MAX - F_MIN) / 2 + 400e6)
-    fdtd.SetBoundaryCond(["PML_8"] * 6)
+    # A sine-modulated pulse avoids leaving static charge on the PEC sheets.
+    fdtd.SetGaussExcite((F_MIN + F_MAX) / 2, (F_MAX - F_MIN) / 2 + 400e6, dc_free=True)
+    fdtd.SetBoundaryCond(list(BOUNDARIES))
     mesh = csx.GetGrid()
     mesh.SetDeltaUnit(1e-3)
-    copper, dielectric = stack()
-    board_bottom = copper[-1][1]
-    ground_z = copper[1][0]
+    board_bottom = z[-1]
+    for name, axis in zip("xyz", lines):
+        mesh.AddLine(name, axis)
 
     def box(prop, x0, x1, y0, y1, z0, z1, priority):
         prop.AddBox([x0, y0, z0], [x1, y1, z1], priority=priority)
@@ -104,93 +196,81 @@ def simulate(work, source_port):
     def cylinder(prop, x, y, z0, z1, radius, priority):
         prop.AddCylinder([x, y, z0], [x, y, z1], radius, priority=priority)
 
+    circle = np.linspace(0., 2 * np.pi, 64, endpoint=False)
+
+    def disk(prop, x, y, height, radius, priority):
+        prop.AddLinPoly([x + radius * np.cos(circle), y + radius * np.sin(circle)],
+                        "z", height, 0., priority=priority)
+
     # Conductivity represents the specified loss tangent at band center.
-    for i, (top, bottom, dk) in enumerate(dielectric, 1):
+    laminates = []
+    for i, (_, dk) in enumerate(DIELECTRICS):
         kappa = 2 * math.pi * ((F_MIN + F_MAX) / 2) * epsilon_0 * dk * LOSS_TAN
-        laminate = csx.AddMaterial(f"FR4_{i}", epsilon=dk, kappa=kappa)
-        # Fill the etched-away portions of each inner foil with the adjacent
-        # prepreg/core material. Plane openings therefore retain dielectric.
-        lower_edge = copper[i][1] if i < 7 else bottom
-        board_box(laminate, lower_edge, top, 1)
-    mask = csx.AddMaterial("solder_mask", epsilon=3.3)
-    board_box(mask, 0., MASK, 1)
-    board_box(mask, board_bottom - MASK, board_bottom, 1)
+        laminate = csx.AddMaterial(f"FR4_{i + 1}", epsilon=dk, kappa=kappa)
+        board_box(laminate, z[i + 1], z[i], 1)
+        laminates.append(laminate)
     metal = csx.AddMetal("coupon_PEC")
     air = csx.AddMaterial("plane_clearance", epsilon=1)
     coax_fill = csx.AddMaterial("coax_PTFE", epsilon=COAX_ER)
+    # Keep PTFE below the planar pad/plane priorities at the common termination.
+    coax_fill.AddCylindricalShell([0., 0., BOX_MIN[2]], [0., 0., board_bottom],
+                                  (PIN_RADIUS + COAX_B) / 2, COAX_B - PIN_RADIUS, priority=4)
 
     # L2/L7 ground, L5 power proxy, and back ground. L3/L4/L6 signal
     # layers have no local traces in this coupon. Keep the PTH clear on each plane.
     for index in (1, 4, 6, 7):
-        top, bottom = copper[index]
-        board_box(metal, bottom, top, 5)
-        if index == 7:
-            cylinder(air, 0., 0., bottom, top, ANTIPAD_RADIUS, 6)
-        else:
-            dk = dielectric[index - 1][2]
-            kappa = 2 * math.pi * ((F_MIN + F_MAX) / 2) * epsilon_0 * dk * LOSS_TAN
-            resin = csx.AddMaterial(f"plane_antipad_{index}", epsilon=dk, kappa=kappa)
-            cylinder(resin, 0., 0., bottom, top, ANTIPAD_RADIUS, 6)
-            if index == 4:
-                l5_clearance = resin
+        board_box(metal, z[index], z[index], 5)
+        disk(air if index == 7 else laminates[index - 1], 0., 0., z[index], ANTIPAD_RADIUS, 6)
     # Rectangular pad dimensions and pin locations follow the reference footprint.
-    for top, bottom in (copper[0], copper[-1]):
-        box(metal, -PAD_HALF, PAD_HALF, -PAD_HALF, PAD_HALF, bottom, top, 10)
-    cylinder(air, 0., 0., board_bottom - MASK, board_bottom, COAX_SHELL, 4)
-    cylinder(air, 0., 0., 0., MASK, ANTIPAD_RADIUS, 4)
+    for height in (z[0], board_bottom):
+        box(metal, -PAD_HALF, PAD_HALF, -PAD_HALF, PAD_HALF, height, height, 10)
     cylinder(metal, 0., 0., board_bottom, 0., PIN_RADIUS, 10)
-    l5_top, l5_bottom = copper[4]
     for x in (-GROUND_PIN_OFFSET, GROUND_PIN_OFFSET):
         for y in (-GROUND_PIN_OFFSET, GROUND_PIN_OFFSET):
-            cylinder(metal, x, y, board_bottom, 0., PIN_RADIUS, 10)
-            cylinder(l5_clearance, x, y, l5_bottom, l5_top, PIN_RADIUS + .25, 6)
-            for top, bottom in (copper[0], copper[-1]):
-                cylinder(metal, x, y, bottom, top, GROUND_PAD_RADIUS, 10)
+            cylinder(metal, x, y, board_bottom, 0., PIN_RADIUS, 5)
+            disk(laminates[3], x, y, z[4], PIN_RADIUS + .25, 6)
+            disk(metal, x, y, z[0], GROUND_PAD_RADIUS, 5)
 
-    # The GCPW widens into the land. The two ground polygons follow the taper
-    # while the circular opening clears the pad corners.
-    half = WIDTH / 2
-    slot = half + GAP
+    # Narrow to the uniform trace within the L2 antipad. A broad taper over
+    # the shallow L2 plane adds shunt capacitance at the launch.
     metal.AddLinPoly([[PAD_HALF, TRACE_START, TRACE_START, PAD_HALF],
-                      [-PAD_HALF, -half, half, PAD_HALF]], "z", -COPPER, COPPER, priority=10)
-    box(metal, TRACE_START, BOARD_END, -half, half, -COPPER, 0., 10)
+                      [-PAD_HALF, -HALF, HALF, PAD_HALF]], "z", z[0], 0., priority=10)
+    # AddMSLPort continues this strip to BOARD_END in the same plane.
+    box(metal, TRACE_START, GCPW_PORT_STOP, -HALF, HALF, z[0], z[0], 10)
     for sign in (-1, 1):
         metal.AddLinPoly([[BOARD_START, PAD_HALF, TRACE_START, BOARD_END, BOARD_END, BOARD_START],
-                          [sign*y for y in (PAD_HALF + GAP, PAD_HALF + GAP, slot, slot,
+                          [sign*y for y in (PAD_HALF + GAP, PAD_HALF + GAP, SLOT_EDGE, SLOT_EDGE,
                                             BOARD_HALF, BOARD_HALF)]],
-                         "z", -COPPER, COPPER, priority=5)
-    box(metal, BOARD_START, -ANTIPAD_RADIUS, -(PAD_HALF + GAP), PAD_HALF + GAP, -COPPER, 0., 5)
-    cylinder(air, 0., 0., -COPPER, 0., ANTIPAD_RADIUS, 6)
+                         "z", z[0], 0., priority=5)
+    box(metal, BOARD_START, -ANTIPAD_RADIUS, -(PAD_HALF + GAP), PAD_HALF + GAP, z[0], z[0], 5)
+    disk(air, 0., 0., z[0], ANTIPAD_RADIUS, 6)
     for x in VIA_X:
         for y in (-VIA_Y, VIA_Y):
-            metal.AddCylindricalShell([x, y, board_bottom], [x, y, 0.], .1125, .025, priority=10)
-            for top, bottom in (copper[0], copper[1], copper[6], copper[-1]):
-                cylinder(metal, x, y, bottom, top, VIA_PAD / 2, 10)
-            # Plane opening has lower priority than the plated barrel.
-            cylinder(l5_clearance, x, y, l5_bottom, l5_top, VIA_PAD / 2 + .075, 6)
-
-    # Coax and pad resolution, then locally resolve the uniform trace/gap and
-    # small via fence. Smooth out to the air box instead of meshing air at trace pitch.
-    pad_grid = np.linspace(-3.75, 3.75, 151)
-    via_lines = [x + offset for x in VIA_X for offset in (-.20, -.10, 0., .10, .20)]
-    mesh.AddLine("x", [BOX_MIN[0], BOARD_START, *pad_grid, *via_lines[5:], 12., BOARD_END])
-    y_lines = [y for y in pad_grid if abs(y) >= .75]
-    mesh.AddLine("y", [BOX_MIN[1], -BOARD_HALF, *y_lines, -.73, -.63, -.53, -.43, -.33,
-                       -.21, -.135, -.06, 0., .06, .135, .21, .33, .43, .53, .63, .73,
-                       BOARD_HALF, BOX_MAX[1]])
-    z_lines = sorted({z for pair in copper for z in pair} |
-                     {MASK, board_bottom - MASK, ground_z + .065 / 2})
-    mesh.AddLine("z", [BOX_MIN[2], -8., -6., -4., *z_lines, 1., 3., BOX_MAX[2]])
-    mesh.SmoothMeshLines("all", .55, ratio=1.4)
+            # The annular lands are within the coplanar and plane ground sheets.
+            metal.AddCylindricalShell([x, y, board_bottom], [x, y, 0.],
+                                     VIA_BARREL_RADIUS, VIA_WALL, priority=5)
+            disk(laminates[3], x, y, z[4], VIA_PAD / 2 + .075, 6)
     ports = (
-        fdtd.AddCoaxialPort(1, metal, coax_fill, [0., 0., BOX_MIN[2]], [0., 0., board_bottom],
+        fdtd.AddCoaxialPort(1, metal, None, [0., 0., BOX_MIN[2]], [0., 0., board_bottom],
                             "z", PIN_RADIUS, COAX_B, COAX_SHELL, excite=int(source_port == 0),
-                            FeedShift=2., MeasPlaneShift=4., priority=12),
-        fdtd.AddMSLPort(2, metal, [BOARD_END, -half, 0.], [8., half, ground_z], "x", "z",
-                       excite=int(source_port == 1), FeedShift=3., MeasPlaneShift=5., priority=10),
+                            FeedShift=FEED_SHIFT, MeasPlaneShift=MEAS_SHIFT, priority=12),
+        fdtd.AddMSLPort(2, metal, [BOARD_END, -HALF, z[0]], [GCPW_PORT_STOP, HALF, z[1]], "x", "z",
+                       excite=int(source_port == 1), FeedShift=FEED_SHIFT,
+                       MeasPlaneShift=MEAS_SHIFT, priority=10),
     )
     freq = np.linspace(F_MIN, F_MAX, POINTS)
-    fdtd.Run(str(work), verbose=1)
+    cwd = Path.cwd()
+    try:
+        status = fdtd.Run(str(work), verbose=1, dump_statistics=True, exact_endcriteria=True)
+    finally:
+        # The Python binding changes the process working directory to work.
+        os.chdir(cwd)
+    if status:
+        raise ValueError(f"openEMS setup failed for port {source_port + 1}: {status}")
+    stats = (work / "openEMS_stats.txt").read_text().splitlines()
+    iterations = int(stats[2].split()[0])
+    if iterations >= MAX_TIMESTEPS:
+        raise ValueError(f"openEMS port {source_port + 1} reached the timestep cap")
     column = []
     for index, port in enumerate(ports):
         # First extract port two's differential transmission-line characteristic
@@ -206,13 +286,13 @@ def simulate(work, source_port):
     return np.column_stack(column) / incident[:, None], z0
 
 
-def write_results(output, pcb, clearance):
+def write_results(output, pcb, clearance, z, lines):
     import numpy as np
     import skrf
 
     with TemporaryDirectory(prefix="openems-gcpw-") as temp:
-        forward, _ = simulate(Path(temp) / "coax_drive", 0)
-        reverse, z0 = simulate(Path(temp) / "gcpw_drive", 1)
+        forward, _ = simulate(Path(temp) / "coax_drive", 0, z, lines)
+        reverse, z0 = simulate(Path(temp) / "gcpw_drive", 1, z, lines)
     network = skrf.Network(f=np.linspace(F_MIN, F_MAX, POINTS), f_unit="hz",
                            s=np.stack((forward, reverse), axis=-1), z0=REFERENCE_OHM)
     if not np.all(np.isfinite(network.s)) or not np.all(np.isfinite(z0)) or np.min(z0) <= 0:
@@ -245,10 +325,14 @@ def main():
     if not args.pcb.is_file():
         parser.error("--pcb must name the frozen KiCad stackup source")
     clearance = geometry(args.pcb)
+    z = sheet_elevations()
+    lines = mesh_lines(z)
+    dims, min_dz = check_mesh(lines, z)
     if args.dry_run:
         print(f"PASS GCPW geometry: 8L 1+N+1, 1.60 mm, {clearance:.3f} mm antipad clearance, 0.7–6.0 GHz")
+        print(f"PASS GCPW mesh: (Nx, Ny, Nz, total_cells) = {dims}, min_dz_mm = {min_dz:.4f}")
         return
-    write_results(args.output, args.pcb, clearance)
+    write_results(args.output, args.pcb, clearance, z, lines)
 
 
 if __name__ == "__main__":
