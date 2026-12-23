@@ -639,6 +639,9 @@ def enter_updater_mode_gate(
             ordered_steps=tuple(steps),
         )
     if flash.u43_owner != "ec_a" or flash.pc2_wp_n_high:
+        # Opus R6 P3 safe-state fold: force safe EC-owned /WP=LOW state on refusal just like all other refusals
+        flash.u43_owner = "ec_a"
+        flash.pc2_wp_n_high = False
         steps.append("refused:precondition_u43_or_pc2")
         return UpdaterGateResult(
             granted=False,
@@ -3154,14 +3157,23 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
         slot_b_staged = self._make_signed_region(1, 2, b"slot-b-v2-ota" * 16, flags=ab.FLAG_NORMAL, key=key)
 
         class _UpdaterSession:
-            """Models D14 240 s EC-attested recovery Updater Mode with 0x0A PB0=0 pre-reset
+            """Models D15 240 s EC-attested recovery Updater Mode with 0x0A PB0=0 pre-reset
             ordering (no AU34 self-trip), Codex R5-1 common boot-entry SR recovery gate,
-            MC1 recovery floor, Opus R5-1 5-part updater safe reset policy & PB3=1 mid-erase
-            dispositions (TSHUT_PMIC, PANIC_HALT, AP_WDT_DISABLED, UNEXPECTED_CRU_RESET_MID_ERASE),
-            and strict partition allowlist.
+            MC1 recovery floor, D15 5-part updater safe reset policy (integer kernel_panic_timeout=0
+            and parameterized hw_tshut_mode/ac39_wired_to_pmic_resetb) & PB3=1 mid-erase
+            dispositions (PMIC_INTERNAL_TSHUT, SOC_TSADC_TSHUT, PANIC, AP_WDT_DISABLED,
+            UNEXPECTED_CRU_RESET_MID_ERASE), and strict partition allowlist.
             """
 
-            def __init__(self, active_slot: int, inactive_slot: int) -> None:
+            def __init__(
+                self,
+                active_slot: int,
+                inactive_slot: int,
+                *,
+                kernel_panic_timeout: int = 0,
+                hw_tshut_mode: int = 0,
+                ac39_wired_to_pmic_resetb: bool = False,
+            ) -> None:
                 self.active_slot = active_slot
                 self.inactive_slot = inactive_slot
                 self.elapsed_s = 0
@@ -3170,12 +3182,13 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
                 self.pb0_held_low_before_ap_reset = False
                 self.fspi_trap_fault_latched = False
                 self.last_gate_result: UpdaterGateResult | None = None
-                # Opus R5-1 5-part updater safe reset policy state
+                # D15 5-part updater safe reset policy state
                 self.bundle_staged_and_verified_in_ram = True
                 self.emmc_unmounted = True
-                self.panic_halt_enabled = True  # kernel panic=-1
+                self.kernel_panic_timeout = int(kernel_panic_timeout)  # 0 = panic=0 halt forever; nonzero = emergency_restart()
                 self.ap_wdt_reset_disabled = True  # EC 240 s WDT covers hangs
-                self.tsadc_hw_tshut_mode = 1  # 1 = PMIC path (clears U53 even while PB3=1)
+                self.hw_tshut_mode = int(hw_tshut_mode)  # 0 = CRU (mandatory); 1 = GPIO (disables CRU; unwired AC39 fails to reset!)
+                self.ac39_wired_to_pmic_resetb = bool(ac39_wired_to_pmic_resetb)  # False in Rev A.2 / Rev B
                 self.pc4_edge_observed = False
 
             @property
@@ -3190,7 +3203,7 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
                 preexisting_fspi_trap_fault: bool = False,
                 rot_mc1_recovery_floor: int = 1,
             ) -> tuple[bool, str]:
-                """D13/D14 0x0A ordering: when U3 accepts 0x0A REQUEST_UPDATER_MODE, U3 pulls PB0=0
+                """D13/D14/D15 0x0A ordering: when U3 accepts 0x0A REQUEST_UPDATER_MODE, U3 pulls PB0=0
                 BEFORE the AP resets so BootROM never asserts AU34 while PB3=0 and never self-trips
                 the U55/U56/U53 FSPI_CS0N hardware trap!"""
                 trap_latched = preexisting_fspi_trap_fault
@@ -3231,6 +3244,14 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
                     return False, "NOT_GRANTED"
                 if not (self.bundle_staged_and_verified_in_ram and self.emmc_unmounted):
                     return False, "REFUSED_EMMC_MOUNTED_OR_BUNDLE_NOT_IN_RAM"
+                # D15 pre-erase policy guards (checked BEFORE first NOR erase when not injecting fault consequences)
+                if simulate_mid_erase_event is None:
+                    if self.kernel_panic_timeout != 0:
+                        return False, "REFUSED_NONZERO_PANIC_TIMEOUT"
+                    if not self.ap_wdt_reset_disabled:
+                        return False, "REFUSED_AP_WDT_ENABLED"
+                    if self.hw_tshut_mode == 1 and not self.ac39_wired_to_pmic_resetb:
+                        return False, "REFUSED_UNWIRED_GPIO_TSHUT_MODE_1"
                 inactive_name = "boot_nor_b" if self.inactive_slot == 1 else "boot_nor_a"
                 # v1 OTA immutability: refuse boot_idb, recovery, AND active boot_nor slot!
                 if part_name not in (inactive_name, "env_meta_a", "env_meta_b"):
@@ -3241,23 +3262,47 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
                     if not flash.erase_region(off, size, actor="ap"):
                         return False, "ERASE_FAILED"
                     flash.write_region_strict(off, data[: max(1, len(data) // 2)], actor="ap")
-                    if simulate_mid_erase_event == "TSHUT_PMIC":
-                        if self.tsadc_hw_tshut_mode != 1:
-                            return False, "TSHUT_NOT_ROUTED_TO_PMIC"
-                        # PMIC_RESETB asynchronously clears U53.CLR_N via U56 even while PB3=1!
+                    if simulate_mid_erase_event == "PMIC_INTERNAL_TSHUT":
+                        # RK806S-5 PMIC-internal die over-temperature TSHUT independently drives
+                        # U5.40 PMIC_RESETB -> U56 -> U53.CLR_N -> U18 (<= 27.3 ns) even while PB3=1!
                         self.ap_npor_high = False
                         self.pc4_edge_observed = True
                         self.granted = False
                         flash.u43_owner = "ec_a"
                         flash.pc2_wp_n_high = False
-                        return False, "UPDATER_TSHUT_PMIC_LATCHED_U53"
-                    if simulate_mid_erase_event == "PANIC_HALT":
-                        if not self.panic_halt_enabled:
-                            return False, "PANIC_REBOOT_UNSAFE"
-                        # Kernel panic=-1 halts instead of issuing CRU reset -> EC 240 s WDT expires & relocks!
-                        self.elapsed_s = TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode.UPDATER_WDT_S + 1
-                        self.abort_and_relock()
-                        return False, "UPDATER_PANIC_HALT_COVERED_BY_EC_240S_WDT"
+                        return False, "UPDATER_PMIC_INTERNAL_TSHUT_LATCHED_U53"
+                    if simulate_mid_erase_event == "SOC_TSADC_TSHUT":
+                        # D15 R6-2: Parameterized by (hw_tshut_mode, ac39_wired_to_pmic_resetb)
+                        if self.hw_tshut_mode == 1 and not self.ac39_wired_to_pmic_resetb:
+                            # GPIO mode disables CRU shutdown, and unwired U1.AC39 drives nothing -> SoC fails to reset!
+                            self.ap_npor_high = True
+                            self.pc4_edge_observed = False
+                            return False, "NO_SOC_RESET_UNWIRED_TSHUT"
+                        if self.hw_tshut_mode == 0:
+                            # Mandatory CRU mode in Window 2 (PB3=1): untrapped CRU reset bounded by 240 s EC WDT + relock/re-verify
+                            self.ap_npor_high = True
+                            self.pc4_edge_observed = False
+                            return False, "UNEXPECTED_CRU_RESET_MID_ERASE"
+                        if self.hw_tshut_mode == 1 and self.ac39_wired_to_pmic_resetb:
+                            # Only if M2 later wires open-drain U1.AC39 -> PMIC_RESETB
+                            self.ap_npor_high = False
+                            self.pc4_edge_observed = True
+                            self.granted = False
+                            flash.u43_owner = "ec_a"
+                            flash.pc2_wp_n_high = False
+                            return False, "UPDATER_WIRED_AC39_TSHUT_LATCHED_U53"
+                        raise ValueError(f"unsupported hw_tshut_mode={self.hw_tshut_mode}")
+                    if simulate_mid_erase_event in ("PANIC", "PANIC_HALT"):
+                        # D15 R6-1: Derive panic behavior directly from integer kernel_panic_timeout per Linux kernel/panic.c:
+                        #   timeout == 0 -> halt forever -> 240 s EC watchdog pulls PB0=0, reclaims U43, relocks & recovers
+                        #   timeout != 0 (e.g. -1 immediate or 5 delayed) -> emergency_restart() -> UNEXPECTED_CRU_RESET_MID_ERASE!
+                        if self.kernel_panic_timeout == 0:
+                            self.elapsed_s = TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode.UPDATER_WDT_S + 1
+                            self.abort_and_relock()
+                            return False, "UPDATER_PANIC_HALT_COVERED_BY_EC_240S_WDT"
+                        self.pc4_edge_observed = False
+                        self.ap_npor_high = True
+                        return False, "UNEXPECTED_CRU_RESET_MID_ERASE"
                     if simulate_mid_erase_event == "AP_WDT_DISABLED":
                         if not self.ap_wdt_reset_disabled:
                             return False, "AP_WDT_ENABLED_UNSAFE"
@@ -3271,7 +3316,7 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
                         # EC relies on 0x0B or the 240 s EC WDT to drop PB0=0, reclaim U43, and relock.
                         self.pc4_edge_observed = False
                         self.ap_npor_high = True
-                        return False, "UPDATER_CRU_RESET_PB3_HIGH_UNTRAPPED_UNTIL_EC_WDT"
+                        return False, "UNEXPECTED_CRU_RESET_MID_ERASE"
                     raise ValueError(f"unknown mid-erase event {simulate_mid_erase_event}")
                 if simulate_mid_program_wdt_timeout:
                     if not flash.erase_region(off, size, actor="ap"):
@@ -3497,8 +3542,11 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
         self.assertEqual(rel_fail.reason, "sr_relock_readback_failed")
         flash.inject_sr_readback_mismatch = False
 
-        # (j) Opus R5-1: Mid-erase updater reset events (5-part policy + PB3=1 honest CRU gap)
-        #     (j1) Policy guard refuses NOR erase while eMMC is still mounted or bundle not in RAM
+        # (j) D15 (R6-1 + R6-2): Mid-erase updater reset events & pre-erase policy guards
+        #     (j1) Pre-erase policy guards refuse NOR erase BEFORE any sector is erased:
+        #          - eMMC still mounted / bundle not in RAM
+        #          - nonzero kernel_panic_timeout (-1 or 5)
+        #          - unwired GPIO hw_tshut_mode=1 (ac39_wired_to_pmic_resetb=False)
         s_pol = _UpdaterSession(active_slot=0, inactive_slot=1)
         ok_pol, _ = s_pol.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1)
         self.assertTrue(ok_pol)
@@ -3508,18 +3556,62 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
             s_pol.recovery_write_partition("boot_nor_b", slot_b_staged, step_s=5),
             (False, "REFUSED_EMMC_MOUNTED_OR_BUNDLE_NOT_IN_RAM"),
         )
+        s_pol.emmc_unmounted = True
+        for bad_panic_timeout in (-1, 5):
+            s_pol.kernel_panic_timeout = bad_panic_timeout
+            self.assertEqual(
+                s_pol.recovery_write_partition("boot_nor_b", slot_b_staged, step_s=5),
+                (False, "REFUSED_NONZERO_PANIC_TIMEOUT"),
+            )
+        s_pol.kernel_panic_timeout = 0
+        s_pol.hw_tshut_mode = 1
+        s_pol.ac39_wired_to_pmic_resetb = False
+        self.assertEqual(
+            s_pol.recovery_write_partition("boot_nor_b", slot_b_staged, step_s=5),
+            (False, "REFUSED_UNWIRED_GPIO_TSHUT_MODE_1"),
+        )
         self.assertTrue(s_pol.finish_and_relock())
         self.assertTrue(s_pol.au34_trap_armed, "After 0x0B/relock (PB3=0), AU34 trap is armed")
 
-        #     (j2) TSHUT_PMIC mid-erase: hw-tshut-mode=<1> asserts PMIC_RESETB -> clears U53 even while PB3=1!
-        s_tshut = _UpdaterSession(active_slot=0, inactive_slot=1)
-        self.assertEqual(s_tshut.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1), (True, "OTA_UPDATER_GRANTED"))
+        #     (j2) D15 R6-2 thermal trip matrix:
+        #          - (1, False): hw_tshut_mode=1 without AC39 wire -> NO_SOC_RESET_UNWIRED_TSHUT (fails to reset SoC!)
+        s_tshut_bad = _UpdaterSession(active_slot=0, inactive_slot=1, hw_tshut_mode=1, ac39_wired_to_pmic_resetb=False)
+        self.assertEqual(s_tshut_bad.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1), (True, "OTA_UPDATER_GRANTED"))
         self.assertEqual(
-            s_tshut.recovery_write_partition("boot_nor_b", slot_b_staged, step_s=30, simulate_mid_erase_event="TSHUT_PMIC"),
-            (False, "UPDATER_TSHUT_PMIC_LATCHED_U53"),
+            s_tshut_bad.recovery_write_partition("boot_nor_b", slot_b_staged, step_s=20, simulate_mid_erase_event="SOC_TSADC_TSHUT"),
+            (False, "NO_SOC_RESET_UNWIRED_TSHUT"),
         )
-        self.assertFalse(s_tshut.ap_npor_high)
-        self.assertTrue(s_tshut.pc4_edge_observed)
+        self.assertTrue(s_tshut_bad.ap_npor_high)
+        self.assertFalse(s_tshut_bad.pc4_edge_observed)
+        self.assertTrue(s_tshut_bad.abort_and_relock())
+
+        #          - (0, False): mandatory hw_tshut_mode=0 (CRU) in Window 2 (PB3=1) -> UNEXPECTED_CRU_RESET_MID_ERASE
+        #            (untrapped CRU reset bounded by 240 s EC WDT + relock + full U24 re-verify!)
+        s_tshut_cru = _UpdaterSession(active_slot=0, inactive_slot=1, hw_tshut_mode=0, ac39_wired_to_pmic_resetb=False)
+        self.assertEqual(s_tshut_cru.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1), (True, "OTA_UPDATER_GRANTED"))
+        self.assertEqual(
+            s_tshut_cru.recovery_write_partition("boot_nor_b", slot_b_staged, step_s=25, simulate_mid_erase_event="SOC_TSADC_TSHUT"),
+            (False, "UNEXPECTED_CRU_RESET_MID_ERASE"),
+        )
+        self.assertTrue(s_tshut_cru.ap_npor_high)
+        self.assertFalse(s_tshut_cru.pc4_edge_observed)
+        self.assertEqual(flash.u43_owner, "ap_b")
+        self.assertTrue(s_tshut_cru.abort_and_relock())
+        rel_after_soc_cru = simulate_boot_release(flash.nor, key=key, rot_monotonic_floor=2, rot_idb_monotonic_floor=1, flash=flash)
+        self.assertFalse(rel_after_soc_cru.halted)
+        self.assertEqual(rel_after_soc_cru.slot_id, 0)
+        self.assertTrue(flash.verify_sr_locked_readback())
+
+        #          - PMIC_INTERNAL_TSHUT: RK806S-5 PMIC-internal die over-temperature TSHUT independently asserts
+        #            U5.40 PMIC_RESETB -> U56 -> U53.CLR_N -> U18 (PC4 edge) even while PB3=1!
+        s_pmic_tshut = _UpdaterSession(active_slot=0, inactive_slot=1, hw_tshut_mode=0, ac39_wired_to_pmic_resetb=False)
+        self.assertEqual(s_pmic_tshut.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1), (True, "OTA_UPDATER_GRANTED"))
+        self.assertEqual(
+            s_pmic_tshut.recovery_write_partition("boot_nor_b", slot_b_staged, step_s=30, simulate_mid_erase_event="PMIC_INTERNAL_TSHUT"),
+            (False, "UPDATER_PMIC_INTERNAL_TSHUT_LATCHED_U53"),
+        )
+        self.assertFalse(s_pmic_tshut.ap_npor_high)
+        self.assertTrue(s_pmic_tshut.pc4_edge_observed)
         self.assertEqual(flash.u43_owner, "ec_a")
         self.assertFalse(flash.pc2_wp_n_high)
         rel_after_tshut = simulate_boot_release(flash.nor, key=key, rot_monotonic_floor=2, rot_idb_monotonic_floor=1, flash=flash)
@@ -3527,12 +3619,14 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
         self.assertEqual(rel_after_tshut.slot_id, 0)
         self.assertTrue(flash.verify_sr_locked_readback())
 
-        #     (j3) PANIC_HALT (panic=-1) & AP_WDT_DISABLED: no AP CRU reboot -> EC 240 s WDT drops PB0=0 & relocks!
+        #     (j3) D15 R6-1 panic timeout behavior derived from integer kernel_panic_timeout (0, -1, 5) + AP_WDT_DISABLED:
+        #          - kernel_panic_timeout=0 (panic=0): halts indefinitely -> 240 s EC WDT drops PB0=0 & relocks!
+        #          - kernel_panic_timeout=-1 or 5: invokes emergency_restart() -> UNEXPECTED_CRU_RESET_MID_ERASE!
         for evt, exp_why in (
-            ("PANIC_HALT", "UPDATER_PANIC_HALT_COVERED_BY_EC_240S_WDT"),
+            ("PANIC", "UPDATER_PANIC_HALT_COVERED_BY_EC_240S_WDT"),
             ("AP_WDT_DISABLED", "UPDATER_HANG_COVERED_BY_EC_240S_WDT"),
         ):
-            s_ev = _UpdaterSession(active_slot=0, inactive_slot=1)
+            s_ev = _UpdaterSession(active_slot=0, inactive_slot=1, kernel_panic_timeout=0)
             self.assertEqual(s_ev.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1), (True, "OTA_UPDATER_GRANTED"))
             self.assertEqual(
                 s_ev.recovery_write_partition("boot_nor_b", slot_b_staged, step_s=20, simulate_mid_erase_event=evt),
@@ -3545,6 +3639,22 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
             self.assertFalse(rel_ev.halted)
             self.assertEqual(rel_ev.slot_id, 0)
 
+        for nonzero_timeout in (-1, 5):
+            s_panic_bad = _UpdaterSession(active_slot=0, inactive_slot=1, kernel_panic_timeout=nonzero_timeout)
+            self.assertEqual(s_panic_bad.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1), (True, "OTA_UPDATER_GRANTED"))
+            self.assertEqual(
+                s_panic_bad.recovery_write_partition("boot_nor_b", slot_b_staged, step_s=20, simulate_mid_erase_event="PANIC"),
+                (False, "UNEXPECTED_CRU_RESET_MID_ERASE"),
+            )
+            self.assertTrue(s_panic_bad.ap_npor_high)
+            self.assertFalse(s_panic_bad.pc4_edge_observed)
+            self.assertEqual(flash.u43_owner, "ap_b")
+            self.assertTrue(s_panic_bad.abort_and_relock())
+            rel_pb = simulate_boot_release(flash.nor, key=key, rot_monotonic_floor=2, rot_idb_monotonic_floor=1, flash=flash)
+            self.assertFalse(rel_pb.halted)
+            self.assertEqual(rel_pb.slot_id, 0)
+            self.assertTrue(flash.verify_sr_locked_readback())
+
         #     (j4) UNEXPECTED_CRU_RESET_MID_ERASE: explicitly models PB3=1 Window 2 hardware reality where
         #          AU34 trap is UNARMED (U55.Y=PB3 OR AU34=1 -> AP_NPOR stays HIGH, PC4 sees NO edge),
         #          followed by EC 240 s WDT / 0x0B dropping PB0=0, reclaiming U43, boot-entry relock, & U24 re-verify!
@@ -3553,7 +3663,7 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
         self.assertFalse(s_cru.au34_trap_armed)
         self.assertEqual(
             s_cru.recovery_write_partition("boot_nor_b", slot_b_staged, step_s=45, simulate_mid_erase_event="UNEXPECTED_CRU_RESET_MID_ERASE"),
-            (False, "UPDATER_CRU_RESET_PB3_HIGH_UNTRAPPED_UNTIL_EC_WDT"),
+            (False, "UNEXPECTED_CRU_RESET_MID_ERASE"),
         )
         # Immediately at the CRU reset while PB3=1: AP_NPOR is NOT pulled LOW and PC4 sees NO edge!
         self.assertTrue(s_cru.ap_npor_high)
@@ -3731,6 +3841,27 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
         self.assertEqual(flash7.u43_owner, "ec_a")
         self.assertFalse(flash7.pc2_wp_n_high)
         self.assertTrue(flash7.has_canonical_lock_bits())
+
+        # Case 8 (Opus R6 P3 safe-state fold): REFUSED_PRECONDITION_U43_OR_PC2 MUST force
+        # flash.u43_owner = "ec_a" and flash.pc2_wp_n_high = False just like all other refusals!
+        for bad_owner, bad_pc2 in (("ap_b", False), ("ec_a", True), ("ap_b", True)):
+            flash8, _, _, _ = self._build_base_flash(key)
+            flash8.u43_owner = bad_owner
+            flash8.pc2_wp_n_high = bad_pc2
+            res8 = enter_updater_mode_gate(
+                flash8,
+                key,
+                pb0_held_low_before_ap_reset=True,
+                fspi_trap_fault_latched=False,
+                rot_mc1_recovery_floor=1,
+            )
+            self.assertFalse(res8.granted)
+            self.assertEqual(res8.reason, "REFUSED_PRECONDITION_U43_OR_PC2")
+            self.assertFalse(res8.ap_npor_high)
+            self.assertEqual(res8.u43_owner, "ec_a")
+            self.assertFalse(res8.pc2_wp_n_high)
+            self.assertEqual(flash8.u43_owner, "ec_a")
+            self.assertFalse(flash8.pc2_wp_n_high)
 
 
 class TestAArch64BootSelectionSmoke(unittest.TestCase):
