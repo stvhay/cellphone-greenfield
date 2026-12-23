@@ -1020,7 +1020,7 @@ def _assert_no_unwired_soc_tshut_pmic_claim(text: str, where: str, ac39_wired: b
                 low,
             )
             if re.search(
-                r"(?:soc\s+)?tsadc[_\s-]*(?:tshut|shut)[^,]{0,60}(?:clears?\s+u53|latches?\s+u53|asserts?\s+pmic_resetb|->\s*pmic_resetb|to\s+(?:the\s+)?pmic)",
+                r"(?:soc\s+)?tsadc[_\s-]*(?:tshut|shut)[^,]{0,60}(?:clears?\s+u53|latches?\s+u53|asserts?\s+pmic_resetb|drives?\s+(?:u5\.40\s+)?pmic_resetb|->\s*pmic_resetb|to\s+(?:the\s+)?pmic)",
                 stripped,
             ):
                 raise AssertionError(
@@ -1028,7 +1028,7 @@ def _assert_no_unwired_soc_tshut_pmic_claim(text: str, where: str, ac39_wired: b
                 )
             continue
         if re.search(
-            r"(?:clears?\s+u53|latches?\s+u53|asserts?\s+pmic_resetb|->\s*pmic_resetb|to\s+(?:the\s+)?pmic\s+path|strictly\s+to\s+(?:the\s+)?pmic|via\s+pmic|pmic\s+tshut)",
+            r"(?:clears?\s+u53|latches?\s+u53|asserts?\s+pmic_resetb|drives?\s+(?:u5\.40\s+)?pmic_resetb|->\s*pmic_resetb|to\s+(?:the\s+)?pmic\s+path|strictly\s+to\s+(?:the\s+)?pmic|via\s+pmic|pmic\s+tshut)",
             low,
         ):
             raise AssertionError(
@@ -1147,6 +1147,16 @@ def _verify_d15_panic_and_tshut_policy(
             f"D15 R6-1 violation: `{where}` contains forbidden nonzero panic timeout `{bad_panic.group(0) if bad_panic else ''}`",
         )
         _assert_no_unwired_soc_tshut_pmic_claim(text, where, ac39_wired)
+
+    # D16 (Codex R7): scan thermal policy on ALL ownership windows (incl. Window 1 & Window 3), keeping panic=0 scoped to recovery.
+    for wname, wobj in sorted(windows.items()):
+        if isinstance(wobj, dict):
+            for field in ("ap_internal_reset_disposition", "protection"):
+                _assert_no_unwired_soc_tshut_pmic_claim(
+                    str(wobj.get(field, "")),
+                    f"{label}.u43_ownership_windows.{wname}.{field}",
+                    ac39_wired,
+                )
 
 
 def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
@@ -3300,6 +3310,41 @@ def verify_contract_negative_mutations(intent: dict, delta: dict, audit: dict) -
     _assert_rejected(
         "d15_r6_2_tsadc_vector_hw_tshut_mode_1",
         lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_vec_tshut1),
+        "D15 R6-2 violation",
+    )
+    # D16 (Codex R7 + Opus R7 N1): Window 3 thermal policy (Delta, Audit standalone, and matching copies) + `drives` verb
+    for _tag, _repl in (
+        ("hw_tshut_mode_1", "WDT, SoC TSADC TSHUT hw-tshut-mode = <1>)"),
+        ("soc_tsadc_pmic_resetb", "WDT, SoC TSADC_SHUT -> PMIC_RESETB)"),
+    ):
+        _md_w3 = copy.deepcopy(delta)
+        _w3 = _md_w3["ap_reset_sense_wiring"]["runtime_u43_reclaim_and_fspi_cs0n_hardware_trap"]["u43_ownership_windows"]["window_3_runtime_userspace"]
+        require("WDT, TSHUT)" in _w3["ap_internal_reset_disposition"], "expected Window 3 anchor text")
+        _w3["ap_internal_reset_disposition"] = _w3["ap_internal_reset_disposition"].replace("WDT, TSHUT)", _repl)
+        _assert_rejected(
+            f"d16_r7_window3_delta_{_tag}",
+            lambda d=_md_w3: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), d),
+            "D15 R6-2 violation",
+        )
+        _ma_w3_only = copy.deepcopy(audit)
+        _ma_w3_only["u3_stm32u575rit6_ds13737_audit"]["ap_reset_sense_wiring"] = copy.deepcopy(_md_w3["ap_reset_sense_wiring"])
+        _assert_rejected(
+            f"d16_r7_window3_audit_standalone_{_tag}",
+            lambda a=_ma_w3_only: verify_silicon_bsdl_audit(a, copy.deepcopy(intent), None),
+            "D15 R6-2 violation",
+        )
+        _assert_rejected(
+            f"d16_r7_window3_matching_copies_{_tag}",
+            lambda a=_ma_w3_only, d=_md_w3: verify_silicon_bsdl_audit(a, copy.deepcopy(intent), d),
+            "D15 R6-2 violation",
+        )
+    md_drives_pmic = copy.deepcopy(delta)
+    md_drives_pmic["ap_reset_sense_wiring"]["u24_wp_n_structural_lock"]["ota_mediation_updater_mode"]["updater_safe_reset_policy"][4] += (
+        " SoC TSADC TSHUT independently drives U5.40 PMIC_RESETB -> U56 -> U53 -> U18."
+    )
+    _assert_rejected(
+        "d16_r7_policy_soc_tshut_drives_pmic_resetb",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_drives_pmic),
         "D15 R6-2 violation",
     )
 
