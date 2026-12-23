@@ -1,0 +1,12 @@
+{
+  "layer_count": 8,
+  "board_thickness_mm": 1.6,
+  "min_trace_mm": 0.075,
+  "min_space_mm": 0.075,
+  "min_microvia_drill_mm": 0.1,
+  "min_annular_ring_mm": 0.1,
+  "min_microvia_annular_ring_mm": 0.05,
+  "microvia_depth_mm": 0.065,
+  "microvia_aspect_ratio_max": 0.65,
+  "has_vippo": true
+}

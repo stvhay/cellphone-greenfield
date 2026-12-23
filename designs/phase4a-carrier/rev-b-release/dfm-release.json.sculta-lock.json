@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "tool": "dfm-compliance-mcp",
+  "versions": {
+    "0.3.0": {
+      "date": "2026-12-23",
+      "source_sha256": "5e0498f455feded694cd166a36f909c1415acfb23fdb8f19d70d94228783e6b1",
+      "assets_sha256": "867dae3a21bb01c7bbd23f8ee0f6150929631fa6bb8d94e0c0c7f23a53972df8"
+    }
+  }
+}

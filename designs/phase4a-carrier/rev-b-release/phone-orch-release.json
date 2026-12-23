@@ -1,0 +1,1452 @@
+{
+  "proof": {
+    "assets_sha256": "2d6afe3171d60bedd4ccb24b814a523e73db0b06196c80c94f7529240c108d50",
+    "battery_energy_mwh": 17325.0,
+    "bom_est_usd": 524.7628,
+    "delta": {
+      "delta_errors": 0,
+      "delta_warnings": 0
+    },
+    "device_id": "openphone-v1-phase4a-carrier-revb",
+    "external_reports_ingested": 0,
+    "lock_version_checked": "0.3.0",
+    "lockfile_status": "none",
+    "mass_total_g": 264.0,
+    "revision": "rev-b",
+    "source_sha256": "54befd5e40949315de1abd2cc06f656f1e336f824663222cbd8ac6f3b8d697b4",
+    "verifier_details": [
+      {
+        "cached": false,
+        "elapsed_ms": 1,
+        "errors": 0,
+        "fingerprint_sha256": "226ae7ac7a6a05503444a7dfd2ec9ffd12a3f70db5e249cebe57eabde522d2a5",
+        "status": "ran",
+        "tool": "sec-arch-mcp",
+        "verifier": "sec_arch",
+        "warnings": 3
+      },
+      {
+        "cached": false,
+        "elapsed_ms": 0,
+        "errors": 0,
+        "fingerprint_sha256": "02200afc5389bd0d909ab7a3e7380f6f8a418e793df912449d0b8eb4861f78a5",
+        "status": "ran",
+        "tool": "ee-verify-mcp",
+        "verifier": "ee_verify",
+        "warnings": 0
+      },
+      {
+        "cached": false,
+        "elapsed_ms": 2,
+        "errors": 0,
+        "fingerprint_sha256": "c3a1bd2da416109bd339dbd60e4e24c84b01f388d1873efafb188c751e98077b",
+        "status": "ran",
+        "tool": "fw-hil-mcp",
+        "verifier": "fw_hil",
+        "warnings": 0
+      },
+      {
+        "cached": false,
+        "elapsed_ms": 0,
+        "errors": 0,
+        "fingerprint_sha256": "af778caf9d0427295186018460252dbaf6d1f76344eeabd900c5f29e5ec8d34c",
+        "status": "ran",
+        "tool": "rf-mcp",
+        "verifier": "rf",
+        "warnings": 0
+      },
+      {
+        "cached": false,
+        "elapsed_ms": 0,
+        "errors": 0,
+        "fingerprint_sha256": "2cc02fa8b92a3286b44127b2af98a908e2aa35bac2f11b2e8d17f39c2611c51e",
+        "status": "ran",
+        "tool": "thermal-mec-mcp",
+        "verifier": "thermal_mec",
+        "warnings": 0
+      },
+      {
+        "cached": false,
+        "elapsed_ms": 13,
+        "errors": 0,
+        "fingerprint_sha256": "4f4bfa13e0bd8f6f4d86b639fdbe739f4f401fab9ab7cb5e4cba1c2f9175a8e1",
+        "status": "ran",
+        "tool": "dfm-compliance-mcp",
+        "verifier": "dfm_compliance",
+        "warnings": 121
+      }
+    ],
+    "verifiers_cached": [],
+    "verifiers_run": [
+      "sec-arch-mcp",
+      "ee-verify-mcp",
+      "fw-hil-mcp",
+      "rf-mcp",
+      "thermal-mec-mcp",
+      "dfm-compliance-mcp"
+    ],
+    "verifiers_skipped": [],
+    "z_nominal_sum_mm": 20.6,
+    "z_rss_max_mm": 21.2675,
+    "z_worst_case_max_mm": 21.76
+  },
+  "report": {
+    "facts": {
+      "allowed_by_tier": [
+        {
+          "blob_name": "brcmfmac43455-sdio.bin",
+          "dma_capable": false,
+          "execution_stage": "runtime_isolated_coprocessor",
+          "mpn": "LBEE5HY1MW-230",
+          "purpose": "CYW43455 WLAN ARM coprocessor runtime firmware shipped in linux-firmware WHENCE[89] (commit 69bc1ab24120d05e10f9a223f7ef49a517d0cbf1, lines 3217-3369); paired with Murata Type 1MW NVRAM .txt calibration and BT .hcd from Murata/Infineon redistributable packages. Strictly isolated over zero-DMA SDIO 3.0 + HCI UART behind kill_sw_wifi (U29/U36/U37/U13/U33/U34/U35).",
+          "redistributable": true,
+          "role": "wifi_bt_radio",
+          "severity": "B2",
+          "severity_explicit": true,
+          "signed": false,
+          "status": "allowed_by_tier",
+          "target_unit": "cyw43455_wlan_bt_coprocessor"
+        }
+      ],
+      "assets_sha256": "2d6afe3171d60bedd4ccb24b814a523e73db0b06196c80c94f7529240c108d50",
+      "blob_disclosures": [
+        {
+          "adr_ref": "ADR-0007",
+          "blob_name": "rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.16.bin",
+          "dma_capable": false,
+          "execution_stage": "boot_init_once",
+          "justification": "Static boot-only Rockchip RK3588S DDR TPL initialization binary executed once in SPL before TF-A/U-Boot (dma_capable=false, zero runtime OS presence).",
+          "mpn": "RK3588S",
+          "purpose": "Boot-once SPL DDR PHY initialization prior to TF-A/U-Boot (ADR 0007)",
+          "redistributable": true,
+          "role": "application_processor",
+          "severity": "B1",
+          "severity_explicit": true,
+          "signed": false,
+          "status": "allowed_by_exception",
+          "target_unit": "ddr_phy_spl"
+        },
+        {
+          "adr_ref": "ADR-0007",
+          "blob_name": "mali_csffw.bin",
+          "dma_capable": false,
+          "execution_stage": "runtime_isolated_coprocessor",
+          "justification": "Redistributable signed Mali-G610 CSF MCU firmware (linux-firmware/WHENCE LicenseRef-LICENCE.mali-csffw-vpu) executed on isolated GPU coprocessor behind GPU MMU under mainline panthor (dma_capable=false).",
+          "mpn": "RK3588S",
+          "purpose": "Isolated Mali-G610 CSF GPU coprocessor firmware under mainline panthor (ADR 0007)",
+          "redistributable": true,
+          "role": "application_processor",
+          "severity": "B2",
+          "severity_explicit": true,
+          "signed": true,
+          "status": "allowed_by_exception",
+          "target_unit": "gpu_csf_mcu"
+        },
+        {
+          "blob_name": "brcmfmac43455-sdio.bin",
+          "dma_capable": false,
+          "execution_stage": "runtime_isolated_coprocessor",
+          "mpn": "LBEE5HY1MW-230",
+          "purpose": "CYW43455 WLAN ARM coprocessor runtime firmware shipped in linux-firmware WHENCE[89] (commit 69bc1ab24120d05e10f9a223f7ef49a517d0cbf1, lines 3217-3369); paired with Murata Type 1MW NVRAM .txt calibration and BT .hcd from Murata/Infineon redistributable packages. Strictly isolated over zero-DMA SDIO 3.0 + HCI UART behind kill_sw_wifi (U29/U36/U37/U13/U33/U34/U35).",
+          "redistributable": true,
+          "role": "wifi_bt_radio",
+          "severity": "B2",
+          "severity_explicit": true,
+          "signed": false,
+          "status": "allowed_by_tier",
+          "target_unit": "cyw43455_wlan_bt_coprocessor"
+        },
+        {
+          "adr_ref": "ADR-0010",
+          "blob_name": "RM520N-GL factory modem firmware",
+          "dma_capable": false,
+          "execution_stage": "runtime_isolated_coprocessor",
+          "justification": "Factory-only RM520N-GL -AA firmware inside SW1-isolated O2 module. USB2/3 via U10/U47 only, no routed PCIe or AP DMA. No redistribution.",
+          "mpn": "RM520N-GL",
+          "purpose": "Isolated radio, signature unverified",
+          "redistributable": false,
+          "role": "cellular_baseband",
+          "severity": "B2",
+          "severity_explicit": true,
+          "signed": false,
+          "status": "allowed_by_exception",
+          "target_unit": "RM520N-GL"
+        }
+      ],
+      "lockfile_status": "none",
+      "source_sha256": "54befd5e40949315de1abd2cc06f656f1e336f824663222cbd8ac6f3b8d697b4",
+      "verifiers_cached": [],
+      "verifiers_run": [
+        "sec-arch-mcp",
+        "ee-verify-mcp",
+        "fw-hil-mcp",
+        "rf-mcp",
+        "thermal-mec-mcp",
+        "dfm-compliance-mcp"
+      ]
+    },
+    "metrics": {
+      "battery_energy_mwh": 17325.0,
+      "bom_est_usd": 524.7628,
+      "delta_errors": 0,
+      "delta_warnings": 0,
+      "mass_total_g": 264.0,
+      "verifiers_cached": 0,
+      "verifiers_run": 6,
+      "verifiers_skipped": 0,
+      "z_nominal_sum_mm": 20.6,
+      "z_rss_max_mm": 21.2675,
+      "z_worst_case_max_mm": 21.76
+    },
+    "ok": true,
+    "strict_failed": false,
+    "summary": {
+      "elapsed_ms": 185,
+      "errors": 0,
+      "warnings": 124
+    },
+    "tool": "phone-orch",
+    "warnings": [
+      {
+        "code": "ASSET_INTEGRITY",
+        "hint": "Keep exception pinned to ADR and verify no host-privileged or un-gated DMA access exists.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "DISCLOSED CORE BLOB EXCEPTION [ADR-0007]: `rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.16.bin` on `RK3588S` (core) — severity=B1, stage=boot_init_once, target_unit=ddr_phy_spl, dma_capable=Some(false), redistributable=true, purpose=\"Boot-once SPL DDR PHY initialization prior to TF-A/U-Boot (ADR 0007)\". Justification: Static boot-only Rockchip RK3588S DDR TPL initialization binary executed once in SPL before TF-A/U-Boot (dma_capable=false, zero runtime OS presence).",
+        "severity": "warning",
+        "subcode": "BLOB_POLICY_VIOLATION",
+        "target": "RK3588S:rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.16.bin"
+      },
+      {
+        "code": "ASSET_INTEGRITY",
+        "hint": "Keep exception pinned to ADR and verify no host-privileged or un-gated DMA access exists.",
+        "limit": 2.0,
+        "measured": 2.0,
+        "message": "DISCLOSED CORE BLOB EXCEPTION [ADR-0007]: `mali_csffw.bin` on `RK3588S` (core) — severity=B2, stage=runtime_isolated_coprocessor, target_unit=gpu_csf_mcu, dma_capable=Some(false), redistributable=true, purpose=\"Isolated Mali-G610 CSF GPU coprocessor firmware under mainline panthor (ADR 0007)\". Justification: Redistributable signed Mali-G610 CSF MCU firmware (linux-firmware/WHENCE LicenseRef-LICENCE.mali-csffw-vpu) executed on isolated GPU coprocessor behind GPU MMU under mainline panthor (dma_capable=false).",
+        "severity": "warning",
+        "subcode": "BLOB_POLICY_VIOLATION",
+        "target": "RK3588S:mali_csffw.bin"
+      },
+      {
+        "code": "ASSET_INTEGRITY",
+        "hint": "Confirm isolated peripheral stays behind hardware kill switch.",
+        "limit": 2.0,
+        "measured": 2.0,
+        "message": "DISCLOSED PERIPHERAL BLOB EXCEPTION [ADR-0010]: `RM520N-GL factory modem firmware` on `RM520N-GL` — severity=B2, stage=runtime_isolated_coprocessor, redistributable=false. Justification: Factory-only RM520N-GL -AA firmware inside SW1-isolated O2 module. USB2/3 via U10/U47 only, no routed PCIe or AP DMA. No redistribution.",
+        "severity": "warning",
+        "subcode": "BLOB_POLICY_VIOLATION",
+        "target": "RM520N-GL:RM520N-GL factory modem firmware"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `0402CG180J500NT` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "0402CG180J500NT"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `0402CG220J500NT` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "0402CG220J500NT"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `0402WGF1002TCE` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "0402WGF1002TCE"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `0402WGF1003TCE` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "0402WGF1003TCE"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `0402WGF1200TCE` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "0402WGF1200TCE"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `0402WGF2002TCE` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "0402WGF2002TCE"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `0402WGF2201TCE` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "0402WGF2201TCE"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `0402WGF4643TCE` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "0402WGF4643TCE"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `0402WGF4701TCE` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "0402WGF4701TCE"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `1054500101` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "1054500101"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `5001` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "5001"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `B3P-VH(LF)(SN)` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "B3P-VH(LF)(SN)"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `B3U-3000P` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "B3U-3000P"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `BQ25890RTWR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "BQ25890RTWR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `BWSMA-KE-Z001` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "BWSMA-KE-Z001"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `CC0402KRX7R9BB473` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "CC0402KRX7R9BB473"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `CL05A105KA5NQNC` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "CL05A105KA5NQNC"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `CL05B104KB54PNC` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "CL05B104KB54PNC"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `CL10A106KP8NNNC` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "CL10A106KP8NNNC"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `CL10A106MA8NRNC` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "CL10A106MA8NRNC"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `CL10A225KO8NNNC` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "CL10A225KO8NNNC"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `CL10A475KO8NNNC` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "CL10A475KO8NNNC"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `CL10B474KA8NNNC` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "CL10B474KA8NNNC"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `CL21A226MAQNNNE` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "CL21A226MAQNNNE"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `CL21A476MQYNNNE` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "CL21A476MQYNNNE"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `DFE201612E-2R2M=P2` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "DFE201612E-2R2M=P2"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `DMG2301L` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "DMG2301L"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `DMN2058U` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "DMN2058U"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `ES8316` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "ES8316"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `FEMDNN064G-C9A61` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "FEMDNN064G-C9A61"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `FH34SRJ-22S-0.5SH(50)` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "FH34SRJ-22S-0.5SH(50)"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `FRC0402F3012TS` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "FRC0402F3012TS"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `FRC0402F5231TS` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "FRC0402F5231TS"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `FUSB302BMPX` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "FUSB302BMPX"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `FXL0420-1R0-M` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "FXL0420-1R0-M"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `GRM1555C1H102JA01D` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "GRM1555C1H102JA01D"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `H9HCNNNCPMMLXR-NEE` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "H9HCNNNCPMMLXR-NEE"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `INA232BIDDFR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "INA232BIDDFR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `LBEE5HY1MW-230` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "LBEE5HY1MW-230"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `MAX-M10S-00B` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "MAX-M10S-00B"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `MIKROE-6559` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "MIKROE-6559"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `MSK12C02` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "MSK12C02"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `MWTC201610SR47MT` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "MWTC201610SR47MT"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `OSC-12.288MHZ-1V8` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "OSC-12.288MHZ-1V8"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `PJ-320D` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "PJ-320D"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `PMEG2020AEA` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "PMEG2020AEA"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `Q13FC13500004` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "Q13FC13500004"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `RC0402FR-07140KL` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "RC0402FR-07140KL"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `RC0402FR-07240RL` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "RC0402FR-07240RL"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `RC0402FR-0749K9L` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "RC0402FR-0749K9L"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `RE0402BRE07301KL` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "RE0402BRE07301KL"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-0R-0201` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-0R-0201"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-0R` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-0R"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-100K-0P1` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-100K-0P1"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-100K` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-100K"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-100NF-0201` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-100NF-0201"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-100PF-C0G` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-100PF-C0G"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-100R-250MW` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-100R-250MW"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-10K-COMP` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-10K-COMP"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-10NF` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-10NF"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-120R-FERRITE` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-120R-FERRITE"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-15K-0P1` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-15K-0P1"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-15PF` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-15PF"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-160R-1` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-160R-1"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-1K-0P1` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-1K-0P1"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-200R` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-200R"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-220PF` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-220PF"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-220UF-POLY` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-220UF-POLY"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-24K9-0P1` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-24K9-0P1"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-2U2-0402` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-2U2-0402"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-46K4-0P1` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-46K4-0P1"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-47K` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-47K"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-499K` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-499K"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-49K9` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-49K9"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-4N7` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-4N7"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-4P7` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-4P7"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-4U7-10V-LOWESR` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-4U7-10V-LOWESR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-4U7-10V` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-4U7-10V"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-4U7-12A` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-4U7-12A"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-5V-TVS` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-5V-TVS"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-68PF` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-68PF"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-6N8` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-6N8"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-9P1` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-9P1"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-M2-KEY-B-3052` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-M2-KEY-B-3052"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-TEST-PAD` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-TEST-PAD"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-UART2-M0` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-UART2-M0"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-USB2-OTG0` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-USB2-OTG0"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `RK3588S` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "RK3588S"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `RK806S-5` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "RK806S-5"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `RLM12FTCMR002` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "RLM12FTCMR002"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `RM520N-GL` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "RM520N-GL"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `RT0402BRD07130KL` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "RT0402BRD07130KL"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `RT0402BRD0718KL` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "RT0402BRD0718KL"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `RT0402BRD0747KL` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "RT0402BRD0747KL"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `SMN-303` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "SMN-303"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `SN74AUP2G14DCKR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "SN74AUP2G14DCKR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `SN74LVC1G08DBVR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "SN74LVC1G08DBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `SN74LVC1G32DBVR` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "SN74LVC1G32DBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `SN74LVC1G74DCUR` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "SN74LVC1G74DCUR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `SN74LVC1G97DBVR` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "SN74LVC1G97DBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `SN74LVC1G98DBVR` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "SN74LVC1G98DBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `STM32U575RIT6` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "STM32U575RIT6"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TMUX1574PWR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TMUX1574PWR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `TMUXHS4212IRKSR` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TMUXHS4212IRKSR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPD4E05U06DQAR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPD4E05U06DQAR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS22918DBVR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS22918DBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS22975DSGR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS22975DSGR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS3808G01DBVR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS3808G01DBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `TPS3808G15DBVR` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS3808G15DBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS3808G18DBVR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS3808G18DBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `TPS552892RYQR` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS552892RYQR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TPS63802DLAR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS63802DLAR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `TPS7A5201RPSR` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TPS7A5201RPSR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TS3DV642A0RUAR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TS3DV642A0RUAR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TS3USB221ARSER` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TS3USB221ARSER"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TS5A3159ADBVR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TS5A3159ADBVR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TXU0204PWR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TXU0204PWR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `TXU0304PWR` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "TXU0304PWR"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `W25Q256JWEIM` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "W25Q256JWEIM"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `X322524MOB4SI` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "X322524MOB4SI"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 1.0,
+        "message": "part `XF2M-3015-1A` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "XF2M-3015-1A"
+      }
+    ]
+  }
+}

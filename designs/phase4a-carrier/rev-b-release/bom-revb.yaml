@@ -3,6 +3,7 @@
   "project_name": "openphone-v1-phase4a-carrier",
   "revision": "rev-b-stage-a",
   "currency": "USD",
+  "assembly_note": "J_M2 solders onto U4 M2_KeyB_3052 lands. U4 (RM520N-GL -AA) mates into J_M2 at final assembly.",
   "default_build_quantities": [
     5
   ],
@@ -1240,7 +1241,7 @@
       "category": "Connectors",
       "group": "revb",
       "dnp": false,
-      "notes": "Socket for U4, verify key, height and retention"
+      "notes": "J_M2 solders onto U4 M2_KeyB_3052 lands. Mate RM520N-GL -AA (U4) into J_M2 at final assembly. Verify key, height and retention."
     },
     {
       "refdes": [
@@ -1934,6 +1935,60 @@
       "group": "revb",
       "dnp": false,
       "notes": "4.7 uF 10 V REGN pin 22 to analog GND"
+    },
+    {
+      "refdes": [
+        "C_PLD02"
+      ],
+      "mpn": "REQ-2U2-0402",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "2.2 uF 0402 required. CL10A225KO8NNNC (0603) price proxy only. Select 0402 under FU-023."
+    },
+    {
+      "refdes": [
+        "C_U3_USB",
+        "C_U3_VBAT",
+        "C_U44_VCCB"
+      ],
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "100 nF bypass"
+    },
+    {
+      "refdes": [
+        "R_AU34_PU",
+        "R_BOOT0_PD",
+        "R_EC_INT_PU",
+        "R_HOLD_PU"
+      ],
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "10k bias"
+    },
+    {
+      "refdes": [
+        "R_EC_SCL_PU",
+        "R_EC_SDA_PU"
+      ],
+      "mpn": "0402WGF4701TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "4.7k I2C pull-ups"
     }
   ]
 }

@@ -3,6 +3,7 @@
 
 No wall clock, network or distributor client. All paths in the manifest are carrier-relative.
 """
+import argparse
 import hashlib
 import json
 import math
@@ -231,7 +232,7 @@ def truth(ref, part, digest, module):
 ADDITIONS = [
     ("J13", "REQ-USB2-OTG0", "TBD", 1, "MaskROM recovery connector, VBUS detect and D5"),
     ("J14", "REQ-UART2-M0", "TBD", .5, "1.8 V AP console header"),
-    ("J_M2", "REQ-M2-KEY-B-3052", "M.2", 3, "Socket for U4, verify key, height and retention"),
+    ("J_M2", "REQ-M2-KEY-B-3052", "M.2", 3, "J_M2 solders onto U4 M2_KeyB_3052 lands. Mate RM520N-GL -AA (U4) into J_M2 at final assembly. Verify key, height and retention."),
     ("Y3", "OSC-12.288MHZ-1V8", "TBD", 2, "12.288 MHz 1.8 V OE from PB8"),
     ("D6", "PMEG2020AEA", "SOD323", .15, "Secondary bounded-slew clamp. Pin 2 anode to VDD_USB3_PHY_0V85, pin 1 cathode to 1V8_AON"),
     ("R_PCM_CLK R_PCM_DIN R_PCM_DOUT R_PCM_SYNC", "REQ-0R", "0402", .01, "DNP on both default SKUs"),
@@ -316,6 +317,15 @@ def make_bom(instances):
         mpn = instances[ref]
         groups.append(([ref], mpn, meta[mpn]["package"], None, "Reuse qualified package from cached BOM"))
     groups.extend((refs.split(), *fields) for refs, *fields in ADDITIONS)
+    # The netlist captures these 0402 placements by value. The only cached
+    # 2.2 uF SKU is 0603, so borrow its price only, never its footprint or SKU.
+    groups.extend([
+        (["C_PLD02"], "REQ-2U2-0402", "0402", float(legacy["CL10A225KO8NNNC"]["unit_price"]),
+         "2.2 uF 0402 required. CL10A225KO8NNNC (0603) price proxy only. Select 0402 under FU-023."),
+        (["C_U3_USB", "C_U3_VBAT", "C_U44_VCCB"], "CL05B104KB54PNC", "0402", None, "100 nF bypass"),
+        (["R_AU34_PU", "R_BOOT0_PD", "R_EC_INT_PU", "R_HOLD_PU"], "0402WGF1002TCE", "0402", None, "10k bias"),
+        (["R_EC_SCL_PU", "R_EC_SDA_PU"], "0402WGF4701TCE", "0402", None, "4.7k I2C pull-ups"),
+    ])
     parts, lines, allocations = {}, [], []
     total = Decimal(0)
     for refs, mpn, package, allowance, note in groups:
@@ -381,7 +391,8 @@ def make_bom(instances):
         allocations.append(dict(line_id=",".join(refs), refdes=refs, mpn=mpn, dnp=dnp, qty_per_board=qty,
                                 risk_flags=["STALE_COMMERCIAL_DATA"] if cached else [ESTIMATE, "FU-023"],
                                 tier_allocations={"5": tier}, tier_amortized_per_board={"5": str(cost)}))
-    common = dict(project_name=lock["project_name"], revision="rev-b-stage-a", currency="USD")
+    common = dict(project_name=lock["project_name"], revision="rev-b-stage-a", currency="USD",
+                  assembly_note="J_M2 solders onto U4 M2_KeyB_3052 lands. U4 (RM520N-GL -AA) mates into J_M2 at final assembly.")
     bom = encode(dict(schema_version="epf.bom.v1", **common, default_build_quantities=[5], lines=lines))
     # This is a comparison lock, not an EPF purchase allocation or executable quote.
     frozen = dict(schema_version="revb.offline.bom.lock.v1", **common, build_quantities=[5],
@@ -539,7 +550,85 @@ def generate():
     return files
 
 
+def release_inputs():
+    """Derive the four release design inputs after Stage A and KiCad capture."""
+    audit = read(B / "stage-a-revb-audit.json")
+    lock_path = B / "bom-revb.lock.json"
+    lock = read(lock_path)
+    by_ref = {r: line for line in lock["lines"] for r in line["refdes"]}
+    intent = read(INTENT)
+    for item in intent["instances"]:
+        ref = item["refdes"]
+        if ref == "D6":
+            item["mpn"] = by_ref[ref]["mpn"]  # Resolve the M1 clamp placeholder.
+        if ref == "U4":
+            item["power_mw_burst"] = 5000.0
+        if item["mpn"] in audit["truths"]:
+            item["truth_sha256"] = audit["truths"][item["mpn"]]["sha256"]
+
+    budget = read(A / "phone-budget.json")
+    budget.update(device_id=intent["board_id"], revision="rev-b", security_policy=read(B / "security-policy-revb.json"))
+    budget["z_stackup"][2]["notes"] = (
+        "RK3588S heatsink, M.2 Key-B 3052 RM520N-GL -AA with thermal pad/heatsink, J12 and SMA launches")
+    budget["bom_budget"].update(target_unit_usd=float(lock["tier_totals_amortized"]["5"]), max_unit_usd=600.0)
+    budget["rf_bands"].insert(2, dict(budget["rf_bands"][1], band_id="nr_n77_n78",
+                                      freq_low_mhz=3300.0, freq_high_mhz=4200.0))
+
+    plan = read(A / "placement-plan.json")
+    old = {p["refdes"]: p for p in plan.pop("placements")}
+    del plan["kelvin_proximity_audit"]  # Live measurements are in pcb-dc-ir-report.json.
+    plan.update(board_id=intent["board_id"], revision="rev-b", bom_lock_sha256=sha(lock_path.read_bytes()),
+                placements=[])
+    mech = read(A / "mechanical-contract.json")
+    mech["contract_id"] = intent["board_id"] + "-mech"
+    mech["assembly_sequence"][3]["part_id"] = "rm520n_gl_aa_into_j_m2"
+    retained = {k["refdes"] for k in mech["keepouts_3d"]} - {"L1", "C11", "U4", "U9", "U24"}
+    mech["keepouts_3d"] = []
+    # Reuse footprints with the same courtyard. Preserve offsets for asymmetric
+    # connectors. Custom sizes follow the Rev B layout pattern table, with
+    # planning heights for provisional parts including U4 thermal hardware.
+    equivalents = dict(D5="D1", U43="U33", U45="U33", U44="U11", U46="U18", U55="U18", U56="U18",
+                       U48="U13", U49="U13", U50="U13", U52="U13", U54="U13", C_BB_BULK1="C11", C_BB_BULK2="C11")
+    sizes = dict(U4=(32, 55, 10.5), U9=(5.9, 4, 1.5), U24=(9, 7, 0.8), U47=(3.5, 5.5, 1.5),
+                 U51=(3.3, 3.5, 1.5), U53=(4.7, 2.9, 1.5), J13=(5.68, 5, 6), J14=(12.03, 5, 6),
+                 D6=(4, 2, 1.5), D_BB_TVS=(5.4, 3, 2), L_BB=(11.5, 11, 6), Y3=(4, 3.3, 1.5))
+    components = read(BASE / "kicad-revb/netlist-revb.json")["components"]
+    for c in components:
+        ref, x, y = c["refdes"], c["x_mm"], c["y_mm"]
+        if not c["in_bom"]:
+            hole, = [h for h in plan["mounting_holes"] if h["refdes"] == ref]
+            hole.update(x_mm=x, y_mm=y, kicad_footprint=c["footprint"])
+            continue
+        plan["placements"].append(dict(refdes=ref, mpn=by_ref[ref]["mpn"], value=c["value"],
+                                       kicad_footprint=c["footprint"], x_mm=x, y_mm=y, layer="top",
+                                       rotation_deg=c["rotation_deg"], dnp=c["dnp"], redcap_dnp=c["redcap_dnp"]))
+        if ref in retained:
+            p = old[ref]
+            x1, y1, x2, y2 = p["courtyard_bbox_2d_mm"]
+            dx, dy = x - p["x_mm"], y - p["y_mm"]
+            box = [x1+dx, y1+dy, 0, x2+dx, y2+dy, p["height_mm"]]
+        else:
+            if ref in equivalents:
+                p = old[equivalents[ref]]
+                w, h = p["courtyard_mm"]
+                z = p["height_mm"]
+            elif ref in sizes:
+                w, h, z = sizes[ref]
+            elif ref.startswith("Q_"):
+                w, h, z = 4, 3.6, 1.6
+            else:
+                continue
+            box = [x-w/2, y-h/2, 0, x+w/2, y+h/2, z]
+        mech["keepouts_3d"].append(dict(refdes=ref, bbox_mm=[round(v, 5) for v in box], layer="top"))
+    plan.update(placement_count=len(plan["placements"]), component_count=len(components))
+    return {"electrical-intent.json": intent, "phone-budget.json": budget,
+            "mechanical-contract.json": mech, "placement-plan.json": plan}
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release-inputs", action="store_true", help="also derive post-capture Rev B design inputs")
+    args = parser.parse_args()
     outputs = generate()
     for name, content in outputs.items():
         dest = B / name
@@ -550,3 +639,6 @@ if __name__ == "__main__":
             if path.relative_to(B).as_posix() not in outputs:
                 path.unlink()
     print(f"Generated {len(outputs)} Rev B Stage A files. Offline estimates only, 0 POs.")
+    if args.release_inputs:
+        for name, obj in release_inputs().items():
+            (B / name).write_bytes(encode(obj))
