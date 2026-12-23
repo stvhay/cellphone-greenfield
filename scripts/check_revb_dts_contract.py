@@ -971,6 +971,184 @@ def _verify_d6_clamp_contract(clamp_doc: dict, d6_inst: dict | None, label: str)
     )
 
 
+def _is_ac39_tshut_wired(intent: dict, delta: dict | None = None) -> bool:
+    """Check electrical-intent-revb.json and rev-b-pinmux-delta.json u1_delta for any wired U1.AC39/W41 TSADC_SHUT net."""
+    for p in intent.get("pinmux_assignments", []):
+        blob = f"{p.get('pad_id', '')} {p.get('signal', '')} {p.get('peripheral', '')} {p.get('mux_mode', '')}".upper()
+        if any(tok in blob for tok in ("AC39", "TSADC_SHUT", "TSADCM1_SHUT")):
+            return True
+    if delta is not None:
+        for e in delta.get("u1_delta", []):
+            ball = str(e.get("ball", "")).upper()
+            sig = f"{e.get('rev_b_signal', '')} {e.get('af_function', '')}".upper()
+            if ball in {"AC39", "W41"} or "TSADC_SHUT" in sig or "TSADCM1_SHUT" in sig:
+                return True
+    return False
+
+
+def _assert_no_unwired_soc_tshut_pmic_claim(text: str, where: str, ac39_wired: bool) -> None:
+    """D15 R6-2: When U1.AC39/W41 is unwired, forbid hw-tshut-mode = <1> and any active SoC TSADC_SHUT -> PMIC_RESETB / U53 claim."""
+    if ac39_wired:
+        return
+    if re.search(r"hw-tshut-mode\s*=\s*<1>", text, re.I):
+        raise AssertionError(
+            f"D15 R6-2 violation in `{where}`: hw-tshut-mode = <1> is forbidden while U1.AC39 is unwired: {text[:180]}"
+        )
+    if re.search(r"gpio\s+tshut\s*->\s*pmic_resetb", text, re.I):
+        raise AssertionError(
+            f"D15 R6-2 violation in `{where}`: GPIO TSHUT -> PMIC_RESETB claim forbidden while U1.AC39 is unwired: {text[:180]}"
+        )
+    for clause in re.split(r"(?:\.\s+|[;\n])", text):
+        low = clause.lower()
+        if not any(tok in low for tok in ("tsadc", "tshut")):
+            continue
+        if not any(tok in low for tok in ("u53", "pmic_resetb", "pmic path", "to pmic", "via pmic", "pmic tshut")):
+            continue
+        # Permit explicitly scoped RK806S-5 PMIC-internal die TSHUT, deferred M2 optional open-drain AC39 evaluation,
+        # or explicit "independent of unwired" clarification.
+        if (
+            "pmic-internal" in low
+            or "rk806s-5" in low
+            or "optional open-drain" in low
+            or "independent of unwired" in low
+        ):
+            # Strip explicitly deferred M2 optional open-drain AC39 evaluation phrases, then still reject
+            # any active claim that SoC TSADC clears U53 or drives PMIC_RESETB in the same clause!
+            stripped = re.sub(
+                r"optional\s+open-drain\s+u1\.ac39(?:\s*\(tsadc_shut\))?\s*->\s*pmic_resetb",
+                "",
+                low,
+            )
+            if re.search(
+                r"(?:soc\s+)?tsadc[_\s-]*(?:tshut|shut)[^,]{0,60}(?:clears?\s+u53|latches?\s+u53|asserts?\s+pmic_resetb|->\s*pmic_resetb|to\s+(?:the\s+)?pmic)",
+                stripped,
+            ):
+                raise AssertionError(
+                    f"D15 R6-2 violation in `{where}`: active SoC TSADC_SHUT -> PMIC_RESETB / U53 claim forbidden while U1.AC39 is unwired: {clause.strip()[:180]}"
+                )
+            continue
+        if re.search(
+            r"(?:clears?\s+u53|latches?\s+u53|asserts?\s+pmic_resetb|->\s*pmic_resetb|to\s+(?:the\s+)?pmic\s+path|strictly\s+to\s+(?:the\s+)?pmic|via\s+pmic|pmic\s+tshut)",
+            low,
+        ):
+            raise AssertionError(
+                f"D15 R6-2 violation in `{where}`: active SoC TSADC/TSHUT -> PMIC_RESETB / U53 claim forbidden while U1.AC39 is unwired: {clause.strip()[:180]}"
+            )
+
+
+def _verify_d15_panic_and_tshut_policy(
+    intent: dict,
+    ars: dict,
+    checks: list,
+    label: str,
+    delta_for_ac39: dict | None = None,
+    ota_write_protocol: str = "",
+) -> None:
+    """D15 R6-1 + R6-2 verifier applied independently to BOTH rev-b-pinmux-delta.json and silicon-bsdl-audit.json."""
+    ac39_wired = _is_ac39_tshut_wired(intent, delta_for_ac39)
+    require(
+        not ac39_wired,
+        f"D15 R6-2: expected U1.AC39/W41 TSADC_SHUT unwired in Rev B intent/delta, but found wired entry in {label}",
+    )
+    trap_doc = ars.get("runtime_u43_reclaim_and_fspi_cs0n_hardware_trap", {})
+    windows = trap_doc.get("u43_ownership_windows", {})
+    w2_disp = str(windows.get("window_2_updater_grant", {}).get("ap_internal_reset_disposition", ""))
+    upd = ars.get("u24_wp_n_structural_lock", {}).get("ota_mediation_updater_mode", {})
+    safe_pol = upd.get("updater_safe_reset_policy", [])
+    safe_pol_blob = " ".join(str(x) for x in safe_pol) if isinstance(safe_pol, list) else ""
+    mgates = upd.get("milestone_gates", {})
+
+    # R6-1: panic=0 required in BOTH window_2_updater_grant disposition AND updater_safe_reset_policy;
+    # reject panic=-1, positive panic=<n>, or missing panic=0 (not fooled by kernel.panic=0!) independently in either location!
+    for loc_name, loc_text in (
+        (f"{label}.window_2_updater_grant.ap_internal_reset_disposition", w2_disp),
+        (f"{label}.updater_safe_reset_policy", safe_pol_blob),
+    ):
+        require(
+            bool(re.search(r"(?<![.\w])panic=0\b", loc_text)),
+            f"D15 R6-1 violation: `{loc_name}` missing mandatory cmdline `panic=0` (CONFIG_PANIC_TIMEOUT=0)",
+        )
+        bad_panic = re.search(r"(?<![.\w])(?:kernel\.)?panic=(?!0\b)-?\d+", loc_text)
+        require(
+            bad_panic is None,
+            f"D15 R6-1 violation: `{loc_name}` contains forbidden nonzero panic timeout `{bad_panic.group(0) if bad_panic else ''}` (must be panic=0)",
+        )
+    require(
+        "CONFIG_PANIC_TIMEOUT=0" in safe_pol_blob and "kernel.panic=0" in safe_pol_blob,
+        f"D15 R6-1 violation: `{label}.updater_safe_reset_policy` must specify CONFIG_PANIC_TIMEOUT=0 and kernel.panic=0",
+    )
+
+    # R6-2: hw-tshut-mode = <0> (CRU) required, AC39 unwired & RK806S-5 PMIC-internal TSHUT distinction required
+    for loc_name, loc_text in (
+        (f"{label}.window_2_updater_grant.ap_internal_reset_disposition", w2_disp),
+        (f"{label}.updater_safe_reset_policy", safe_pol_blob),
+    ):
+        require(
+            bool(re.search(r"hw-tshut-mode\s*=\s*<0>", loc_text)),
+            f"D15 R6-2 violation: `{loc_name}` missing mandatory `hw-tshut-mode = <0>` (CRU)",
+        )
+        require(
+            "AC39" in loc_text and "RK806S-5" in loc_text and "PMIC-internal" in loc_text,
+            f"D15 R6-2 violation: `{loc_name}` must disclose unwired U1.AC39 and distinguish RK806S-5 PMIC-internal die TSHUT",
+        )
+    require(
+        "AC39" in str(mgates.get("M2", "")),
+        f"D15 R6-2 violation: `{label}.milestone_gates.M2` must defer optional open-drain U1.AC39 -> PMIC_RESETB evaluation to M2",
+    )
+    require(
+        bool(re.search(r"hw-tshut-mode\s*=\s*<0>", str(mgates.get("M4_M5", ""))))
+        and bool(re.search(r"(?<![.\w])panic=0\b", str(mgates.get("M4_M5", "")))),
+        f"D15 R6-1/R6-2 violation: `{label}.milestone_gates.M4_M5` must enforce panic=0 and hw-tshut-mode = <0>",
+    )
+
+    # Scan all policy/reset/check_3/case strings for forbidden nonzero panic=<n>, hw-tshut-mode=<1>, or unwired SoC TSHUT->PMIC claims
+    scan_targets: list[tuple[str, str]] = [
+        (f"{label}.window_2_updater_grant.ap_internal_reset_disposition", w2_disp),
+        (f"{label}.window_2_updater_grant.protection", str(windows.get("window_2_updater_grant", {}).get("protection", ""))),
+        (f"{label}.updater_safe_reset_policy", safe_pol_blob),
+        (f"{label}.pb3_high_mid_erase_disclosure", str(upd.get("pb3_high_mid_erase_disclosure", ""))),
+        (f"{label}.warm_reset_gate_policy", str(ars.get("warm_reset_gate_policy", ""))),
+    ]
+    if ota_write_protocol:
+        scan_targets.append((f"{label}.ota_write_protocol", ota_write_protocol))
+    for k, v in mgates.items():
+        scan_targets.append((f"{label}.milestone_gates.{k}", str(v)))
+    for idx, case_text in enumerate(ars.get("m4_m6_virtual_hil_closure_cases", [])):
+        scan_targets.append((f"{label}.m4_m6_virtual_hil_closure_cases[{idx}]", str(case_text)))
+    for chk in checks:
+        if chk.get("id") == "check_3_ap_reset_sense_warm_reset":
+            scan_targets.append((f"{label}.check_3.summary", str(chk.get("summary", ""))))
+
+    tsadc_row_seen = False
+    for v in ars.get("reset_vectors_enumerated", []):
+        vname = str(v.get("vector", ""))
+        vblob_parts = [
+            ("source", str(v.get("source", ""))),
+            ("mitigation", str(v.get("mitigation", ""))),
+            ("pb3_window_split", str(v.get("pb3_window_split", ""))),
+        ]
+        for fk, fv in v.get("flash_state_matrix", {}).items():
+            vblob_parts.append((f"flash_state_matrix.{fk}", str(fv)))
+        for pk, pv in vblob_parts:
+            scan_targets.append((f"{label}.reset_vectors.{vname}.{pk}", pv))
+        if vname == "TSADC_TSHUT_CRU_RESET":
+            tsadc_row_seen = True
+            t_all = " ".join(pv for _, pv in vblob_parts)
+            require(
+                bool(re.search(r"hw-tshut-mode\s*=\s*<0>", t_all)) and "AC39" in t_all,
+                f"D15 R6-2 violation: `{label}.reset_vectors.TSADC_TSHUT_CRU_RESET` must require hw-tshut-mode = <0> and disclose unwired AC39",
+            )
+    require(tsadc_row_seen, f"Missing TSADC_TSHUT_CRU_RESET row in `{label}`")
+
+    for where, text in scan_targets:
+        bad_panic = re.search(r"(?<![.\w])(?:kernel\.)?panic=(?!0\b)-?\d+", text)
+        require(
+            bad_panic is None,
+            f"D15 R6-1 violation: `{where}` contains forbidden nonzero panic timeout `{bad_panic.group(0) if bad_panic else ''}`",
+        )
+        _assert_no_unwired_soc_tshut_pmic_claim(text, where, ac39_wired)
+
+
 def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
     """M1 Round-4 Final Structural Closures (D12):
     - R3-1: U9 = TI TPS552892RYQR; pin 18 VCC cap > 4.7 uF (2x 10 uF); Q_UV_P=DMG2301L + 100k + Q_UV_N=DMN2058U;
@@ -1138,9 +1316,9 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
     require(
         "0x0B" in str(windows["window_2_updater_grant"].get("ap_internal_reset_disposition", ""))
         and "240 s" in str(windows["window_2_updater_grant"].get("ap_internal_reset_disposition", ""))
-        and "panic=-1" in str(windows["window_2_updater_grant"].get("ap_internal_reset_disposition", ""))
-        and "hw-tshut-mode = <1>" in str(windows["window_2_updater_grant"].get("ap_internal_reset_disposition", "")),
-        "Opus R5-1 violation: window_2_updater_grant ap_internal_reset_disposition missing 5-part updater safe reset policy",
+        and bool(re.search(r"(?<![.\w])panic=0\b", str(windows["window_2_updater_grant"].get("ap_internal_reset_disposition", ""))))
+        and "hw-tshut-mode = <0>" in str(windows["window_2_updater_grant"].get("ap_internal_reset_disposition", "")),
+        "D15 R6-1/R6-2 violation: window_2_updater_grant ap_internal_reset_disposition missing 5-part updater safe reset policy (panic=0, hw-tshut-mode = <0>)",
     )
     require(
         reclaim_doc.get("opcode_hex") == "0x09"
@@ -1221,18 +1399,26 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
         and "boot_idb" in str(upd.get("step_2_ec_verify_and_grant", "")),
         f"Codex R5-1 violation: 0x0A updater entry missing mandatory boot_entry_recover_and_relock() gate: {upd}",
     )
-    # Opus R5-1 / D14: 5-part updater safe reset policy + M2/M4-M5/M6 gates
+    # D15 R6-1 + R6-2: 5-part updater safe reset policy (panic=0, hw-tshut-mode = <0>, unwired AC39) + M2/M4-M5/M6 gates
     require(
         isinstance(safe_pol, list)
         and len(safe_pol) >= 5
         and "RAM" in safe_pol_blob
         and "eMMC" in safe_pol_blob
         and "0x0B" in safe_pol_blob
-        and "panic=-1" in safe_pol_blob
+        and bool(re.search(r"(?<![.\w])panic=0\b", safe_pol_blob))
         and "watchdog" in safe_pol_blob.lower()
-        and "hw-tshut-mode = <1>" in safe_pol_blob
+        and "hw-tshut-mode = <0>" in safe_pol_blob
         and {"M2", "M4_M5", "M6"}.issubset(mgates.keys()),
-        f"Opus R5-1 violation: updater_safe_reset_policy (5 parts) or M2/M4_M5/M6 milestone_gates incomplete: {upd}",
+        f"D15 R6-1/R6-2 violation: updater_safe_reset_policy (5 parts: panic=0, hw-tshut-mode = <0>) or M2/M4_M5/M6 milestone_gates incomplete: {upd}",
+    )
+    _verify_d15_panic_and_tshut_policy(
+        intent,
+        ars,
+        delta.get("datasheet_checks_closed", []),
+        "rev-b-pinmux-delta.json",
+        delta_for_ac39=delta,
+        ota_write_protocol=str(delta.get("u43_nor_mux_wiring", {}).get("wp_n_hardware_control", {}).get("ota_write_protocol", "")),
     )
     require(
         any(
@@ -2231,6 +2417,15 @@ def verify_silicon_bsdl_audit(audit: dict, intent: dict, delta: dict | None = No
         .get("reverse_current_schottky_clamp", {})
     )
     _verify_d6_clamp_contract(audit_d6_clamp, d6_inst, "silicon-bsdl-audit.json")
+    # D15 R6-1 + R6-2: Independently validate panic=0 & hw-tshut-mode=<0> / unwired AC39 on audit copy as well
+    # (catches mutations applied identically to BOTH delta and audit JSON copies!).
+    _verify_d15_panic_and_tshut_policy(
+        intent,
+        u3a.get("ap_reset_sense_wiring", {}),
+        audit.get("datasheet_checks_closed", []),
+        "silicon-bsdl-audit.json",
+        delta_for_ac39=delta,
+    )
 
     pins_64 = u3a.get("all_64_pins", [])
     by_p = {r.get("pin"): r for r in pins_64}
@@ -2986,6 +3181,128 @@ def verify_contract_negative_mutations(intent: dict, delta: dict, audit: dict) -
         "leftover PD2",
     )
 
+    # 38. D15 / R6-1 & R6-2 negative mutations:
+    #     - R6-1: panic=-1, panic=5, and missing panic=0 independently in window_2_updater_grant
+    #       AND updater_safe_reset_policy, plus matching-copy mutations across BOTH delta and audit!
+    #     - R6-2: hw-tshut-mode = <1>, missing hw-tshut-mode = <0>, and active SoC TSADC TSHUT -> U53
+    #       claim when U1.AC39 is unwired (independent & matching copies)!
+    md_w2_pm1 = copy.deepcopy(delta)
+    md_w2_pm1["ap_reset_sense_wiring"]["runtime_u43_reclaim_and_fspi_cs0n_hardware_trap"]["u43_ownership_windows"]["window_2_updater_grant"]["ap_internal_reset_disposition"] = (
+        md_w2_pm1["ap_reset_sense_wiring"]["runtime_u43_reclaim_and_fspi_cs0n_hardware_trap"]["u43_ownership_windows"]["window_2_updater_grant"]["ap_internal_reset_disposition"].replace("panic=0", "panic=-1")
+    )
+    _assert_rejected(
+        "d15_r6_1_window2_panic_neg1",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_w2_pm1),
+        "panic=0",
+    )
+    md_w2_p5 = copy.deepcopy(delta)
+    md_w2_p5["ap_reset_sense_wiring"]["runtime_u43_reclaim_and_fspi_cs0n_hardware_trap"]["u43_ownership_windows"]["window_2_updater_grant"]["ap_internal_reset_disposition"] = (
+        md_w2_p5["ap_reset_sense_wiring"]["runtime_u43_reclaim_and_fspi_cs0n_hardware_trap"]["u43_ownership_windows"]["window_2_updater_grant"]["ap_internal_reset_disposition"].replace("panic=0", "panic=5")
+    )
+    _assert_rejected(
+        "d15_r6_1_window2_panic_pos5",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_w2_p5),
+        "panic=0",
+    )
+    md_w2_p_both = copy.deepcopy(delta)
+    md_w2_p_both["ap_reset_sense_wiring"]["runtime_u43_reclaim_and_fspi_cs0n_hardware_trap"]["u43_ownership_windows"]["window_2_updater_grant"]["ap_internal_reset_disposition"] += " panic=5"
+    _assert_rejected(
+        "d15_r6_1_window2_panic_extra_pos5",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_w2_p_both),
+        "forbidden nonzero panic timeout",
+    )
+    md_w2_pmiss = copy.deepcopy(delta)
+    md_w2_pmiss["ap_reset_sense_wiring"]["runtime_u43_reclaim_and_fspi_cs0n_hardware_trap"]["u43_ownership_windows"]["window_2_updater_grant"]["ap_internal_reset_disposition"] = (
+        md_w2_pmiss["ap_reset_sense_wiring"]["runtime_u43_reclaim_and_fspi_cs0n_hardware_trap"]["u43_ownership_windows"]["window_2_updater_grant"]["ap_internal_reset_disposition"].replace("panic=0", "halt")
+    )
+    _assert_rejected(
+        "d15_r6_1_window2_missing_panic0",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_w2_pmiss),
+        "panic=0",
+    )
+    md_pol_pm1 = copy.deepcopy(delta)
+    md_pol_pm1["ap_reset_sense_wiring"]["u24_wp_n_structural_lock"]["ota_mediation_updater_mode"]["updater_safe_reset_policy"][2] = (
+        "3. Updater kernel runs with panic=-1 (CONFIG_PANIC_TIMEOUT=0, effective kernel.panic=0)."
+    )
+    _assert_rejected(
+        "d15_r6_1_policy_panic_neg1",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_pol_pm1),
+        "panic=0",
+    )
+    md_pol_p5 = copy.deepcopy(delta)
+    md_pol_p5["ap_reset_sense_wiring"]["u24_wp_n_structural_lock"]["ota_mediation_updater_mode"]["updater_safe_reset_policy"][2] = (
+        "3. Updater kernel runs with panic=0 and fallback panic=5 (CONFIG_PANIC_TIMEOUT=0, effective kernel.panic=0)."
+    )
+    _assert_rejected(
+        "d15_r6_1_policy_panic_pos5",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_pol_p5),
+        "forbidden nonzero panic timeout",
+    )
+    md_pol_pmiss = copy.deepcopy(delta)
+    md_pol_pmiss["ap_reset_sense_wiring"]["u24_wp_n_structural_lock"]["ota_mediation_updater_mode"]["updater_safe_reset_policy"][2] = (
+        "3. Updater kernel halts indefinitely (CONFIG_PANIC_TIMEOUT=0, effective kernel.panic=0)."
+    )
+    _assert_rejected(
+        "d15_r6_1_policy_missing_panic0",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_pol_pmiss),
+        "panic=0",
+    )
+    # Matching copies (delta + audit identically mutated to panic=-1) MUST be rejected by verify_silicon_bsdl_audit too!
+    ma_match_pm1 = copy.deepcopy(audit)
+    ma_match_pm1["u3_stm32u575rit6_ds13737_audit"]["ap_reset_sense_wiring"] = copy.deepcopy(md_pol_pm1["ap_reset_sense_wiring"])
+    _assert_rejected(
+        "d15_r6_1_matching_copies_panic_neg1",
+        lambda: verify_silicon_bsdl_audit(ma_match_pm1, copy.deepcopy(intent), md_pol_pm1),
+        "D15 R6-1 violation",
+    )
+    # R6-2: hw-tshut-mode = <1> in window_2 / policy / TSADC row (independent and matching copies)
+    md_tshut1 = copy.deepcopy(delta)
+    md_tshut1["ap_reset_sense_wiring"]["u24_wp_n_structural_lock"]["ota_mediation_updater_mode"]["updater_safe_reset_policy"][4] = (
+        "5. SoC TSADC TSHUT uses hw-tshut-mode = <1> (AC39, RK806S-5 PMIC-internal)."
+    )
+    _assert_rejected(
+        "d15_r6_2_policy_hw_tshut_mode_1",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_tshut1),
+        "hw-tshut-mode = <0>",
+    )
+    md_tshut1_extra = copy.deepcopy(delta)
+    md_tshut1_extra["ap_reset_sense_wiring"]["u24_wp_n_structural_lock"]["ota_mediation_updater_mode"]["updater_safe_reset_policy"][4] += " Also allow hw-tshut-mode = <1>."
+    _assert_rejected(
+        "d15_r6_2_policy_extra_hw_tshut_mode_1",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_tshut1_extra),
+        "hw-tshut-mode = <1> is forbidden while U1.AC39 is unwired",
+    )
+    md_soc_u53 = copy.deepcopy(delta)
+    md_soc_u53["ap_reset_sense_wiring"]["u24_wp_n_structural_lock"]["ota_mediation_updater_mode"]["updater_safe_reset_policy"][4] += " SoC TSADC TSHUT asserts PMIC_RESETB and clears U53 even while PB3=1."
+    _assert_rejected(
+        "d15_r6_2_policy_soc_tshut_clears_u53",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_soc_u53),
+        "D15 R6-2 violation",
+    )
+    md_w2_soc_u53 = copy.deepcopy(delta)
+    md_w2_soc_u53["ap_reset_sense_wiring"]["runtime_u43_reclaim_and_fspi_cs0n_hardware_trap"]["u43_ownership_windows"]["window_2_updater_grant"]["ap_internal_reset_disposition"] += " TSADC TSHUT clears U53 in 27.3 ns."
+    _assert_rejected(
+        "d15_r6_2_window2_soc_tshut_clears_u53",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_w2_soc_u53),
+        "D15 R6-2 violation",
+    )
+    ma_match_tshut = copy.deepcopy(audit)
+    ma_match_tshut["u3_stm32u575rit6_ds13737_audit"]["ap_reset_sense_wiring"] = copy.deepcopy(md_soc_u53["ap_reset_sense_wiring"])
+    _assert_rejected(
+        "d15_r6_2_matching_copies_soc_tshut_clears_u53",
+        lambda: verify_silicon_bsdl_audit(ma_match_tshut, copy.deepcopy(intent), md_soc_u53),
+        "D15 R6-2 violation",
+    )
+    md_vec_tshut1 = copy.deepcopy(delta)
+    for _v in md_vec_tshut1["ap_reset_sense_wiring"]["reset_vectors_enumerated"]:
+        if _v.get("vector") == "TSADC_TSHUT_CRU_RESET":
+            _v["mitigation"] += " Route TSADC_SHUT -> PMIC_RESETB with hw-tshut-mode = <1>."
+    _assert_rejected(
+        "d15_r6_2_tsadc_vector_hw_tshut_mode_1",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_vec_tshut1),
+        "D15 R6-2 violation",
+    )
+
     return neg_count
 
 
@@ -3106,7 +3423,7 @@ def main() -> int:
         f"U44=TXU0304PWR(3+1), U45=single-driver-per-net(SEL=0/1, S3B=A4Y_DOUT/S4B=A3_DIN), U43=A:EC/B:AP(4-ch), "
         f"INA232=0x48..0x4b, 1253-ball+FU-009(22/26+4 OPEN M2, 2/69 mapped) OK, fw-hil=exit 0 (dts={dts_sha[:12]}), overlay parity+sense-index OK "
         f"(ov={ov_sha_exp[:12]}), ee-verify=exit 0, sec-arch=exit 0, "
-        f"4/4 fw-hil + {contract_neg_count}/{contract_neg_count} B04/F21/M1-R6 negative mutations caught, "
+        f"4/4 fw-hil + {contract_neg_count}/{contract_neg_count} B04/F21/M1-R7 negative mutations caught, "
         f"remote_dtc={remote_note}"
     )
     return 0
