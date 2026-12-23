@@ -8,15 +8,15 @@
   },
   "lifecycle": "unknown",
   "provenance": {
-    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
-    "snapshot_sha256": "dea861018f8102df9f988dc141eb2972024833ff90ad42dc442018c7fb12be60",
-    "fetched_at_utc": "2026-10-15T08:22:17Z"
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "384d0cd8063ec7b2f72cdc2cf9cab3137a2d24158cbc6cf115f9d11c2216a4ba",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
   },
   "offers": [
     {
-      "distributor": "lcsc",
-      "sku": "C25744",
-      "in_stock_qty": 21489602,
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-0402WGF1002TCE",
+      "in_stock_qty": 0,
       "moq": 1,
       "currency": "USD",
       "price_breaks": [
@@ -26,5 +26,6 @@
         }
       ]
     }
-  ]
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. Rev A.2 carryover"
 }

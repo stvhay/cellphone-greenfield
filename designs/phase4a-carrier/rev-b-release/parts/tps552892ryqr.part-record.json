@@ -28,5 +28,5 @@
       ]
     }
   ],
-  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. MODE low, ISP=ISN=VOUT, EXTVCC and CDC open. PG pulled up from VCC only. Control maximum is min(6 V,VCC+0.3 V) except EN. BOOT values relative to matching SW. Confirm loop compensation, low-VIN ILIM and bootstrap refresh before release."
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. MODE low, ISP=ISN=VOUT, EXTVCC and CDC open. PG pulled up from VCC only. Control maximum is min(6 V,VCC+0.3 V) except EN. BOOT values relative to matching SW. Type-II from COMP pin 15 to AGND pin 17. Verify buck/boost loop margins, low-VIN ILIM and bootstrap refresh."
 }

@@ -6,10 +6,10 @@
   "build_quantities": [
     5
   ],
-  "bom_sha256": "a9e96674624c2076b5a7803be12b9b4771c3819d6b4ea59d0a7b1174f3fc5b11",
+  "bom_sha256": "ceac28ca3ce9302bd2f37177e67541fcc7bb8b9586531c4a4f813c3ab8500369",
   "source_lock_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1",
   "tier_totals_amortized": {
-    "5": "533.57505"
+    "5": "533.93835"
   },
   "lines": [
     {
@@ -777,15 +777,16 @@
       "dnp": false,
       "qty_per_board": 25,
       "risk_flags": [
-        "STALE_COMMERCIAL_DATA"
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
       ],
       "tier_allocations": {
         "5": {
           "currency": "USD",
-          "provider": "lcsc",
-          "distributor_sku": "C25744",
-          "stock_qty": 21489602,
-          "fetched_at": "2026-10-15T08:22:17Z",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-0402WGF1002TCE",
+          "stock_qty": 0,
+          "fetched_at": null,
           "is_stale": true,
           "unit_price": "0.0033",
           "required_qty": 125,
@@ -2766,9 +2767,9 @@
       "refdes": [
         "D6"
       ],
-      "mpn": "SCHOTTKY_CLAMP_TBD_M2_QUAL",
-      "dnp": true,
-      "qty_per_board": 0,
+      "mpn": "PMEG2020AEA",
+      "dnp": false,
+      "qty_per_board": 1,
       "risk_flags": [
         "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
         "FU-023"
@@ -2777,17 +2778,17 @@
         "5": {
           "currency": "USD",
           "provider": "OFFLINE",
-          "distributor_sku": "UNQUOTED-SCHOTTKY_CLAMP_TBD_M2_QUAL",
+          "distributor_sku": "UNQUOTED-PMEG2020AEA",
           "stock_qty": 0,
           "fetched_at": null,
           "is_stale": true,
-          "unit_price": "0",
-          "required_qty": 0,
-          "parts_cost": "0"
+          "unit_price": "0.15",
+          "required_qty": 5,
+          "parts_cost": "0.75"
         }
       },
       "tier_amortized_per_board": {
-        "5": "0"
+        "5": "0.15"
       }
     },
     {
@@ -2941,6 +2942,93 @@
       },
       "tier_amortized_per_board": {
         "5": "0.8"
+      }
+    },
+    {
+      "line_id": "Q_U51_DIS",
+      "refdes": [
+        "Q_U51_DIS"
+      ],
+      "mpn": "DMN2058U",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-DMN2058U",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.2",
+          "required_qty": 5,
+          "parts_cost": "1.0"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.2"
+      }
+    },
+    {
+      "line_id": "R_PD2_PD",
+      "refdes": [
+        "R_PD2_PD"
+      ],
+      "mpn": "0402WGF1002TCE",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-0402WGF1002TCE",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.0033",
+          "required_qty": 5,
+          "parts_cost": "0.0165"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0033"
+      }
+    },
+    {
+      "line_id": "R_U51_EN_PU",
+      "refdes": [
+        "R_U51_EN_PU"
+      ],
+      "mpn": "REQ-100K",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-100K",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.01",
+          "required_qty": 5,
+          "parts_cost": "0.05"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.01"
       }
     },
     {
@@ -3177,7 +3265,7 @@
       }
     },
     {
-      "line_id": "R_UV_P_GS,R_PG_PD,R_U54_CT,R_U54_RESET,R_PA1_PD,R_PB10_PD,R_PB15_PD,R_AW15_UP",
+      "line_id": "R_UV_P_GS,R_PG_PD,R_U54_CT,R_U54_RESET,R_PA1_PD,R_PB10_PD,R_PB15_PD",
       "refdes": [
         "R_UV_P_GS",
         "R_PG_PD",
@@ -3185,12 +3273,11 @@
         "R_U54_RESET",
         "R_PA1_PD",
         "R_PB10_PD",
-        "R_PB15_PD",
-        "R_AW15_UP"
+        "R_PB15_PD"
       ],
       "mpn": "REQ-100K",
       "dnp": false,
-      "qty_per_board": 8,
+      "qty_per_board": 7,
       "risk_flags": [
         "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
         "FU-023"
@@ -3204,18 +3291,47 @@
           "fetched_at": null,
           "is_stale": true,
           "unit_price": "0.01",
-          "required_qty": 40,
-          "parts_cost": "0.40"
+          "required_qty": 35,
+          "parts_cost": "0.35"
         }
       },
       "tier_amortized_per_board": {
-        "5": "0.08"
+        "5": "0.07"
       }
     },
     {
-      "line_id": "R_AW15_DN",
+      "line_id": "R_BOOT_UP",
       "refdes": [
-        "R_AW15_DN"
+        "R_BOOT_UP"
+      ],
+      "mpn": "REQ-100K",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-100K",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.01",
+          "required_qty": 5,
+          "parts_cost": "0.05"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.01"
+      }
+    },
+    {
+      "line_id": "R_BOOT_DN",
+      "refdes": [
+        "R_BOOT_DN"
       ],
       "mpn": "REQ-499K",
       "dnp": false,
@@ -3239,6 +3355,35 @@
       },
       "tier_amortized_per_board": {
         "5": "0.01"
+      }
+    },
+    {
+      "line_id": "TP_BOOT_MASKROM",
+      "refdes": [
+        "TP_BOOT_MASKROM"
+      ],
+      "mpn": "REQ-TEST-PAD",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-TEST-PAD",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0",
+          "required_qty": 5,
+          "parts_cost": "0"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0"
       }
     },
     {
@@ -3311,15 +3456,16 @@
       "dnp": false,
       "qty_per_board": 4,
       "risk_flags": [
-        "STALE_COMMERCIAL_DATA"
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
       ],
       "tier_allocations": {
         "5": {
           "currency": "USD",
-          "provider": "lcsc",
-          "distributor_sku": "C25744",
-          "stock_qty": 21489602,
-          "fetched_at": "2026-10-15T08:22:17Z",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-0402WGF1002TCE",
+          "stock_qty": 0,
+          "fetched_at": null,
           "is_stale": true,
           "unit_price": "0.0033",
           "required_qty": 20,
@@ -3348,15 +3494,16 @@
       "dnp": false,
       "qty_per_board": 10,
       "risk_flags": [
-        "STALE_COMMERCIAL_DATA"
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
       ],
       "tier_allocations": {
         "5": {
           "currency": "USD",
-          "provider": "lcsc",
-          "distributor_sku": "C25744",
-          "stock_qty": 21489602,
-          "fetched_at": "2026-10-15T08:22:17Z",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-0402WGF1002TCE",
+          "stock_qty": 0,
+          "fetched_at": null,
           "is_stale": true,
           "unit_price": "0.0033",
           "required_qty": 50,
@@ -3368,11 +3515,11 @@
       }
     },
     {
-      "line_id": "L1",
+      "line_id": "L_BB",
       "refdes": [
-        "L1"
+        "L_BB"
       ],
-      "mpn": "REQ-2U2-12A",
+      "mpn": "REQ-4U7-12A",
       "dnp": false,
       "qty_per_board": 1,
       "risk_flags": [
@@ -3383,7 +3530,7 @@
         "5": {
           "currency": "USD",
           "provider": "OFFLINE",
-          "distributor_sku": "UNQUOTED-REQ-2U2-12A",
+          "distributor_sku": "UNQUOTED-REQ-4U7-12A",
           "stock_qty": 0,
           "fetched_at": null,
           "is_stale": true,
@@ -3632,11 +3779,11 @@
       }
     },
     {
-      "line_id": "R_U9_COMP",
+      "line_id": "R_COMP_U9",
       "refdes": [
-        "R_U9_COMP"
+        "R_COMP_U9"
       ],
-      "mpn": "REQ-COMP-RC",
+      "mpn": "REQ-10K-COMP",
       "dnp": false,
       "qty_per_board": 1,
       "risk_flags": [
@@ -3647,7 +3794,7 @@
         "5": {
           "currency": "USD",
           "provider": "OFFLINE",
-          "distributor_sku": "UNQUOTED-REQ-COMP-RC",
+          "distributor_sku": "UNQUOTED-REQ-10K-COMP",
           "stock_qty": 0,
           "fetched_at": null,
           "is_stale": true,
@@ -3661,11 +3808,11 @@
       }
     },
     {
-      "line_id": "C_U9_COMP",
+      "line_id": "C_COMP_U9",
       "refdes": [
-        "C_U9_COMP"
+        "C_COMP_U9"
       ],
-      "mpn": "REQ-COMP-CC",
+      "mpn": "REQ-4N7",
       "dnp": false,
       "qty_per_board": 1,
       "risk_flags": [
@@ -3676,7 +3823,7 @@
         "5": {
           "currency": "USD",
           "provider": "OFFLINE",
-          "distributor_sku": "UNQUOTED-REQ-COMP-CC",
+          "distributor_sku": "UNQUOTED-REQ-4N7",
           "stock_qty": 0,
           "fetched_at": null,
           "is_stale": true,
@@ -3690,11 +3837,11 @@
       }
     },
     {
-      "line_id": "C_U9_POLE",
+      "line_id": "C_HF_U9",
       "refdes": [
-        "C_U9_POLE"
+        "C_HF_U9"
       ],
-      "mpn": "REQ-COMP-CP",
+      "mpn": "REQ-100PF-C0G",
       "dnp": false,
       "qty_per_board": 1,
       "risk_flags": [
@@ -3705,7 +3852,7 @@
         "5": {
           "currency": "USD",
           "provider": "OFFLINE",
-          "distributor_sku": "UNQUOTED-REQ-COMP-CP",
+          "distributor_sku": "UNQUOTED-REQ-100PF-C0G",
           "stock_qty": 0,
           "fetched_at": null,
           "is_stale": true,

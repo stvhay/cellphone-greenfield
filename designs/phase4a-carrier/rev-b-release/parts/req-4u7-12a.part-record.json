@@ -1,6 +1,6 @@
 {
   "schema_version": "0.1.0",
-  "mpn": "REQ-2U2-12A",
+  "mpn": "REQ-4U7-12A",
   "manufacturer": "TBD",
   "category": "Inductors",
   "package": {
@@ -9,13 +9,13 @@
   "lifecycle": "unknown",
   "provenance": {
     "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
-    "snapshot_sha256": "94141384b9d98e21e207bfa43660d79f9992b0fc5c8d0c45dfc2e1914b57d340",
+    "snapshot_sha256": "c0a319c90bffb9c580b2a88811a5cd70bae319614e50718e02c0eb2fd4fead08",
     "fetched_at_utc": "1970-01-01T00:00:00Z"
   },
   "offers": [
     {
       "distributor": "OFFLINE",
-      "sku": "UNQUOTED-REQ-2U2-12A",
+      "sku": "UNQUOTED-REQ-4U7-12A",
       "in_stock_qty": 0,
       "moq": 1,
       "currency": "USD",
@@ -27,5 +27,5 @@
       ]
     }
   ],
-  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. 2.2 uH Isat >=12 A DCR <=15 milliohm U9 SW1 to SW2. BLOCKED by TI SLVSH28A §8.2.2.7 at 400 kHz"
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. 4.7 uH shielded, Isat >=12 A, L_eff >=3.5 uH at worst DC bias, DCR <=15 milliohm, U9 SW1 to SW2"
 }

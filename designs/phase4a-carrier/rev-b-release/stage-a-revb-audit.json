@@ -1,10 +1,30 @@
 {
+  "d17_2": {
+    "u9_loop": "DESIGNED_PENDING_LIVE_NGSPICE_VERIFICATION",
+    "u51_d6_shutdown": "CONTROLLED_SHUTDOWN_DESIGNED_SECONDARY_CLAMP_PENDING_VERIFICATION",
+    "aw15": "LEVEL_6_LOCKED",
+    "odt_ca": "FOUR_PULLUPS_LOCKED_A6_QUARANTINED",
+    "tshut": "CRU_UNWIRED"
+  },
   "u9_loop_stability": {
-    "source": "TI SLVSH28A §8.2.2.7",
-    "status": "BLOCKED_RESELECT_L1_AND_DESIGN_COMP",
-    "fsw_khz": 400.0,
-    "proposed_uh": 2.2,
-    "effective_inductance_exclusive_min_uh": 3.0
+    "source": "TI SLVSH28A §8.2.2.7 and Table 5-1",
+    "status": "DESIGNED_PENDING_LIVE_NGSPICE_VERIFICATION",
+    "fsw_khz": 400,
+    "inductor": "L_BB",
+    "nominal_inductance_uh": 4.7,
+    "isat_min_a": 12,
+    "effective_inductance_min_uh": 3.5,
+    "effective_inductance_exclusive_min_uh": 3.0,
+    "compensation": {
+      "comp_pin": 15,
+      "agnd_pin": 17,
+      "series_resistor": "R_COMP_U9",
+      "r_ohm": 10000,
+      "series_capacitor": "C_COMP_U9",
+      "c_nf": 4.7,
+      "shunt_capacitor": "C_HF_U9",
+      "c_hf_pf": 100
+    }
   },
   "supply_refresh_mode": "OFFLINE_CACHED_NO_LIVE_API",
   "po_count": 0,
@@ -14,8 +34,8 @@
   "pinmux_sha256": "b8ca3a1d1bdf5b94d3c55ad184852774bdb53b1b8f782216a359ccda867976a8",
   "truth_count": 35,
   "new_truth_count": 10,
-  "part_record_count": 119,
-  "bom_line_count": 140,
+  "part_record_count": 120,
+  "bom_line_count": 145,
   "truths": {
     "BQ25890RTWR": {
       "path": "truths/bq25890rtwr.component-truth.json",
@@ -220,7 +240,7 @@
     },
     "TPS552892RYQR": {
       "path": "rev-b-release/truths/tps552892ryqr.component-truth.json",
-      "sha256": "10cafddc981b0cfc7bfc714f9f0f3e0da0626ea9538d7757f91f7ea8d7faf52d",
+      "sha256": "691953f4a219ca2560b32c9fa358905cbc05654da15dc1afb595e77ee2940c3b",
       "refs": [
         "U9"
       ]
@@ -264,7 +284,7 @@
     },
     "TPS7A5201RPSR": {
       "path": "rev-b-release/truths/tps7a5201rpsr.component-truth.json",
-      "sha256": "0472a48a9dfc009580447083ac8e7a5eb32e971c6a9d9585c6690741b0fcb418",
+      "sha256": "1358ba793b01b3a5ad5d583f6428858db49590ee20a67e089bccec98b2a026f3",
       "refs": [
         "U51"
       ]
@@ -284,7 +304,7 @@
       ]
     }
   },
-  "d6_qualification_status": "OPEN_CONTROLLED_DISCHARGE_REQUIRED_NO_DIODE_QUALIFIED",
+  "d6_qualification_status": "CONTROLLED_SHUTDOWN_DESIGNED_SECONDARY_CLAMP_PENDING_VERIFICATION",
   "fu009_dram_ball_status": "ODT_CA_PULLUPS_REQUIRED_A6_NC_PENDING_VENDOR_CONFIRMATION",
   "u6_bypass": {
     "BAT": {
@@ -314,12 +334,12 @@
   "stage": "ENGINEERING_ONLY_BLOCKED_FOR_FAB",
   "artifacts": {
     "security-policy-revb.json": "bd99e87a8f4262f4a8bad03b1551666956a2ba0cbbdd8d1f5a149e0f6f1b575c",
-    "bom-revb.yaml": "a9e96674624c2076b5a7803be12b9b4771c3819d6b4ea59d0a7b1174f3fc5b11",
-    "bom-revb.lock.json": "3f7fb9a66b1aac8d7882eef696faf2cf300397eeb383e52c7926a0af706917d1",
+    "bom-revb.yaml": "ceac28ca3ce9302bd2f37177e67541fcc7bb8b9586531c4a4f813c3ab8500369",
+    "bom-revb.lock.json": "04bd6f5559cc233d6bfbea3899cc24740b4ce7a393925c45cb5120c7e26cd372",
     "u4-pinout.json": "b9b666baf5b8d5ee8020adacb4efd5ec113b23fed40cfc859052b2a881789151",
-    "silicon-closure-addendum.json": "7d57f16d7e2b650a9f93882bc9bf05dc918f7c49000be550ec94792f60d058e5",
-    "silicon-closure-addendum.md": "48f6c39ee9e94a043f07da9d7c652a763165511ee367af78dc5ce0eca2062919",
-    "d6-qualification.json": "15cb2a3c75851795db7e0cffee5b123cb42148caae4f9d84df766d05d7a138f2",
+    "silicon-closure-addendum.json": "92f5a2c360a31b9daa62077390682291d3caa1590824f42f3fdfcd6260241dcd",
+    "silicon-closure-addendum.md": "01aaae63879ce9550fc71b79671484724779f414e864af9fd077c8ffe6ac14bd",
+    "d6-qualification.json": "7676fd99564dff0f0e8fa6bacdbfa53be90e71b8bee805aed01d54922dac056d",
     "parts/cl10b474ka8nnnc.part-record.json": "24e1952fbe4356dca055861d858ec52da23e66f46f41e1005877fe06ba204459",
     "parts/0402cg180j500nt.part-record.json": "851e39636abceb766dd0c66c6cfd361de22b8979165e959ed98ee1bc0b68361b",
     "parts/0402cg220j500nt.part-record.json": "907801ecab9fb714c94d8c3dcef48d09e052222c635d9ce2d2c40e18d3f3b698",
@@ -344,7 +364,7 @@
     "parts/dfe201612e-2r2m_p2.part-record.json": "8841eacecc69aeab319fc65075b62cc3117fa744eb6b6b6447c716ed74f65ae7",
     "parts/fxl0420-1r0-m.part-record.json": "710ff9af9fba906e012b6be64c17bd77e5696be12620464f579976f8868f8889",
     "parts/re0402bre07301kl.part-record.json": "69be9404cc7df5ce475b108afbdae2ada54448138ae07599dbe40311c6057023",
-    "parts/0402wgf1002tce.part-record.json": "7d99016808134dc4585fd1a5ecb4b5005a0dbc3c6ead07586ee32f37605df06b",
+    "parts/0402wgf1002tce.part-record.json": "e7ad46e40c1df3019ce4ca63eec2a096a624614145da8cf4878833c4412d43f4",
     "parts/rt0402brd0747kl.part-record.json": "0bfffcc9052245e391c15dc48a67c54d08c6e522d89406b205e8bf8add939e40",
     "parts/rc0402fr-0749k9l.part-record.json": "955590f109419b2dfa23c936a48c78bdcb06c3155fa0c253c302d451b5ff8ad3",
     "parts/0402wgf4643tce.part-record.json": "e10ab26b8940601b0d9d7d51e228ad9580dbaa4a42e31f1d5c1c82a1f37c90d2",
@@ -391,25 +411,26 @@
     "parts/x322524mob4si.part-record.json": "b77fb61a5f49603f74409facac076109a11cb98a8ce32af8aaec05c85ac0071c",
     "parts/q13fc13500004.part-record.json": "b6b7e4171eaaee46f5b8c50fddad36ae04618b6d9f837cbed8513474f952e9ca",
     "parts/rm520n-gl.part-record.json": "a41b20849aa79ce724294675054c80c9f3af47f7353bbae54e861559a588f9e6",
-    "parts/tps552892ryqr.part-record.json": "5f333f7375d9387d0d9271dfc0e5211834a4a81b3a10a9328bc3204ebcbb7af2",
+    "parts/tps552892ryqr.part-record.json": "77ec6d0ac04b5344e2497d15bee06ee7cc8ab0e98e3ab5f66f4e10ac35aea3d8",
     "parts/w25q256jweim.part-record.json": "f780fa213aafc67fa5701b72286bd5790fc2f9cddaa626c06a3444c0456a0fb0",
     "parts/sn74lvc1g32dbvr.part-record.json": "3d32be152de2073903a22ce76d722e570f933a445c743efdb403c99ac91e3eb0",
     "parts/tmuxhs4212irksr.part-record.json": "0414c01eaea285738407b0ee191134308927dc87a92252e632ca1990745eaab5",
     "parts/sn74lvc1g97dbvr.part-record.json": "3192400119b8f18506198ef938c77a1e267a00ac7d3a316598c1cdbb52bbaddf",
     "parts/sn74lvc1g98dbvr.part-record.json": "3bd78d5b6cdd0f610ed3d056d0e2501daf183f6d4c5d3f0e51b5cd5d21eeef36",
-    "parts/tps7a5201rpsr.part-record.json": "8b1c78e313c55a9e134a532371bc540619a35d9e313d0290d1be70b92141eb85",
+    "parts/tps7a5201rpsr.part-record.json": "bf14b627f2b6e0a2bd3d9e1dbcde22f86345736c4eb50d820461b83a11cdab1e",
     "parts/sn74lvc1g74dcur.part-record.json": "bbf18a9310c096851113e744abcfc473f56495b75e447b1b26495acaf162402f",
     "parts/tps3808g15dbvr.part-record.json": "f1b8802affcfac3fe1fb51f593bc2fd3e907e13449a4c2a7877f756ed97612a1",
     "parts/req-usb2-otg0.part-record.json": "7d2ce5a8b1bc0ffccb1b201f46ffa242f0880c3039e6221728af7536c2d94749",
     "parts/req-uart2-m0.part-record.json": "48b69df7e0ac4a97518e59180745a52593b32d0cb473adba493b6d4f47298703",
     "parts/req-m2-key-b-3052.part-record.json": "8ceafd4dc609cf54c1684062aed33cce2d1e39177a8efdd76a85f7eab5dbf73c",
     "parts/osc-12.288mhz-1v8.part-record.json": "04983760faa53e818b4338001d17e1f8553beb8b93b8c6bbb9b2b083d244ba22",
-    "parts/schottky_clamp_tbd_m2_qual.part-record.json": "611bbe303a76c7e5b931bcdd2645a2fad23551a0ea8653bd69e6c343d599ee0c",
+    "parts/pmeg2020aea.part-record.json": "e37048060bbbdc9a1a69572ecaed4d1e6d1adefe25be8390e8d2a5af2074b1fa",
     "parts/req-0r.part-record.json": "7fd744cac6a50b473b1dc4022d6ac8a86ea31bf2ee506b61299732eecc943a5f",
     "parts/req-0r-0201.part-record.json": "670f9c01ab928b1ff222e786d8243f01dc969893b8f010991b0507b09f0cfb12",
     "parts/req-100nf-0201.part-record.json": "ecbfce503045c013a0991803e050aa43a62d6c64ccb6428c55daaf1b0c90b731",
     "parts/dmg2301l.part-record.json": "4143b2fbcc664b36ca1d82998eeed16f9ac4a32c48c6e7243b7aad5a22a64941",
     "parts/dmn2058u.part-record.json": "82937a0fb18c9c3d9bd4faca79669952f19d4c9f0d7db4bd1db3e96325add302",
+    "parts/req-100k.part-record.json": "33ad04fccca585da89a4b5d555a497572a8957f0d3ee2c7f2cd6161d6e2b8aef",
     "parts/req-100r-250mw.part-record.json": "5aaec31cdde5f2722d69c93244bd1df69f9898aca7f4377a44cb0c81c8f63b38",
     "parts/req-100k-0p1.part-record.json": "b3ccb5d478010558b1215d531cb242917649243384f6944c9956d927565ba45b",
     "parts/req-46k4-0p1.part-record.json": "10afeb78d37c1f825456cff1931bc0e6d01b11e23d06df32bf6f0d8fb32561ae",
@@ -418,20 +439,20 @@
     "parts/req-1k-0p1.part-record.json": "caa7fa0420f72d35ff7d37c7d34eb075ea04a1d195753862574639312cc47946",
     "parts/req-160r-1.part-record.json": "df27982baa82ef95694754ae1cbaad0ae7746006b4e1b277a2433a7a5d782503",
     "parts/req-47k.part-record.json": "d38285fe261dc506f1a5d1fb41700a39cea1bbde9a189607393911d78902512b",
-    "parts/req-100k.part-record.json": "8071c7ba552c17a3ecc628ce382988995e7fc73c3c38fd2b70385b412428717f",
-    "parts/req-499k.part-record.json": "8a6b5b4f12567e56c09b63148906a31b58363898882d1a23c420917058c5cda2",
+    "parts/req-499k.part-record.json": "ab3089701c8d48e222609f3712f5b8a3db0f7348387dfc33b985cc3aa7a82aed",
+    "parts/req-test-pad.part-record.json": "7483033b0cfdc577fee295c9114f2466abc2065a743a58bab2739ad9becc2dba",
     "parts/req-49k9.part-record.json": "0638537ae40451bc7cfa6b9900ae30cacaac356945315f4084f2022afc0d72eb",
     "parts/req-200r.part-record.json": "7276e9ccc32719c314a39898cb7574b83acf5483dc9e9c9a4f7c24e983be2550",
-    "parts/req-2u2-12a.part-record.json": "a888187c44c6cc7706b22f5f3588aeb20f63127982370f56079357f58eb3c191",
+    "parts/req-4u7-12a.part-record.json": "57ad18ea40553f6399561b1d8701c6ea40a1b4b06bb6e7f6b2e480eb9f4fe2b9",
     "parts/req-6n8.part-record.json": "83e47eea6513ab4b131c2d04729cf0989d1205aa93efdef8ac1e3d646725c769",
     "parts/req-220pf.part-record.json": "62749dcbb1a8c78586d379e959ff921323c7d4ecb4d0945a62aae9c055641203",
     "parts/req-68pf.part-record.json": "e4017d2a0b3f170ff3725429be7335c0bfba69d11d708de0801a8e524362d345",
     "parts/req-15pf.part-record.json": "0f8a1efd36cfc4a076a8cc534dc3024d9a0ae74154e83e9f0e2eacdab0474b0a",
     "parts/req-9p1.part-record.json": "d4a8dc0f81702b1ff22b072d674741a4e3e6f35f812bdff310aebfead2e30237",
     "parts/req-4p7.part-record.json": "a958bf75bc2f4640427899235c224c4abc8cb635ef83c8fa1b118e8b49a85853",
-    "parts/req-comp-rc.part-record.json": "a28860c7a435b9721c9373e25fb80f815e114a29cab92ff887670b999bee0e07",
-    "parts/req-comp-cc.part-record.json": "96a4330ce7b7ef417064821d22affebc445d1afc8e2a85d70c13f0601408057c",
-    "parts/req-comp-cp.part-record.json": "45c3d8d88491ecb8d435dd4afd02a6e7dfab256b5ecad7348c9c103faa370024",
+    "parts/req-10k-comp.part-record.json": "b040c1735e364409580b0ab505edc6874259fd55822d93655f7851f27e3f3919",
+    "parts/req-4n7.part-record.json": "beb6313f7cdd2306317c3c199b9b7a028b17cef57f38ae76cacc9dfc0f434fbc",
+    "parts/req-100pf-c0g.part-record.json": "69be348b6aaa40e959cd41b2f5c8a90cf110d07904c9efa6da5f96fec561ad4f",
     "parts/req-220uf-poly.part-record.json": "b5a3739c01ca60585b0f712c30749c851f8fe2b359206d390a14e6301cf9b948",
     "parts/req-5v-tvs.part-record.json": "66480c78cca6515e0f12edfbd7e93c6e71773c5eeaa1ce5a69c1c0182baa8052",
     "parts/cl21a476mqynnne.part-record.json": "ddf68311e008a7e97d811203e5cb9b13bfc3bd92412c930af5586645107ff735",
@@ -440,18 +461,19 @@
     "parts/req-4u7-10v-lowesr.part-record.json": "e5fb87993fa85cd4fe25ea1a148895b18a473698215b805dba45bcdcf276d214",
     "parts/req-4u7-10v.part-record.json": "dd845573aeea8840adb2a6e6a00ad14fcae1d70aef0a99aad9953aed7c867047",
     "truths/rm520n-gl.component-truth.json": "35c24e62150adac02e2839ca8bc5198617a4ce82d27e649baad69d962d45162e",
-    "truths/tps552892ryqr.component-truth.json": "10cafddc981b0cfc7bfc714f9f0f3e0da0626ea9538d7757f91f7ea8d7faf52d",
+    "truths/tps552892ryqr.component-truth.json": "691953f4a219ca2560b32c9fa358905cbc05654da15dc1afb595e77ee2940c3b",
     "truths/w25q256jweim.component-truth.json": "daf64563386bb8993d7895c72cedbcccd2d5174af12d482e18b0b8b5f87f1d6f",
     "truths/sn74lvc1g32dbvr.component-truth.json": "812694657f29242f61d4df9de745e9f7313b823ed8ef5fc7db06a6984bbe998f",
     "truths/tmuxhs4212irksr.component-truth.json": "c73557db14c4dc9001c1f991d278c17564977b55a6beaf2c423ce977eec6cd46",
     "truths/sn74lvc1g97dbvr.component-truth.json": "5195df7835afd1a54b9b5af378662ae30fed4ce8f0dd1ca0f45fdb423ad22565",
     "truths/sn74lvc1g98dbvr.component-truth.json": "af4502101e477f24048fd53bb2858ceb720386d31f32195b8dc1ffe16a7bd1eb",
-    "truths/tps7a5201rpsr.component-truth.json": "0472a48a9dfc009580447083ac8e7a5eb32e971c6a9d9585c6690741b0fcb418",
+    "truths/tps7a5201rpsr.component-truth.json": "1358ba793b01b3a5ad5d583f6428858db49590ee20a67e089bccec98b2a026f3",
     "truths/sn74lvc1g74dcur.component-truth.json": "3ada08a99317649d7d77c0d8c104eb7d6490c99629b4bea1988328bb0cf5b72b",
     "truths/tps3808g15dbvr.component-truth.json": "e3a19ae60876403c079a463ef0af6d4432cd7784785a3cf7ff4f7793603ae25a",
-    "spice/README.md": "bbdfb77fc68efe21049b1d6d76aac326bf3adaf0986985940466811c7e8aff26",
-    "spice/d6_u51_powerdown_clamp.sp": "c080fc9cc3ecf458c6e888fd732a511928ed882a40e191bcf34cd2bb91fb3191",
+    "spice/README.md": "98272e8b1dad655d15b3be038e3f4760d257260954c122cac7625a9dc4ba220a",
+    "spice/d6_u51_powerdown_clamp.sp": "7897f4390ce454e9fe763d0064671c40c9bd6103b9fb0bdd41dba23b63ff4456",
     "spice/u51_cnr_ss_dnp_startup.sp": "5f49c30ea1b6004c6437f3812be46274e0fe0aa2dbbabb7890123946b831bcb1",
-    "spice/u9_low_vin_and_vcc_decay.sp": "df0f88b8bd5498a6174dd448fa34164decc1ea30ddce0373fc750ff5ba7746ae"
+    "spice/u9_low_vin_and_vcc_decay.sp": "7c5f5a14c73841f484c5119151456d2484a860a68eb9cfd4673730109058247e",
+    "rf/openems_gcpw_sma_launch.py": "51ea1f0e161d986161326343caf6b35206ce9f65631b11d8f76685a3b4af2d3b"
   }
 }

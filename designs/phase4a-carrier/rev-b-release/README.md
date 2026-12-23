@@ -2,7 +2,7 @@
 
 **Blocked for fabrication and procurement.** The offline lock estimates materials for five boards. Its total excludes minimum order quantities, waste, fees and shipping. No live availability is implied. Requote under FU-023 before ordering.
 
-Run `python3 scripts/generate_phase4a_revb_stage_a.py` then `python3 -O scripts/check_phase4a_revb_stage_a.py` at repository root. The three local Rust binaries can be supplied via `REVB_BIN_DIR`. The generator hashes the authored SPICE decks. It does not run a solver. File paths in the truth index start at the carrier directory. Artifact paths start here.
+Run `python3 scripts/generate_phase4a_revb_stage_a.py` then `python3 -O scripts/check_phase4a_revb_stage_a.py` at repository root. The three local Rust binaries can be supplied via `REVB_BIN_DIR`. The generator hashes the authored SPICE decks and RF model. It does not run a solver. File paths in the truth index start at the carrier directory. Artifact paths start here.
 
 ## Reading the data
 
@@ -15,7 +15,15 @@ Run `python3 scripts/generate_phase4a_revb_stage_a.py` then `python3 -O scripts/
 
 ## Wave 2b handoff
 
-1. **U9 loop stability** — M1 specifies 2.2 µH and 49.9 kΩ at 400 kHz. [TI SLVSH28A](https://www.ti.com/lit/ds/symlink/tps552892.pdf) §8.2.2.7 requires L > 1.2/fSW, or >3 µH at nominal frequency. The wider §6.3 range alone is insufficient. Retain L1 for traceability only. Evaluate 4.7 µH subject to minimum effective L at worst bias, tolerance and frequency, Isat ≥12 A, and DCR ≤15 mΩ. Recompute ripple, transients and compensation with actual ESR and COUT, then verify buck and boost loop margins. The COMP placeholders have no selected values.
-2. **U51 shutdown** — D6 is a DNP reservation. Implement the independent shutdown and hold-up controls in [the analog checks](spice/README.md) or qualify another protection path. Recheck startup and preload power. No diode qualification or simulation pass is claimed.
-3. **Routing** — apply the [silicon addendum](silicon-closure-addendum.md), resolve the four A6 dispositions, finish remaining U1/U5 rail groups and local decoupling, and check J13 recovery, J14 console and the separate M.2 socket as proposed connector assignments. Validate U6 capacitors at BAT, pre-shunt SYS and REGN against TI SLUSC86D pin functions. C68 remains downstream of the shunt. Verify effective capacitance after bias.
-4. Bind the actual schematic and PCB, run ERC/DRC, ngspice and openEMS, and retain the human sign-off and bench gates.
+- **U9 loop design.** L_BB is specified as shielded 4.7 µH, with ≥12 A Isat, ≤15 mΩ DCR and ≥3.5 µH effective inductance at worst DC bias. TI requires >3.0 µH at 400 kHz. The Type-II network has a series 10 kΩ and 4.7 nF branch in parallel with 100 pF. Route it from U9 pin 15 (COMP) to pin 17 (AGND) per Table 5-1. Stage A carries an inductor selection requirement and awaits a real switching/loop model and bench measurements. [TI SLVSH28A](https://www.ti.com/lit/ds/symlink/tps552892.pdf)
+- **U51 and D6.** U3.PD2 drives the open drain to disable U51 for at least 12 ms before orderly BUCK8 shutdown. The worst RC estimate is 0.177 V at the end of the hold. PMEG2020AEA is populated as secondary protection. A direct 10 µs short at 1V8_AON remains a Phase 5 bench fault case. The frozen intent still carries the earlier D6 placeholder. [Analog checks](spice/README.md)
+- **Routing.** Apply the AW15 and ODT_CA locks, leave the four A6 balls quarantined and keep AC39/W41 unwired in CRU mode. Finish the remaining U1/U5 rail groups and decoupling. Verify effective U6 capacitance after bias at BAT, pre-shunt SYS and REGN. C68 is downstream of the shunt. [Silicon addendum](silicon-closure-addendum.md)
+- **RF.** The 0.7–6.0 GHz coupon uses the frozen nominal HDI stack with idealized SMA mechanics, assumed taper and via fence, and a plane antipad. It does not cover the full 6 GHz Wi-Fi band. Confirm the released launch dimensions, vendor material properties and mesh convergence before sign-off. The six fields in `rf-gcpw-openems.json` are the exact SMA input accepted by rf-mcp. The details sidecar carries band-wide impedance extrema, median Z0 and input digests. [Coupon model](rf/openems_gcpw_sma_launch.py)
+
+Run `python3 scripts/run_phase4a_revb_solvers.py --dry-run` to verify inputs offline and `--self-test` to exercise parsers and the local verifier. Sentinel runs the live screening after integration.
+
+```sh
+CG_SOLVER_HOST=<host> python3 scripts/run_phase4a_revb_solvers.py --remote
+```
+
+The runner publishes `revb-solver-proofs.json` only after all simulation screen checks pass. Complete Rev B ERC/DRC, human sign-off and bench qualification before release.

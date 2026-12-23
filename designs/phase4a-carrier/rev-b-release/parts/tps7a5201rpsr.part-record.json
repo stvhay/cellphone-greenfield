@@ -28,5 +28,5 @@
       ]
     }
   ],
-  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. IN on 1V8_AON. EN tie requires controlled shutdown redesign. Thermal pad to ground. BIAS open. NR/SS and CFF DNP. Kelvin FB at J36. OUT <= min(instantaneous VIN+0.30 V, 7 V)."
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. IN on 1V8_AON. EN pulled up to IN and pulled low by Q_U51_DIS at orderly shutdown. Thermal pad to ground. BIAS open. NR/SS and CFF DNP. Kelvin FB at J36. OUT <= min(instantaneous VIN+0.30 V, 7 V)."
 }
