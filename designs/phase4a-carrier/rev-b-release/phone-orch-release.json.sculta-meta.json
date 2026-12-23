@@ -3,7 +3,7 @@
   "producer": {
     "tool": "phone-orch",
     "version": "0.1.0",
-    "source_sha256": "54befd5e40949315de1abd2cc06f656f1e336f824663222cbd8ac6f3b8d697b4"
+    "source_sha256": "26c4aca90ec80d3ac3697614ca38699d0a104c1c912a7a7c0666858fe53bdab1"
   },
   "artifact_path": "phone-orch-release.json",
   "format": "json",

@@ -4,7 +4,7 @@
   "device_id": "openphone-v1-phase4a-carrier-revb",
   "revision": "0.3.0",
   "lock_date": "2026-12-23",
-  "source_sha256": "5e0498f455feded694cd166a36f909c1415acfb23fdb8f19d70d94228783e6b1",
+  "source_sha256": "0b7a7f4575eb6c094128454e3db6078df795e9acee95e41e2f66b0f3a42f7b0b",
   "assets_sha256": "867dae3a21bb01c7bbd23f8ee0f6150929631fa6bb8d94e0c0c7f23a53972df8",
   "artifacts": [
     {
@@ -5139,7 +5139,7 @@
     "budget": "de18db5afcbe9af2341a59537f91769c965b106a38ffc59762f952d5ae5aac2b",
     "compliance": "b9b6045a12d5bdb4845d8b8d8889508b51e1d2dc3a675dfb795a935786c9be3d",
     "cpl": "b2b7088ebe6c0a062ad02ea8dd2baaf7be2a29bf3fa452403215458a94dffd0b",
-    "intent": "39bfba8ce78ca5a036d23063b1cadaa7a1b5a16582946628c46a9c1c5b7c75cd",
+    "intent": "9bbc20e4153f269c5fa0441a8edbaa722bf3b4439cb339f9f7b63b0f7f440d0a",
     "mechanical": "e4c53554d2f50fa42ac2484c958557ffa6e4dde12f3c03338718754d5c4370d6",
     "part_records": "14e20a16fb98c3379189a304ab418a215ba8eb90be8d5bb468817c60adf35fbc",
     "pcb_metrics": "1f29b68d950325ce13b2a83ca24979126786693f0ea857017239e7a9ca6b515e"

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify the Rev B release against live local Rust tools and the committed KiCad and solver evidence."""
 import argparse
+from collections import Counter
 import copy
 import json
 import os
@@ -11,6 +12,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import audit_revb_copper_physics as physics
 import extract_phase4a_revb_release_inputs as extract
 import generate_phase4a_revb_stage_a as gen
 import run_phase4a_revb_solvers as solvers
@@ -134,6 +136,8 @@ def check_binding(proof, pending=False):
 
 
 def check_solver(proof, folder):
+    require(solvers.PCB == PCB == physics.PCB and proof["inputs_sha256"]["stackup.kicad_pcb"] == digest(PCB),
+            "solver proof must bind the Rev B PCB")
     require(proof["versions"]["ngspice"] == "42" and proof["versions"]["openems"] == "0.37.0",
             "solver version drift")
     decks = solvers.check_inputs()
@@ -193,7 +197,107 @@ def check_esd(tree):
     require(len(result["esd_ports"]) == 9 and result == read(B / "compliance.json"), "PCB ESD parity")
 
 
-def self_test(folder, tree, proof):
+def evaluate_copper():
+    """Run the measured EE case even when another copper check already failed."""
+    intent = read(B / "electrical-intent.json")
+    audit = physics.audit(PCB.read_text(), intent)
+    rows = audit["rails"]
+    require(len(rows) == 22 and set(rows) == {r["rail_id"] for r in intent["power_rails"]}
+            and all("r_eff_mohm" in row and not row["missing_sinks"] for row in rows.values()),
+            "incomplete measured PDN, refusing default paths")
+    # Diagnostic replay stays in memory. A failed audit cannot export PDN models.
+    models = physics.pdn_models(audit) if audit["passed"] else physics.measured_paths(audit)
+    proc = subprocess.run([BIN / "ee-verify-mcp", "eval", "-", "--budget", B / "phone-budget.json",
+                           *truth_args(), "--json"], cwd=ROOT, text=True, timeout=90, capture_output=True,
+                          input=json.dumps(dict(intent=intent, pdn_models=models), allow_nan=False))
+    require(proc.returncode in (0, 3), "measured EE evaluation failed to run")
+    report = json.loads(proc.stdout)
+    validate("verifier-report", report)
+    require(report["metrics"]["rails_checked"] == len(models) and report["metrics"]["truths_matched"] == 35
+            and (proc.returncode == 0) == report["ok"], "measured EE coverage or exit code")
+    actual = {e["target"] for e in report["errors"] if e.get("subcode") == "IR_DROP_EXCEEDED"}
+    expected = {name for name, r in rows.items() if r["max_pad_drop_pct"] > r["max_ir_drop_pct"] + 1e-6}
+    require(actual == expected, "EE and distributed copper disagree on failing IR rails")
+    return audit, report
+
+
+def measurement_tables(audit, ee, proof):
+    """Derive the report tables from the same measured inputs checked for release."""
+    lines = ["<!-- copper-begin -->", "## Measured copper", "",
+             f"PCB SHA-256 `{audit['source_pcb_sha256']}`. "
+             f"Maximum KCL residual {audit['worst_kcl_a']:.3g} A. "
+             f"The independent audit recorded {len(audit['errors'])} findings.", ""]
+    counts = Counter(e.get("subcode", e["code"]) for e in ee["errors"])
+    lines.extend([f"Measured `ee-verify-mcp eval` checked {ee['metrics']['rails_checked']}/22 rails "
+                  f"and returned {ee['summary']['errors']} errors. "
+                  + ", ".join(f"{k} × {v}" for k, v in sorted(counts.items())), ""])
+
+    def table(title, columns, rows):
+        lines.extend(["### " + title, "", "| " + " | ".join(columns) + " |", "|" + " --- |" * len(columns)])
+        lines.extend("| " + " | ".join(str(value) for value in row) + " |" for row in rows)
+        lines.append("")
+
+    table("Burst IR drop", ["Rail", "Shorted mΩ", "Shorted %", "Effective mΩ", "Worst pad", "Drop %", "Limit %"],
+          [(n, f"{r['all_sinks_shorted_mohm']:.3f}", f"{r['shorted_drop_pct']:.3f}", f"{r['r_eff_mohm']:.3f}",
+            max(r["pad_drop_mv"], key=r["pad_drop_mv"].get), f"{r['max_pad_drop_pct']:.3f}", r["max_ir_drop_pct"])
+           for n, r in audit["rails"].items()])
+    drops = audit["rails"]["1V8_AON"]["pad_drop_mv"]
+    sense = audit["sense"]["J36"]
+    lines.extend([f"U51.1 and U51.2 drop {drops['U51.1']:.3f} and {drops['U51.2']:.3f} mV "
+                  f"against 35 mV. U1.J36 post-sense resistance is {sense['post_sense_mohm']:.3f} mΩ "
+                  f"against 25 mΩ, or {sense['drop_mv']:.3f} mV at 150 mA.", ""])
+    table("High-current paths", ["Feed", "Worst mΩ", "Overloaded sections"],
+          [(net, f"{r['worst_mohm']:.3f}", len(r["overloads"])) for net, r in audit["feeds"].items()])
+    screen = read(B / "silicon-closure-addendum.json")["u5_buck_screen"]
+    table("U5 buck inductors", ["Position", "Load rail", "Peak at nominal L (A)", "Peak at −20% L (A)",
+                                "Required Isat (A)", "SW topology"],
+          [(r["refdes"], r["rail_id"], r["i_peak_nominal_l_a"], r["i_peak_min_l_a"], screen["isat_requirement_a"],
+            "connected" if audit["bucks"][r["refdes"]]["topology_ok"] else "FAIL")
+           for r in screen["rows"]])
+    rf = proof["sma_launch"]
+    lines.extend([f"openEMS {proof['versions']['openems']} coupon S11 {rf['s11_db']:.2f} dB and "
+                  f"nominal Z0 {rf['z0_ohm']:.2f} Ω. The following measurements use the actual board.", ""])
+    table("L1 GCPW launches", ["Port", "F.Cu mm", "Other layers mm", "Widths mm", "In1 antipad mm",
+                                "Fence vias matched", "Taper", "Gap"],
+          [(ref, f"{r['total_mm'] - r['off_front_mm']:.3f}", f"{r['off_front_mm']:.3f}",
+            ", ".join(map(str, r["widths_mm"])), f"{r['plane_clearance_mm']['In1.Cu']:.3f}", r["fence_vias"],
+            "pass" if r.get("taper_ok") else "FAIL", "pass" if r.get("gap_ok") else "FAIL")
+           for ref, r in audit["rf"].items()])
+    table("32 differential sections", ["Bus", "Positive leg", "Skew ps", "Uncoupled mm", "Limit mm",
+                                        "Via pairing", "Missing returns", "Target Ω", "Estimated Ω"],
+          [(r["bus"], r["net_p"], f"{r['skew_ps']:.3f}", f"{r['uncoupled_mm']:.3f}", r["max_uncoupled_mm"],
+            "pass" if r["matched_vias"] else "FAIL", r["missing_returns"], r["target_ohm"],
+            ", ".join(sorted({f"{g['z_diff_ohm']:.1f}" if g["z_diff_ohm"] is not None else "unreferenced"
+                              for g in r["geometries"]})) or "no coupling") for r in audit["pairs"]])
+    table("Wired DRAM byte lanes", ["Signal", "Length mm", "DQS pair mm", "Worst skew ps", "Limit ps"],
+          [(n, f"{r['data_mm']:.3f}", " / ".join(f"{v:.3f}" for v in r["strobe_mm"]),
+            f"{r['worst_skew_ps']:.3f}", 15) for n, r in audit["dram"].items()])
+    table("Loop-critical passives", ["Pad centers", "Distance mm", "Limit mm", "Path mΩ", "F.Cu mΩ"],
+          [(n, f"{r['distance_mm']:.3f}", r["limit_mm"], f"{r['r_mohm']:.3f}",
+            f"{r['front_mohm']:.3f}" if "front_mohm" in r else "—") for n, r in audit["passives"].items()])
+    geom = audit["switch_geometry"]
+    lines.extend([f"U9 to L_BB courtyard gap {geom['courtyard_gap_mm']:.3f} mm, permitted 0–1 mm. "
+                  "The switch legs require an uninterrupted F.Cu pour with zero vias, "
+                  "≤5 mm land separation, ≤5 mΩ and ≥5.14 A at 20 °C rise.", ""])
+    table("L_BB switch pours", ["Net", "Edge gap mm", "Vias", "Pour mΩ", "Pour rating A", "Two-end bound A"],
+          [(n, f"{geom[n]['pad_edge_mm']:.3f}", geom[n]["vias"],
+            f"{geom[n]['front_mohm']:.3f}" if "front_mohm" in geom[n] else "absent",
+            f"{geom[n]['ampacity_a']:.3f}" if "ampacity_a" in geom[n] else "absent",
+            f"{geom[n]['two_end_screen_a']:.3f}" if "two_end_screen_a" in geom[n] else "—")
+           for n in ("BB_SW1", "BB_SW2")])
+    return "\n".join([*lines, "<!-- copper-end -->"])
+
+
+def check_disclosures(text, tables):
+    require(tables in text, "stale measured copper tables")
+    for term in ("blocked for fabrication", "0 live distributor API calls", "0 POs", "FU-023", "Phase 5",
+                 "D6 direct 10 µs hard-short", "AM2, H1, B7 and A33", "blind human EE sign-off",
+                 "24/64 wired", "48/64 uncaptured", "ADR 0008 §3 #1", "U14.6 → TP12.1",
+                 "U6", "R42", "R43", "U4", "R_WAKE_PU", "R_WDIS_PU", "U44", "U54"):
+        require(term in text, "missing disclosure " + term)
+
+
+def self_test(folder, tree, proof, text, tables):
     passed = []
 
     def rejected(label, token, action):
@@ -205,6 +309,11 @@ def self_test(folder, tree, proof):
             raise ValueError(label + " accepted")
         passed.append(label)
 
+    rejected("missing DQ gate", "missing disclosure", lambda: check_disclosures(text.replace("48/64", ""), tables))
+    rejected("missing tables", "stale measured", lambda: check_disclosures(text.replace(tables, ""), tables))
+    stale = copy.deepcopy(proof)
+    stale["inputs_sha256"]["stackup.kicad_pcb"] = "0" * 64
+    rejected("wrong stackup", "Rev B PCB", lambda: check_solver(stale, folder))
     # Mutate one committed output in memory against the actual re-export.
     def drift(label, name, obj):
         rejected(label, "byte drift", lambda: compare(name, encode(obj), (folder / name).read_bytes()))
@@ -280,7 +389,7 @@ def main():
                         help="permit only the pending Stage A audit digest during integration")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
-    if any(not (BIN / tool).is_file() for tool in REPORTS.keys() | {"rf-mcp", "sec-arch-mcp", "thermal-mec-mcp"}):
+    if any(not (BIN / tool).is_file() for tool in REPORTS.keys() | {"rf-mcp", "sec-arch-mcp", "thermal-mec-mcp", "ee-verify-mcp"}):
         require("REVB_BIN_DIR" not in os.environ, "incomplete REVB_BIN_DIR")
         prefix = [] if shutil.which("cargo") else ["nix", "develop", "--command"]
         subprocess.run([*prefix, "cargo", "build", "--offline", "--manifest-path", "tools/Cargo.toml"],
@@ -292,9 +401,17 @@ def main():
         check_exports(folder)
         proof = read(solvers.PROOF)
         check_solver(proof, folder)
-        if args.self_test:
-            self_test(folder, tree, proof)
         check_binding(proof, args.allow_pending_solver_rebind)
+        audit, ee = evaluate_copper()
+        tables = measurement_tables(audit, ee, proof)
+        text = (B / "SLICE-M2-REVB-REPORT.md").read_text()
+        check_disclosures(text, tables)
+        if args.self_test:
+            self_test(folder, tree, proof, text, tables)
+        print("Measured copper", dict(Counter(e.split()[0] for e in audit["errors"])))
+        print("Measured EE", dict(Counter(e.get("subcode") for e in ee["errors"])))
+        require(audit["passed"] and ee["ok"] and ee["summary"]["errors"] == 0,
+                "measured copper or EE failures, fabrication blocked")
 
 
 if __name__ == "__main__":

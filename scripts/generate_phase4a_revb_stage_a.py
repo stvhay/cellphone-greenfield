@@ -495,6 +495,7 @@ def generate():
     module = module_map(read(PINMUX))
     parts, bom, lock = make_bom(instances)
     info, md = silicon()
+    info["u5_buck_screen"] = buck_screen(intent)
     # ADR 0010 supersedes only the isolated cellular SKU in ADR 0006.
     policy = read(A / "phone-budget.json")["security_policy"]
     cellular, = [exc for exc in policy["allowed_blob_exceptions"] if exc["role"] == "cellular_baseband"]
@@ -550,6 +551,30 @@ def generate():
     return files
 
 
+def buck_screen(intent):
+    """Candidate inductors only. Capture and placement are audited on the PCB."""
+    rails = {r["rail_id"]: r for r in intent["power_rails"]}
+    vsys = rails["VSYS_NVDC"]
+    vin = vsys["v_nom_v"] * (1 + vsys["v_tol_pct"] / 100)
+    freq, inductance, isat = 2.2, 0.47, 4.0
+    rows = []
+    for i, name in [(1, "VDD_CPU_BIG_0V85"), (2, "VDD_LOGIC_0V75"), (4, "VDD_3V3_IO"),
+                    (5, "VDD_DDR_VDD2_1V1"), (6, "VDD_CAM_2V8_PRE"), (7, "VDD_DDR_VDDQ_0V6"),
+                    (8, "1V8_AON"), (9, "VDD_CAM_1V2_PRE")]:
+        rail = rails[name]
+        vout, burst = rail["v_nom_v"], rail["load_ma_burst"] / 1000
+        half_ripple = vout * (1 - vout / vin) / (2 * freq * inductance)
+        peak = burst + half_ripple / 0.8
+        if peak >= isat:
+            raise ValueError(f"L_BUCK{i} exceeds saturation budget")
+        rows.append(dict(refdes=f"L_BUCK{i}", rail_id=name, vout_v=vout, burst_a=burst,
+                         i_peak_nominal_l_a=round(burst + half_ripple, 6),
+                         i_peak_min_l_a=round(peak, 6), margin_a=round(isat - peak, 6)))
+    return dict(scope="Component sizing only, verify installed topology on copper",
+                mpn="MWTC201610SR47MT", isat_requirement_a=isat, frequency_mhz=freq,
+                max_vsys_v=round(vin, 6), inductance_uh=inductance, tolerance_pct=20, rows=rows)
+
+
 def release_inputs():
     """Derive the four release design inputs after Stage A and KiCad capture."""
     audit = read(B / "stage-a-revb-audit.json")
@@ -557,6 +582,12 @@ def release_inputs():
     lock = read(lock_path)
     by_ref = {r: line for line in lock["lines"] for r in line["refdes"]}
     intent = read(INTENT)
+    rails = {r["rail_id"]: r for r in intent["power_rails"]}
+    rails["VDD_BB_1V8_SW"]["sinks"].extend(["audio.bb_pcm_iso.U44", "security.bb_tpr_sup.U54"])
+    intent["power_rails"].append(dict(rail_id="VBUS_USB_C", source_ref="usb.conn.J1",
+                                      v_nom_v=5.0, i_rated_ma=3000.0, load_ma_steady=1500.0,
+                                      load_ma_burst=2500.0, max_ir_drop_pct=3.0,
+                                      sinks=["power.charger.U6", "usb.pd.U7"]))
     for item in intent["instances"]:
         ref = item["refdes"]
         if ref == "D6":

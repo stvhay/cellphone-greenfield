@@ -17,7 +17,7 @@ from generate_phase4a_revb_stage_a import B, BASE, INTENT, PINMUX, ROOT, encode,
 IMAGE = "cellphone-solvers:v0.1.0"
 AUDIT = B / "stage-a-revb-audit.json"
 MODEL = B / "rf/openems_gcpw_sma_launch.py"
-PCB = BASE / "kicad/openphone-v1-phase4a.kicad_pcb"
+PCB = BASE / "kicad-revb/openphone-v1-phase4a-revb.kicad_pcb"
 PROOF = B / "revb-solver-proofs.json"
 RECORD_MARKER = "REVB_SOLVER_RECORD="
 RF_FIELDS = {"trace_width_mm", "gap_mm", "s11_db", "z0_ohm", "insertion_loss_db", "cutout_clearance_mm"}

@@ -1042,7 +1042,9 @@
       "max_ir_drop_pct": 2.0,
       "sinks": [
         "radio.baseband.U4",
-        "security.bb_pwr_off_buf.U52"
+        "security.bb_pwr_off_buf.U52",
+        "audio.bb_pcm_iso.U44",
+        "security.bb_tpr_sup.U54"
       ]
     },
     {
@@ -1069,6 +1071,19 @@
       "max_ir_drop_pct": 0.45,
       "sinks": [
         "ap.core.U1"
+      ]
+    },
+    {
+      "rail_id": "VBUS_USB_C",
+      "source_ref": "usb.conn.J1",
+      "v_nom_v": 5.0,
+      "i_rated_ma": 3000.0,
+      "load_ma_steady": 1500.0,
+      "load_ma_burst": 2500.0,
+      "max_ir_drop_pct": 3.0,
+      "sinks": [
+        "power.charger.U6",
+        "usb.pd.U7"
       ]
     }
   ],

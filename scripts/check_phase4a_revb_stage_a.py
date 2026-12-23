@@ -165,6 +165,12 @@ def check(data):
     require(audit["truth_count"] == len(data["truths"]) and audit["part_record_count"] == len(data["parts"]),
             "inventory")
     refs = check_bom(data)
+    screen = si["u5_buck_screen"]
+    require(screen == gen.buck_screen(data["intent"]) and screen["isat_requirement_a"] == 4.0
+            and screen["mpn"] == "MWTC201610SR47MT"
+            and {row["refdes"] for row in screen["rows"]} == {f"L_BUCK{i}" for i in (1, 2, 4, 5, 6, 7, 8, 9)}
+            and all(row["burst_a"] < row["i_peak_nominal_l_a"] < row["i_peak_min_l_a"] < 4.0
+                    for row in screen["rows"]), "U5 buck sizing")
     loop = audit["u9_loop_stability"]
     require(loop["status"] == gen.LOOP and loop["fsw_khz"] == 400 and
             loop["nominal_inductance_uh"] == 4.7 and loop["isat_min_a"] >= 12 and
@@ -238,6 +244,8 @@ def negatives(data):
         (("audit", "po_count"), 1, "offline scope"),
         (("audit", "live_api_calls"), 1, "offline scope"),
         (("audit", "u9_loop_stability", "status"), "QUALIFIED", "U9 stability"),
+        (("silicon", "u5_buck_screen", "rows", 0, "i_peak_min_l_a"), 4.1, "U5 buck sizing"),
+        (("silicon", "u5_buck_screen", "isat_requirement_a"), 3.0, "U5 buck sizing"),
         (("audit", "truth_count"), 0, "inventory"),
         (("lock", "lines", 0, "qty_per_board"), 42, "quantity"),
         (("lock", "lines", 0, "tier_allocations", "5", "unit_price"), "999", "price"),

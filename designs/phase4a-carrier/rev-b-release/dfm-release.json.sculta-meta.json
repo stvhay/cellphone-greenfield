@@ -3,7 +3,7 @@
   "producer": {
     "tool": "dfm-compliance-mcp",
     "version": "0.1.0",
-    "source_sha256": "5e0498f455feded694cd166a36f909c1415acfb23fdb8f19d70d94228783e6b1"
+    "source_sha256": "0b7a7f4575eb6c094128454e3db6078df795e9acee95e41e2f66b0f3a42f7b0b"
   },
   "artifact_path": "dfm-release.json",
   "format": "json",

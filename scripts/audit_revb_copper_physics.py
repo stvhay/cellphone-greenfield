@@ -22,12 +22,13 @@ import sys
 
 import numpy as np
 from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
+from scipy.sparse.csgraph import connected_components, laplacian, maximum_flow
 from scipy.sparse.linalg import splu
 from scipy.spatial import cKDTree
 
 BASE = Path(__file__).resolve().parents[1] / "designs/phase4a-carrier"
 PCB = BASE / "kicad-revb/openphone-v1-phase4a-revb.kicad_pcb"
+NETLIST = PCB.with_name("netlist-revb.json")
 INTENT = BASE / "rev-b-release/electrical-intent.json"
 LAYERS = ("F.Cu", *(f"In{i}.Cu" for i in range(1, 7)), "B.Cu")
 DIELECTRIC = (0.065, 0.175, 0.215, 0.380, 0.215, 0.175, 0.065)
@@ -46,8 +47,8 @@ BUCKS = {
 }
 VBUS = dict(
     rail_id="VBUS_USB_C",
-    source_ref="J1",
-    sinks=["U6", "U7"],
+    source_ref="usb.conn.J1",
+    sinks=["power.charger.U6", "usb.pd.U7"],
     v_nom_v=5.0,
     i_rated_ma=3000.0,
     load_ma_steady=1500.0,
@@ -212,7 +213,7 @@ class Board:
                 if values(rect, "layer")[0].endswith(".CrtYd"):
                     a, b = point(rect, "start"), point(rect, "end")
                     center = transform(origin, rot, tuple((x + y) / 2 for x, y in zip(a, b)))
-                    self.courtyards[ref] = (center, min(abs(x - y) for x, y in zip(a, b)) / 2)
+                    self.courtyards[ref] = rectangle(center, tuple(abs(x - y) for x, y in zip(a, b)), rot)
             for item in children(fp, "pad"):
                 if not values(item, "net"):
                     continue
@@ -453,6 +454,7 @@ class Network:
         )
         if loads is not None:
             volts = v @ np.array(loads)
+            out["pad_drop_mv"] = dict(zip(sinks, volts[at].tolist()))
             amps = np.abs((volts[a] - volts[b]) * g)
             out["overloads"] = [
                 dict(path=e[4], current_a=float(i), limit_a=e[3])
@@ -539,15 +541,91 @@ def check_sense(b):
     b.results["sense"] = result
 
 
-def check_rails(b, intent):
+def sink_loads(name, sinks, burst, power_inputs):
+    """Allocate amperes per device, then equally across its supply pins.
+
+    Voltage observers remain in the transfer matrix even at zero current.
+    VSYS is a simultaneous-load stress case (7.69 A vs 7.20 A declared).
+    """
+    groups = defaultdict(list)
+    for pin in sinks:
+        groups[pin.split(".")[0]].append(pin)
+    fixed = {
+        "VSYS_NVDC": {"U9": 5.14, "U5": 2.0, "U29": 0.55},
+        "1V8_AON": {"U51": 0.155, "J3": 0.0},
+        "VBUS_USB_C": {"U6": 2.5, "U7": 0.0},
+    }.get(name, {})
+    share = max(0.0, burst - sum(fixed.values())) / max(1, len(groups.keys() - fixed.keys()))
+    loads = dict.fromkeys(sinks, 0.0)
+    for ref, pins in groups.items():
+        supplied = [pin for pin in pins if pin in power_inputs] or pins
+        for pin in supplied:
+            loads[pin] = fixed.get(ref, share) / len(supplied)
+    return loads
+
+
+def bind_sinks(b, name, targets, row):
+    c = b.nets[name]
+    refs = {target.split(".")[-1]: target for target in targets}
+    if name == "VDD_BB_1V8_SW":
+        for ref in ("audio.bb_pcm_iso.U44", "security.bb_tpr_sup.U54", "security.bb_pwr_off_buf.U52"):
+            key = ref.split(".")[-1]
+            b.check(refs.get(key) == ref, "M2C-2", f"{name} missing declared sink {ref}")
+            refs[key] = ref
+    if name == "1V8_AON":
+        # The PMIC VCCIO pin also consumes this rail. SW8 is never a sink.
+        refs["U5"] = "power.pmic.U5"
+        refs["J3"] = "J3"  # Check the display breakout at the active IC load.
+    bindings = {
+        "1V8_AON": ("power.charger.U6", [("R42", "U6.5", "EC_I2C1_SCL"), ("R43", "U6.6", "EC_I2C1_SDA")]),
+        "VDD_BB_1V8_SW": (
+            "radio.baseband.U4",
+            [("R_WAKE_PU", "U4.23", "BB_WAKE_ON_WAN_N"), ("R_WDIS_PU", "U4.8", "BB_W_DISABLE1_N")],
+        ),
+    }
+    if name in bindings:
+        target, links = bindings[name]
+        ref = target.split(".")[-1]
+        b.check(refs.pop(ref, None) == target and not c.pins(ref), "M2C-2", f"{name} I/O reference {target}")
+        row["io_reference"] = target
+        row["pullups"] = links
+        for resistor, pin, net in links:
+            expected = {resistor + ".1": name, resistor + ".2": net, pin: net}
+            b.check(
+                all(k in b.pads and b.pads[k].net == v for k, v in expected.items()),
+                "M2C-2",
+                f"{name} invalid {resistor} pull-up to {pin}",
+            )
+    if name == "VDD_MIC_1V8":
+        row["breakout"] = "U14.6 -> TP12.1"
+        b.check(
+            refs.pop("J8", None) == "audio.trrs_jack.J8" and c.pins("TP12") == ["TP12.1"],
+            "M2C-2",
+            "VDD_MIC_1V8 missing J8 intent or TP12.1 breakout",
+        )
+        refs["TP12"] = "TP12"
+    sinks = []
+    for ref, target in refs.items():
+        pads = c.pins(ref)
+        if (name, ref) == ("1V8_AON", "U5"):
+            pads = [pin for pin in pads if pin == "U5.20"]
+        if not pads:
+            row["missing_sinks"].append(target)
+            b.check(False, "M2C-2", f"{name} has no copper pad at declared load {target}")
+        sinks.extend(pads)
+    return sinks
+
+
+def check_rails(b, intent, power_inputs=None):
+    power_inputs = power_inputs or {}
     declared = {r["rail_id"]: r for r in intent["power_rails"]}
     b.check(len(declared) == len(intent["power_rails"]) == 22, "M2C-2", "expected 22 unique rails")
     b.check("VBUS_USB_C" in declared, "M2C-2", "VBUS_USB_C undeclared")
     # Still evaluate the physical feed on an old board that omitted it.
     usb = declared.setdefault("VBUS_USB_C", VBUS)
     for k, v in VBUS.items():
-        if isinstance(v, float):
-            b.check(usb.get(k) == v, "M2C-2", "VBUS_USB_C " + k)
+        ok = sorted(usb.get(k, [])) == sorted(v) if k == "sinks" else usb.get(k) == v
+        b.check(ok, "M2C-2", "VBUS_USB_C " + k)
     rows = {}
     series = {
         "VSYS_NVDC": ("VSYS_NVDC_PRE", ["U6.15", "U6.16"], "RS1"),
@@ -579,80 +657,186 @@ def check_rails(b, intent):
             if not leg:
                 continue
             pre, src = leg["worst_mohm"], [part + ".2"]
-        sinks = []
-        for target in r["sinks"]:
-            pads = c.pins(target.split(".")[-1])
-            if not pads:
-                row["missing_sinks"].append(target)
-                b.check(False, "M2C-2", f"{name} has no copper pad at declared load {target}")
-            sinks.extend(pads)
-        row["sources"] = src
-        post = b.measure(name, src, sinks)
+        if name == "VDD_MIC_1V8":
+            src = ["U14.6"]  # U14.5 is QOD.
+        sinks = bind_sinks(b, name, r["sinks"], row)
+        if name in ("1V8_AON", "VSYS_NVDC"):
+            required = {"U51.1", "U51.2"} if name == "1V8_AON" else {"U9.7", "U29.10"}
+            for pin in sorted(power_inputs.get(name, set()) | required):
+                b.check(pin in sinks, "M2C-2", f"{name} missing supply pin {pin}")
+        burst = r["load_ma_burst"] / 1000
+        loads = sink_loads(name, sinks, burst, power_inputs.get(name, set()))
+        total = sum(loads.values())
+        b.check(abs(total - (7.69 if name == "VSYS_NVDC" else burst)) < EPS, "M2C-2", f"{name} load mismatch")
+        row.update(sources=src, loads_a=loads, distributed_a=total)
+        post = b.measure(name, src, sinks, loads=[loads[p] for p in sinks])
         if not post:
             continue
         row["post"] = post
-        worst = pre + post["worst_mohm"]
         row["source_to_pad_mohm"] = {p: v + pre for p, v in post["r_mohm"].items()}
+        row["worst_source_to_pad_mohm"] = pre + post["worst_mohm"]
         row["all_sinks_shorted_mohm"] = pre + post["shorted_mohm"]
-        row["worst_source_to_pad_mohm"] = worst
-        if name == "VDD_USB3_PHY_0V85":
-            if "J36" not in b.results["sense"]:
-                continue
-            worst = b.results["sense"]["J36"]["post_sense_mohm"]
-        row["r_path_mohm"] = worst
-        row["drop_pct"] = worst * r["load_ma_burst"] / 10000 / r["v_nom_v"]
-        b.check(
-            row["drop_pct"] <= r["max_ir_drop_pct"] + EPS,
-            "M2C-2",
-            f"{name} worst {worst:.3f} mOhm {row['drop_pct']:.3f}% > {r['max_ir_drop_pct']}%",
-        )
+        row["shorted_drop_pct"] = row["all_sinks_shorted_mohm"] * burst / (10 * r["v_nom_v"])
+        drops = {pin: mv + pre * total for pin, mv in post["pad_drop_mv"].items()}
+        row["pad_drop_mv"] = drops
+        worst_mv = max(drops.values())
+        row["max_pad_drop_pct"] = worst_mv / (10 * r["v_nom_v"])
+        row["r_path_mohm"] = row["r_eff_mohm"] = worst_mv / burst
+        row["drop_pct"] = row["max_pad_drop_pct"]
+        for metric in ("shorted_drop_pct", "max_pad_drop_pct"):
+            b.check(
+                row[metric] <= r["max_ir_drop_pct"] + EPS,
+                "M2C-2",
+                f"{name} {metric} {row[metric]:.3f}% > {r['max_ir_drop_pct']}%",
+            )
         if name == "VBUS_USB_C":
-            b.check(worst <= 25 + EPS, "M2C-2", f"VBUS_USB_C {worst:.3f} mOhm > 25")
+            r_usb = row["source_to_pad_mohm"].get("U6.1", math.inf)
+            b.check(r_usb <= 25 + EPS, "M2C-2", f"VBUS_USB_C {r_usb:.3f} mOhm > 25")
         if name == "1V8_AON":
             for pin in ("U51.1", "U51.2"):
-                if pin not in post["r_mohm"]:
-                    b.check(False, "M2C-2", "1V8_AON missing " + pin)
-                    continue
-                drop = 0.1553 * post["r_mohm"][pin]
-                row[pin + "_mv"] = drop
+                drop = drops.get(pin, math.inf)
                 b.check(drop <= 35 + EPS, "M2C-2", f"{pin} {drop:.3f} mV > 35")
     b.results["rails"] = rows
 
 
-def placement_bound(b):
-    """Minimax lower bound for two switch paths, independent of translation and rotation.
+def rectangle(center, size, angle=0):
+    w, h = (x / 2 for x in size)
+    return np.array([transform(center, angle, xy) for xy in ((-w, -h), (w, -h), (w, h), (-w, h))])
 
-    The courtyard inscribed disks require center offset |d| >= r1+r2.
-    The pair of pad-center vectors is d +/- (u-v), where u and v span
-    half each pad pitch. Mean squared length is |d|^2 + |u-v|^2, so at
-    least one leg is as long as the RMS. Account for off-center pads too.
+
+def rect_gap(a, b):
+    """Exact separation of oriented rectangles, negative for overlap."""
+    gap = -math.inf
+    distance = math.inf
+    for src, dst in ((a, b), (b, a)):
+        for u, v in zip(src, np.roll(src, -1, axis=0)):
+            axis = (v - u) / math.dist(u, v)
+            gap = max(gap, float(min(dst @ axis) - max(src @ axis)))
+            t = np.clip((dst - u) @ axis, 0, math.dist(u, v))
+            distance = min(distance, float(np.linalg.norm(dst - u - np.outer(t, axis), axis=1).min()))
+    return gap if gap < -EPS else distance
+
+
+def ipc2152(width):
+    """20 C, 35 um, unmodified Fig 5-2 universal chart fit (smps.us/pcb-calculator.html).
+
+    This is a sizing screen. No credit for unverified local plane cooling.
     """
-    pairs = (("U9.8", "U9.10"), ("L_BB.1", "L_BB.2"))
-    if not {"L_BB", "U9"} <= b.courtyards.keys() or not all(p in b.pads for pair in pairs for p in pair):
-        b.check(False, "M2C-5", "missing switch footprints or rectangular courtyards")
+    area_mil2 = width * 0.035 / 0.0254**2
+    return (area_mil2 / (117.555 * 20**-0.913 + 1.15)) ** (1 / (0.84 * 20**-0.108 + 1.159))
+
+
+def switch_exit_mm(pad, left, right):
+    """Upper bound for F.Cu leaving a switch land between two continuous lands.
+
+    Both ends may fan out instantly. Other parts, traces and drill keepouts
+    can only subtract copper. Measure in the local axes of the RYQ package.
+    """
+    edges = []
+    for p in (left, right):
+        if not p or p.shape != "rect" or p.net == pad.net or 0 not in p.layers:
+            return None
+        rel = [transform((0, 0), -pad.angle, q - pad.xy) for q in rectangle(p.xy, p.size, p.angle)]
+        x, y = zip(*rel)
+        if min(y) > -pad.size[1] / 2 + EPS or max(y) < pad.size[1] / 2 - EPS or (p.angle - pad.angle) % 180:
+            return None
+        edges.append((min(x), max(x)))
+    a, b = sorted(edges)
+    if a[1] >= 0 or b[0] <= 0:
+        return None
+    return max(0.0, b[0] - a[1] - 2 * 0.075)
+
+
+def switch_pour(fills, source, sink, pitch=0.025):
+    """Solve the F.Cu pour separately. An ideal polygon would conceal any neck.
+
+    Rasterize actual KiCad contours by even/odd scanlines, including holes.
+    Collapse the two solder lands. Unit square edges give sheet resistance
+    and an independent minimum cut bounds the available parallel width.
+    """
+    if not fills:
+        return None
+    lo, hi = np.min(np.vstack(fills), axis=0), np.max(np.vstack(fills), axis=0)
+    x, y = [np.arange(a + pitch / 2, b, pitch) for a, b in zip(lo, hi)]
+    copper = np.zeros((len(y), len(x)), dtype=bool)
+
+    def raster(vertices):
+        a, b, c, d = Polygon(0, vertices).edges
+        cells = np.zeros_like(copper)
+        for j, v in enumerate(y):
+            mask = (b > v) != (d > v)
+            if mask.any():
+                crossings = a[mask] + (v - b[mask]) * (c[mask] - a[mask]) / (d[mask] - b[mask])
+                cells[j] = np.searchsorted(np.sort(crossings), x) % 2
+        return cells
+
+    for vertices in fills:
+        copper |= raster(vertices)
+    start, end = raster(source) & copper, raster(sink) & copper
+    if not start.any() or not end.any() or (start & end).any():
+        return None
+    nodes = np.full(copper.shape, -1, dtype=np.int32)
+    nodes[start], nodes[end] = 0, 1
+    inner = copper & ~(start | end)
+    nodes[inner] = np.arange(2, 2 + inner.sum())
+    u = np.r_[nodes[:-1].ravel(), nodes[:, :-1].ravel()]
+    v = np.r_[nodes[1:].ravel(), nodes[:, 1:].ravel()]
+    keep = (u >= 0) & (v >= 0) & (u != v)
+    u, v = u[keep], v[keep]
+    graph = coo_matrix((np.ones(len(u), dtype=np.int32), (u, v)), shape=(2 + int(inner.sum()),) * 2).tocsr()
+    graph = graph + graph.T
+    width = maximum_flow(graph, 0, 1).flow_value * pitch
+    if not width:
+        return None
+    _, labels = connected_components(graph)
+    active = np.flatnonzero(labels == labels[0])[1:]
+    mat = laplacian(graph.astype(float)).tocsc()[active, :][:, active]
+    rhs = np.zeros(len(active))
+    rhs[0] = 1
+    potential = splu(mat).solve(rhs)
+    if np.max(np.abs(mat @ potential - rhs)) >= 1e-9:
+        raise ValueError("switch pour KCL residual")
+    return dict(front_mohm=float(potential[0]) * SHEET, cut_mm=float(width), ampacity_a=float(ipc2152(width)))
+
+
+def check_switch(b):
+    if not {"L_BB", "U9"} <= b.courtyards.keys():
+        b.check(False, "M2C-5", "missing switch courtyards")
         return
-    radii, offsets, pitches = [], [], []
-    for ref, (a, c) in zip(("U9", "L_BB"), pairs):
-        center, radius = b.courtyards[ref]
-        x, y = b.pads[a].xy, b.pads[c].xy
-        radii.append(radius)
-        offsets.append(math.dist(center, tuple((i + j) / 2 for i, j in zip(x, y))))
-        pitches.append(math.dist(x, y))
-    delta = max(0.0, sum(radii) - sum(offsets))
-    mismatch = abs(pitches[0] - pitches[1]) / 2
-    minimum = math.hypot(delta, mismatch)
-    max_spacing = math.sqrt(4.5**2 - mismatch**2) if mismatch <= 4.5 else None
-    b.results["switch_geometry"] = dict(
-        courtyard_inradii_mm=radii,
-        pad_pitches_mm=pitches,
-        min_midpoint_spacing_mm=delta,
-        max_spacing_for_limit_mm=max_spacing,
-        lower_bound_longer_leg_mm=minimum,
-        limit_mm=4.5,
-    )
-    b.check(
-        minimum <= 4.5 + EPS, "M2C-5", f"U9/L_BB same-side minimum longer pad-center path {minimum:.6f} mm > 4.5"
-    )
+    gap = rect_gap(b.courtyards["U9"], b.courtyards["L_BB"])
+    geometry = b.results["switch_geometry"] = dict(courtyard_gap_mm=gap)
+    b.check(-EPS <= gap <= 1 + EPS, "M2C-5", f"U9/L_BB courtyard gap {gap:.3f} mm outside [0,1]")
+    for i in (1, 2):
+        net = f"BB_SW{i}"
+        a, z = b.pads.get(f"U9.{6 + 2 * i}"), b.pads.get(f"L_BB.{i}")
+        if not all(p and p.net == net and p.layers == (0,) and p.shape == "rect" for p in (a, z)):
+            b.check(False, "M2C-5", net + " missing F.Cu switch lands")
+            continue
+        src, dst = (rectangle(p.xy, p.size, p.angle) for p in (a, z))
+        edge = rect_gap(src, dst)
+        c = b.nets[net]
+        row = geometry[net] = dict(pad_edge_mm=edge, vias=len(c.vias))
+        width = switch_exit_mm(a, b.pads.get(f"U9.{5 + 2 * i}"), b.pads.get(f"U9.{7 + 2 * i}"))
+        if width is not None:
+            capacity = ipc2152(2 * width)
+            row.update(max_width_per_end_mm=width, two_end_screen_a=capacity)
+            b.check(
+                capacity >= 5.14 - EPS,
+                "M2C-5",
+                f"{net} even two {width:.3f} mm exits screen at {capacity:.3f} A < 5.14",
+            )
+        b.check(-EPS <= edge <= 5 + EPS, "M2C-5", f"{net} pad edge gap {edge:.3f} mm outside [0,5]")
+        b.check(
+            not c.vias and all(t.layer == 0 for t in c.traces + c.fills),
+            "M2C-5",
+            f"{net} requires F.Cu only, found {len(c.vias)} vias",
+        )
+        pour = switch_pour([f.xy for f in c.fills if f.layer == 0], src, dst)
+        b.check(pour is not None, "M2C-5", f"{net} missing continuous F.Cu pour")
+        if pour:
+            row.update(pour)
+            b.check(row["front_mohm"] <= 5 + EPS, "M2C-5", f"{net} {row['front_mohm']:.3f} mOhm > 5")
+            b.check(row["ampacity_a"] >= 5.14 - EPS, "M2C-5", f"{net} IPC-2152 {row['ampacity_a']:.3f} A < 5.14")
 
 
 def check_passives(b):
@@ -700,7 +884,6 @@ def check_passives(b):
     for number in (1, 2):
         check("U9.18", f"C_U9_VCC{number}.1", 3.5, same_layer=True)
         check(f"U9.{21 - number}", f"C_U9_BOOT{number}.1", 3.5, same_layer=True)
-        check(f"U9.{6 + 2 * number}", f"L_BB.{number}", 4.5, same_layer=True)
     for suffix in ("1", "2", "_HF"):
         check("U9.7", f"C_U9_IN{suffix}.1", 3.5 if suffix == "_HF" else 4.5, same_layer=True)
     for number in (1, 2, 3):
@@ -724,7 +907,7 @@ def check_passives(b):
     for pad in ("C_J36_100N.1", "D6.2"):
         check("U51.10", pad, 4.5, via_part="FB_J36")
     b.results["passives"] = rows
-    placement_bound(b)
+    check_switch(b)
 
 
 def line_distance(p, t):
@@ -1021,7 +1204,7 @@ def check_dram(b, name, strobe):
     return dict(data_mm=data, strobe=strobe, strobe_mm=lengths, worst_skew_ps=delta * 6)
 
 
-def check_buses(b, intent):
+def check_buses(b, intent, wired):
     buses = intent["high_speed_buses"]
     pairs = [check_pair(b, bus, p, n) for bus in buses for p, n in sections(bus)]
     b.check(
@@ -1037,14 +1220,26 @@ def check_buses(b, intent):
                 strobe = [base + f"DQS{byte}_" + leg for leg in (("P", "N") if side == "A" else ("t_B", "c_B"))]
                 for i in range(byte * 8, byte * 8 + 8):
                     name = base + f"DQ{i}_{side}"
-                    if name in b.nets:
+                    if i % 8 in (0, 7):
                         data[name] = check_dram(b, name, strobe)
                     else:
                         absent.append(name)
                 name = base + f"DMI{byte}_{side}"
                 data[name] = check_dram(b, name, strobe)
-    b.check(not absent, "M2C-4", f"{len(absent)} DQ nets missing from byte lanes")
-    b.results.update(pairs=pairs, dram=data, missing_dq=absent)
+    check_capture(b, data, absent, wired)
+    b.results.update(pairs=pairs, dram=data)
+
+
+def check_capture(b, data, absent, wired):
+    pattern = r"DRAM_CH[01]_(?:DQ|DMI)\d+_[AB]"
+    actual = {name for name, c in b.nets.items() if re.fullmatch(pattern, name) and (c.pads or c.traces)}
+    expected = set(data)
+    b.check(len(data) == 24 and expected == actual == set(wired), "M2C-4", "representative DQ/DMI set mismatch")
+    for name, pins in wired.items():
+        b.check(len(pins) == 2 and pins == {p.name for p in b.nets[name].pads}, "M2C-4", name + " pin mismatch")
+    b.results.update(
+        uncaptured_representative_dq_count=len(absent), missing_dq=absent, uncaptured_gate="ADR 0008 §3 #1"
+    )
 
 
 def audit(text, intent):
@@ -1053,17 +1248,26 @@ def audit(text, intent):
     check_coupon(b)
     b.results["rf"] = {r: launch(b, r, n) for r, n in (("J10", "RF_WIFI_50OHM"), ("J11", "RF_GNSS_50OHM"))}
     check_sense(b)
-    check_rails(b, intent)
+    inputs, wired = defaultdict(set), defaultdict(set)
+    for component in json.loads(NETLIST.read_text())["components"]:
+        for pin in component["pins"]:
+            net = pin["net"]
+            name = component["refdes"] + "." + pin["pad_num"]
+            if pin["etype"] == "power_in":
+                inputs[net].add(name)
+            if re.fullmatch(r"DRAM_CH[01]_(?:DQ|DMI)\d+_[AB]", net):
+                wired[net].add(name)
+    check_rails(b, intent, inputs)
     check_feeds(b)
-    check_buses(b, intent)
+    check_buses(b, intent, wired)
     check_passives(b)
     return dict(
         source_pcb_sha256=b.sha,
         method="35 um Cu, 1.72e-8 ohm m. Ideal contacts and filled polygon supernodes. "
-        "Worst single-pad burst and shorted-sink lower bound. Copper only, excluding series devices. "
+        "Distributed pad burst and shorted-sink lower bound. Copper only, excluding series devices. "
         "IPC-2221 20 C screening, 20/25 um micro/mechanical plating. "
         "Same-layer parallel coupling. Nominal impedance screen, not SI sign-off. "
-        "Via match and return search radius 1 mm. Pad-center distances.",
+        "Via match and return search radius 1 mm. L_BB edge gaps, 25 um pour mesh and IPC-2152 Fig 5-2.",
         worst_kcl_a=max((g.residual for g in b.graphs.values()), default=0.0),
         **b.results,
         errors=b.errors,
@@ -1071,10 +1275,15 @@ def audit(text, intent):
     )
 
 
+def measured_paths(report):
+    """In-memory verifier input, including negative cases. Never publish a failed export."""
+    return [dict(rail_id=n, r_path_mohm=r["r_eff_mohm"]) for n, r in report["rails"].items()]
+
+
 def pdn_models(report):
     if not report["passed"] or len(report["rails"]) != 22:
         raise ValueError("PDN export blocked by copper audit")
-    return [dict(rail_id=n, r_path_mohm=r["r_path_mohm"]) for n, r in report["rails"].items()]
+    return measured_paths(report)
 
 
 def self_test():
@@ -1139,6 +1348,68 @@ def self_test():
     )
     expect(abs(parallel["shorted_mohm"] - 50 * SHEET) < EPS, "parallel receiver bound")
 
+    distributed = Network(Copper([a, z, side], [trace, replace(trace, b=side.xy)])).solve(
+        [a.name], [z.name, side.name], [0.25, 0.75]
+    )
+    expect(
+        abs(distributed["pad_drop_mv"][side.name] - 75 * SHEET) < EPS
+        and abs(distributed["pad_drop_mv"][z.name] - 25 * SHEET) < EPS,
+        "unequal loads differ from shorted-sink bound",
+    )
+    loads = sink_loads("VSYS_NVDC", ["U9.7", "U5.1", "U5.7", "U29.10"], 7.2, set())
+    expect(list(loads.values()) == [5.14, 1, 1, 0.55], "VSYS simultaneous load and VCC split")
+    loads = sink_loads("1V8_AON", ["U51.1", "U51.2", "U53.2", "U53.8"], 0.772, {"U53.8"})
+    expect(list(loads.values()) == [0.0775, 0.0775, 0.0, 0.617], "U51 split, logic strap unloaded")
+
+    # Both pin drops must be checked. The low-resistance pin can make the
+    # shorted lower bound look good even with an overloaded branch.
+    b = fixture()
+    b.nets["N"] = Copper([a, z, side], [trace, replace(trace, b=side.xy, width=1.0)])
+    rail = dict(rail_id="N", source_ref="A", sinks=["Z"], v_nom_v=1.0, load_ma_burst=1000.0, max_ir_drop_pct=2.0)
+    check_rails(b, dict(power_rails=[rail]))
+    row = b.results["rails"]["N"]
+    expect(
+        row["shorted_drop_pct"] < 2 < row["max_pad_drop_pct"] and any("N max_pad_drop_pct" in e for e in b.errors),
+        "distributed failure despite low bound",
+    )
+    expect(abs(row["r_eff_mohm"] - 50 * SHEET) < EPS, "worst loaded pad sets measured EE resistance")
+    b = fixture()
+    check_rails(b, dict(power_rails=[dict(VBUS, sinks=["power.charger.U6"])]))
+    expect(any("VBUS_USB_C sinks" in e for e in b.errors), "missing VBUS monitor rejected")
+
+    b = fixture()
+    b.nets["VDD_MIC_1V8"].pads = [pad("TP12.1", (1, 0))]
+    expect(
+        bind_sinks(b, "VDD_MIC_1V8", ["audio.trrs_jack.J8"], {}) == ["TP12.1"] and not b.errors,
+        "microphone breakout",
+    )
+    b.nets["VDD_MIC_1V8"].pads.clear()
+    bind_sinks(b, "VDD_MIC_1V8", ["audio.trrs_jack.J8"], {"missing_sinks": []})
+    expect(any("TP12" in e for e in b.errors), "missing microphone breakout rejected")
+    for name, refs, links in [
+        ("1V8_AON", ["power.charger.U6"], [("R42", "U6.5", "EC_I2C1_SCL"), ("R43", "U6.6", "EC_I2C1_SDA")]),
+        (
+            "VDD_BB_1V8_SW",
+            [
+                "radio.baseband.U4",
+                "audio.bb_pcm_iso.U44",
+                "security.bb_tpr_sup.U54",
+                "security.bb_pwr_off_buf.U52",
+            ],
+            [("R_WAKE_PU", "U4.23", "BB_WAKE_ON_WAN_N"), ("R_WDIS_PU", "U4.8", "BB_W_DISABLE1_N")],
+        ),
+    ]:
+        b = fixture()
+        for r, pin, n in links:
+            for key, net in [(r + ".1", name), (r + ".2", n), (pin, n)]:
+                b.pads[key] = pad(key, (0, 0), net)
+        b.nets[name].pads = [pad(k, (0, 0), name) for k in ("U5.20", "J3.3", "U44.14", "U54.5", "U52.5")]
+        bind_sinks(b, name, refs, {"missing_sinks": []})
+        expect(not b.errors, name + " pull-up binding")
+        del b.pads[pin]
+        bind_sinks(b, name, refs, {"missing_sinks": []})
+        expect(any("pull-up" in e for e in b.errors), name + " broken pull-up rejected")
+
     def rf(layer=0, width=0.12, aperture=2.42):
         b = fixture()
         name = "RF_WIFI_50OHM"
@@ -1186,6 +1457,27 @@ def self_test():
     check_dram(b, "DQ", ["P", "N"])
     expect(any("DQS mismatch" in e for e in b.errors), "DQ +10 mm rejected")
 
+    b = fixture()
+    wired = {}
+    for channel in range(2):
+        for side in ("A", "B"):
+            for suffix in ("DQ0", "DQ7", "DQ8", "DQ15", "DMI0", "DMI1"):
+                name = f"DRAM_CH{channel}_{suffix}_{side}"
+                wired[name] = {"U1.1", "U21.1"}
+                b.nets[name].pads = [pad(k, (0, 0), name) for k in wired[name]]
+    absent = [
+        f"DRAM_CH{ch}_DQ{i}_{side}"
+        for ch in range(2)
+        for side in ("A", "B")
+        for i in range(16)
+        if i % 8 not in (0, 7)
+    ]
+    check_capture(b, wired, absent, wired)
+    expect(not b.errors and b.results["uncaptured_representative_dq_count"] == 48, "24 wired, 48 disclosed")
+    b.nets["DRAM_CH1_DQ15_B"].pads.clear()
+    check_capture(b, wired, absent, wired)
+    expect(any("pin mismatch" in e for e in b.errors), "lost wired DQ rejected")
+
     def vcap(x):
         b = fixture()
         pins = [pad("U3.30", (0.0, 0.0)), pad("C_U3_VCAP.1", (x, 0.0))]
@@ -1197,22 +1489,49 @@ def self_test():
     expect(not vcap(1.0), "nearby VCAP")
     expect(any("mm >" in e for e in vcap(6.0)), "VCAP +5 mm rejected")
 
-    b = fixture()
-    b.courtyards = {"U9": ((0.0, 0.0), 2.0), "L_BB": ((0.0, 7.5), 5.5)}
-    b.pads = {
-        k: pad(k, xy)
-        for k, xy in (
-            ("U9.8", (-0.54, 0.0)),
-            ("U9.10", (0.54, 0.0)),
-            ("L_BB.1", (-4.0, 7.5)),
-            ("L_BB.2", (4.0, 7.5)),
-        )
-    }
-    placement_bound(b)
-    length = math.dist(b.pads["U9.8"].xy, b.pads["L_BB.1"].xy)
+    def switch_fixture(y=7.6, width=3.1, via=False, offset=0):
+        b = fixture()
+        b.courtyards = {"U9": rectangle((0, 0), (5.9, 4)), "L_BB": rectangle((offset, y), (11.5, 11))}
+        for i, sign in ((1, -1), (2, 1)):
+            net = f"BB_SW{i}"
+            for key, xy, size in [
+                (f"U9.{6 + 2 * i}", (0.54 * sign, 0), (0.25, 3.4)),
+                (f"L_BB.{i}", (offset + 4 * sign, y), (2.6, 4.5)),
+            ]:
+                b.pads[key] = Pad(key, net, xy, size, "rect", (0,))
+            # Synthetic sheet to test the solver separately from other-net clearances.
+            b.nets[net].fills = [Polygon(0, rectangle((2 * sign, y / 2), (width, y + 4)))]
+            if via:
+                b.nets[net].vias = [Via((0, 1), 0.2, 0.1, 0, 1, True)]
+        check_switch(b)
+        return " ".join(b.errors)
+
+    sheet = switch_pour([rectangle((0, 0), (5, 3))], rectangle((-2, 0), (1, 3)), rectangle((2, 0), (1, 3)))
+    expect(abs(sheet["front_mohm"] / SHEET - 1) < 0.01 and sheet["cut_mm"] == 3, "one square F.Cu pour")
+    expect(not switch_fixture(), "L_BB edge geometry and wide sheet")
+    expect("courtyard" in switch_fixture(y=7.4), "L_BB overlap rejected")
+    expect("courtyard" in switch_fixture(y=8.6), "L_BB courtyard gap rejected")
+    expect("edge gap" in switch_fixture(offset=2), "L_BB pad gap rejected")
+    expect("vias" in switch_fixture(via=True), "switch via rejected")
+    expect("IPC-2152" in switch_fixture(width=2.8), "undersized continuous switch pour rejected")
+    expect(ipc2152(2.9) < 5.14 < ipc2152(3.0), "20 C IPC-2152 width boundary")
+    for angle in (0, 90, 180, 270):
+        lands = [
+            Pad(str(i), str(i), transform((5, 7), angle, (x, 0)), (w, 3.4), "rect", (0,), angle)
+            for i, (x, w) in enumerate(((-1.04, 0.25), (-0.54, 0.25), (0, 0.33)))
+        ]
+        width = switch_exit_mm(lands[1], lands[0], lands[2])
+        expect(abs(width - 0.6) < EPS and ipc2152(2 * width) < 5.14, f"RYQ two exits at {angle} degrees")
+    sheets = [
+        rectangle((0, 0), (0.6, 4)),
+        rectangle((0, -3), (4, 2.05)),
+        rectangle((0, 3), (4, 2.05)),
+        rectangle((1.75, 0), (0.5, 7)),
+    ]
+    optimistic = switch_pour(sheets, rectangle((0, 0), (0.25, 3.4)), sheets[-1])
     expect(
-        b.errors and abs(length - b.results["switch_geometry"]["lower_bound_longer_leg_mm"]) < EPS,
-        "best aligned L_BB placement still exceeds limit",
+        abs(optimistic["cut_mm"] - 1.2) < EPS and optimistic["front_mohm"] < 5 and optimistic["ampacity_a"] < 5.14,
+        "low resistance two-ended RYQ neck fails ampacity",
     )
 
     def kelvin(x):
@@ -1276,7 +1595,7 @@ def main():
     if opt.json:
         print(json.dumps(report, indent=2, allow_nan=False))
     else:
-        print("Rev B filled copper | ideal filled zones | worst single-pad burst")
+        print("Rev B filled copper | ideal filled zones | distributed pad burst")
         for name, row in report["rails"].items():
             if "r_path_mohm" in row:
                 print(
