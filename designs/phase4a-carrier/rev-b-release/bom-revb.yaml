@@ -58,7 +58,6 @@
         "C23",
         "C24",
         "C25",
-        "C26",
         "C27",
         "C28",
         "C29",
@@ -316,7 +315,6 @@
         "L_BUCK4",
         "L_BUCK5",
         "L_BUCK6",
-        "L_BUCK7",
         "L_BUCK8",
         "L_BUCK9"
       ],
@@ -326,7 +324,7 @@
       "category": "Inductors",
       "group": "revb",
       "dnp": false,
-      "notes": "L2 and eight 0.47 uH RK806S-5 bucks, Isat >=4 A"
+      "notes": "L2 and seven 0.47 uH RK806S-5 bucks, Isat >=4 A"
     },
     {
       "refdes": [
@@ -443,18 +441,6 @@
       ],
       "mpn": "0402WGF1003TCE",
       "manufacturer": "uniroyal",
-      "package_code": "0402",
-      "category": "Resistors",
-      "group": "revb",
-      "dnp": false,
-      "notes": "Rev A.2 carryover"
-    },
-    {
-      "refdes": [
-        "R33"
-      ],
-      "mpn": "RC0402FR-07140KL",
-      "manufacturer": "yageo",
       "package_code": "0402",
       "category": "Resistors",
       "group": "revb",
@@ -1109,7 +1095,8 @@
     },
     {
       "refdes": [
-        "U51"
+        "U51",
+        "U57"
       ],
       "mpn": "TPS7A5201RPSR",
       "manufacturer": "Texas Instruments",
@@ -1214,6 +1201,139 @@
       "group": "revb",
       "dnp": false,
       "notes": "Reuse qualified package from cached BOM"
+    },
+    {
+      "refdes": [
+        "R33"
+      ],
+      "mpn": "REQ-120K-0402",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "120k 1% U5 FB9, FU-023"
+    },
+    {
+      "refdes": [
+        "R_U5_VDC_PD",
+        "R_U5_EXTEN_PD",
+        "R_U57_FB_UP"
+      ],
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "10k 1%"
+    },
+    {
+      "refdes": [
+        "R_FB6_UP",
+        "R_U57_FB_DN"
+      ],
+      "mpn": "0402WGF2002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "20k 1%"
+    },
+    {
+      "refdes": [
+        "R_FB6_DN"
+      ],
+      "mpn": "0402WGF1003TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "100k 1%"
+    },
+    {
+      "refdes": [
+        "D_PWRON",
+        "D_EC_BTN"
+      ],
+      "mpn": "PMEG2020AEA",
+      "manufacturer": "Nexperia",
+      "package_code": "SOD323",
+      "category": "Diodes",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Independent pull-ups, common cathodes to SW6"
+    },
+    {
+      "refdes": [
+        "C_U5_VCCA",
+        "C_U5_VCC11"
+      ],
+      "mpn": "CL05A105KA5NQNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "1 uF local bypass"
+    },
+    {
+      "refdes": [
+        "C_BUCK1_IN",
+        "C_BUCK2_IN",
+        "C_BUCK4_IN",
+        "C_BUCK5_IN",
+        "C_BUCK6_IN",
+        "C_BUCK8_IN",
+        "C_BUCK9_IN"
+      ],
+      "mpn": "CL21A226MAQNNNE",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0805",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "22 uF input"
+    },
+    {
+      "refdes": [
+        "C_BUCK1_A",
+        "C_BUCK1_B",
+        "C_BUCK2_A",
+        "C_BUCK2_B",
+        "C_BUCK4_A",
+        "C_BUCK4_B"
+      ],
+      "mpn": "CL21A476MQYNNNE",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0805",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "2 x 47 uF per bank, check bias derating before fab"
+    },
+    {
+      "refdes": [
+        "C_BUCK5_A",
+        "C_BUCK5_B",
+        "C_BUCK6_A",
+        "C_BUCK6_B",
+        "C_BUCK8_A",
+        "C_BUCK8_B",
+        "C_BUCK9_A",
+        "C_BUCK9_B",
+        "C_U57_OUT",
+        "C_U57_IN"
+      ],
+      "mpn": "CL21A226MAQNNNE",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0805",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "22 uF nominal, check effective capacitance"
     },
     {
       "refdes": [
@@ -1946,7 +2066,8 @@
     },
     {
       "refdes": [
-        "C_PLD02"
+        "C_PLD02",
+        "C26"
       ],
       "mpn": "REQ-2U2-0402",
       "manufacturer": "TBD",

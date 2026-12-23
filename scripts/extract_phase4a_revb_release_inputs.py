@@ -89,7 +89,7 @@ def bom_rows(lock, records, components):
                          package=part["package"]["name"], lifecycle=part["lifecycle"],
                          snapshot_sha256=part["provenance"]["snapshot_sha256"]))
     require(total == Decimal(lock["tier_totals_amortized"]["5"]), "qty-5 total")
-    require(len(rows) == 149 and len(seen) == 351 and {r["mpn"] for r in rows} == records.keys() and
+    require(len(rows) == 157 and len(seen) == 384 and {r["mpn"] for r in rows} == records.keys() and
             seen == {r for r, c in components.items() if c["in_bom"]} | {"J_M2"}, "BOM coverage")
     require(components["U4"]["footprint"] == "Custom_Phase4a:M2_KeyB_3052" and
             components["U4"]["value"] == "RM520N-GL -AA", "U4 lands or variant")
@@ -101,10 +101,10 @@ def cpl_rows(fab, plan, bom, components):
     holes = index(plan["mounting_holes"], "refdes")
     actual = index(fab["cpl_rows"], "refdes")
     mpns = {r: line["mpn"] for line in bom for r in line["refdes_list"] if r != "J_M2"}
-    require(actual.keys() == placements.keys() == mpns.keys() and len(actual) == plan["placement_count"] == 350,
+    require(actual.keys() == placements.keys() == mpns.keys() and len(actual) == plan["placement_count"] == 383,
             "CPL coverage")
     require(holes.keys() == {"MH1", "MH2", "MH3", "MH4"} and
-            len(components) == plan["component_count"] == 354 and
+            len(components) == plan["component_count"] == 387 and
             components.keys() == placements.keys() | holes.keys(), "mechanical coverage")
     rows = []
     for ref, c in sorted(components.items()):
@@ -163,4 +163,4 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out-dir", type=Path, default=B)
     extract_all(parser.parse_args().out_dir)
-    print("Extracted 5 Rev B inputs, 9 ESD ports, 149 BOM lines, 350 CPL rows (6 DNP), 28 KiCad artifacts.")
+    print("Extracted 5 Rev B inputs, 9 ESD ports, 157 BOM lines, 383 CPL rows (6 DNP), 28 KiCad artifacts.")

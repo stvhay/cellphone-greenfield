@@ -1,0 +1,71 @@
+{
+  "1V8_AON": {
+    "review": "Widen the In3 U57 feed and In4 bridge or demonstrate acceptable temperature under sustained duty.",
+    "sections_ma": {
+      "post In3.Cu 0.08 mm (90.16, 90.96) to (90.0, 92.8)": 275,
+      "post In3.Cu 0.08 mm (90.16, 90.96) to (90.8, 90.96)": 407,
+      "post In3.Cu 0.08 mm (90.855, 88.45) to (90.8, 90.96)": 407,
+      "post In4.Cu 0.08 mm (86.48, 88.4) to (90.0, 88.4)": 444
+    }
+  },
+  "VDD_LOGIC_0V75": {
+    "review": "Revisit U1 current sharing after full power-ball capture and qualify filled laser vias.",
+    "sections_ma": {
+      "post via 0.1 mm (100.2, 64.6) F.Cu-In1.Cu": 663,
+      "post via 0.1 mm (100.2, 65.0) F.Cu-In1.Cu": 638,
+      "post via 0.1 mm (102.6, 69.0) F.Cu-In1.Cu": 651,
+      "post via 0.1 mm (102.6, 69.4) F.Cu-In1.Cu": 651
+    }
+  },
+  "VDD_CPU_BIG_0V85": {
+    "review": "Qualify AP laser-via plating and sharing at CPU burst after supply completion.",
+    "sections_ma": {
+      "post via 0.1 mm (99.0, 66.2) F.Cu-In1.Cu": 604,
+      "post via 0.1 mm (99.4, 66.2) F.Cu-In1.Cu": 597,
+      "post via 0.1 mm (100.6, 66.2) F.Cu-In1.Cu": 603,
+      "post via 0.1 mm (101.0, 66.2) F.Cu-In1.Cu": 610,
+      "post via 0.1 mm (101.4, 66.2) F.Cu-In1.Cu": 588
+    }
+  },
+  "VCC_BB_3V7": {
+    "review": "Verify short modem peaks at the U4 escapes and add parallel barrels at RS2 or qualify the hot spot.",
+    "sections_ma": {
+      "post via 0.1 mm (46.0, 89.5) F.Cu-In1.Cu": 801,
+      "post via 0.1 mm (46.5, 89.5) F.Cu-In1.Cu": 801,
+      "post via 0.1 mm (63.0, 89.5) F.Cu-In1.Cu": 801,
+      "post via 0.1 mm (63.5, 89.5) F.Cu-In1.Cu": 801,
+      "post via 0.1 mm (64.0, 89.5) F.Cu-In1.Cu": 801,
+      "post via 0.2 mm (73.7425, 97.55) F.Cu-In1.Cu": 1922,
+      "post In1.Cu 0.2 mm (45.6, 90.0) to (46.0, 89.5)": 801,
+      "post In1.Cu 0.2 mm (64.0, 89.5) to (64.4, 90.0)": 801
+    }
+  },
+  "VDD_WIFI_VBAT_3V7": {
+    "review": "Widen short In1 escapes and qualify U29 and Wi-Fi via sharing.",
+    "sections_ma": {
+      "post via 0.1 mm (91.5, 41.0) F.Cu-In1.Cu": 551,
+      "post In1.Cu 0.075 mm (91.2, 41.4) to (91.5, 41.0)": 551,
+      "post In1.Cu 0.075 mm (98.2, 46.4) to (98.4, 46.0)": 276,
+      "post In1.Cu 0.075 mm (98.6, 45.6) to (98.8, 46.0)": 276
+    }
+  },
+  "VDD_CAM_2V8": {
+    "review": "Widen U15 to J4 including the long In2 span or validate the full camera duty cycle thermally.",
+    "sections_ma": {
+      "post In1.Cu 0.075 mm (131.35, 118.15) to (131.8, 118.6)": 351,
+      "post In2.Cu 0.08 mm (115.76, 117.68) to (125.52, 117.68)": 351,
+      "post In2.Cu 0.08 mm (125.52, 117.68) to (125.52, 117.84)": 351,
+      "post In2.Cu 0.08 mm (125.52, 117.84) to (125.68, 117.84)": 351,
+      "post In2.Cu 0.08 mm (125.68, 117.84) to (125.68, 118.16)": 351,
+      "post In2.Cu 0.08 mm (125.68, 118.16) to (130.96, 118.16)": 351,
+      "post In2.Cu 0.08 mm (130.96, 118.16) to (130.96, 118.32)": 351,
+      "post In2.Cu 0.08 mm (130.96, 118.32) to (131.12, 118.32)": 351,
+      "post In2.Cu 0.08 mm (131.12, 118.32) to (131.12, 118.64)": 351,
+      "post In2.Cu 0.08 mm (131.12, 118.64) to (131.76, 118.64)": 351,
+      "post In3.Cu 0.08 mm (115.6, 112.08) to (115.92, 112.08)": 351,
+      "post In3.Cu 0.08 mm (115.76, 115.44) to (115.76, 117.68)": 351,
+      "post In3.Cu 0.08 mm (115.76, 115.44) to (115.92, 115.44)": 351,
+      "post In3.Cu 0.08 mm (115.92, 112.08) to (115.92, 115.44)": 351
+    }
+  }
+}

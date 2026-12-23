@@ -1,6 +1,6 @@
 {
   "proof": {
-    "assets_sha256": "867dae3a21bb01c7bbd23f8ee0f6150929631fa6bb8d94e0c0c7f23a53972df8",
+    "assets_sha256": "d98bb40f1d4de830cebacc85eec1fcc73d0b175b673bc4331d5b69a8f460aa70",
     "esd_ports_checked": 9,
     "exposed_datums_checked": 9,
     "fcc_ce_sar_tested": false,
@@ -14,7 +14,7 @@
       100.0
     ],
     "rulepack_known": true,
-    "source_sha256": "10e01b9f55eb17a055b86a494596bdba1da26c7f4cebb7634e549c0371349214",
+    "source_sha256": "493dec3f754f305804cdc217e526811e8a6576938e395c9925f8467bba37e55d",
     "sourcing_audit": [
       {
         "eol_or_nrnd": false,
@@ -395,14 +395,6 @@
       {
         "eol_or_nrnd": false,
         "lifecycle": "unknown",
-        "mpn": "RC0402FR-07140KL",
-        "single_source": true,
-        "stocked_distributors": 1,
-        "verified_alternates": 0
-      },
-      {
-        "eol_or_nrnd": false,
-        "lifecycle": "unknown",
         "mpn": "RC0402FR-07240RL",
         "single_source": true,
         "stocked_distributors": 1,
@@ -492,6 +484,14 @@
         "eol_or_nrnd": false,
         "lifecycle": "unknown",
         "mpn": "REQ-10NF",
+        "single_source": true,
+        "stocked_distributors": 0,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "REQ-120K-0402",
         "single_source": true,
         "stocked_distributors": 0,
         "verified_alternates": 0
@@ -989,8 +989,8 @@
   },
   "report": {
     "facts": {
-      "assets_sha256": "867dae3a21bb01c7bbd23f8ee0f6150929631fa6bb8d94e0c0c7f23a53972df8",
-      "source_sha256": "10e01b9f55eb17a055b86a494596bdba1da26c7f4cebb7634e549c0371349214",
+      "assets_sha256": "d98bb40f1d4de830cebacc85eec1fcc73d0b175b673bc4331d5b69a8f460aa70",
+      "source_sha256": "493dec3f754f305804cdc217e526811e8a6576938e395c9925f8467bba37e55d",
       "vendor_class": "jlcpcb_pcbway_eurocircuits_hdi"
     },
     "ok": true,
@@ -1476,16 +1476,6 @@
         "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
         "limit": 2.0,
         "measured": 1.0,
-        "message": "part `RC0402FR-07140KL` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
-        "severity": "warning",
-        "subcode": "SINGLE_SOURCE_CRITICAL",
-        "target": "RC0402FR-07140KL"
-      },
-      {
-        "code": "REPRODUCIBILITY",
-        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
-        "limit": 2.0,
-        "measured": 1.0,
         "message": "part `RC0402FR-07240RL` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
         "severity": "warning",
         "subcode": "SINGLE_SOURCE_CRITICAL",
@@ -1600,6 +1590,16 @@
         "severity": "warning",
         "subcode": "SINGLE_SOURCE_CRITICAL",
         "target": "REQ-10NF"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-120K-0402` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-120K-0402"
       },
       {
         "code": "REPRODUCIBILITY",

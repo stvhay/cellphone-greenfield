@@ -4,8 +4,8 @@
   "versions": {
     "0.3.0": {
       "date": "2026-12-23",
-      "source_sha256": "10e01b9f55eb17a055b86a494596bdba1da26c7f4cebb7634e549c0371349214",
-      "assets_sha256": "867dae3a21bb01c7bbd23f8ee0f6150929631fa6bb8d94e0c0c7f23a53972df8"
+      "source_sha256": "493dec3f754f305804cdc217e526811e8a6576938e395c9925f8467bba37e55d",
+      "assets_sha256": "d98bb40f1d4de830cebacc85eec1fcc73d0b175b673bc4331d5b69a8f460aa70"
     }
   }
 }

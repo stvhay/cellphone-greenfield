@@ -1,8 +1,8 @@
 {
   "proof": {
-    "assets_sha256": "2d6afe3171d60bedd4ccb24b814a523e73db0b06196c80c94f7529240c108d50",
+    "assets_sha256": "6ced2e5f179dd78c778ab3549f438e119462b222b880882eff34ffd384bd0eae",
     "battery_energy_mwh": 17325.0,
-    "bom_est_usd": 524.7628,
+    "bom_est_usd": 527.7697,
     "delta": {
       "delta_errors": 0,
       "delta_warnings": 0
@@ -13,13 +13,13 @@
     "lockfile_status": "none",
     "mass_total_g": 264.0,
     "revision": "rev-b",
-    "source_sha256": "ee0d784919683ef0b6837302826b30453e5af07aa7c73f42bbc38084504fac79",
+    "source_sha256": "4127cca1c02a4c44557d066ba389c3138ac2c3ecdf4db9f2080a44c197e21561",
     "verifier_details": [
       {
         "cached": false,
         "elapsed_ms": 1,
         "errors": 0,
-        "fingerprint_sha256": "6ebd7295003e35cb703f9bee53613a3b4444fad70aed215121dc296e76c93c4c",
+        "fingerprint_sha256": "edc47dd6aa40ce33606ae2f8cc050f11f47b964ab130a29c3473f67ee8e649c4",
         "status": "ran",
         "tool": "sec-arch-mcp",
         "verifier": "sec_arch",
@@ -29,7 +29,7 @@
         "cached": false,
         "elapsed_ms": 0,
         "errors": 0,
-        "fingerprint_sha256": "01c14d183167600b447270391ec585a2527d614224449ab2e92b26437440ac1c",
+        "fingerprint_sha256": "e84f0517115e88da2d7151d1f7ba038c43967c7afae4e2a0d717e8dac4fc8947",
         "status": "ran",
         "tool": "ee-verify-mcp",
         "verifier": "ee_verify",
@@ -39,7 +39,7 @@
         "cached": false,
         "elapsed_ms": 2,
         "errors": 0,
-        "fingerprint_sha256": "64c5df55d36d483a2485796b125b389594347dd0e8c53e48dc614f3bbe7cbdec",
+        "fingerprint_sha256": "51eb92a4b2944057e3462f78d613bfe8b55c6a2c005268c4955af66fb2ea0397",
         "status": "ran",
         "tool": "fw-hil-mcp",
         "verifier": "fw_hil",
@@ -49,7 +49,7 @@
         "cached": false,
         "elapsed_ms": 0,
         "errors": 0,
-        "fingerprint_sha256": "f39e8f4643a5fd58cecee7b7ccd6d7982bebc1cbe094e00e26bb242e652bf1fc",
+        "fingerprint_sha256": "9970d1c1a8f3160ebce1369c0ad15f47b7a879e52a7c5be9c1ff18f0689d9c1f",
         "status": "ran",
         "tool": "rf-mcp",
         "verifier": "rf",
@@ -59,7 +59,7 @@
         "cached": false,
         "elapsed_ms": 0,
         "errors": 0,
-        "fingerprint_sha256": "04a5391f98821cd93d7a78f220421c8dcc6ee28d6c0357d179165d8bf6803692",
+        "fingerprint_sha256": "d509afb695e234c391cec1f182e2fbeb68c42003f5b64b6c6d7ce94bd8483955",
         "status": "ran",
         "tool": "thermal-mec-mcp",
         "verifier": "thermal_mec",
@@ -69,7 +69,7 @@
         "cached": false,
         "elapsed_ms": 13,
         "errors": 0,
-        "fingerprint_sha256": "1e8234e63105088ef497bb22695509d600001785994822e0c5b083d74d1e38e0",
+        "fingerprint_sha256": "88b081e4633375685689bf13c5560c6d512902073662cc4cb67fc4eb453f3f62",
         "status": "ran",
         "tool": "dfm-compliance-mcp",
         "verifier": "dfm_compliance",
@@ -108,7 +108,7 @@
           "target_unit": "cyw43455_wlan_bt_coprocessor"
         }
       ],
-      "assets_sha256": "2d6afe3171d60bedd4ccb24b814a523e73db0b06196c80c94f7529240c108d50",
+      "assets_sha256": "6ced2e5f179dd78c778ab3549f438e119462b222b880882eff34ffd384bd0eae",
       "blob_disclosures": [
         {
           "adr_ref": "ADR-0007",
@@ -174,7 +174,7 @@
         }
       ],
       "lockfile_status": "none",
-      "source_sha256": "ee0d784919683ef0b6837302826b30453e5af07aa7c73f42bbc38084504fac79",
+      "source_sha256": "4127cca1c02a4c44557d066ba389c3138ac2c3ecdf4db9f2080a44c197e21561",
       "verifiers_cached": [],
       "verifiers_run": [
         "sec-arch-mcp",
@@ -187,7 +187,7 @@
     },
     "metrics": {
       "battery_energy_mwh": 17325.0,
-      "bom_est_usd": 524.7628,
+      "bom_est_usd": 527.7697,
       "delta_errors": 0,
       "delta_warnings": 0,
       "mass_total_g": 264.0,
@@ -201,7 +201,7 @@
     "ok": true,
     "strict_failed": false,
     "summary": {
-      "elapsed_ms": 186,
+      "elapsed_ms": 194,
       "errors": 0,
       "warnings": 124
     },
@@ -712,16 +712,6 @@
         "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
         "limit": 2.0,
         "measured": 1.0,
-        "message": "part `RC0402FR-07140KL` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
-        "severity": "warning",
-        "subcode": "SINGLE_SOURCE_CRITICAL",
-        "target": "RC0402FR-07140KL"
-      },
-      {
-        "code": "REPRODUCIBILITY",
-        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
-        "limit": 2.0,
-        "measured": 1.0,
         "message": "part `RC0402FR-07240RL` has 1 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
         "severity": "warning",
         "subcode": "SINGLE_SOURCE_CRITICAL",
@@ -836,6 +826,16 @@
         "severity": "warning",
         "subcode": "SINGLE_SOURCE_CRITICAL",
         "target": "REQ-10NF"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `REQ-120K-0402` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "REQ-120K-0402"
       },
       {
         "code": "REPRODUCIBILITY",

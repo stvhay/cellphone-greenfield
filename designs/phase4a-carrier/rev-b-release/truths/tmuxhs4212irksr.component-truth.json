@@ -366,6 +366,22 @@
           "datasheet_pdf"
         ]
       }
+    },
+    {
+      "pin_id": "21",
+      "name": "THERMAL_PAD",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A package exposed land",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
     }
   ],
   "power_rails": [

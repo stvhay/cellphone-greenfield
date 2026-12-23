@@ -118,6 +118,19 @@
     "snapshot_sha256": "384d0cd8063ec7b2f72cdc2cf9cab3137a2d24158cbc6cf115f9d11c2216a4ba"
   },
   {
+    "mpn": "0402WGF1002TCE",
+    "manufacturer": "uniroyal",
+    "refdes_list": [
+      "R_U57_FB_UP",
+      "R_U5_EXTEN_PD",
+      "R_U5_VDC_PD"
+    ],
+    "qty": 3,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "384d0cd8063ec7b2f72cdc2cf9cab3137a2d24158cbc6cf115f9d11c2216a4ba"
+  },
+  {
     "mpn": "0402WGF1003TCE",
     "manufacturer": "uniroyal",
     "refdes_list": [
@@ -125,6 +138,17 @@
       "R34"
     ],
     "qty": 2,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "263152eb4e1b739d4135dcf3b3c719fadbbc79d5b84714043029e92032c14d85"
+  },
+  {
+    "mpn": "0402WGF1003TCE",
+    "manufacturer": "uniroyal",
+    "refdes_list": [
+      "R_FB6_DN"
+    ],
+    "qty": 1,
     "package": "0402",
     "lifecycle": "unknown",
     "snapshot_sha256": "263152eb4e1b739d4135dcf3b3c719fadbbc79d5b84714043029e92032c14d85"
@@ -146,6 +170,18 @@
     "refdes_list": [
       "R6",
       "R9"
+    ],
+    "qty": 2,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "a4c6fa860695f348201366325e84426e9fff08a607eb4f37de996dc707a92da9"
+  },
+  {
+    "mpn": "0402WGF2002TCE",
+    "manufacturer": "uniroyal",
+    "refdes_list": [
+      "R_FB6_UP",
+      "R_U57_FB_DN"
     ],
     "qty": 2,
     "package": "0402",
@@ -325,6 +361,18 @@
     "snapshot_sha256": "4442959c81640e95505faa2c8b86fd0c20bce6e6063c8749b1229383c90134b2"
   },
   {
+    "mpn": "CL05A105KA5NQNC",
+    "manufacturer": "samsung_electro_mechanics",
+    "refdes_list": [
+      "C_U5_VCC11",
+      "C_U5_VCCA"
+    ],
+    "qty": 2,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "4442959c81640e95505faa2c8b86fd0c20bce6e6063c8749b1229383c90134b2"
+  },
+  {
     "mpn": "CL05B104KB54PNC",
     "manufacturer": "samsung_electro_mechanics",
     "refdes_list": [
@@ -338,7 +386,6 @@
       "C23",
       "C24",
       "C25",
-      "C26",
       "C27",
       "C28",
       "C29",
@@ -377,7 +424,7 @@
       "C62",
       "C63"
     ],
-    "qty": 48,
+    "qty": 47,
     "package": "0402",
     "lifecycle": "unknown",
     "snapshot_sha256": "70f1fb9bb404f65c33498314177fd4c79ed4a6d9a78c563ed387e9541d957607"
@@ -578,6 +625,43 @@
     "mpn": "CL21A226MAQNNNE",
     "manufacturer": "samsung_electro_mechanics",
     "refdes_list": [
+      "C_BUCK1_IN",
+      "C_BUCK2_IN",
+      "C_BUCK4_IN",
+      "C_BUCK5_IN",
+      "C_BUCK6_IN",
+      "C_BUCK8_IN",
+      "C_BUCK9_IN"
+    ],
+    "qty": 7,
+    "package": "0805",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1ee8b249198f500bccc2c5833ffd0c564be33452bfb2dbc610982aaa1ee683f9"
+  },
+  {
+    "mpn": "CL21A226MAQNNNE",
+    "manufacturer": "samsung_electro_mechanics",
+    "refdes_list": [
+      "C_BUCK5_A",
+      "C_BUCK5_B",
+      "C_BUCK6_A",
+      "C_BUCK6_B",
+      "C_BUCK8_A",
+      "C_BUCK8_B",
+      "C_BUCK9_A",
+      "C_BUCK9_B",
+      "C_U57_IN",
+      "C_U57_OUT"
+    ],
+    "qty": 10,
+    "package": "0805",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "1ee8b249198f500bccc2c5833ffd0c564be33452bfb2dbc610982aaa1ee683f9"
+  },
+  {
+    "mpn": "CL21A226MAQNNNE",
+    "manufacturer": "samsung_electro_mechanics",
+    "refdes_list": [
       "C_U9_IN1",
       "C_U9_IN2"
     ],
@@ -585,6 +669,22 @@
     "package": "0805",
     "lifecycle": "unknown",
     "snapshot_sha256": "1ee8b249198f500bccc2c5833ffd0c564be33452bfb2dbc610982aaa1ee683f9"
+  },
+  {
+    "mpn": "CL21A476MQYNNNE",
+    "manufacturer": "samsung_electro_mechanics",
+    "refdes_list": [
+      "C_BUCK1_A",
+      "C_BUCK1_B",
+      "C_BUCK2_A",
+      "C_BUCK2_B",
+      "C_BUCK4_A",
+      "C_BUCK4_B"
+    ],
+    "qty": 6,
+    "package": "0805",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "8933bf2e83d15b2711aaaa1fb5afd23221afa99a973a78d3c9ca1f276a757570"
   },
   {
     "mpn": "CL21A476MQYNNNE",
@@ -847,11 +947,10 @@
       "L_BUCK4",
       "L_BUCK5",
       "L_BUCK6",
-      "L_BUCK7",
       "L_BUCK8",
       "L_BUCK9"
     ],
-    "qty": 9,
+    "qty": 8,
     "package": "0806",
     "lifecycle": "unknown",
     "snapshot_sha256": "693007940fa2a92a6c1e0050d4585a9b1ffbb5c23a7ad754804e684614463c95"
@@ -890,6 +989,18 @@
     "snapshot_sha256": "b5a1738563be77bbf9ebba68a2039e7f78bc50303aff1a64c199675e3f797d44"
   },
   {
+    "mpn": "PMEG2020AEA",
+    "manufacturer": "Nexperia",
+    "refdes_list": [
+      "D_EC_BTN",
+      "D_PWRON"
+    ],
+    "qty": 2,
+    "package": "SOD323",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "b5a1738563be77bbf9ebba68a2039e7f78bc50303aff1a64c199675e3f797d44"
+  },
+  {
     "mpn": "Q13FC13500004",
     "manufacturer": "seiko_epson",
     "refdes_list": [
@@ -899,17 +1010,6 @@
     "package": "SMD3215-2P",
     "lifecycle": "unknown",
     "snapshot_sha256": "a268775bcd3b24286fd4d62033a26875703535d884f67c3edd4f625a504f3bd8"
-  },
-  {
-    "mpn": "RC0402FR-07140KL",
-    "manufacturer": "yageo",
-    "refdes_list": [
-      "R33"
-    ],
-    "qty": 1,
-    "package": "0402",
-    "lifecycle": "unknown",
-    "snapshot_sha256": "3587ee1e33811d8f5a5251ee0b4f3b598a4553172154b379eeb70d1ae9319426"
   },
   {
     "mpn": "RC0402FR-07240RL",
@@ -1081,6 +1181,17 @@
     "snapshot_sha256": "1bc0c22a5e31bfc0224dcfa1d80d99529243f3c4e0ce9dc5de39a11731c9cfba"
   },
   {
+    "mpn": "REQ-120K-0402",
+    "manufacturer": "TBD",
+    "refdes_list": [
+      "R33"
+    ],
+    "qty": 1,
+    "package": "0402",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "23fad18d3d55e43702c90196169a13a63f419acfc05db8a0914f2efc347e5747"
+  },
+  {
     "mpn": "REQ-120R-FERRITE",
     "manufacturer": "TBD",
     "refdes_list": [
@@ -1187,9 +1298,10 @@
     "mpn": "REQ-2U2-0402",
     "manufacturer": "TBD",
     "refdes_list": [
+      "C26",
       "C_PLD02"
     ],
-    "qty": 1,
+    "qty": 2,
     "package": "0402",
     "lifecycle": "unknown",
     "snapshot_sha256": "2a3f1553bd2c92f30621d8f65e14a43733e8d31891e15b6b92a191e597e3b7ca"
@@ -1731,9 +1843,10 @@
     "mpn": "TPS7A5201RPSR",
     "manufacturer": "Texas Instruments",
     "refdes_list": [
-      "U51"
+      "U51",
+      "U57"
     ],
-    "qty": 1,
+    "qty": 2,
     "package": "VQFN-12 RPS",
     "lifecycle": "unknown",
     "snapshot_sha256": "c2d64db99772c8334ded09b21ee40a4c14d0a778d88006eae647d8263d6712dc"

@@ -144,15 +144,6 @@
       },
       {
         "refdes": "L_BUCK5",
-        "rail_id": "VDD_DDR_VDD2_1V1",
-        "vout_v": 1.1,
-        "burst_a": 1.35,
-        "i_peak_nominal_l_a": 1.752021,
-        "i_peak_min_l_a": 1.852526,
-        "margin_a": 2.147474
-      },
-      {
-        "refdes": "L_BUCK6",
         "rail_id": "VDD_CAM_2V8_PRE",
         "vout_v": 2.8,
         "burst_a": 0.354,
@@ -161,7 +152,7 @@
         "margin_a": 3.005576
       },
       {
-        "refdes": "L_BUCK7",
+        "refdes": "L_BUCK6",
         "rail_id": "VDD_DDR_VDDQ_0V6",
         "vout_v": 0.6,
         "burst_a": 0.6,
@@ -173,19 +164,19 @@
         "refdes": "L_BUCK8",
         "rail_id": "1V8_AON",
         "vout_v": 1.8,
-        "burst_a": 0.772,
-        "i_peak_nominal_l_a": 1.294592,
-        "i_peak_min_l_a": 1.425239,
-        "margin_a": 2.574761
+        "burst_a": 1.081,
+        "i_peak_nominal_l_a": 1.603592,
+        "i_peak_min_l_a": 1.734239,
+        "margin_a": 2.265761
       },
       {
         "refdes": "L_BUCK9",
-        "rail_id": "VDD_CAM_1V2_PRE",
-        "vout_v": 1.2,
-        "burst_a": 0.309,
-        "i_peak_nominal_l_a": 0.734686,
-        "i_peak_min_l_a": 0.841108,
-        "margin_a": 3.158892
+        "rail_id": "VDD_DDR_VDD2_1V1",
+        "vout_v": 1.1,
+        "burst_a": 1.35,
+        "i_peak_nominal_l_a": 1.752021,
+        "i_peak_min_l_a": 1.852526,
+        "margin_a": 2.147474
       }
     ]
   }

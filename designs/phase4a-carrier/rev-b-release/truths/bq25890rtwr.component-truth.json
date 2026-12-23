@@ -1,0 +1,359 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "BQ25890RTWR",
+  "manufacturer": "Texas Instruments",
+  "role": "charger_fuel_gauge",
+  "package": "WQFN-24-EP(4x4)",
+  "part_record_sha256": "f5641ddd7d24796984c83c1e7c9cb7a8fc8f9625cc7a2c3c33f7789029a117ea",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "mainline",
+      "since_version": "4.3",
+      "driver_path": "drivers/power/supply/bq25890_charger.c"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "partial"
+    },
+    "libcamera_supported": false,
+    "notes": "1S 5A NVDC charger, I2C 7-bit address 0x6a (SLUSC86D p.5/32/36). Linux mainline bq25890_charger.c confirmed since v4.3; upstream Zephyr charger_bq2589x.c/mfd_bq2589x.c (post-v3.7) registers bq25896/sy6970 and requires a bq25890 port. Ratings (§8.3 p.9, §8.5 p.11): 5A converter max, 6A continuous / 9A <=1s BATFET discharge, RON(BATFET)=11 mOhm typ / 13 mOhm max (25C) / 19 mOhm max (-40..+125C). Unloaded adapter regulation (ISYS=0 A, §8.5 p.11): VSYS(MIN)=3.50 V min / 3.65 V typ at SYS_MIN=3.5 V (REG03[3:1]=101); VSYS(MAX)=4.40 V typ / 4.42 V max at VBAT=4.35 V. Loaded operation: bench adapter configures SYS_MIN=3.7 V (REG03[3:1]=111, Table 9-12 p.39) assuming USB-PD source >=5 V/3 A (15 W+) or 9 V/3 A (27 W) with IINLIM/VINDPM above steady demand for loaded VSYS >=3.55 V (battery supplements peak bursts); per §9.2.6.3, BATFET gate drive regulates a minimum 30 mV VDS drop at low supplement current and transitions to full conduction (VDS = IBAT * RON(BATFET), not 30 mV + IBAT * RON) as discharge current rises. Cutoff measurement point: VBAT_SENSE Kelvin-sensed at U6 BAT pins 13/14 (primary EC ADC; REG0E BATV active when VBAT > SYS_MIN) — 3.55 V battery-only cellular TX cutoff (<=163.2 mV worst-case BAT->U9.VIN drop at 4.80 A simultaneous burst across 19 mOhm max BATFET + 15 mOhm PCB budget -> VSYS >= 3.387 V), 3.40 V system UVLO with cellular shed."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "VBUS",
+      "direction": "power_in",
+      "power_domain": "CHARGER",
+      "active_low": false,
+      "abs_max_v": 22,
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 5,
+        "table_ref": "SLUSC86D Pin Functions and §7.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "SCL",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 7.0,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": [
+        "AF4_I2C1",
+        "SCL"
+      ],
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 6,
+        "table_ref": "Figure 7-1 & Pin Functions (p.6-7); §8.1 (p.9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "SDA",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 7.0,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": [
+        "AF4_I2C1",
+        "SDA"
+      ],
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 6,
+        "table_ref": "Figure 7-1 & Pin Functions (p.6-7); §8.1 (p.9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "9",
+      "name": "CE_N",
+      "direction": "input",
+      "power_domain": "CHARGER",
+      "active_low": true,
+      "abs_max_v": 7,
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 5,
+        "table_ref": "SLUSC86D Pin Functions and §7.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "10",
+      "name": "ILIM",
+      "direction": "passive",
+      "power_domain": "CHARGER",
+      "active_low": false,
+      "abs_max_v": 7,
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 5,
+        "table_ref": "SLUSC86D Pin Functions and §7.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "11",
+      "name": "TS",
+      "direction": "input",
+      "power_domain": "CHARGER",
+      "active_low": false,
+      "abs_max_v": 7,
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 5,
+        "table_ref": "SLUSC86D Pin Functions and §7.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "13",
+      "name": "BAT",
+      "direction": "power_in",
+      "power_domain": "CHARGER",
+      "active_low": false,
+      "abs_max_v": 6,
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 5,
+        "table_ref": "SLUSC86D Pin Functions and §7.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "14",
+      "name": "BAT_2",
+      "direction": "power_in",
+      "power_domain": "CHARGER",
+      "active_low": false,
+      "abs_max_v": 6,
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 5,
+        "table_ref": "SLUSC86D Pin Functions and §7.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "15",
+      "name": "SYS",
+      "direction": "power_out",
+      "power_domain": "VSYS_NVDC",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 6,
+        "table_ref": "Figure 7-1 & Pin Functions (p.6-7, pins 15-16); §8.1 Absolute Maximum Ratings (p.9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "16",
+      "name": "SYS_2",
+      "direction": "power_out",
+      "power_domain": "CHARGER",
+      "active_low": false,
+      "abs_max_v": 6,
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 5,
+        "table_ref": "SLUSC86D Pin Functions and §7.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "17",
+      "name": "PGND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "active_low": false,
+      "abs_max_v": 0,
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 5,
+        "table_ref": "Pin functions / package land",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "18",
+      "name": "PGND_2",
+      "direction": "ground",
+      "power_domain": "GND",
+      "active_low": false,
+      "abs_max_v": 0,
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 5,
+        "table_ref": "Pin functions / package land",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "19",
+      "name": "SW_1",
+      "direction": "output",
+      "power_domain": "CHARGER",
+      "active_low": false,
+      "abs_max_v": 22,
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 5,
+        "table_ref": "SLUSC86D Pin Functions and §7.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "20",
+      "name": "SW_2",
+      "direction": "output",
+      "power_domain": "CHARGER",
+      "active_low": false,
+      "abs_max_v": 22,
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 5,
+        "table_ref": "SLUSC86D Pin Functions and §7.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "21",
+      "name": "BTST",
+      "direction": "passive",
+      "power_domain": "CHARGER",
+      "active_low": false,
+      "abs_max_v": 28,
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 5,
+        "table_ref": "SLUSC86D Pin Functions and §7.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "22",
+      "name": "REGN",
+      "direction": "power_out",
+      "power_domain": "REGN_LDO",
+      "abs_min_v": -0.3,
+      "abs_max_v": 7.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 7,
+        "table_ref": "Pin Functions pin 22 REGN 6V internal gate-drive/TS bias LDO (p.7, §9.2.3.1 p.19); §8.1 (p.9)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "23",
+      "name": "PMID",
+      "direction": "power_out",
+      "power_domain": "CHARGER",
+      "active_low": false,
+      "abs_max_v": 22,
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 5,
+        "table_ref": "SLUSC86D Pin Functions and §7.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "25",
+      "name": "GND_EP",
+      "direction": "ground",
+      "power_domain": "GND",
+      "active_low": false,
+      "abs_max_v": 0,
+      "provenance": {
+        "source_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+        "page": 5,
+        "table_ref": "Pin functions / package land",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.65,
+      "v_max_v": 3.6,
+      "i_typ_ma": 1.0,
+      "i_max_ma": 5.0,
+      "max_ripple_mvpp": 50.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 4.6,
+    "courtyard_y_mm": 4.6,
+    "max_height_mm": 0.8,
+    "thermal_theta_ja_degc_per_w": 31.8,
+    "tj_max_degc": 125.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "4538974a81366d774fcd750aa5583bc7800d7aff1c98b32a7e1f8bc5fb1b7eeb",
+    "revision": "SLUSC86D (Oct. 2022)",
+    "extracted_at_utc": "2026-12-21T05:00:00Z"
+  }
+}

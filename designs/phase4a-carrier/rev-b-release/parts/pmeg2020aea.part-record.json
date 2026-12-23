@@ -27,5 +27,5 @@
       ]
     }
   ],
-  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. Secondary bounded-slew clamp. Pin 2 anode to VDD_USB3_PHY_0V85, pin 1 cathode to 1V8_AON"
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. Independent pull-ups, common cathodes to SW6"
 }

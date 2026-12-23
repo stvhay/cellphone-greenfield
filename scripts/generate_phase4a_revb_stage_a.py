@@ -184,6 +184,10 @@ def truth(ref, part, digest, module):
     if ref == "U49":
         rails.append(dict(rails[0], name="VDD_BB_1V8_SW"))
     if ref == "U4":
+        drivers["notes"] += (
+            " ADR 0010. Keep PCM links DNP, including 24 VDDIO_1V8. Table 43 omits separate USB and PO "
+            "absolute ratings. USB2 3.6 V and USB3 2.4 V are carrier interface qualification requirements "
+            "(including U47), not modem guarantees. Confirm with Quectel before fab.")
         openness.update(tier="O2", blobs=[dict(name="RM520N-GL factory modem firmware",
                         redistributable=False, signed=False, purpose="Isolated radio, signature unverified",
                         severity="B2", execution_stage="runtime_isolated_coprocessor",
@@ -200,14 +204,21 @@ def truth(ref, part, digest, module):
             direction = module["positions"][n-1]["direction"]
             # No absolute ratings in Table 43 for analog interfaces, power outputs,
             # notches or reserved positions. Keep those in the full connector map.
-            if direction in ("power_out", "nc") or n in (7, 9, 29, 31, 35, 37, 41, 43, 47, 49, 53, 55):
+            if n in (7, 9, 20, 22, 24, 28, 29, 31, 35, 36, 37):
+                # Table 5 interface ceilings for screening where Table 43
+                # gives no separate abs max. Reserved pads terminate at DNP.
+                domain, limit = ("DNP", 0) if direction == "nc" else (
+                    ("USIM_VDD", 3.0) if n == 36 else ("VDDIO_1V8", 1.8) if n == 24 else
+                    ("USB2", 3.6) if n in (7, 9) else ("USB3", 2.4))
+            elif direction in ("power_out", "nc") or n in (41, 43, 47, 49, 53, 55):
                 continue
-            domain, limit = {"VCC": ("VCC_BB_3V7", 4.7), "GND": ("GND", 0)}.get(name, ("U4_DIGITAL", 2.3))
+            else:
+                domain, limit = {"VCC": ("VCC_BB_3V7", 4.7), "GND": ("GND", 0)}.get(name, ("U4_DIGITAL", 2.3))
         else:
             direction, domain, limit = pin_spec(ref, name)
         if ref == "U4":
             page = 19 + sum(n > boundary for boundary in (5, 27, 47, 67))
-        table = {"U4": "Table 5 pp.19-24, Table 43 p.70", "U24": "§3.2 and §9.1",
+        table = {"U4": "ADR 0010, Table 5 pp.19-24, Table 43 p.70. Interface screen where unrated", "U24": "§3.2 and §9.1",
                  "U9": "Table 5-1 pp.3-4 and §6.1", "U51": "§5 Pin Functions and §6.1",
                  "U53": "§5 Pin Functions and §6.1", "U54": "Table 5-1 and §6.1",
                  "U47": "Table 5-1 and §6.1"}.get(ref, "Table 4-1 and §5.1")
@@ -220,6 +231,12 @@ def truth(ref, part, digest, module):
         if ref in ("U49", "U50") and n == 1:
             p["strapping_role"] = "GND"
         pins.append(p)
+    if ref in ("U24", "U47"):
+        pins.append(dict(pins[-1], pin_id=str(len(pins)+1), name="THERMAL_PAD", direction="ground",
+                         power_domain="GND", abs_max_v=0, active_low=False,
+                         provenance=dict(pins[-1]["provenance"], table_ref=rev + " package exposed land")))
+    if ref == "U51":
+        drivers["notes"] += " SBVS295A §7, VFB=0.800 V. U57 has EN tied to IN and local 10k/20k feedback."
     return dict(schema_version="0.1.0", mpn=part["mpn"], manufacturer=part["manufacturer"], role=role,
                 package=package, part_record_sha256=digest, openness=openness, drivers=drivers, pins=pins,
                 power_rails=rails, body_bounds_mm=dict(courtyard_x_mm=x, courtyard_y_mm=y, max_height_mm=z),
@@ -229,7 +246,20 @@ def truth(ref, part, digest, module):
 
 # Requirements without a selected ordering code use explicit REQ-* identifiers.
 # Price allowances are per piece in USD. DNP rows have zero extended cost.
+BUCK_IDS = (1, 2, 4, 5, 6, 8, 9)
 ADDITIONS = [
+    ("R33", "REQ-120K-0402", "0402", .01, "120k 1% U5 FB9, FU-023"),
+    ("R_U5_VDC_PD R_U5_EXTEN_PD R_U57_FB_UP", "0402WGF1002TCE", "0402", .01, "10k 1%"),
+    ("R_FB6_UP R_U57_FB_DN", "0402WGF2002TCE", "0402", .01, "20k 1%"),
+    ("R_FB6_DN", "0402WGF1003TCE", "0402", .01, "100k 1%"),
+    ("D_PWRON D_EC_BTN", "PMEG2020AEA", "SOD323", .15, "Independent pull-ups, common cathodes to SW6"),
+    ("C_U5_VCCA C_U5_VCC11", "CL05A105KA5NQNC", "0402", .05, "1 uF local bypass"),
+    (" ".join(f"C_BUCK{i}_IN" for i in BUCK_IDS), "CL21A226MAQNNNE", "0805", .1, "22 uF input"),
+    (" ".join(f"C_BUCK{i}_{k}" for i in (1, 2, 4) for k in "AB"),
+     "CL21A476MQYNNNE", "0805", .1, "2 x 47 uF per bank, check bias derating before fab"),
+    (" ".join(f"C_BUCK{i}_{k}" for i in (5, 6, 8, 9) for k in "AB") + " C_U57_OUT C_U57_IN",
+     "CL21A226MAQNNNE", "0805", .1, "22 uF nominal, check effective capacitance"),
+
     ("J13", "REQ-USB2-OTG0", "TBD", 1, "MaskROM recovery connector, VBUS detect and D5"),
     ("J14", "REQ-UART2-M0", "TBD", .5, "1.8 V AP console header"),
     ("J_M2", "REQ-M2-KEY-B-3052", "M.2", 3, "J_M2 solders onto U4 M2_KeyB_3052 lands. Mate RM520N-GL -AA (U4) into J_M2 at final assembly. Verify key, height and retention."),
@@ -292,7 +322,7 @@ ADDITIONS = [
     ("C_U6_REGN", "REQ-4U7-10V", "0603", .1, "4.7 uF 10 V REGN pin 22 to analog GND"),
 ]
 DNP = {"C_U51_NR", "C_U51_FF", "R_PCM_CLK", "R_PCM_SYNC", "R_PCM_DIN", "R_PCM_DOUT"}
-REMOVE = set("U4 U9 U24 L1 C8 C9 C10 C11 C66 R50 R51".split())
+REMOVE = set("U4 U9 U24 L1 R33 C26 C8 C9 C10 C11 C66 R50 R51".split())
 BYPASS = {"BAT": (10, ["C_U6_BAT"]), "SYS": (20, ["C_U6_SYS1", "C_U6_SYS2"]),
           "REGN": (4.7, ["C_U6_REGN"])}
 
@@ -310,8 +340,8 @@ def make_bom(instances):
         if not refs:
             continue
         if mpn == "MWTC201610SR47MT":
-            refs.extend(f"L_BUCK{i}" for i in (1, 2, 4, 5, 6, 7, 8, 9))
-            groups.append((refs, mpn, meta[mpn]["package"], None, "L2 and eight 0.47 uH RK806S-5 bucks, Isat >=4 A"))
+            refs.extend(f"L_BUCK{i}" for i in (1, 2, 4, 5, 6, 8, 9))
+            groups.append((refs, mpn, meta[mpn]["package"], None, "L2 and seven 0.47 uH RK806S-5 bucks, Isat >=4 A"))
         else:
             groups.append((refs, mpn, meta[mpn]["package"], None, "Rev A.2 carryover"))
     for ref, (_, _, _, package, _, price) in DEVICES.items():
@@ -324,7 +354,7 @@ def make_bom(instances):
     # The netlist captures these 0402 placements by value. The only cached
     # 2.2 uF SKU is 0603, so borrow its price only, never its footprint or SKU.
     groups.extend([
-        (["C_PLD02"], "REQ-2U2-0402", "0402", float(legacy["CL10A225KO8NNNC"]["unit_price"]),
+        (["C_PLD02", "C26"], "REQ-2U2-0402", "0402", float(legacy["CL10A225KO8NNNC"]["unit_price"]),
          "2.2 uF 0402 required. CL10A225KO8NNNC (0603) price proxy only. Select 0402 under FU-023."),
         (["C_U3_USB", "C_U3_VBAT", "C_U44_VCCB"], "CL05B104KB54PNC", "0402", None, "100 nF bypass"),
         (["R_AU34_PU", "R_BOOT0_PD", "R_EC_INT_PU", "R_HOLD_PU"], "0402WGF1002TCE", "0402", None, "10k bias"),
@@ -493,8 +523,94 @@ def qualification():
                        "sourcing. The RC estimate assumes no load backfeed. Verify on hardware.")
 
 
-def generate():
+PMIC_NAMES = """VCC9 SYNC SYNC_CLK PWRON VOUT8 SW8 VCC8 NLDO5 VCC14 NLDO4 NLDO3 NLDO2 VCC13 NLDO1
+MOSI/SDA MISO/PWRCRTL3 CLK/SCL CS INT VCCIO VCCA VCC4 SW4 VOUT4 VOUT10 SW10 VCC10 VCC6 SW6 VOUT6
+FB6 VDC VCC2 VCC2 SW2 SW2 VOUT2 FB2 EXT_EN RESETB VOUT7 SW7 VCC7 VCC5 SW5 VOUT5 FB5 FB1 VOUT1 SW1
+SW1 VCC1 VCC1 VCC3 SW3 VOUT3 PLDO3 PLDO2 VCC11 PLDO1 PWRCRTL2 PWRCRTL1 PLDO4 VCC12 PLDO5 FB9 VOUT9 SW9 ePAD""".split()
+
+
+def expanded_truth(ref, t, digest):
+    """Retain frozen source fingerprints. Numeric land IDs follow the PCB libraries."""
+    t["part_record_sha256"] = digest
+    pins = {p["pin_id"]: p for p in t["pins"]}
+
+    def add(n, name, direction="ground", domain="GND", limit=0, page=3, table="Pin functions / package land"):
+        pins[str(n)] = dict(pin_id=str(n), name=name, direction=direction, power_domain=domain,
+                            active_low=name in ("PWRON", "RESETB", "CE_N", "CS"), abs_max_v=limit,
+                            provenance=dict(source_sha256=t["provenance"]["datasheet_sha256"], page=page,
+                                            table_ref=table, cross_checked_via=["datasheet_pdf"]))
+
+    if ref == "U5":
+        t["drivers"]["notes"] = (
+            "RK806S-5 master, Rev 1.5 §2.7 and Table 4-3 p.31. 1 ms slots. Slot 2 BUCK1/2 local sense "
+            "before RS3/4 and BUCK5 464k/100k camera 2.820 V. Slot 3 BUCK8 1V8_AON and separate PLDO6 "
+            "VCCIO. Slot 4 BUCK9 120k/100k DDR VDD2. Slot 5 BUCK4 IO and PLDO2 USB. Slot 7 BUCK6 "
+            "20k/100k DDR VDDQ. Slot 12 RESETB. BUCK3/7/10 unused. EXT_EN pulled low, PWRON via SW6. "
+            "Confirm unloaded OTP outputs, divider tolerances and capacitor bias before fab.")
+        for n, name in enumerate(PMIC_NAMES, 1):
+            direction = ("ground" if n == 69 else "power_out" if name.startswith(("SW","NLDO","PLDO"))
+                         or n == 20 else "power_in" if name.startswith("VCC") else
+                         "bidir" if n in (2,3,15,16,39,40,61,62) else "output" if n == 19 else "input")
+            domain = ("GND" if n == 69 else "VSYS_NVDC" if direction == "power_in" else
+                      "PMIC_VCCIO_1V8" if n in (15,16,17,18,19,20) else name)
+            limit = 0 if n == 69 else 6.5 if name.startswith("SW") else 3.4 if n in (15,16,17,19,20) else 5.5
+            add(n, name, direction, domain, limit, 15 if n <= 34 else 16,
+                "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3")
+    elif ref == "U6":
+        for n, name, d, v in [(1,"VBUS","power_in",22), (9,"CE_N","input",7), (10,"ILIM","passive",7),
+                               (11,"TS","input",7), (13,"BAT","power_in",6), (14,"BAT_2","power_in",6),
+                               (16,"SYS_2","power_out",6), (19,"SW_1","output",22), (20,"SW_2","output",22),
+                               (21,"BTST","passive",28), (23,"PMID","power_out",22)]:
+            add(n, name, d, "CHARGER", v, 5, "SLUSC86D Pin Functions and §7.1")
+        for n, name in [(17,"PGND"), (18,"PGND_2"), (25,"GND_EP")]:
+            add(n, name, page=5)
+    elif ref == "U7":
+        add(8, "GND", page=5, table="Figure 5 MPX and Table 3")
+        add(15, "GND_EP", page=5, table="Figure 5 MPX and Table 3 thermal land")
+    elif ref == "U8":
+        for n, name, d in [(2,"MCLK","input"), (6,"SCLK","bidir"), (7,"DSDIN","input"),
+                           (8,"DLRCK","bidir"), (9,"ASDOUT","output"), (19,"ROUT","output"), (20,"LOUT","output")]:
+            add(n, name, d, AON if n < 19 else "AVDD", 2.1 if n < 19 else 3.6, 3, "Rev 6.0 Pin Description")
+        add(33, "GND_EP", page=3, table="QFN exposed ground land in board library")
+        pins["33"]["provenance"]["cross_checked_via"] = ["kicad_official"]
+        t["drivers"]["notes"] += " DLRCK uses net LRCK. Pin 19 ROUT to ring 1, pin 20 LOUT to tip."
+    elif ref == "U13":
+        add(4, "CT", "passive", "VIN", 6)
+    elif ref == "U29":
+        # The carryover footprint has a grounded board land. Never claim
+        # the DLA HotRod silicon has an eleventh terminal.
+        add(11, "BOARD_GND_LAND", table="Board-only WSON land 11, no DLA terminal. Verify footprint before fab")
+        pins["11"]["provenance"]["cross_checked_via"] = ["kicad_official", "manual_verified"]
+        t["drivers"]["notes"] += " 11 is library copper only. DLA footprint substitution remains a fab blocker."
+    else:
+        n = {"U16": "9", "U40": "43"}[ref]
+        pins[n] = dict(pins.pop("EP"), pin_id=n)
+    t["pins"] = sorted(pins.values(), key=lambda q: int(q["pin_id"]))
+    return t
+
+
+def d19_intent():
     intent = read(INTENT)
+    source = "power.cam_ldo_1v2.U57"
+    intent["instances"].append(dict(hierarchical_id=source, refdes="U57", mpn="TPS7A5201RPSR",
+        uuid="4a100000-0000-5000-8000-000000000075", trust_domain="dom_ap", power_mw_sustained=37., power_mw_burst=185.))
+    rails = {r["rail_id"]:r for r in intent["power_rails"]}
+    rails[AON].update(load_ma_burst=1081., load_ma_steady=359.)
+    rails[AON]["sinks"].append(source)
+    cam = rails["VDD_CAM_1V2_PRE"]
+    cam["source_ref"] = source
+    del cam["switching_freq_mhz"]
+    changes = {"VDD_CAM_2V8_PRE": ("VSYS_NVDC", 2.), "VDD_DDR_VDD2_1V1": (AON, 1.),
+               "VDD_DDR_VDDQ_0V6": ("VDD_DDR_VDD2_1V1", 3.), "VDD_CAM_1V2_PRE": (AON, 0.),
+               "VDD_3V3_IO": (AON, 2.), "VDD_USB3_PHY_1V8": (AON, 2.)}
+    for edge in intent["sequencing_edges"]:
+        if edge["to_rail"] in changes:
+            edge["from_rail"], edge["delay_ms"] = changes[edge["to_rail"]]
+    return intent
+
+
+def generate():
+    intent = d19_intent()
     instances = {e["refdes"]: e["mpn"] for e in intent["instances"]}
     module = module_map(read(PINMUX))
     parts, bom, lock = make_bom(instances)
@@ -523,6 +639,13 @@ def generate():
         data = encode(truth(ref, parts[mpn], sha(encode(parts[mpn])), module))
         files[path] = data
         links[mpn] = dict(path="rev-b-release/" + path, sha256=sha(data))
+    expanded = ("U5", "U6", "U7", "U8", "U13", "U16", "U29", "U40")
+    for ref in expanded:
+        mpn = instances[ref]
+        path = "truths/" + filename(mpn, "component-truth")
+        t = expanded_truth(ref, read(BASE / links[mpn]["path"]), sha(encode(parts[mpn])))
+        files[path] = encode(t)
+        links[mpn] = dict(path="rev-b-release/" + path, sha256=sha(files[path]))
     for mpn, link in links.items():
         link["refs"] = [r for r, m in instances.items() if m == mpn]
     loop = dict(source="TI SLVSH28A §8.2.2.7 and Table 5-1", status=LOOP,
@@ -536,12 +659,12 @@ def generate():
                             odt_ca="FOUR_PULLUPS_LOCKED_A6_QUARANTINED", tshut="CRU_UNWIRED"),
                  u9_loop_stability=loop, supply_refresh_mode="OFFLINE_CACHED_NO_LIVE_API", po_count=0, live_api_calls=0,
                  intent_sha256=sha(INTENT.read_bytes()), source_sha256=intent["source_sha256"],
-                 pinmux_sha256=sha(PINMUX.read_bytes()), truth_count=len(links), new_truth_count=len(DEVICES),
+                 pinmux_sha256=sha(PINMUX.read_bytes()), truth_count=len(links), new_truth_count=len(DEVICES)+len(expanded),
                  part_record_count=len(parts), bom_line_count=len(lock["lines"]), truths=links,
                  d6_qualification_status=CLAMP, fu009_dram_ball_status=DRAM,
                  u6_bypass={k: dict(total_uf=v, refs=rs) for k, (v, rs) in BYPASS.items()},
                  shared_truth_notes={
-                     "U48": "TI SLVSD76C p.3, exact shared partial truth. Pin 4 CT output left open "
+                     "U48": "TI SLVSD76C p.3, shared Rev B truth. Pin 4 CT output left open "
                             "(no separate abs max specified), pin 5 QOD tied to pin 6 VOUT, pin 3 ON from U49.",
                      "U56": "TI SCES217AA p.3, A=PMIC_RESETB, B=FSPI_TRAP_CLR_N, Y=U53.CLR_N. "
                             "Use Rev B wiring for U18 and U42 as well."},
@@ -563,8 +686,8 @@ def buck_screen(intent):
     freq, inductance, isat = 2.2, 0.47, 4.0
     rows = []
     for i, name in [(1, "VDD_CPU_BIG_0V85"), (2, "VDD_LOGIC_0V75"), (4, "VDD_3V3_IO"),
-                    (5, "VDD_DDR_VDD2_1V1"), (6, "VDD_CAM_2V8_PRE"), (7, "VDD_DDR_VDDQ_0V6"),
-                    (8, "1V8_AON"), (9, "VDD_CAM_1V2_PRE")]:
+                    (5, "VDD_CAM_2V8_PRE"), (6, "VDD_DDR_VDDQ_0V6"),
+                    (8, "1V8_AON"), (9, "VDD_DDR_VDD2_1V1")]:
         rail = rails[name]
         vout, burst = rail["v_nom_v"], rail["load_ma_burst"] / 1000
         half_ripple = vout * (1 - vout / vin) / (2 * freq * inductance)
@@ -585,7 +708,7 @@ def release_inputs():
     lock_path = B / "bom-revb.lock.json"
     lock = read(lock_path)
     by_ref = {r: line for line in lock["lines"] for r in line["refdes"]}
-    intent = read(INTENT)
+    intent = d19_intent()
     rails = {r["rail_id"]: r for r in intent["power_rails"]}
     rails["VDD_BB_1V8_SW"]["sinks"].extend(["audio.bb_pcm_iso.U44", "security.bb_tpr_sup.U54"])
     intent["power_rails"].append(dict(rail_id="VBUS_USB_C", source_ref="usb.conn.J1",
@@ -625,7 +748,7 @@ def release_inputs():
     equivalents = dict(D5="D1", U43="U33", U45="U33", U44="U11", U46="U18", U55="U18", U56="U18",
                        U48="U13", U49="U13", U50="U13", U52="U13", U54="U13", C_BB_BULK1="C11", C_BB_BULK2="C11")
     sizes = dict(U4=(32, 55, 10.5), U9=(5.9, 4, 1.5), U24=(9, 7, 0.8), U47=(3.5, 5.5, 1.5),
-                 U51=(3.3, 3.5, 1.5), U53=(4.7, 2.9, 1.5), J13=(5.68, 5, 6), J14=(12.03, 5, 6),
+                 U51=(3.3, 3.5, 1.5), U57=(3.3, 3.5, 1.5), D_PWRON=(2,4,1.5), D_EC_BTN=(2,4,1.5), U53=(4.7, 2.9, 1.5), J13=(5.68, 5, 6), J14=(12.03, 5, 6),
                  D6=(4, 2, 1.5), D_BB_TVS=(5.4, 3, 2), L_BB=(11.5, 11, 6), Y3=(4, 3.3, 1.5))
     components = read(BASE / "kicad-revb/netlist-revb.json")["components"]
     for c in components:
@@ -649,6 +772,11 @@ def release_inputs():
             if ref.startswith("L_BUCK"):
                 w, h = old["L2"]["courtyard_mm"]
                 z = old["L2"]["body_mm"][2]
+                if c["rotation_deg"] % 180:
+                    w, h = h, w
+            elif ref.startswith("C_BUCK") or ref in ("C_U57_OUT", "C_U57_IN"):
+                w, h = old["C8"]["courtyard_mm"]
+                z = old["C8"]["height_mm"]
                 if c["rotation_deg"] % 180:
                     w, h = h, w
             elif ref in equivalents:

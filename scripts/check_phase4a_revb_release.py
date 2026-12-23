@@ -275,6 +275,13 @@ def measurement_tables(audit, ee, proof):
         lines.extend("| " + " | ".join(str(value) for value in row) + " |" for row in rows)
         lines.append("")
 
+    shunts = read(K / "pcb-dc-ir-report.json")
+    require(shunts["source_pcb_sha256"] == audit["source_pcb_sha256"] and shunts["all_pass"]
+            and [p["leg_pre"]["sources"] for p in shunts["paths"] if p["shunt"] in ("RS3", "RS4")]
+            == [["L_BUCK1.2"], ["L_BUCK2.2"]], "stale or misbound filled shunt mesh")
+    table("Filled-plane shunt paths", ["Shunt", "Source", "Load A", "PCB mΩ", "With shunt mΩ", "Total drop %"],
+          [(p["shunt"], ", ".join(p["leg_pre"]["sources"]), p["i_max_a"], f"{p['r_pcb_total_mohm']:.3f}",
+            f"{p['r_total_incl_shunt_mohm']:.3f}", f"{p['v_drop_pct']:.3f}") for p in shunts["paths"]])
     table("Burst IR drop", ["Rail", "Shorted mΩ", "Shorted %", "Effective mΩ", "Worst pad", "Drop %", "Limit %"],
           [(n, f"{r['all_sinks_shorted_mohm']:.3f}", f"{r['shorted_drop_pct']:.3f}", f"{r['r_eff_mohm']:.3f}",
             max(r["pad_drop_mv"], key=r["pad_drop_mv"].get), f"{r['max_pad_drop_pct']:.3f}", r["max_ir_drop_pct"])
@@ -293,6 +300,22 @@ def measurement_tables(audit, ee, proof):
     table("Passive PDN screen", ["Rail", "Peak mΩ", "Frequency kHz", "Target mΩ"], impedance)
     table("High-current paths", ["Feed", "Worst mΩ", "Overloaded sections"],
           [(net, f"{r['worst_mohm']:.3f}", len(r["overloads"])) for net, r in audit["feeds"].items()])
+    currents = audit["ampacity"]
+    total = sum(r["count"] for r in currents.values())
+    affected = sum(r["count"] > 0 for r in currents.values())
+    lines.extend([f"The 20 °C IPC-2221 burst screen flags **{total} sections on {affected} rails**. "
+                  "These are open pre-fab items. The [review list](ampacity-review.json) limits each "
+                  "exception by leg, physical section and current in mA. New, changed or undisclosed "
+                  "overloads fail the check. VSYS_NVDC_PRE has zero overloads and allows no exceptions. "
+                  "The ratio compares worst flagged current to the guide. A dash means none exceeded it.", ""])
+    table("Ampacity across all 22 rails", ["Rail", "Flagged sections", "Worst ratio", "Required before fabrication"],
+          [(n, r["count"], f"{r['worst_ratio']:.2f}×" if r["count"] else "—", r["review"])
+           for n, r in currents.items()])
+    banks = audit["bucks"]
+    table("U5 fitted output banks vs RK806S-5 §3.3", ["Position", "Output net", "Input µF",
+          "VCC to input cap mm", "Fitted µF", "Minimum µF"],
+          [(part, physics.BUCKS[int(part.removeprefix("L_BUCK"))][1], 22, f"{r['input_distance_mm']:.2f}",
+            f"2 × {r['fitted_uf']//2} = {r['fitted_uf']}", r["minimum_uf"]) for part,r in banks.items()])
     screen = read(B / "silicon-closure-addendum.json")["u5_buck_screen"]
     table("U5 buck inductors", ["Position", "Load rail", "Peak at nominal L (A)", "Peak at −20% L (A)",
                                 "Required Isat (A)", "SW topology"],
@@ -308,8 +331,17 @@ def measurement_tables(audit, ee, proof):
             ", ".join(map(str, r["widths_mm"])), f"{r['plane_clearance_mm']['In1.Cu']:.3f}", r["fence_vias"],
             "pass" if r.get("taper_ok") else "FAIL", "pass" if r.get("gap_ok") else "FAIL")
            for ref, r in audit["rf"].items()])
+    ref = audit["benchmark"]
+    error = 100 * abs(ref["fd_ohm"]/ref["hammerstad_ohm"]-1)
+    passing = sum(bool(r["geometries"]) and all(g["z_diff_ohm"] is not None and
+                  abs(g["z_diff_ohm"]/r["target_ohm"]-1) < .10 for g in r["geometries"]) for r in audit["pairs"])
+    lines.extend([f"2D finite-difference impedance passes {passing}/32 sections across seven buses within ±10%. "
+                  f"At w/h = 2 the zero-thickness microstrip gives {ref['fd_ohm']:.3f} Ω against "
+                  f"Hammerstad–Jensen {ref['hammerstad_ohm']:.3f} Ω ({error:.2f}% deviation, 3% limit).", ""])
+    table("MIPI inter-pair spread", ["Link", "CLK/D0/D1 spread ps", "Limit ps"],
+          [(n, f"{ps:.4f}", "10.0") for n, ps in audit["mipi_ps"].items()])
     table("32 differential sections", ["Bus", "Positive leg", "Skew ps", "Uncoupled mm", "Limit mm",
-                                        "Via pairing", "Missing returns", "Target Ω", "Estimated Ω"],
+                                        "Via pairing", "Missing returns", "Target Ω", "2D FD Ω"],
           [(r["bus"], r["net_p"], f"{r['skew_ps']:.3f}", f"{r['uncoupled_mm']:.3f}", r["max_uncoupled_mm"],
             "pass" if r["matched_vias"] else "FAIL", r["missing_returns"], r["target_ohm"],
             ", ".join(sorted({f"{g['z_diff_ohm']:.1f}" if g["z_diff_ohm"] is not None else "unreferenced"
@@ -349,6 +381,10 @@ def check_disclosures(text, tables):
     for term in ("blocked for fabrication", "0 live distributor API calls", "0 POs", "FU-023", "Phase 5",
                  "D6 direct 10 µs hard-short", "AM2, H1, B7 and A33", "blind human EE sign-off",
                  "24/64 wired", "48/64 uncaptured", "ADR 0008 §3 #1", "U14.6 → TP12.1",
+                 "seven active U5 bucks", "L_BUCK1/2/4/5/6/8/9", "VOUT1", "VOUT2", "PWRON", "VDC",
+                 "EXT_EN", "PLDO2", "PLDO6", "C26 = 2.2 µF", "PMIC_VCCIO_1V8", "U57", "1.200 V",
+                 "0.47 µH", "0.22 µH", "BUCK1/2/4", "transient", "ADR 0008 §3 #2", "66 µF", "44 µF",
+                 "default decoupling", "not fitted", "via-in-pad", "BOARD_GND_LAND", "941 connected",
                  "U6", "R42", "R43", "U4", "R_WAKE_PU", "R_WDIS_PU", "U44", "U54"):
         require(term in text, "missing disclosure " + term)
 
@@ -379,6 +415,8 @@ def self_test(folder, tree, proof, text, tables, audit):
         passed.append(label)
 
     rejected("missing DQ gate", "missing disclosure", lambda: check_disclosures(text.replace("48/64", ""), tables))
+    for token in ("not fitted", "ADR 0008 §3 #2", "C26 = 2.2 µF", "PWRON", "0.22 µH", "via-in-pad"):
+        rejected("missing " + token, "missing disclosure", lambda: check_disclosures(text.replace(token, ""), tables))
     rejected("missing tables", "stale measured", lambda: check_disclosures(text.replace(tables, ""), tables))
     stale = copy.deepcopy(proof)
     stale["inputs_sha256"]["stackup.kicad_pcb"] = "0" * 64
@@ -432,12 +470,20 @@ def self_test(folder, tree, proof, text, tables, audit):
 
     # Isolate copper failures from hash checks. Leave the entire pad/net table intact.
     net, = [n[1] for n in tree if isinstance(n, list) and n[0] == "net" and n[2] == "BTN_POWER_N"]
-    for label, target in (
-        ("SW6 via", [["at", "172.5", "83.3"]]),
-        ("In3 trace", [["layer", "In3.Cu"], ["start", "170.64", "85.36"], ["end", "170.64", "89.84"]]),
-    ):
-        cut = [n for n in tree if not (isinstance(n, list) and n[0] in ("via", "segment") and
-                                       ["net", net] in n and all(field in n for field in target))]
+    # Cut the trunk between switch and TVS. Its endpoints change when
+    # steering diodes are placed or nearby channels are rerouted.
+    def on_button(item, kind):
+        return isinstance(item, list) and item[0] == kind and ["net", net] in item
+
+    def length(item):
+        coords = {f[0]: tuple(map(float, f[1:])) for f in item
+                  if isinstance(f, list) and f[0] in ("start", "end")}
+        return math.dist(coords["start"], coords["end"])
+
+    via, = [n for n in tree if on_button(n, "via") and ["at", "172.5", "83.3"] in n]
+    trunk = max((n for n in tree if on_button(n, "segment") and ["layer", "In3.Cu"] in n), key=length)
+    for label, target in (("SW6 via", via), ("In3 trace", trunk)):
+        cut = [n for n in tree if n is not target]
         require(len(cut) == len(tree) - 1, label + " mutation setup")
         rejected(label, "BTN_POWER_N", lambda: check_esd(cut))
     no_ground = [n for n in tree if not (isinstance(n, list) and n[0] == "zone" and ["net_name", "GND"] in n)]

@@ -41,7 +41,7 @@
       "trust_domain": "dom_baseband",
       "power_mw_sustained": 1500.0,
       "power_mw_burst": 5000.0,
-      "truth_sha256": "35c24e62150adac02e2839ca8bc5198617a4ce82d27e649baad69d962d45162e"
+      "truth_sha256": "d5f157aeaea9ad76a8aa0b65909506f655445720f022582f27bbb733128f2626"
     },
     {
       "hierarchical_id": "power.pmic.U5",
@@ -51,7 +51,7 @@
       "trust_domain": "dom_ec",
       "power_mw_sustained": 520.0,
       "power_mw_burst": 1750.0,
-      "truth_sha256": "b4186316ae9ffad78c62296695c773c69564c00db0f58ba556fbcaa379d170de"
+      "truth_sha256": "a3688486bdc11ba1c7def28f14632f0696ad79eedfc01b52027590c7cab2e168"
     },
     {
       "hierarchical_id": "power.charger.U6",
@@ -61,7 +61,7 @@
       "trust_domain": "dom_ec",
       "power_mw_sustained": 140.0,
       "power_mw_burst": 480.0,
-      "truth_sha256": "0f90ed78f0b769492df10247e6a8dd31e5a67116b07c786a337dc5037c5e8d22"
+      "truth_sha256": "18aed968d498dab781a2b025744fbc11329ecf81fca874645c33374ee4681aba"
     },
     {
       "hierarchical_id": "usb.pd.U7",
@@ -71,7 +71,7 @@
       "trust_domain": "dom_ec",
       "power_mw_sustained": 10.0,
       "power_mw_burst": 30.0,
-      "truth_sha256": "02b17c7f3dd3577b5a4dfa64584db566579917ba22d4b6751ad3baa984c721cb"
+      "truth_sha256": "ad8edb18286bb58ca667a0cc832a21b97aa1925720d12ca034d3fb5b392d3402"
     },
     {
       "hierarchical_id": "audio.codec.U8",
@@ -81,7 +81,7 @@
       "trust_domain": "dom_av",
       "power_mw_sustained": 45.0,
       "power_mw_burst": 120.0,
-      "truth_sha256": "2276fe0f408f68383e0f11466461ddbc4fce5834b1a9ac99dbdcf231eb05d1ad"
+      "truth_sha256": "447cf86327d08eaf1f1c0ead28962a736f81badf6159ff6a4dd56bfee67dff9f"
     },
     {
       "hierarchical_id": "power.bb_sw.U9",
@@ -131,7 +131,7 @@
       "trust_domain": "dom_ec",
       "power_mw_sustained": 1.5,
       "power_mw_burst": 10.0,
-      "truth_sha256": "970e3bf3a97bfc391b95c17a68169a870f63a9855c1910ca09e435481d1a5e5f"
+      "truth_sha256": "4b171073513bdd85c253eaf50a7f0cd95bc26b81a0b8b46a19a813b5df0402ae"
     },
     {
       "hierarchical_id": "power.sw_mic.U14",
@@ -141,7 +141,7 @@
       "trust_domain": "dom_ec",
       "power_mw_sustained": 0.5,
       "power_mw_burst": 2.0,
-      "truth_sha256": "970e3bf3a97bfc391b95c17a68169a870f63a9855c1910ca09e435481d1a5e5f"
+      "truth_sha256": "4b171073513bdd85c253eaf50a7f0cd95bc26b81a0b8b46a19a813b5df0402ae"
     },
     {
       "hierarchical_id": "power.sw_cam2v8.U15",
@@ -151,7 +151,7 @@
       "trust_domain": "dom_ec",
       "power_mw_sustained": 1.0,
       "power_mw_burst": 10.0,
-      "truth_sha256": "970e3bf3a97bfc391b95c17a68169a870f63a9855c1910ca09e435481d1a5e5f"
+      "truth_sha256": "4b171073513bdd85c253eaf50a7f0cd95bc26b81a0b8b46a19a813b5df0402ae"
     },
     {
       "hierarchical_id": "power.sw_cam1v2.U16",
@@ -161,7 +161,7 @@
       "trust_domain": "dom_ec",
       "power_mw_sustained": 0.8,
       "power_mw_burst": 8.0,
-      "truth_sha256": "e80eb8ba36f5ac62a070ed3f197e8393ed05c019fa6842bd065cc5b315efb807"
+      "truth_sha256": "74b920d21f8ec168bbd3db89d01df4657689bfdf2e254fe9bf22493b178e3e23"
     },
     {
       "hierarchical_id": "power.sw_gnss.U17",
@@ -171,7 +171,7 @@
       "trust_domain": "dom_ec",
       "power_mw_sustained": 0.5,
       "power_mw_burst": 4.0,
-      "truth_sha256": "970e3bf3a97bfc391b95c17a68169a870f63a9855c1910ca09e435481d1a5e5f"
+      "truth_sha256": "4b171073513bdd85c253eaf50a7f0cd95bc26b81a0b8b46a19a813b5df0402ae"
     },
     {
       "hierarchical_id": "security.rst_gate.U18",
@@ -241,7 +241,7 @@
       "trust_domain": "dom_rot",
       "power_mw_sustained": 5.0,
       "power_mw_burst": 35.0,
-      "truth_sha256": "daf64563386bb8993d7895c72cedbcccd2d5174af12d482e18b0b8b5f87f1d6f"
+      "truth_sha256": "a4a1294f601fd87d9ef7655ae92ea5e11e8e641105b76a9e5c96b187ba0e84a4"
     },
     {
       "hierarchical_id": "radio.wifi_bt.U25",
@@ -291,7 +291,7 @@
       "trust_domain": "dom_ec",
       "power_mw_sustained": 35.0,
       "power_mw_burst": 220.0,
-      "truth_sha256": "3bb246486ce34da8e10a5e8e23a5a09025f0443115a0be6f98caad2786b4b3d9"
+      "truth_sha256": "b18d7ce309c387af9f27adfc18281ee0c900e43fe0a16f6e73f6272442f171be"
     },
     {
       "hierarchical_id": "telemetry.ina_cpu.U30",
@@ -401,7 +401,7 @@
       "trust_domain": "dom_av",
       "power_mw_sustained": 1.5,
       "power_mw_burst": 10.0,
-      "truth_sha256": "883c4aacd4c90801e180f36bbaf205ac142dc28aa011f7181bce203d278e33fe"
+      "truth_sha256": "eea59932ef97884a8ff3665e839b977f3df2f13bf4612f01eedad7b1c9fa47df"
     },
     {
       "hierarchical_id": "power.sw_cam1v8.U41",
@@ -411,7 +411,7 @@
       "trust_domain": "dom_ec",
       "power_mw_sustained": 0.5,
       "power_mw_burst": 4.0,
-      "truth_sha256": "970e3bf3a97bfc391b95c17a68169a870f63a9855c1910ca09e435481d1a5e5f"
+      "truth_sha256": "4b171073513bdd85c253eaf50a7f0cd95bc26b81a0b8b46a19a813b5df0402ae"
     },
     {
       "hierarchical_id": "usb.esd.D1",
@@ -624,7 +624,7 @@
       "trust_domain": "dom_ec",
       "power_mw_sustained": 0.6,
       "power_mw_burst": 1.0,
-      "truth_sha256": "c73557db14c4dc9001c1f991d278c17564977b55a6beaf2c423ce977eec6cd46"
+      "truth_sha256": "3cd013b456e484f12b812e23094f2ae065dcbcc1e55b48ae16df883551ad3ac1"
     },
     {
       "hierarchical_id": "power.sw_bb1v8.U48",
@@ -634,7 +634,7 @@
       "trust_domain": "dom_ec",
       "power_mw_sustained": 0.5,
       "power_mw_burst": 4.0,
-      "truth_sha256": "970e3bf3a97bfc391b95c17a68169a870f63a9855c1910ca09e435481d1a5e5f"
+      "truth_sha256": "4b171073513bdd85c253eaf50a7f0cd95bc26b81a0b8b46a19a813b5df0402ae"
     },
     {
       "hierarchical_id": "security.bb_pg_gate.U49",
@@ -664,7 +664,7 @@
       "trust_domain": "dom_ap",
       "power_mw_sustained": 45.0,
       "power_mw_burst": 160.0,
-      "truth_sha256": "1358ba793b01b3a5ad5d583f6428858db49590ee20a67e089bccec98b2a026f3"
+      "truth_sha256": "0cbc863590f7bfa02882c81b37e504b432408b4794ad60e87e2785ef9e9bf945"
     },
     {
       "hierarchical_id": "security.bb_pwr_off_buf.U52",
@@ -724,6 +724,16 @@
       "trust_domain": "dom_ap",
       "power_mw_sustained": 0.0,
       "power_mw_burst": 0.0
+    },
+    {
+      "hierarchical_id": "power.cam_ldo_1v2.U57",
+      "refdes": "U57",
+      "mpn": "TPS7A5201RPSR",
+      "uuid": "4a100000-0000-5000-8000-000000000075",
+      "trust_domain": "dom_ap",
+      "power_mw_sustained": 37.0,
+      "power_mw_burst": 185.0,
+      "truth_sha256": "0cbc863590f7bfa02882c81b37e504b432408b4794ad60e87e2785ef9e9bf945"
     }
   ],
   "power_rails": [
@@ -762,8 +772,8 @@
       "v_nom_v": 1.8,
       "v_tol_pct": 3.0,
       "i_rated_ma": 1500.0,
-      "load_ma_steady": 298.0,
-      "load_ma_burst": 772.0,
+      "load_ma_steady": 359.0,
+      "load_ma_burst": 1081.0,
       "max_ir_drop_pct": 2.0,
       "switching_freq_mhz": 2.3,
       "sinks": [
@@ -805,7 +815,8 @@
         "power.usb3_ldo_0v85.U51",
         "security.bb_tpr_sup.U54",
         "security.fspi_trap_or.U55",
-        "security.rst_clr_and.U56"
+        "security.rst_clr_and.U56",
+        "power.cam_ldo_1v2.U57"
       ]
     },
     {
@@ -966,14 +977,13 @@
     },
     {
       "rail_id": "VDD_CAM_1V2_PRE",
-      "source_ref": "power.pmic.U5",
+      "source_ref": "power.cam_ldo_1v2.U57",
       "v_nom_v": 1.2,
       "v_tol_pct": 3.0,
       "i_rated_ma": 500.0,
       "load_ma_steady": 61.0,
       "load_ma_burst": 309.0,
       "max_ir_drop_pct": 3.0,
-      "switching_freq_mhz": 2.3,
       "sinks": [
         "power.sw_cam1v2.U16"
       ]
@@ -1122,22 +1132,22 @@
       "from_rail": "VDD_DDR_VDD2_1V1",
       "to_rail": "VDD_DDR_VDDQ_0V6",
       "mechanism": "pmic_internal",
-      "delay_ms": 1.0
+      "delay_ms": 3.0
     },
     {
       "from_rail": "1V8_AON",
       "to_rail": "VDD_CAM_1V2_PRE",
       "mechanism": "pmic_internal",
-      "delay_ms": 1.0
+      "delay_ms": 0.0
     },
     {
-      "from_rail": "VDD_CAM_1V2_PRE",
+      "from_rail": "1V8_AON",
       "to_rail": "VDD_3V3_IO",
       "mechanism": "pmic_internal",
-      "delay_ms": 1.0
+      "delay_ms": 2.0
     },
     {
-      "from_rail": "VDD_3V3_IO",
+      "from_rail": "VSYS_NVDC",
       "to_rail": "VDD_CAM_2V8_PRE",
       "mechanism": "pmic_internal",
       "delay_ms": 2.0
@@ -1206,7 +1216,7 @@
       "from_rail": "1V8_AON",
       "to_rail": "VDD_USB3_PHY_1V8",
       "mechanism": "pmic_internal",
-      "delay_ms": 1.92
+      "delay_ms": 2.0
     },
     {
       "from_rail": "1V8_AON",

@@ -59,11 +59,11 @@ def load():
             original = path.parent.parent / "parts" / path.name.replace("component-truth", "part-record")
             require(t["part_record_sha256"] == sha(original.read_bytes()), m + " original part link")
         truths[m] = t
-    intent = read(gen.INTENT)
+    intent = read(B / "electrical-intent.json")
     validate("electrical-intent", intent)
     for e in intent["instances"]:
         if "truth_sha256" in e:
-            require(audit["truths"][e["mpn"]]["sha256"] == e["truth_sha256"], e["refdes"] + " M1 link")
+            require(audit["truths"][e["mpn"]]["sha256"] == e["truth_sha256"], e["refdes"] + " Rev B link")
     return dict(audit=audit, intent=intent, parts=parts, truths=truths, bom=read(B / "bom-revb.yaml"),
                 lock=read(B / "bom-revb.lock.json"), module=read(B / "u4-pinout.json"),
                 clamp=read(B / "d6-qualification.json"), silicon=read(B / "silicon-closure-addendum.json"),
@@ -99,12 +99,12 @@ def check_bom(data):
                     gen.ESTIMATE in row["risk_flags"] and "FU-023" in row["risk_flags"], "estimate " + mpn)
     require(total == Decimal(lock["tier_totals_amortized"]["5"]), "extended total")
     placed = {p["refdes"] for p in read(BASE / "kicad-revb/netlist-revb.json")["components"] if p["in_bom"]}
-    require(len(lock["lines"]) == data["audit"]["bom_line_count"] == 149 and
-            len(placed) == 350 and len(refs) == 351 and set(refs) == placed | {"J_M2"} and
+    require(len(lock["lines"]) == data["audit"]["bom_line_count"] == 157 and
+            len(placed) == 383 and len(refs) == 384 and set(refs) == placed | {"J_M2"} and
             refs["J_M2"] == "REQ-M2-KEY-B-3052" and refs["U4"] == "RM520N-GL", "BOM/PCB coverage")
     require(set(refs.values()) == set(parts), "orphan part")
-    require(all(refs.get(f"L_BUCK{i}") == "MWTC201610SR47MT" for i in (1, 2, 4, 5, 6, 7, 8, 9))
-            and total == Decimal("534.61445"), "cached U5 inductor allocation")
+    require(all(refs.get(f"L_BUCK{i}") == "MWTC201610SR47MT" for i in (1, 2, 4, 5, 6, 8, 9))
+            and total == Decimal("542.49615"), "cached U5 inductor allocation")
     # The frozen M1 intent reserves D6 with a placeholder. The Stage A
     # BOM and qualification bind its replacement until Rev B capture lands.
     expected = {e["refdes"]: e["mpn"] for e in data["intent"]["instances"]}
@@ -167,10 +167,31 @@ def check(data):
     require(audit["truth_count"] == len(data["truths"]) and audit["part_record_count"] == len(data["parts"]),
             "inventory")
     refs = check_bom(data)
+    d19 = {
+        "0402WGF4643TCE": ["R31"], "0402WGF1003TCE": ["R32", "R34", "R_FB6_DN"],
+        "0402WGF2002TCE": ["R_FB6_UP", "R_U57_FB_DN"], "REQ-120K-0402": ["R33"],
+        "0402WGF1002TCE": ["R_U5_EXTEN_PD", "R_U5_VDC_PD", "R_U57_FB_UP"],
+        "PMEG2020AEA": ["D_PWRON", "D_EC_BTN"], "TPS7A5201RPSR": ["U57"],
+        "REQ-2U2-0402": ["C26", "C_PLD02"], "CL05A105KA5NQNC": ["C_U5_VCCA", "C_U5_VCC11"],
+        "CL21A476MQYNNNE": [f"C_BUCK{i}_{k}" for i in (1, 2, 4) for k in "AB"],
+        "CL21A226MAQNNNE": ["C_U57_IN", "C_U57_OUT", *[f"C_BUCK{i}_IN" for i in (1, 2, 4, 5, 6, 8, 9)],
+                            *[f"C_BUCK{i}_{k}" for i in (5, 6, 8, 9) for k in "AB"]],
+    }
+    for mpn, parts in d19.items():
+        require(all(refs.get(ref) == mpn for ref in parts), "D19 population " + mpn)
+    rails = {r["rail_id"]: r for r in data["intent"]["power_rails"]}
+    aon, cam = rails["1V8_AON"], rails["VDD_CAM_1V2_PRE"]
+    source = "power.cam_ldo_1v2.U57"
+    require(source == cam["source_ref"] and source in aon["sinks"] and "switching_freq_mhz" not in cam
+            and (aon["load_ma_burst"], aon["load_ma_steady"]) == (1081, 359), "U57 source and load")
+    edges = {(e["from_rail"], e["to_rail"], e["delay_ms"]) for e in data["intent"]["sequencing_edges"]}
+    require({("VSYS_NVDC", "VDD_CAM_2V8_PRE", 2), ("1V8_AON", "VDD_DDR_VDD2_1V1", 1),
+             ("VDD_DDR_VDD2_1V1", "VDD_DDR_VDDQ_0V6", 3), ("1V8_AON", "VDD_CAM_1V2_PRE", 0)}
+            <= edges, "D19 sequencing")
     screen = si["u5_buck_screen"]
     require(screen == gen.buck_screen(data["intent"]) and screen["isat_requirement_a"] == 4.0
             and screen["mpn"] == "MWTC201610SR47MT"
-            and {row["refdes"] for row in screen["rows"]} == {f"L_BUCK{i}" for i in (1, 2, 4, 5, 6, 7, 8, 9)}
+            and {row["refdes"] for row in screen["rows"]} == {f"L_BUCK{i}" for i in (1, 2, 4, 5, 6, 8, 9)}
             and all(row["burst_a"] < row["i_peak_nominal_l_a"] < row["i_peak_min_l_a"] < 4.0
                     for row in screen["rows"]), "U5 buck sizing")
     loop = audit["u9_loop_stability"]
@@ -315,7 +336,11 @@ def verify_mcp(data):
     budget["security_policy"] = read(B / "security-policy-revb.json")
     validate("phone-budget", budget)
     dts = (DELTA / "rk3588s-openphone-revb.dts").read_bytes()
-    bundle = dict(intent=data["intent"], truths=list(data["truths"].values()), existing_dts=dts.decode())
+    # Frozen M1 DTS is generated from the M1 rail list and sequencing.
+    # Check its exact interface with the release pinmux and updated truths.
+    m1 = read(gen.INTENT)
+    require(m1["pinmux_assignments"] == data["intent"]["pinmux_assignments"], "pinmux drift")
+    bundle = dict(intent=m1, truths=list(data["truths"].values()), existing_dts=dts.decode())
 
     def evaluate(command, stdin=None, expected=0):
         result = subprocess.run(command, input=stdin, capture_output=True, text=True, timeout=60)
@@ -330,7 +355,7 @@ def verify_mcp(data):
     with tempfile.TemporaryDirectory() as temp:
         path = Path(temp) / "budget.json"
         path.write_bytes(gen.encode(budget))
-        args = ["eval", gen.INTENT, *truth_args, "--budget"]
+        args = ["eval", B / "electrical-intent.json", *truth_args, "--budget"]
         report = evaluate([ee, *args, path])
         require(report["metrics"]["truths_matched"] == len(data["truths"]), "EE truth coverage")
         policy_args = ["--boot-nor-mux", DELTA / "boot-nor-mux.json",
@@ -346,6 +371,80 @@ def verify_mcp(data):
                     for e in rejected["errors"]), "Rev A policy failed to reject new modem")
     report = evaluate([fw, "eval", "-"], json.dumps(bundle))
     require(report["facts"]["generated_dts_sha256"] == sha(dts), "DTS drift")
+    # Exercise D19's rail graph independently. The archived M1 DTS is
+    # immutable and cannot describe the new camera regulator.
+    release = dict(intent=data["intent"], truths=bundle["truths"])
+    evaluate([fw, "eval", "-"], json.dumps(release))
+
+
+def pin_audit(components, truths):
+    """Match package IDs first. Never infer an IC pin from its routed net."""
+    delta = read(gen.PINMUX)
+    silicon = read(DELTA / "silicon-bsdl-audit.json")
+    ap = silicon["u1_rk3588s_1253_ball_audit"]
+    ec = silicon["u3_stm32u575rit6_ds13737_audit"]
+    ballmap = read(ROOT / delta["ballmap_ref"])
+    require(ballmap["datasheet_sha256"] == ap["datasheet_sha256"] and not ap["conflict_count"]
+            and not ec["pin_conflict_count"], "silicon reconciliation")
+    balls = {p["ball_id"]:p for p in ballmap["balls"]}
+    gpios = {str(p["pin"]):p for p in ec["all_64_pins"]}
+    moved = {p["ball_id"]:p for p in delta["u1_delta"]}
+    added = {str(p["pin_number"]):p for p in delta["u3_delta"]}
+    # USB supply aliases and FU-009 guard names are board labels.
+    aliases = dict(H34="VDD_USB3_PHY_1V8", J36="VDD_USB3_PHY_0V85", AT10="VDD_3V3_IO",
+                   AT11="VDD_LOGIC_0V75", AT12="VDD_LOGIC_0V75", AT13="1V8_AON", AT14="1V8_AON",
+                   AN37="VSS_AN37_FU009_GUARD", AN38="VSS_AN38_FU009_GUARD")
+    # Unchanged AP/EC signals inherit the frozen capture's direction.
+    carry = {(c["refdes"],str(p.get("footprint_pad",p["pin_id"]))):p for c in read(A / "netlist-spec.json")["components"]
+             if c["refdes"] in ("U1","U3") for p in c["pins"]}
+    counts = {}
+    for ref, c in components.items():
+        if not ref.startswith("U"):
+            continue
+        t = truths[c["mpn"]]
+        pins = {p["pin_id"]:p for p in t["pins"]}
+        if ref == "U5":
+            require(t["provenance"]["datasheet_sha256"] ==
+                    "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141", "U5 Rev 1.5")
+            require(set(pins) == {str(i) for i in range(1,70)} and
+                    [pins[str(i)]["name"] for i in range(1,70)] == gen.PMIC_NAMES, "U5 package")
+        counts[ref] = 0
+        for p in c["pins"]:
+            n, name, d = p["pad_num"], p["name"], p["direction"]
+            label = f"{ref}.{n} {name}"
+            require(n == p["pin_id"] and p["no_connect"] == (not p["net"]), label + " pin status")
+            if p["no_connect"] and ref != "U5":
+                continue
+            if ref == "U1":
+                ball = balls[n]
+                require(ball["classification"] != "nc", label)
+                if n in moved:
+                    require(moved[n]["ballmap_pin_name"] == ball["pin_name"] and
+                            moved[n]["rev_b_signal"] == name and d == "passive", label + " mux")
+                elif n in aliases:
+                    require(name == aliases[n] and (d,ball["classification"]) in
+                            (("ground","ground"), ("passive","power")), label + " USB or guard")
+                else:
+                    require((name == ball["pin_name"] or name in ball["pin_name"].split("/"))
+                            and d == carry[ref,n]["direction"], label + " ballmap")
+            elif ref == "U3":
+                gpio = gpios[n]["pin_name"].replace("-", "_")
+                require((name == gpio or name.startswith(gpio+"_")) and
+                        (n not in added or added[n]["pin_name"] == name), label + " DS13737")
+                expected = "output" if n == "54" else "passive" if n in added or n in {
+                    str(k) for v in ec["power_ground_system_pins"].values() for k in v if k != 7
+                } else carry[ref,n]["direction"]
+                require(d == expected, label + " direction")
+            else:
+                require(n in pins, label + " missing truth")
+                spec = pins[n]
+                require(name == spec["name"], label + " name")
+                require(d == spec["direction"] or (ref == "U24" and n in ("3","7") and
+                        d == "input" and spec["direction"] == "bidir"), label + " direction")
+            counts[ref] += bool(p["net"])
+    require(counts["U1"] == 191 and counts["U3"] == 59 and len(counts) == 57
+            and sum(counts.values()) == 941, "IC pin coverage")
+    return counts
 
 
 def main():
@@ -358,9 +457,20 @@ def main():
     data = load()
     check(data)
     n = negatives(data)
+    components = {c["refdes"]:c for c in read(BASE / "kicad-revb/netlist-revb.json")["components"]}
+    counts = pin_audit(components, data["truths"])
+    bad = copy.deepcopy(data["truths"])
+    bad["BQ25890RTWR"]["pins"] = [p for p in bad["BQ25890RTWR"]["pins"] if p["pin_id"] != "16"]
+    try:
+        pin_audit(components, bad)
+    except ValueError as exc:
+        require("U6.16" in str(exc) and "missing truth" in str(exc), "wrong missing-pin diagnostic")
+    else:
+        raise ValueError("connected pin missing from truth accepted")
+    print(f"PASS {len(counts)} ICs, {sum(counts.values())} connected pins including U1 191 and U3 59")
     verify_mcp(data)
     print(f"PASS Stage A: {len(data['truths'])} truths, {len(data['parts'])} PartRecords, "
-          f"{len(data['lock']['lines'])} BOM lines / 351 refdes, {len(data['audit']['d17_2'])} D17.2 dispositions, 3 static decks, {n+1} negative tests, 0 POs.")
+          f"{len(data['lock']['lines'])} BOM lines / 384 refdes, {len(data['audit']['d17_2'])} D17.2 dispositions, 3 static decks, {n+2} negative tests, 0 POs.")
     print("OPEN: U9 loop and D6 bench qualification, four A6 vendor dispositions.")
 
 

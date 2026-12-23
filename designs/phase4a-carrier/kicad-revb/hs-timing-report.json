@@ -89,6 +89,7 @@
       ],
       "max_intra_pair_ps": 0.2755,
       "inter_pair_spread_ps": 38.872,
+      "inter_pair_applicable": false,
       "within_target": true
     },
     {
@@ -179,6 +180,7 @@
       ],
       "max_intra_pair_ps": 0.8489,
       "inter_pair_spread_ps": 34.2101,
+      "inter_pair_applicable": false,
       "within_target": true
     },
     {
@@ -205,10 +207,10 @@
         {
           "net_p": "DSI0_D1_P",
           "net_n": "DSI0_D1_N",
-          "length_p_mm": 52.84322,
-          "length_n_mm": 52.82588,
-          "intra_pair_mm": 0.01734,
-          "intra_pair_ps": 0.104
+          "length_p_mm": 53.17428,
+          "length_n_mm": 53.20519,
+          "intra_pair_mm": 0.03092,
+          "intra_pair_ps": 0.1855
         }
       ],
       "lanes": [
@@ -224,12 +226,13 @@
         },
         {
           "lane": "DSI0_D1_P",
-          "mean_mm": 52.83455,
-          "skew_ps": 0.104
+          "mean_mm": 53.18973,
+          "skew_ps": 0.1855
         }
       ],
       "max_intra_pair_ps": 0.4407,
-      "inter_pair_spread_ps": 11.0758,
+      "inter_pair_spread_ps": 9.4084,
+      "inter_pair_applicable": true,
       "within_target": true
     },
     {
@@ -248,10 +251,10 @@
         {
           "net_p": "AP_CSI0_CLK_P",
           "net_n": "AP_CSI0_CLK_N",
-          "length_p_mm": 40.96403,
-          "length_n_mm": 40.95167,
-          "intra_pair_mm": 0.01236,
-          "intra_pair_ps": 0.0742
+          "length_p_mm": 42.64459,
+          "length_n_mm": 42.59474,
+          "intra_pair_mm": 0.04985,
+          "intra_pair_ps": 0.2991
         },
         {
           "net_p": "CSI0_D0_P",
@@ -280,17 +283,17 @@
         {
           "net_p": "AP_CSI0_D1_P",
           "net_n": "AP_CSI0_D1_N",
-          "length_p_mm": 40.20864,
-          "length_n_mm": 40.23505,
-          "intra_pair_mm": 0.02641,
-          "intra_pair_ps": 0.1585
+          "length_p_mm": 42.46789,
+          "length_n_mm": 42.44278,
+          "intra_pair_mm": 0.02511,
+          "intra_pair_ps": 0.1507
         }
       ],
       "lanes": [
         {
           "lane": "CSI0_CLK_P",
-          "mean_mm": 45.17484,
-          "skew_ps": 0.0742
+          "mean_mm": 46.83666,
+          "skew_ps": 0.2991
         },
         {
           "lane": "CSI0_D0_P",
@@ -299,12 +302,13 @@
         },
         {
           "lane": "CSI0_D1_P",
-          "mean_mm": 44.23173,
-          "skew_ps": 0.1585
+          "mean_mm": 46.46522,
+          "skew_ps": 0.1507
         }
       ],
-      "max_intra_pair_ps": 0.1585,
-      "inter_pair_spread_ps": 18.4423,
+      "max_intra_pair_ps": 0.2991,
+      "inter_pair_spread_ps": 5.0413,
+      "inter_pair_applicable": true,
       "within_target": true
     },
     {
@@ -351,6 +355,7 @@
       ],
       "max_intra_pair_ps": 0.3779,
       "inter_pair_spread_ps": 246.8021,
+      "inter_pair_applicable": false,
       "within_target": true
     },
     {
@@ -389,6 +394,7 @@
       ],
       "max_intra_pair_ps": 0.6866,
       "inter_pair_spread_ps": 9.5689,
+      "inter_pair_applicable": false,
       "within_target": true
     },
     {
@@ -459,10 +465,11 @@
       ],
       "max_intra_pair_ps": 0.563,
       "inter_pair_spread_ps": 3.8212,
+      "inter_pair_applicable": false,
       "within_target": true
     }
   ],
   "all_within_target": true,
   "project": "openphone-v1-phase4a-revb",
-  "source_pcb_sha256": "30fb968b79dba49daaa91e4901af500461fec8a1534b20313d93f621cab89e9b"
+  "source_pcb_sha256": "b0e215951954f75bf3c30403e564e821a0bff97e59b27334135c2e15b7c55eb1"
 }

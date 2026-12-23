@@ -68,6 +68,7 @@ def check_design(components):
     for net, count in Counter(pads.values()).items():
         require(not net or count > 1, "single pad net " + net)
     for r, v in {
+        "C26": "2.2uF",
         "R_COMP_U9": "10k",
         "C_COMP_U9": "4.7nF X7R",
         "C_HF_U9": "100pF C0G",
@@ -85,9 +86,9 @@ def check_design(components):
     }.items():
         require(parts[r]["value"] == v and not parts[r]["dnp"], "value or population " + r)
     for net, contacts in {
-        "": "U1.AM2 U1.H1 U1.B7 U1.A33 U1.AC39 U1.W41 U4.41 U4.43 U4.47 U4.49",
-        "GND": "U9.17 R_PD2_PD.2 Q_U51_DIS.2 R_BOOT_DN.2 U47.9",
-        "1V8_AON": "L_BUCK8.2 D6.1 R_U51_EN_PU.1 R_BOOT_UP.1 U51.1 U51.2",
+        "": "U5.25 U5.26 U5.27 U5.41 U5.42 U5.43 U5.54 U5.55 U5.56 U1.AM2 U1.H1 U1.B7 U1.A33 U1.AC39 U1.W41 U4.41 U4.43 U4.47 U4.49",
+        "GND": "R_U57_FB_DN.2 R_U5_VDC_PD.2 R_U5_EXTEN_PD.2 U9.17 R_PD2_PD.2 Q_U51_DIS.2 R_BOOT_DN.2 U47.9",
+        "1V8_AON": "L_BUCK8.2 U5.5 U57.1 U57.2 U57.3 D6.1 R_U51_EN_PU.1 R_BOOT_UP.1 U51.1 U51.2",
         "VDD_USB3_PHY_0V85": "D6.2 U1.J36 FB_J36.2 R_U51_FB_UP.1",
         "SARADC_IN0_BOOT": "U1.AW15 R_BOOT_UP.2 R_BOOT_DN.1 TP_BOOT_MASKROM.1",
         "U51_DISABLE": "U3.54 R_PD2_PD.1 Q_U51_DIS.1",
@@ -95,22 +96,31 @@ def check_design(components):
         "U9_COMP": "U9.15 R_COMP_U9.1 C_HF_U9.1",
         "COMP_RC": "R_COMP_U9.2 C_COMP_U9.1",
         "PMIC_VCCIO_1V8": "U5.20 C26.1",
+        "TRRS_HP_R": "U8.19 J8.R1",
+        "TRRS_HP_L": "U8.20 J8.T",
         "U5_SW1": "U5.50 U5.51 L_BUCK1.1",
         "U5_SW2": "U5.35 U5.36 L_BUCK2.1",
         "U5_SW4": "U5.23 L_BUCK4.1",
-        "U5_SW5": "U5.44 L_BUCK5.1",
+        "U5_SW5": "U5.45 L_BUCK5.1",
         "U5_SW6": "U5.29 L_BUCK6.1",
-        "U5_SW7": "U5.47 L_BUCK7.1",
+        "VSYS_NVDC": "U5.1 U5.7 U5.21 U5.22 U5.28 U5.33 U5.34 U5.44 U5.52 U5.53 U5.59",
+        "PMIC_PWRON_N": "D_PWRON.2 U5.4",
+        "PMIC_VDC": "U5.32 R_U5_VDC_PD.1",
+        "PMIC_EXT_EN": "U5.39 R_U5_EXTEN_PD.1",
+        "BTN_POWER_N": "SW6.1 D_PWRON.1 D_EC_BTN.1",
+        "EC_BTN_POWER_N": "U3.17 D_EC_BTN.2 R52.2",
         "U5_SW8": "U5.6 L_BUCK8.1",
         "U5_SW9": "U5.68 L_BUCK9.1",
-        "VDD_CPU_BIG_0V85_PRE": "L_BUCK1.2 RS3.1",
-        "VDD_LOGIC_0V75_PRE": "L_BUCK2.2 RS4.1",
-        "VDD_3V3_IO": "L_BUCK4.2",
-        "VDD_DDR_VDD2_1V1": "L_BUCK5.2",
-        "VDD_CAM_2V8_PRE": "L_BUCK6.2 U5.30 R31.1",
-        "PMIC_FB6": "U5.31 R31.2 R32.1",
-        "VDD_DDR_VDDQ_0V6": "L_BUCK7.2",
-        "VDD_CAM_1V2_PRE": "L_BUCK9.2 U5.67 R33.1",
+        "VDD_CPU_BIG_0V85_PRE": "L_BUCK1.2 U5.49 RS3.1",
+        "VDD_LOGIC_0V75_PRE": "L_BUCK2.2 U5.37 RS4.1",
+        "VDD_3V3_IO": "L_BUCK4.2 U5.24",
+        "VDD_DDR_VDD2_1V1": "L_BUCK9.2 U5.67 R33.1",
+        "VDD_CAM_2V8_PRE": "L_BUCK5.2 U5.46 R31.1 U15.1",
+        "PMIC_FB5": "U5.47 R31.2 R32.1",
+        "PMIC_FB6": "U5.31 R_FB6_UP.2 R_FB6_DN.1",
+        "VDD_DDR_VDDQ_0V6": "L_BUCK6.2 U5.30 R_FB6_UP.1",
+        "VDD_CAM_1V2_PRE": "U57.10 U57.11 C_U57_OUT.1 R_U57_FB_UP.1 U16.1 U16.2",
+        "U57_FB": "U57.9 R_U57_FB_UP.2 R_U57_FB_DN.1",
         "PMIC_FB9": "U5.66 R33.2 R34.1",
         "BB_SW1": "U9.8 L_BB.1",
         "BB_SW2": "U9.10 L_BB.2",
@@ -378,10 +388,12 @@ def connectivity(tree, ids):
         for contour in children(zone, "filled_polygon") or children(zone, "polygon"):
             poly = [(float(a), float(b)) for _, a, b in children(children(contour, "pts")[0], "xy")]
             members = [i for i, ls, xy in vias[net] if layer in ls and gen._point_in_poly(*xy, poly)]
-            if layer == "F.Cu" and net != "GND":
+            # A power track may terminate directly in a filled inner
+            # plane. Only credit the actual layer and filled contour.
+            if net != "GND":
                 for i in owners[net]:
                     _, a, b, radius, label = items[i]
-                    if label.startswith("pad ") and (
+                    if layer == "F.Cu" and label.startswith("pad ") and (
                         gen._point_in_poly((a[0]+b[0])/2, (a[1]+b[1])/2, poly)
                         or any(distance(a, b, c, d) < radius for c, d in zip(poly, poly[1:] + poly[:1]))
                     ):
@@ -431,8 +443,11 @@ def verify_reports(reports):
         [(b["bus_id"], b["max_intra_pair_ps"], b["inter_pair_spread_ps"]) for b in hs["buses"]],
     )
     require(
-        hs["all_within_target"] and all(b["max_intra_pair_ps"] <= b["limit_ps"] for b in hs["buses"]),
-        "HS intra-pair skew limit exceeded",
+        hs["all_within_target"] and all(b["max_intra_pair_ps"] <= b["limit_ps"] and b["within_target"]
+                                and b["inter_pair_applicable"] == (b["bus_id"] in ("disp_dsi0", "cam_csi0"))
+                                and (not b["inter_pair_applicable"] or b["inter_pair_spread_ps"] <= 10)
+                                for b in hs["buses"]),
+        "HS intra/inter-pair skew limit exceeded",
     )
 
 
@@ -649,7 +664,7 @@ def offline():
     for c in components:
         block, _ = gen.embed_footprint(c, uuids[c["refdes"]], {n: int(i) for i, n in ids.items()}, ROOT)
         require(block in pcb, c["refdes"] + " footprint placement, pin, or pad geometry drift")
-    require(len(children(tree, "zone")) == 40, "zone count")
+    require(len(children(tree, "zone")) == 42, "zone count")
     layers = [s_val(n[1]) for n in children(tree, "layers")[0][1:] if isinstance(n, list)]
     require(tuple(layers[:8]) == gen.CU_LAYER_ORDER, "8L stack")
     require(
@@ -714,6 +729,17 @@ def self_test(components, tree):
             return
         raise ValueError(f"negative mutation {count + 1} escaped")
 
+    for changes in ({"44":"PMIC_FB5","47":"VSYS_NVDC"}, {"49":""}, {"44":""},
+                    {"42":"U5_SW7","43":""}, {"4":"","32":""}):
+        mutated = copy.deepcopy(components)
+        for pin in next(c for c in mutated if c["refdes"] == "U5")["pins"]:
+            if pin["pad_num"] in changes:
+                pin["net"] = changes[pin["pad_num"]]
+                pin["no_connect"] = not pin["net"]
+        rejects(check_design, mutated)
+    mutated = copy.deepcopy(components)
+    next(c for c in mutated if c["refdes"] == "C26")["value"] = "100nF"
+    rejects(check_design, mutated)
     for contact in (
         "U1.AM2 U1.H1 U1.B7 U1.A33 U1.AC39 U1.W41 U1.AW15 U3.54 D6.1 D6.2 U9.15 U9.17 "
         "U54.3 U47.2 U10.6 U4.41 U24.3 U21.G2 U21.T2 U22.G2 U22.T2"
