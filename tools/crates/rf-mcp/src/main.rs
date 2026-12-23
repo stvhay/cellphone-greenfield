@@ -6,7 +6,7 @@ use std::process::ExitCode as StdExitCode;
 
 use clap::{Parser, Subcommand};
 use phone_contract::{ExitCode, MechanicalContract, PhoneBudget, serve_stdio};
-use rf_mcp::{RfBundle, RfSession, RfSimResult, parse_input_json};
+use rf_mcp::{RfBundle, RfSession, RfSimResult, SmaLaunch, parse_input_json};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -29,6 +29,9 @@ enum Command {
         budget: Option<PathBuf>,
         #[arg(long)]
         sim: Option<PathBuf>,
+        /// JSON file describing the optional on-board 50 Ω GCPW SMA launch.
+        #[arg(long)]
+        sma_launch: Option<PathBuf>,
         #[arg(long)]
         run_openems: bool,
         #[arg(long)]
@@ -49,6 +52,9 @@ enum Command {
         budget: Option<PathBuf>,
         #[arg(long)]
         sim: Option<PathBuf>,
+        /// JSON file describing the optional on-board 50 Ω GCPW SMA launch.
+        #[arg(long)]
+        sma_launch: Option<PathBuf>,
         #[arg(long)]
         run_openems: bool,
         #[arg(long)]
@@ -69,6 +75,9 @@ enum Command {
         budget: Option<PathBuf>,
         #[arg(long)]
         sim: Option<PathBuf>,
+        /// JSON file describing the optional on-board 50 Ω GCPW SMA launch.
+        #[arg(long)]
+        sma_launch: Option<PathBuf>,
         #[arg(long)]
         run_openems: bool,
         #[arg(long)]
@@ -100,10 +109,16 @@ fn load_bundle_json(
     mech_path: Option<&PathBuf>,
     budget_path: Option<&PathBuf>,
     sim_path: Option<&PathBuf>,
+    launch_path: Option<&PathBuf>,
     resolution: Option<&str>,
 ) -> Result<Result<String, String>, String> {
     let raw = read_input(input)?;
-    if mech_path.is_none() && budget_path.is_none() && sim_path.is_none() && resolution.is_none() {
+    if mech_path.is_none()
+        && budget_path.is_none()
+        && sim_path.is_none()
+        && launch_path.is_none()
+        && resolution.is_none()
+    {
         return Ok(Ok(raw));
     }
     let mut bundle: RfBundle = match parse_input_json(&raw) {
@@ -137,6 +152,15 @@ fn load_bundle_json(
         };
         bundle.sim_results = Some(sim);
     }
+    if let Some(path) = launch_path {
+        let raw = std::fs::read_to_string(path)
+            .map_err(|e| format!("failed reading SMA launch `{}`: {e}", path.display()))?;
+        let launch = match serde_json::from_str::<SmaLaunch>(&raw) {
+            Ok(launch) => launch,
+            Err(e) => return Ok(Err(format!("invalid SmaLaunch: {e}"))),
+        };
+        bundle.sma_launch = Some(launch);
+    }
     if let Some(res) = resolution {
         let mut cfg = bundle.openems.unwrap_or_default();
         cfg.resolution = res.to_string();
@@ -166,6 +190,7 @@ fn main() -> StdExitCode {
             mech,
             budget,
             sim,
+            sma_launch,
             run_openems,
             openems_resolution,
             no_strict,
@@ -177,6 +202,7 @@ fn main() -> StdExitCode {
                 mech.as_ref(),
                 budget.as_ref(),
                 sim.as_ref(),
+                sma_launch.as_ref(),
                 openems_resolution.as_deref(),
             ) {
                 Ok(Ok(s)) => s,
@@ -210,6 +236,7 @@ fn main() -> StdExitCode {
             mech,
             budget,
             sim,
+            sma_launch,
             run_openems,
             lint,
             target,
@@ -222,6 +249,7 @@ fn main() -> StdExitCode {
                     mech.as_ref(),
                     budget.as_ref(),
                     sim.as_ref(),
+                    sma_launch.as_ref(),
                     None,
                 ) {
                     Ok(Ok(s)) => s,
@@ -252,6 +280,7 @@ fn main() -> StdExitCode {
             mech,
             budget,
             sim,
+            sma_launch,
             run_openems,
             out,
             no_meta,
@@ -261,6 +290,7 @@ fn main() -> StdExitCode {
                 mech.as_ref(),
                 budget.as_ref(),
                 sim.as_ref(),
+                sma_launch.as_ref(),
                 None,
             ) {
                 Ok(Ok(s)) => s,

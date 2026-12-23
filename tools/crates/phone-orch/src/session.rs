@@ -194,6 +194,7 @@ impl OrchSession {
         let out_str = out_path.display().to_string();
         let meta_path = format!("{out_str}.sculta-meta.json");
         let lock_path = format!("{out_str}.sculta-lock.json");
+        let stale_path = format!("{lock_path}.stale");
         if (emit_meta && (out_str.ends_with(".sculta-meta.json") || meta_path == out_str))
             || (emit_lock && (out_str.ends_with(".sculta-lock.json") || lock_path == out_str))
         {
@@ -203,8 +204,25 @@ impl OrchSession {
         }
 
         // Pre-validate and serialize every output before creating directories or writing files.
+        let mut report_json = report.to_compact_json();
+        let stale_lockfile_present = if emit_lock {
+            None
+        } else {
+            let present = Path::new(&lock_path)
+                .try_exists()
+                .and_then(|active| {
+                    if active {
+                        Ok(true)
+                    } else {
+                        Path::new(&stale_path).try_exists()
+                    }
+                })
+                .map_err(|e| format!("failed to check lockfile sidecars for `{out_str}`: {e}"))?;
+            report_json["facts"]["stale_lockfile_present"] = json!(present);
+            Some(present)
+        };
         let payload = json!({
-            "report": report.to_compact_json(),
+            "report": report_json,
             "proof": proof
         });
         let text = serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())? + "\n";
@@ -274,11 +292,18 @@ impl OrchSession {
                         Some(existing) => existing.clone(),
                         None => VersionLockFile::new(TOOL_NAME),
                     };
+                    // Re-exporting a verified legacy entry preserves its finalized digest.
+                    let locked_source = lock
+                        .versions
+                        .get(&proof.lock_version_checked)
+                        .filter(|_| proof.lockfile_status == "verified")
+                        .map(|entry| entry.source_sha256.clone())
+                        .unwrap_or_else(|| proof.source_sha256.clone());
                     lock.record_finalized(
                         &proof.lock_version_checked,
                         VersionLockEntry {
                             date: lock_date,
-                            source_sha256: proof.source_sha256.clone(),
+                            source_sha256: locked_source,
                             assets_sha256: proof.assets_sha256.clone(),
                         },
                     )?;
@@ -287,6 +312,26 @@ impl OrchSession {
                 Some(other) => {
                     return Err(format!(
                         "unsupported lock_status `{other}`; expected \"draft\" or \"final\""
+                    ));
+                }
+            }
+        }
+
+        let mut stale_lockfile_removed = false;
+        if lockfile_skipped_reason.is_some() {
+            // Archive beside the report before writing the draft. A hard link reserves
+            // the history path without overwriting an earlier archive.
+            match std::fs::hard_link(&lock_path, &stale_path) {
+                Ok(()) => {
+                    std::fs::remove_file(&lock_path).map_err(|e| {
+                        format!("failed to retire lockfile `{lock_path}` after archiving it: {e}")
+                    })?;
+                    stale_lockfile_removed = true;
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => {
+                    return Err(format!(
+                        "failed to archive lockfile `{lock_path}` as `{stale_path}`: {e}"
                     ));
                 }
             }
@@ -309,19 +354,6 @@ impl OrchSession {
         } else {
             None
         };
-        let mut stale_lockfile_removed = false;
-        if lockfile_skipped_reason.is_some() {
-            match std::fs::remove_file(&lock_path) {
-                Ok(()) => stale_lockfile_removed = true,
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                Err(e) => {
-                    return Err(format!(
-                        "failed to remove stale lockfile `{lock_path}`: {e}"
-                    ));
-                }
-            }
-        }
-
         let mut result = json!({
             "exported": out_str,
             "sidecar": meta_written,
@@ -332,6 +364,10 @@ impl OrchSession {
         }
         if stale_lockfile_removed {
             result["stale_lockfile_removed"] = json!(true);
+            result["stale_lockfile"] = json!(stale_path);
+        }
+        if let Some(present) = stale_lockfile_present {
+            result["facts"] = json!({ "stale_lockfile_present": present });
         }
         Ok(result)
     }

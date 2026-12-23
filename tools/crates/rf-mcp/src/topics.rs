@@ -23,7 +23,8 @@ pub fn lookup_topic(topic: &str) -> Option<&'static str> {
         "input_schema" => Some(
             "Accepted JSON input for eval/inspect/export:\n\
              - Either bare ElectricalIntent (schemas/electrical-intent.schema.json),\n\
-             - Or RfBundle: { \"intent\": ElectricalIntent, \"mechanical\": MechanicalContract?, \"budget\": PhoneBudget?, \"sim_results\": RfSimResult?, \"openems\": OpenEmsConfig? }.",
+             - Or RfBundle: { \"intent\": ElectricalIntent, \"mechanical\": MechanicalContract?, \"budget\": PhoneBudget?, \"sim_results\": RfSimResult?, \"openems\": OpenEmsConfig?, \"sma_launch\": SmaLaunch? }.\n\
+             - SmaLaunch: { trace_width_mm, gap_mm, s11_db, z0_ohm, insertion_loss_db?, cutout_clearance_mm? }. S11 is the worst-case 20 log10(|S11|) over the checked band; cutout clearance is signed.",
         ),
         "matching" => Some(
             "Impedance matching guidance (L-section / pi / T):\n\

@@ -3358,10 +3358,18 @@ pub fn evaluate_security_with_extras(
             String::from("blob_exceptions_used"),
             json!(blob_exceptions_used),
         );
-        report.facts.insert(
-            String::from("blob_disclosures"),
-            serde_json::to_value(&blob_disclosures).unwrap_or_else(|_| json!([])),
-        );
+        report
+            .facts
+            .insert(String::from("blob_disclosures"), json!(blob_disclosures));
+        let allowed_by_tier: Vec<_> = blob_disclosures
+            .iter()
+            .filter(|blob| blob.status == "allowed_by_tier")
+            .collect();
+        if !allowed_by_tier.is_empty() {
+            report
+                .facts
+                .insert(String::from("allowed_by_tier"), json!(allowed_by_tier));
+        }
     }
 
     let proof = SecurityProofGraph {

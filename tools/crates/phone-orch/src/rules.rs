@@ -164,14 +164,25 @@ pub fn canonical_sha256<T: Serialize>(value: &T) -> String {
 /// excluding lockfile metadata, external reports, cache, `only_verifiers`, and `force_all`.
 #[must_use]
 pub fn compute_source_sha256(bundle: &OrchBundle) -> String {
-    let payload = json!({
+    let mut truths: Vec<_> = bundle.truths.iter().collect();
+    let mut part_records: Vec<_> = bundle.part_records.iter().collect();
+    truths.sort_by_cached_key(canonical_sha256);
+    part_records.sort_by_cached_key(canonical_sha256);
+    hash_source_payload(bundle, &truths, &part_records)
+}
+
+fn hash_source_payload(
+    bundle: &OrchBundle,
+    truths: impl Serialize,
+    part_records: impl Serialize,
+) -> String {
+    canonical_sha256(&json!({
         "budget": &bundle.budget,
         "intent": &bundle.intent,
         "mechanical": &bundle.mechanical,
-        "truths": &bundle.truths,
-        "part_records": &bundle.part_records,
-    });
-    canonical_sha256(&payload)
+        "truths": truths,
+        "part_records": part_records,
+    }))
 }
 
 /// Computes optional `assets_sha256`: explicit override if present, otherwise SHA-256 over
@@ -469,11 +480,22 @@ pub fn evaluate_master_rules(bundle: &OrchBundle) -> MasterCheckOutput {
                 ));
                 String::from("foreign_tool")
             } else {
+                // Older finalized entries hashed the caller's original input order.
+                // Accept that digest only when the supplied inputs reproduce it exactly.
+                let expected_sha256 = lock
+                    .versions
+                    .get(&lock_version_checked)
+                    .filter(|entry| {
+                        entry.source_sha256 != source_sha256
+                            && entry.source_sha256
+                                == hash_source_payload(bundle, &bundle.truths, &bundle.part_records)
+                    })
+                    .map_or(source_sha256.as_str(), |entry| entry.source_sha256.as_str());
                 match lock.verify_against(
                     &lock_version_checked,
                     lock_status,
                     bundle.lock_date.as_deref(),
-                    &source_sha256,
+                    expected_sha256,
                     assets_sha256.as_deref(),
                 ) {
                     Ok(Some(_)) => String::from("verified"),
