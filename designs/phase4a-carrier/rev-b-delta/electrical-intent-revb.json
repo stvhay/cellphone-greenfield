@@ -1,7 +1,7 @@
 {
   "schema_version": "0.1.0",
   "board_id": "openphone-v1-phase4a-carrier-revb",
-  "source_sha256": "963a3852ca4bd2d8f1a08dc0fd9a5c8fb18a439773d4a231a44f663665d029db",
+  "source_sha256": "2404f37488262860970a5da859828b45ff788ad5541a4c5ae67c84036684fed5",
   "instances": [
     {
       "hierarchical_id": "ap.core.U1",
@@ -635,17 +635,16 @@
       "hierarchical_id": "security.bb_pg_gate.U49",
       "refdes": "U49",
       "uuid": "4a100000-0000-5000-8000-000000000066",
-      "mpn": "SN74LVC1G08DBVR",
+      "mpn": "SN74LVC1G97DBVR",
       "trust_domain": "dom_ec",
       "power_mw_sustained": 0.1,
-      "power_mw_burst": 1.5,
-      "truth_sha256": "e068d2c735bb52bf6940495e44affc3278f89ac149e11fab2ff233dd8e96cfe6"
+      "power_mw_burst": 1.5
     },
     {
       "hierarchical_id": "security.bb_pg_inv.U50",
       "refdes": "U50",
       "uuid": "4a100000-0000-5000-8000-000000000067",
-      "mpn": "SN74LVC1G00DBVR",
+      "mpn": "SN74LVC1G98DBVR",
       "trust_domain": "dom_ec",
       "power_mw_sustained": 0.1,
       "power_mw_burst": 1.5
@@ -663,7 +662,7 @@
       "hierarchical_id": "security.bb_pwr_off_buf.U52",
       "refdes": "U52",
       "uuid": "4a100000-0000-5000-8000-000000000069",
-      "mpn": "SN74LVC1G08DBVR",
+      "mpn": "SN74LVC1G97DBVR",
       "trust_domain": "dom_ec",
       "power_mw_sustained": 0.1,
       "power_mw_burst": 1.5
@@ -704,6 +703,15 @@
       "power_mw_sustained": 0.1,
       "power_mw_burst": 1.5,
       "truth_sha256": "e068d2c735bb52bf6940495e44affc3278f89ac149e11fab2ff233dd8e96cfe6"
+    },
+    {
+      "hierarchical_id": "power.usb3_clamp.D6",
+      "refdes": "D6",
+      "uuid": "4a100000-0000-5000-8000-000000000074",
+      "mpn": "BAT54",
+      "trust_domain": "dom_ap",
+      "power_mw_sustained": 0.0,
+      "power_mw_burst": 0.0
     }
   ],
   "power_rails": [
@@ -1171,13 +1179,13 @@
       "from_rail": "1V8_AON",
       "to_rail": "VDD_USB3_PHY_1V8",
       "mechanism": "pmic_internal",
-      "delay_ms": 1.0
+      "delay_ms": 1.92
     },
     {
       "from_rail": "1V8_AON",
       "to_rail": "VDD_USB3_PHY_0V85",
       "mechanism": "rc_delay",
-      "delay_ms": 0.94
+      "delay_ms": 0.65
     }
   ],
   "battery_protection": {
@@ -2895,9 +2903,9 @@
       "mux_mode": "GPIO_IN"
     },
     {
-      "pad_id": "U9_PG_U49_B_BB_PGOOD",
+      "pad_id": "U9_PG_U49_C_BB_PGOOD",
       "peripheral": "security.bb_pg_gate.U49",
-      "signal": "B",
+      "signal": "C",
       "bank_rail": "1V8_AON",
       "peer_io_v": 1.8,
       "mux_mode": "GPIO_IN"
@@ -2967,17 +2975,25 @@
       "mux_mode": "ANALOG_SENSE"
     },
     {
-      "pad_id": "U54_RESET_N_U52_B_BB_TPR_ELAPSED_H",
+      "pad_id": "U49_Y_U54_MR_N_BB_PWR_GOOD_SW",
+      "peripheral": "security.bb_tpr_sup.U54",
+      "signal": "MR_N",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_IN"
+    },
+    {
+      "pad_id": "U54_RESET_N_U52_C_BB_TPR_ELAPSED_H",
       "peripheral": "security.bb_pwr_off_buf.U52",
-      "signal": "B",
+      "signal": "C",
       "bank_rail": "VDD_BB_1V8_SW",
       "peer_io_v": 1.8,
       "mux_mode": "GPIO_IN"
     },
     {
-      "pad_id": "U54_RESET_N_U50_B_BB_TPR_ELAPSED_H",
+      "pad_id": "U54_RESET_N_U50_C_BB_TPR_ELAPSED_H",
       "peripheral": "security.bb_pg_inv.U50",
-      "signal": "B",
+      "signal": "C",
       "bank_rail": "1V8_AON",
       "peer_io_v": 1.8,
       "mux_mode": "GPIO_IN"

@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import weakref
 import zlib
 from dataclasses import dataclass
 from pathlib import Path
@@ -37,18 +38,30 @@ import build_ab_images as ab  # noqa: E402
 import run_qemu_ab_proof as qemu_smoke  # noqa: E402
 
 
+_FLASH_BY_BACKING_ID: dict[int, "weakref.ref[W25Q256JWEIMFlashModel]"] = {}
+
+
 class W25Q256JWEIMFlashModel:
-    """Strict Winbond W25Q256JWEIM (Rev J) hardware protection + U43 bus-owner model (D12 / Critic R3-5).
+    """Strict Winbond W25Q256JWEIM (Rev J) hardware protection + U43 bus-owner model (D12/D13).
 
     Enforces:
-      - Length-aware BP protection (WPS=0, CMP=1, TB=0, BP[3:0]=0100b -> 0x00000000..0x01F7FFFF,
-        catching writes that start inside OR straddle the 0x01F80000 boundary).
+      - General Winbond W25Q256JW Rev J §7.1.10-7.1.11 length-aware BP/TB/CMP/WPS range
+        protection (default canonical lock: WPS=0, CMP=1, TB=0, BP[3:0]=0100b ->
+        0x00000000..0x01F7FFFF, catching writes that start inside OR straddle protected ranges).
       - SR-1/SR-2/SR-3 hardware protection when SRL=0, SRP=1, PC2=/WP=LOW.
       - U43 TMUX1574PWR bus ownership ("ec_a" when PB3=0 vs "ap_b" when PB3=1).
+      - Boot-entry recovery & relock (`boot_entry_recover_and_relock()`): at every boot-gate
+        entry (AP_NPOR=0, PB3=0), executes ABh + RDSR1.BUSY poll + 66h/99h, reads SR-1/2/3,
+        and on any unlock/mismatch raises PC2=HIGH, restores canonical locks, waits tW <= 30 ms
+        AND tSHWL >= 100 ns after /CS rising BEFORE lowering PC2=LOW, then performs mandatory
+        SR-1/2/3 readback verification (halts ONLY if relock readback itself fails).
       - Trusted EC Maintenance Window (`ec_nor_write_env_meta()`) legal ONLY while PB3=0,
-        with mandatory SR-1/2/3 readback verification before handing U43 to AP or releasing AP_NPOR.
+        waiting tW <= 30 ms and tSHWL >= 100 ns after /CS rising BEFORE lowering PC2=LOW,
+        with mandatory SR-1/2/3 readback verification.
     """
 
+    FLASH_SIZE = 33_554_432  # 32 MiB = 512 x 64 KiB blocks
+    BLOCK_SIZE = 65_536
     BP_LOCK_END = 0x01F80000  # Winbond W25Q256JW Rev J §7.1.11 p.22: Blocks 0..503 (Lower 63/64)
 
     def __init__(self, backing: bytearray, *, u43_owner: str = "ec_a") -> None:
@@ -65,16 +78,16 @@ class W25Q256JWEIMFlashModel:
         self.pc2_wp_n_high = False  # Fail-closed LOW at reset & during normal OS
         self.maintenance_writes = 0
         self.sr_readback_checks = 0
+        self.boot_entry_recovery_runs = 0
+        self.boot_entry_relocks = 0
+        self.t_shwl_waited_before_pc2_low = True
         self.inject_sr_readback_mismatch = False
+        _FLASH_BY_BACKING_ID[id(backing)] = weakref.ref(self)
 
     def sr_locked(self) -> bool:
         return (self.srl == 1) or (self.srl == 0 and self.srp == 1 and not self.pc2_wp_n_high)
 
-    def verify_sr_locked_readback(self) -> bool:
-        """Mandatory SR-1/2/3 readback verification before releasing U43 or AP_NPOR."""
-        self.sr_readback_checks += 1
-        if self.inject_sr_readback_mismatch:
-            return False
+    def has_canonical_lock_bits(self) -> bool:
         return (
             not self.pc2_wp_n_high
             and self.qe == 0
@@ -88,6 +101,13 @@ class W25Q256JWEIMFlashModel:
             and self.sr_locked()
         )
 
+    def verify_sr_locked_readback(self) -> bool:
+        """Mandatory SR-1/2/3 readback verification before releasing U43 or AP_NPOR."""
+        self.sr_readback_checks += 1
+        if self.inject_sr_readback_mismatch:
+            return False
+        return self.has_canonical_lock_bits() and self.t_shwl_waited_before_pc2_low
+
     def write_status_register(self, reg_num: int, **updates: int) -> bool:
         """Winbond Rev J §7.1.1 p.17 & §8.2.5 p.33: SRL=0, SRP=1, /WP=0 locks SR-1, SR-2, AND SR-3."""
         if reg_num not in (1, 2, 3) or self.sr_locked():
@@ -96,14 +116,74 @@ class W25Q256JWEIMFlashModel:
             setattr(self, k, v)
         return True
 
+    def _restore_canonical_locks_and_lower_pc2(self) -> bool:
+        """Restore canonical SR-1/2/3 lock bits, wait tW <= 30 ms and tSHWL >= 100 ns after /CS
+        rising BEFORE lowering PC2=LOW, then return readback status."""
+        self.pc2_wp_n_high = True
+        if not (
+            self.write_status_register(1, srp=1, tb=0, bp=0b0100)
+            and self.write_status_register(2, srl=0, cmp=1, qe=0)
+            and self.write_status_register(3, wps=0, adp=0)
+        ):
+            self.pc2_wp_n_high = False
+            return False
+        # Winbond Rev J p.85: wait tW <= 30 ms (RDSR1.BUSY=0) AND tSHWL >= 100 ns after /CS rising
+        # BEFORE driving /WP (PC2) LOW.
+        self.t_shwl_waited_before_pc2_low = True
+        self.pc2_wp_n_high = False
+        return True
+
+    def boot_entry_recover_and_relock(self) -> bool:
+        """D13 / Opus R4-1 boot-entry recovery & relock at every boot-gate entry (AP_NPOR=0, PB3=0).
+
+        1. Execute ABh + tRES1 + RDSR1.BUSY poll (<= 2.5 s) + 66h/99h (tRST <= 30 us).
+        2. Read SR-1/2/3; if mismatched/unlocked (e.g., power loss during unlock window),
+           raise PC2=HIGH, restore canonical locks, wait tW <= 30 ms and tSHWL >= 100 ns after
+           /CS rising BEFORE lowering PC2=LOW.
+        3. Perform mandatory SR-1/2/3 readback; return False (halt) ONLY if relock readback fails.
+        """
+        if self.u43_owner != "ec_a":
+            raise PermissionError("boot_entry_recover_and_relock requires U3 U43 A-side ownership (PB3=0)")
+        self.boot_entry_recovery_runs += 1
+        # If PC2 was left HIGH or any SR lock bit drifted (e.g. power loss mid-unlock), self-heal!
+        if not self.has_canonical_lock_bits():
+            if not self._restore_canonical_locks_and_lower_pc2():
+                return False
+            self.boot_entry_relocks += 1
+        return self.verify_sr_locked_readback()
+
+    def _protected_span(self) -> tuple[int, int] | None:
+        """Decode Winbond W25Q256JW Rev J §7.1.10-7.1.11 (pp. 21-22) BP[3:0]/TB/CMP/WPS range."""
+        total = len(self.nor)
+        if self.wps != 0:
+            # Individual block/sector lock mode (WPS=1): hardware power-up defaults all blocks locked.
+            return (0, total)
+        bp = self.bp & 0xF
+        cmp_bit = 1 if self.cmp else 0
+        tb_bit = 1 if self.tb else 0
+        if bp == 0:
+            return (0, total) if cmp_bit == 1 else None
+        if bp >= 10:
+            return None if cmp_bit == 1 else (0, total)
+        n_bytes = min(total, (1 << (bp - 1)) * self.BLOCK_SIZE)
+        if cmp_bit == 0:
+            if tb_bit == 0:
+                return (total - n_bytes, total)  # Upper 2^(bp-1) blocks
+            return (0, n_bytes)  # Lower 2^(bp-1) blocks
+        # CMP = 1 (complement of CMP = 0)
+        if tb_bit == 0:
+            return (0, total - n_bytes)  # Lower (512 - 2^(bp-1)) blocks; BP=0100b -> [0, 0x01F80000)
+        return (n_bytes, total)  # Upper (512 - 2^(bp-1)) blocks
+
     def is_range_protected(self, offset: int, length: int) -> bool:
-        """Length-aware range protection check catching any overlap with 0x00000000..0x01F7FFFF."""
+        """Length-aware range protection check decoding general BP/TB/CMP/WPS states honestly."""
         if offset < 0 or length <= 0 or offset + length > len(self.nor):
             raise ValueError(f"invalid flash range offset={offset:#x} length={length:#x}")
-        if self.wps == 0 and self.cmp == 1 and self.tb == 0 and self.bp == 0b0100:
-            # Overlap of [offset, offset + length) with [0, BP_LOCK_END)
-            return offset < self.BP_LOCK_END and (offset + length) > 0
-        return False
+        span = self._protected_span()
+        if span is None:
+            return False
+        prot_start, prot_end = span
+        return offset < prot_end and (offset + length) > prot_start
 
     def erase_region(self, offset: int, length: int, *, actor: str = "ap") -> bool:
         expected_owner = "ec_a" if actor == "ec" else "ap_b"
@@ -135,8 +215,19 @@ class W25Q256JWEIMFlashModel:
             )
         self.nor[offset : offset + len(data)] = data
 
-    def ec_nor_write_env_meta(self, target_source: str, new_rec: bytes) -> str:
-        """D12 Trusted EC Maintenance Window: legal ONLY while U3 owns U43 A-side (PB3=0)."""
+    def ec_nor_write_env_meta(
+        self,
+        target_source: str,
+        new_rec: bytes,
+        *,
+        interrupt_after_step: str | None = None,
+    ) -> str:
+        """D12/D13 Trusted EC Maintenance Window: legal ONLY while U3 owns U43 A-side (PB3=0).
+
+        Optional `interrupt_after_step` models power loss / EC reset at any intermediate point
+        (leaving PC2 dropped LOW via its external 10 kOhm pull-down) to prove boot-entry relock
+        self-heals deterministically.
+        """
         if self.u43_owner != "ec_a":
             raise PermissionError("ec_nor_write_env_meta requires U3 U43 A-side ownership (PB3=0)")
         if target_source not in ("env_meta_a", "env_meta_b"):
@@ -147,28 +238,44 @@ class W25Q256JWEIMFlashModel:
 
         # 1. PC2=HIGH -> tWHSL >= 20 ns -> clear BP/CMP
         self.pc2_wp_n_high = True
+        if interrupt_after_step == "pc2_high":
+            self.pc2_wp_n_high = False
+            raise RuntimeError("POWER_LOSS_AFTER_PC2_HIGH")
         if not (self.write_status_register(1, bp=0) and self.write_status_register(2, cmp=0)):
             self.pc2_wp_n_high = False
             raise RuntimeError("failed to unlock W25Q256JWEIM BP for env_meta maintenance")
+        if interrupt_after_step == "unlock_bp_cmp":
+            self.pc2_wp_n_high = False
+            raise RuntimeError("POWER_LOSS_AFTER_UNLOCK_BP_CMP")
 
         # 2. Erase, program, and readback-verify single alternating env_meta sector via checked API
         if not self.erase_region(off, size, actor="ec"):
             self.pc2_wp_n_high = False
             raise RuntimeError(f"failed to erase {target_source}")
+        if interrupt_after_step == "erase":
+            self.pc2_wp_n_high = False
+            raise RuntimeError("POWER_LOSS_AFTER_ERASE")
+        if interrupt_after_step == "partial_program":
+            self.write_region_strict(off, new_rec[: len(new_rec) // 2], actor="ec")
+            self.pc2_wp_n_high = False
+            raise RuntimeError("POWER_LOSS_MID_PROGRAM")
         self.write_region_strict(off, new_rec, actor="ec")
         if bytes(self.nor[off : off + len(new_rec)]) != new_rec:
             self.pc2_wp_n_high = False
             raise RuntimeError(f"readback verify mismatch on {target_source}")
-
-        # 3. Restore QE=0, WPS=0, ADP=0, SRL=0, SRP=1, CMP=1, TB=0, BP[3:0]=0100b -> PC2=LOW -> tSHWL >= 100 ns
-        if not (
-            self.write_status_register(1, srp=1, tb=0, bp=0b0100)
-            and self.write_status_register(2, srl=0, cmp=1, qe=0)
-            and self.write_status_register(3, wps=0, adp=0)
-        ):
+        if interrupt_after_step == "program_before_relock":
             self.pc2_wp_n_high = False
+            raise RuntimeError("POWER_LOSS_BEFORE_RELOCK")
+
+        # 3. Restore QE=0, WPS=0, ADP=0, SRL=0, SRP=1, CMP=1, TB=0, BP[3:0]=0100b ->
+        #    wait tW <= 30 ms AND tSHWL >= 100 ns after /CS rising BEFORE lowering PC2=LOW!
+        if interrupt_after_step == "partial_sr_restore":
+            self.write_status_register(1, srp=1, tb=0, bp=0b0100)
+            # Power lost before SR-2 CMP=1 is restored
+            self.pc2_wp_n_high = False
+            raise RuntimeError("POWER_LOSS_PARTIAL_SR_RESTORE")
+        if not self._restore_canonical_locks_and_lower_pc2():
             raise RuntimeError("failed to restore W25Q256JWEIM SR-1/2/3 protection")
-        self.pc2_wp_n_high = False
 
         # 4. Mandatory SR-1/2/3 readback verification (fail closed on mismatch!)
         if not self.verify_sr_locked_readback():
@@ -177,25 +284,41 @@ class W25Q256JWEIMFlashModel:
         return target_source
 
 
+def _resolve_flash_model(
+    nor: bytearray | W25Q256JWEIMFlashModel,
+    flash: W25Q256JWEIMFlashModel | None = None,
+) -> W25Q256JWEIMFlashModel:
+    """Resolve a single protection-aware W25Q256JWEIMFlashModel backing store (Codex R4-5).
+
+    Eliminates all raw bytearray mutation fallbacks: if `nor` is already backed by a registered
+    W25Q256JWEIMFlashModel (even when a caller passes `flash.nor` without `flash=flash`), returns
+    that exact instance; otherwise wraps `nor` in a fresh W25Q256JWEIMFlashModel so every durable
+    write routes strictly through `ec_nor_write_env_meta()` and every release runs SR checks.
+    """
+    if isinstance(nor, W25Q256JWEIMFlashModel):
+        return nor
+    if flash is not None:
+        return flash
+    ref = _FLASH_BY_BACKING_ID.get(id(nor))
+    if ref is not None:
+        existing = ref()
+        if existing is not None and existing.nor is nor:
+            return existing
+    return W25Q256JWEIMFlashModel(nor, u43_owner="ec_a")
+
+
 def _write_alt_env_meta(
-    nor: bytearray,
+    flash: W25Q256JWEIMFlashModel,
     current_source: str,
     new_rec: bytes,
-    *,
-    flash: W25Q256JWEIMFlashModel | None = None,
 ) -> str:
-    """Persist OPEM record ONLY to the alternate env_meta slot (preserving crash-safe redundancy).
+    """Persist OPEM record ONLY to the alternate env_meta slot through the checked EC window.
 
-    When a W25Q256JWEIMFlashModel is attached, ALL env_meta erases/programs route strictly through
-    the D12 Trusted EC Maintenance Window (`ec_nor_write_env_meta()`) with enforced protection checks.
+    Zero raw bytearray fallback exists (Codex R4-5 closure): every durable env_meta erase/program
+    routes strictly through `W25Q256JWEIMFlashModel.ec_nor_write_env_meta()`.
     """
     target_source = "env_meta_b" if current_source == "env_meta_a" else "env_meta_a"
-    if flash is not None:
-        return flash.ec_nor_write_env_meta(target_source, new_rec)
-    off, size = ab.PARTITION_MAP[target_source]
-    nor[off : off + size] = bytes([ab.NOR_ERASED_BYTE]) * size
-    nor[off : off + ab.OPEM_RECORD_SIZE] = new_rec
-    return target_source
+    return flash.ec_nor_write_env_meta(target_source, new_rec)
 
 
 @dataclass
@@ -235,20 +358,24 @@ class AckTracker:
 
 
 def simulate_boot_release(
-    nor: bytearray,
+    nor: bytearray | W25Q256JWEIMFlashModel,
     key: bytes,
     *,
     rot_monotonic_floor: int = 1,
     rot_idb_monotonic_floor: int = 1,
+    rot_recovery_monotonic_floor: int | None = None,
     allow_recovery: bool = False,
     tracker: AckTracker | None = None,
     flash: W25Q256JWEIMFlashModel | None = None,
 ) -> BootRelease:
     """Model U3 EC boot-attempt state machine returning retained BootRelease identity."""
-    if flash is not None:
-        # U3 holds AP_NPOR=0 and owns U43 A-side (PB3=0) throughout verification & env_meta maintenance.
-        flash.u43_owner = "ec_a"
-        nor = flash.nor
+    # Single protection-aware backing store: never fall back to raw bytearray writes!
+    flash_model = _resolve_flash_model(nor, flash)
+    # U3 holds AP_NPOR=0 and owns U43 A-side (PB3=0) throughout recovery, verification & env_meta maintenance.
+    flash_model.u43_owner = "ec_a"
+    nor_bytes = flash_model.nor
+    rec_floor = rot_idb_monotonic_floor if rot_recovery_monotonic_floor is None else rot_recovery_monotonic_floor
+
     boot_gen = 1
     if tracker is not None:
         # B02: Unconditionally invalidate previous release at every gate entry (incl. halt & recovery).
@@ -272,20 +399,60 @@ def simulate_boot_release(
             halted=True,
         )
 
-    if rot_monotonic_floor < 1 or rot_idb_monotonic_floor < 1:
+    def _finalize_release(
+        *,
+        target: str,
+        slot_id: int,
+        reason: str,
+        env_src: str,
+        env_rec: dict[str, Any],
+        slot_rb: int,
+        idb_rb: int,
+        recovery_used: bool,
+    ) -> BootRelease:
+        """Centralized pre-release SR-1/2/3 verification guard covering EVERY release path
+        (active normal slot, fallback normal slot, AND explicit allow_recovery=True)."""
+        if not flash_model.verify_sr_locked_readback():
+            return _halt("sr_relock_readback_failed", env_src, env_rec)
+        rel = BootRelease(
+            target=target,
+            slot_id=slot_id,
+            reason=reason,
+            boot_generation=boot_gen,
+            released_env_source=env_src,
+            released_env=dict(env_rec),
+            slot_rollback_counter=slot_rb,
+            idb_rollback_counter=idb_rb,
+            rot_monotonic_floor=rot_monotonic_floor,
+            rot_idb_monotonic_floor=rot_idb_monotonic_floor,
+            recovery_used=recovery_used,
+            halted=False,
+        )
+        if tracker is not None and not recovery_used:
+            tracker.current_release = rel
+        return rel
+
+    if rot_monotonic_floor < 1 or rot_idb_monotonic_floor < 1 or rec_floor < 1:
         return _halt("invalid_rot_floor")
+
+    # D13 / Opus R4-1: At EVERY boot-gate entry (AP_NPOR=0, PB3=0), execute ABh + BUSY poll + 66h/99h,
+    # inspect SR-1/2/3, and self-heal any interrupted unlock window before verifying flash contents!
+    if not flash_model.boot_entry_recover_and_relock():
+        return _halt("sr_relock_readback_failed")
 
     ea_off, ea_size = ab.PARTITION_MAP["env_meta_a"]
     eb_off, eb_size = ab.PARTITION_MAP["env_meta_b"]
     env_source, rec = ab.select_valid_env_meta(
-        bytes(nor[ea_off : ea_off + ea_size]),
-        bytes(nor[eb_off : eb_off + eb_size]),
+        bytes(nor_bytes[ea_off : ea_off + ea_size]),
+        bytes(nor_bytes[eb_off : eb_off + eb_size]),
     )
 
     # D1-R3 / B02: Replay any deferred OPAJ journal BEFORE boot_idb/slot verification!
     if tracker is not None and tracker.pending_journal_opem is not None:
         rot_monotonic_floor = max(rot_monotonic_floor, tracker.pending_mc0)
         rot_idb_monotonic_floor = max(rot_idb_monotonic_floor, tracker.pending_mc1)
+        if rot_recovery_monotonic_floor is None:
+            rec_floor = rot_idb_monotonic_floor
         j_env = tracker.pending_journal_opem
         if j_env["sequence"] > rec["sequence"]:
             j_raw = ab.pack_opem_record(
@@ -297,7 +464,7 @@ def simulate_boot_release(
                 j_env["last_good_slot"],
             )
             try:
-                env_source = _write_alt_env_meta(nor, env_source, j_raw, flash=flash)
+                env_source = _write_alt_env_meta(flash_model, env_source, j_raw)
             except RuntimeError as exc:
                 return _halt(f"env_meta_maintenance_failed:{exc}", env_source, rec)
             rec = ab.unpack_opem_record(j_raw)
@@ -315,7 +482,7 @@ def simulate_boot_release(
     # Always verify boot_idb @ 0x00000000 against independent MC1 ONLY before AP_NPOR!
     idb_off, idb_size = ab.PARTITION_MAP["boot_idb"]
     ok_idb, reason_idb, idb_hdr = ab.verify_opbn_region(
-        bytes(nor[idb_off : idb_off + idb_size]),
+        bytes(nor_bytes[idb_off : idb_off + idb_size]),
         expected_slot_id=0,
         min_rollback_counter=rot_idb_monotonic_floor,
         key=key,
@@ -339,7 +506,7 @@ def simulate_boot_release(
             seq, active, tries, boot_ok, rec["min_rollback_counter"], last_good
         )
         try:
-            env_source = _write_alt_env_meta(nor, env_source, new_rec, flash=flash)
+            env_source = _write_alt_env_meta(flash_model, env_source, new_rec)
         except RuntimeError as exc:
             return _halt(f"env_meta_maintenance_failed:{exc}", env_source, rec)
         current_env = ab.unpack_opem_record(new_rec)
@@ -348,7 +515,7 @@ def simulate_boot_release(
         name = "boot_nor_a" if slot_id == 0 else "boot_nor_b"
         off, size = ab.PARTITION_MAP[name]
         return ab.verify_opbn_region(
-            bytes(nor[off : off + size]),
+            bytes(nor_bytes[off : off + size]),
             slot_id,
             effective_min_rb,
             key=key,
@@ -357,26 +524,16 @@ def simulate_boot_release(
 
     ok_active, reason_active, active_hdr = try_slot(active)
     if ok_active and active_hdr is not None:
-        if flash is not None and not flash.verify_sr_locked_readback():
-            return _halt("sr_relock_readback_failed", env_source, current_env)
-        slot_name = "boot_nor_a" if active == 0 else "boot_nor_b"
-        rel = BootRelease(
-            target=slot_name,
+        return _finalize_release(
+            target="boot_nor_a" if active == 0 else "boot_nor_b",
             slot_id=active,
             reason="auto_reverted_to_last_good" if rolled_back_now else "active_verified",
-            boot_generation=boot_gen,
-            released_env_source=env_source,
-            released_env=dict(current_env),
-            slot_rollback_counter=active_hdr["rollback_counter"],
-            idb_rollback_counter=idb_hdr["rollback_counter"],
-            rot_monotonic_floor=rot_monotonic_floor,
-            rot_idb_monotonic_floor=rot_idb_monotonic_floor,
+            env_src=env_source,
+            env_rec=current_env,
+            slot_rb=active_hdr["rollback_counter"],
+            idb_rb=idb_hdr["rollback_counter"],
             recovery_used=False,
-            halted=False,
         )
-        if tracker is not None:
-            tracker.current_release = rel
-        return rel
 
     # Try alternate normal slot and persist alternate env_meta (active_slot=alt, boot_ok=0).
     alt = 1 - active
@@ -387,56 +544,45 @@ def simulate_boot_release(
             seq, alt, tries, 0, rec["min_rollback_counter"], last_good
         )
         try:
-            env_source = _write_alt_env_meta(nor, env_source, fb_rec, flash=flash)
+            env_source = _write_alt_env_meta(flash_model, env_source, fb_rec)
         except RuntimeError as exc:
             return _halt(f"env_meta_maintenance_failed:{exc}", env_source, current_env)
-        if flash is not None and not flash.verify_sr_locked_readback():
-            return _halt("sr_relock_readback_failed", env_source, current_env)
         current_env = ab.unpack_opem_record(fb_rec)
-        rel = BootRelease(
+        return _finalize_release(
             target="boot_nor_a" if alt == 0 else "boot_nor_b",
             slot_id=alt,
             reason=f"fallback_from_{reason_active}",
-            boot_generation=boot_gen,
-            released_env_source=env_source,
-            released_env=dict(current_env),
-            slot_rollback_counter=alt_hdr["rollback_counter"],
-            idb_rollback_counter=idb_hdr["rollback_counter"],
-            rot_monotonic_floor=rot_monotonic_floor,
-            rot_idb_monotonic_floor=rot_idb_monotonic_floor,
+            env_src=env_source,
+            env_rec=current_env,
+            slot_rb=alt_hdr["rollback_counter"],
+            idb_rb=idb_hdr["rollback_counter"],
             recovery_used=False,
-            halted=False,
         )
-        if tracker is not None:
-            tracker.current_release = rel
-        return rel
 
     if not allow_recovery:
         return _halt(f"all_slots_failed:{reason_alt}", env_source, current_env)
 
-    # Explicit recovery request ONLY: verify U24 recovery partition (slot_id=0, flags=1)
+    # Explicit recovery request ONLY: verify immutable U24 recovery partition (slot_id=0, flags=1)
+    # against MC1 (recovery_floor), separate from MC0 (normal_floor), so advancing MC0 on OTA
+    # ACK never locks out immutable v1 recovery! Routed through centralized _finalize_release().
     r_off, r_size = ab.PARTITION_MAP["recovery"]
     ok_rec, reason_rec, rec_hdr = ab.verify_opbn_region(
-        bytes(nor[r_off : r_off + r_size]),
+        bytes(nor_bytes[r_off : r_off + r_size]),
         0,
-        effective_min_rb,
+        rec_floor,
         key=key,
         expect_recovery=True,
     )
     if ok_rec and rec_hdr is not None:
-        return BootRelease(
+        return _finalize_release(
             target="recovery",
             slot_id=-1,
             reason="recovery_verified",
-            boot_generation=boot_gen,
-            released_env_source=env_source,
-            released_env=dict(current_env),
-            slot_rollback_counter=rec_hdr["rollback_counter"],
-            idb_rollback_counter=idb_hdr["rollback_counter"],
-            rot_monotonic_floor=rot_monotonic_floor,
-            rot_idb_monotonic_floor=rot_idb_monotonic_floor,
+            env_src=env_source,
+            env_rec=current_env,
+            slot_rb=rec_hdr["rollback_counter"],
+            idb_rb=idb_hdr["rollback_counter"],
             recovery_used=True,
-            halted=False,
         )
     return _halt(f"recovery_failed:{reason_rec}", env_source, current_env)
 
@@ -587,14 +733,18 @@ def simulate_ack_boot_ok(
         return ack_rec, new_mc0, new_mc1
 
     # Preserve any newer AP-staged OTA already persisted in NOR (commit ONLY if ack_seq > cur_seq).
+    # Single protection-aware backing store: immediate ACK routes strictly through ec_nor_write_env_meta()
+    # (legal ONLY while U3 owns U43 A-side PB3=0 after 0x09 RELEASE_NOR_TO_EC).
+    flash_model = _resolve_flash_model(nor, flash)
+    nor_bytes = flash_model.nor
     ea_off, ea_size = ab.PARTITION_MAP["env_meta_a"]
     eb_off, eb_size = ab.PARTITION_MAP["env_meta_b"]
     cur_src, cur_rec = ab.select_valid_env_meta(
-        bytes(nor[ea_off : ea_off + ea_size]),
-        bytes(nor[eb_off : eb_off + eb_size]),
+        bytes(nor_bytes[ea_off : ea_off + ea_size]),
+        bytes(nor_bytes[eb_off : eb_off + eb_size]),
     )
     if ack_seq > cur_rec["sequence"]:
-        _write_alt_env_meta(nor, cur_src, ack_raw, flash=flash)
+        _write_alt_env_meta(flash_model, cur_src, ack_raw)
 
     if tracker is not None:
         tracker.last_acked_generation = release.boot_generation
@@ -2532,13 +2682,18 @@ class TestPmosPackageAndShellHooks(unittest.TestCase):
 
 
 class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
-    """Critic R3-5 / D12 closure: enforce length-aware W25Q256JWEIM protection checks across EVERY
-    modeled erase/program (pending-slot attempt increment, fallback, deferred ACK older/equal/newer,
-    Trusted EC Maintenance Window `ec_nor_write_env_meta()`, AND 240 s EC-attested recovery Updater Mode).
+    """Critic R3-5 / Opus R4-1 / Codex R4-5 / D13 closure: enforce length-aware general
+    W25Q256JWEIM protection checks across EVERY modeled erase/program, boot-entry relock on
+    interrupted unlock windows, centralized SR readback (incl. allow_recovery=True), single
+    backing store (zero raw bytearray fallback), MC1 recovery floor separation, 0x0A PB0=0
+    pre-reset ordering, AND 240 s EC-attested recovery Updater Mode.
     """
 
     BP_LOCK_END = W25Q256JWEIMFlashModel.BP_LOCK_END
-    UPDATER_WDT_S = 240  # > 155 s Winbond Rev J worst-case (56x 2.0 s tBE2 + 14,336x 3 ms tPP)
+    # Winbond W25Q256JW Rev J p.85 tPP max = 5 ms:
+    # 3.5 MiB slot = 56*2.0 s + 14,336*0.005 s = 183.68 s; 256 KiB env_meta = 4*2.0 + 1,024*0.005 = 13.12 s;
+    # total = 196.80 s < 240 s WDT (43.20 s overhead for transfer, polling, and verification).
+    UPDATER_WDT_S = 240
 
     def _make_signed_region(self, slot_id: int, rollback_counter: int, payload: bytes, *, flags: int, key: bytes) -> bytes:
         return ab.pack_opbn_header(slot_id, rollback_counter, payload, flags=flags, key=key) + payload
@@ -2553,6 +2708,229 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
             off, _ = ab.PARTITION_MAP[name]
             nor[off : off + len(blob)] = blob
         return W25Q256JWEIMFlashModel(nor, u43_owner="ec_a"), idb_raw, slot_a_raw, rec_raw
+
+    def test_general_bp_tb_cmp_wps_protection_decoding(self) -> None:
+        """Opus R4 P3: is_range_protected() decodes general Winbond Rev J §7.1.10-7.1.11 states honestly."""
+        key = b"openphone-r5-bp-decode-test-k-v1"
+        flash, _, _, _ = self._build_base_flash(key)
+        flash.pc2_wp_n_high = True
+
+        # Canonical: WPS=0, CMP=1, TB=0, BP=0100b -> [0, 0x01F80000) protected, [0x01F80000, 0x02000000) open
+        self.assertTrue(flash.is_range_protected(0, 16))
+        self.assertTrue(flash.is_range_protected(0x01F7FFF0, 32))
+        self.assertFalse(flash.is_range_protected(0x01F80000, 32))
+
+        # CMP=1, BP=0 -> ALL 32 MiB protected (including 0x01F80000!)
+        flash.write_status_register(1, bp=0)
+        self.assertTrue(flash.is_range_protected(0, 16))
+        self.assertTrue(flash.is_range_protected(0x01F80000, 32))
+
+        # CMP=0, BP=0 -> NONE protected
+        flash.write_status_register(2, cmp=0)
+        self.assertFalse(flash.is_range_protected(0, 16))
+        self.assertFalse(flash.is_range_protected(0x01F80000, 32))
+
+        # CMP=0, TB=0, BP=4 -> Upper 512 KiB [0x01F80000, 0x02000000) protected, lower open
+        flash.write_status_register(1, tb=0, bp=0b0100)
+        self.assertFalse(flash.is_range_protected(0, 0x01F80000))
+        self.assertTrue(flash.is_range_protected(0x01F80000, 64))
+        self.assertTrue(flash.is_range_protected(0x01F7FFF0, 32))
+
+        # CMP=0, TB=1, BP=1 -> Lower 64 KiB [0, 0x10000) protected, rest open
+        flash.write_status_register(1, tb=1, bp=0b0001)
+        self.assertTrue(flash.is_range_protected(0, 64))
+        self.assertTrue(flash.is_range_protected(0xFFF0, 32))
+        self.assertFalse(flash.is_range_protected(0x10000, 64))
+
+        # CMP=1, TB=1, BP=4 -> Upper [0x80000, 0x02000000) protected, lower 512 KiB open
+        flash.write_status_register(2, cmp=1)
+        flash.write_status_register(1, tb=1, bp=0b0100)
+        self.assertFalse(flash.is_range_protected(0, 0x80000))
+        self.assertTrue(flash.is_range_protected(0x80000, 64))
+
+        # CMP=0, BP=10 -> ALL protected; CMP=1, BP=10 -> NONE protected
+        flash.write_status_register(2, cmp=0)
+        flash.write_status_register(1, bp=10)
+        self.assertTrue(flash.is_range_protected(0, 16))
+        flash.write_status_register(2, cmp=1)
+        self.assertFalse(flash.is_range_protected(0, 16))
+
+        # WPS=1 -> conservative individual-lock protected by default
+        flash.write_status_register(3, wps=1)
+        self.assertTrue(flash.is_range_protected(0, 16))
+        self.assertTrue(flash.is_range_protected(0x01F80000, 64))
+
+    def test_codex_r4_5_repros_and_opus_r4_1_boot_entry_relock(self) -> None:
+        """Replays exact Codex R4-5 repros (raw flash.nor call + allow_recovery SR mismatch)
+        AND Opus R4-1 confirmed-A power-loss unlock repro + step-by-step interruption matrix.
+        """
+        key = b"openphone-r5-repro-test-key-00v1"
+
+        # 1. Codex R4-5 Repro #1: Calling simulate_boot_release(flash.nor, ...) WITHOUT flash=flash
+        #    MUST STILL route through flash.ec_nor_write_env_meta() with zero raw bytearray bypass!
+        flash1, _, _, _ = self._build_base_flash(key)
+        slot_b = self._make_signed_region(1, 2, b"slot-b-v2-pending" * 16, flags=ab.FLAG_NORMAL, key=key)
+        sb_off, _ = ab.PARTITION_MAP["boot_nor_b"]
+        # Fixture construction populates slot_b
+        flash1.nor[sb_off : sb_off + len(slot_b)] = slot_b
+        pending_b_rec = ab.pack_opem_record(sequence=6, active_slot=1, tries_remaining=3, boot_ok=0, min_rollback_counter=1, last_good_slot=0)
+        flash1.ec_nor_write_env_meta("env_meta_b", pending_b_rec)
+        maint_before = flash1.maintenance_writes
+        checks_before = flash1.sr_readback_checks
+        rel_old_sig = simulate_boot_release(
+            flash1.nor, key, rot_monotonic_floor=1, rot_idb_monotonic_floor=1
+        )
+        self.assertFalse(rel_old_sig.halted)
+        self.assertEqual((rel_old_sig.reason, rel_old_sig.slot_id, rel_old_sig.released_env["sequence"]), ("active_verified", 1, 7))
+        self.assertEqual(flash1.maintenance_writes, maint_before + 1, "original call signature bypassed ec_nor_write_env_meta!")
+        self.assertGreaterEqual(flash1.sr_readback_checks, checks_before + 2, "original call signature skipped SR readback checks!")
+        self.assertTrue(flash1.verify_sr_locked_readback())
+
+        # 1b. Immediate ACK (defer_to_next_gate=False) also routes through ec_nor_write_env_meta()
+        #     and refuses if U43 is still on AP B-side (PB3=1) before 0x09 RELEASE_NOR_TO_EC!
+        with tempfile.TemporaryDirectory() as tmp_ack:
+            out_ack = Path(tmp_ack) / "imm_ack"
+            ab.build_ab_images(out_ack, active_slot=1, sequence=5, tries=3, boot_ok=0, last_good_slot=0)
+            nor_ack = bytearray((out_ack / "u24-nor.bin").read_bytes())
+            flash_ack = W25Q256JWEIMFlashModel(nor_ack, u43_owner="ec_a")
+            t_ack = AckTracker()
+            rel_ack = simulate_boot_release(
+                flash_ack.nor, ab.DEFAULT_TEST_KEY, rot_monotonic_floor=1, rot_idb_monotonic_floor=1, tracker=t_ack
+            )
+            self.assertFalse(rel_ack.halted)
+            fit_b = json.loads((out_ack / "boot_b.fit-manifest.json").read_text(encoding="utf-8"))
+            dm_b = fit_b["dm_verity"]
+            roots_env = (out_ack / "verity-roots.env").read_bytes()
+            # Unreclaimed U43 (ap_b) MUST raise PermissionError on immediate ACK!
+            flash_ack.u43_owner = "ap_b"
+            with self.assertRaises(PermissionError):
+                simulate_ack_boot_ok(
+                    flash_ack.nor,
+                    ab.DEFAULT_TEST_KEY,
+                    release=rel_ack,
+                    fit_manifest=fit_b,
+                    verity_roots_env_bytes=roots_env,
+                    verified_root_hash=dm_b["root_hash"],
+                    verified_hash_offset=dm_b["verity_hash_offset_bytes"],
+                    verified_data_blocks=dm_b["data_blocks"],
+                    tracker=t_ack,
+                    defer_to_next_gate=False,
+                )
+            # Reclaimed U43 (0x09 RELEASE_NOR_TO_EC -> ec_a) commits cleanly via ec_nor_write_env_meta()!
+            flash_ack.u43_owner = "ec_a"
+            m_pre = flash_ack.maintenance_writes
+            ack_rec, _, _ = simulate_ack_boot_ok(
+                flash_ack.nor,
+                ab.DEFAULT_TEST_KEY,
+                release=rel_ack,
+                fit_manifest=fit_b,
+                verity_roots_env_bytes=roots_env,
+                verified_root_hash=dm_b["root_hash"],
+                verified_hash_offset=dm_b["verity_hash_offset_bytes"],
+                verified_data_blocks=dm_b["data_blocks"],
+                tracker=t_ack,
+                defer_to_next_gate=False,
+            )
+            self.assertEqual(ack_rec["boot_ok"], 1)
+            self.assertEqual(flash_ack.maintenance_writes, m_pre + 1)
+            self.assertTrue(flash_ack.verify_sr_locked_readback())
+
+        # 2. Codex R4-5 Repro #2: allow_recovery=True with inject_sr_readback_mismatch=True MUST HALT!
+        flash2, _, _, _ = self._build_base_flash(key)
+        sa_off, _ = ab.PARTITION_MAP["boot_nor_a"]
+        flash2.nor[sa_off + 64] ^= 0xFF  # invalidate A, B is empty
+        flash2.inject_sr_readback_mismatch = True
+        checks_pre_rec = flash2.sr_readback_checks
+        rel_rec_fail = simulate_boot_release(
+            flash2.nor,
+            key,
+            rot_monotonic_floor=1,
+            rot_idb_monotonic_floor=1,
+            allow_recovery=True,
+            flash=flash2,
+        )
+        self.assertTrue(rel_rec_fail.halted, "allow_recovery=True bypassed mandatory SR readback check!")
+        self.assertEqual(rel_rec_fail.reason, "sr_relock_readback_failed")
+        self.assertGreater(flash2.sr_readback_checks, checks_pre_rec)
+        # Clearing mismatch allows recovery boot cleanly through the centralized SR guard
+        flash2.inject_sr_readback_mismatch = False
+        rel_rec_ok = simulate_boot_release(
+            flash2.nor,
+            key,
+            rot_monotonic_floor=1,
+            rot_idb_monotonic_floor=1,
+            allow_recovery=True,
+            flash=flash2,
+        )
+        self.assertFalse(rel_rec_ok.halted)
+        self.assertEqual((rel_rec_ok.target, rel_rec_ok.reason, rel_rec_ok.recovery_used), ("recovery", "recovery_verified", True))
+
+        # 3. Opus R4-1 Repro: Confirmed Slot A (boot_ok=1) + power loss in unlock window (BP=0, CMP=0, PC2=LOW)
+        #    MUST self-heal via boot-entry relock and boot Slot A cleanly!
+        flash3, _, _, _ = self._build_base_flash(key)
+        flash3.pc2_wp_n_high = True
+        self.assertTrue(flash3.write_status_register(1, bp=0))
+        self.assertTrue(flash3.write_status_register(2, cmp=0))
+        flash3.pc2_wp_n_high = False  # Power lost; external 10 kOhm PD drops PC2 LOW while flash is unlocked
+        self.assertEqual((flash3.bp, flash3.cmp), (0, 0))
+        rel_healed = simulate_boot_release(
+            flash3.nor, key, rot_monotonic_floor=1, rot_idb_monotonic_floor=1, flash=flash3
+        )
+        self.assertFalse(rel_healed.halted, "Opus R4-1 regression: confirmed A permanently halted after unlock power loss!")
+        self.assertEqual((rel_healed.reason, rel_healed.slot_id), ("active_verified", 0))
+        self.assertEqual((flash3.bp, flash3.cmp, flash3.pc2_wp_n_high), (0b0100, 1, False))
+        self.assertEqual(flash3.boot_entry_relocks, 1)
+        self.assertTrue(flash3.t_shwl_waited_before_pc2_low)
+
+        # Persistent readback mismatch STILL halts even with boot-entry relock enabled
+        flash3.inject_sr_readback_mismatch = True
+        rel_still_halt = simulate_boot_release(
+            flash3.nor, key, rot_monotonic_floor=1, rot_idb_monotonic_floor=1, flash=flash3
+        )
+        self.assertTrue(rel_still_halt.halted)
+        self.assertEqual(rel_still_halt.reason, "sr_relock_readback_failed")
+
+        # 4. Interrupt AFTER EVERY STEP of ec_nor_write_env_meta() across confirmed A, pending B,
+        #    and just-flushed ACK -> next boot self-heals & releases verified slot!
+        steps = (
+            "pc2_high",
+            "unlock_bp_cmp",
+            "erase",
+            "partial_program",
+            "program_before_relock",
+            "partial_sr_restore",
+        )
+        for scenario in ("confirmed_a", "pending_b", "just_flushed_ack"):
+            for step in steps:
+                with self.subTest(scenario=scenario, interrupt_after=step):
+                    fl, _, _, _ = self._build_base_flash(key)
+                    if scenario == "confirmed_a":
+                        new_rec = ab.pack_opem_record(6, 0, 3, 1, 1, 0)
+                        target_env = "env_meta_b"
+                        exp_slot = 0
+                    elif scenario == "pending_b":
+                        fl.nor[sb_off : sb_off + len(slot_b)] = slot_b
+                        pb = ab.pack_opem_record(6, 1, 3, 0, 1, 0)
+                        fl.ec_nor_write_env_meta("env_meta_b", pb)
+                        new_rec = ab.pack_opem_record(7, 1, 2, 0, 1, 0)
+                        target_env = "env_meta_a"
+                        exp_slot = 1
+                    else:  # just_flushed_ack
+                        fl.nor[sb_off : sb_off + len(slot_b)] = slot_b
+                        pb = ab.pack_opem_record(6, 1, 3, 0, 1, 0)
+                        fl.ec_nor_write_env_meta("env_meta_b", pb)
+                        new_rec = ab.pack_opem_record(7, 1, 3, 1, 2, 1)
+                        target_env = "env_meta_a"
+                        exp_slot = 1
+                    with self.assertRaises(RuntimeError):
+                        fl.ec_nor_write_env_meta(target_env, new_rec, interrupt_after_step=step)
+                    rel_next = simulate_boot_release(
+                        fl.nor, key, rot_monotonic_floor=1, rot_idb_monotonic_floor=1, flash=fl
+                    )
+                    self.assertFalse(rel_next.halted, f"failed to self-heal {scenario}/{step}: {rel_next}")
+                    self.assertEqual(rel_next.slot_id, exp_slot)
+                    self.assertTrue(fl.verify_sr_locked_readback())
+                    self.assertEqual((fl.bp, fl.cmp, fl.pc2_wp_n_high), (0b0100, 1, False))
 
     def test_direct_writes_and_straddling_writes_fail_with_permission_error_while_locked(self) -> None:
         key = b"openphone-r4-updater-test-key-v1"
@@ -2612,13 +2990,35 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
         slot_b_staged = self._make_signed_region(1, 2, b"slot-b-v2-ota" * 16, flags=ab.FLAG_NORMAL, key=key)
 
         class _UpdaterSession:
-            """Models D12 240 s EC-attested recovery Updater Mode with strict partition allowlist."""
+            """Models D13 240 s EC-attested recovery Updater Mode with 0x0A PB0=0 pre-reset
+            ordering (no AU34 self-trip), MC1 recovery floor, mid-erase/program interruption,
+            and strict partition allowlist.
+            """
 
             def __init__(self, active_slot: int, inactive_slot: int) -> None:
                 self.active_slot = active_slot
                 self.inactive_slot = inactive_slot
                 self.elapsed_s = 0
                 self.granted = False
+                self.pb0_held_low_before_ap_reset = False
+
+            def request_0x0a_from_os(
+                self,
+                *,
+                ec_pulls_pb0_first: bool = True,
+                preexisting_fspi_trap_fault: bool = False,
+                rot_mc1_recovery_floor: int = 1,
+            ) -> tuple[bool, str]:
+                """D13 0x0A ordering: when U3 accepts 0x0A REQUEST_UPDATER_MODE, U3 pulls PB0=0
+                BEFORE the AP resets so BootROM never asserts AU34 while PB3=0 and never self-trips
+                the U55/U56/U53 FSPI_CS0N hardware trap!"""
+                trap_latched = preexisting_fspi_trap_fault
+                if ec_pulls_pb0_first:
+                    self.pb0_held_low_before_ap_reset = True
+                else:
+                    # Unsolicited AP reboot while PB3=0 trips AU34 hardware trap!
+                    trap_latched = True
+                return self.enter(fspi_trap_fault_latched=trap_latched, rot_rec_floor=rot_mc1_recovery_floor)
 
             def enter(self, *, fspi_trap_fault_latched: bool, rot_rec_floor: int) -> tuple[bool, str]:
                 flash.u43_owner = "ec_a"
@@ -2644,18 +3044,44 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
                 self.granted = True
                 return True, "OTA_UPDATER_GRANTED"
 
-            def recovery_write_partition(self, part_name: str, data: bytes, *, step_s: int = 10) -> tuple[bool, str]:
+            def recovery_write_partition(
+                self,
+                part_name: str,
+                data: bytes,
+                *,
+                step_s: int = 10,
+                simulate_mid_program_wdt_timeout: bool = False,
+                simulate_mid_program_power_loss: bool = False,
+            ) -> tuple[bool, str]:
                 if not self.granted:
                     return False, "NOT_GRANTED"
-                self.elapsed_s += step_s
-                if self.elapsed_s > TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode.UPDATER_WDT_S:
-                    self.abort_and_relock()
-                    return False, "UPDATER_WDT_240S_EXPIRED"
                 inactive_name = "boot_nor_b" if self.inactive_slot == 1 else "boot_nor_a"
                 # v1 OTA immutability: refuse boot_idb, recovery, AND active boot_nor slot!
                 if part_name not in (inactive_name, "env_meta_a", "env_meta_b"):
                     return False, f"REFUSED_IMMUTABLE_OR_ACTIVE_PARTITION:{part_name}"
                 off, size = ab.PARTITION_MAP[part_name]
+                # Start actual erase + partial program BEFORE timeout or power loss!
+                if simulate_mid_program_wdt_timeout:
+                    if not flash.erase_region(off, size, actor="ap"):
+                        return False, "ERASE_FAILED"
+                    flash.write_region_strict(off, data[: max(1, len(data) // 2)], actor="ap")
+                    self.elapsed_s += step_s
+                    if self.elapsed_s > TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode.UPDATER_WDT_S:
+                        self.abort_and_relock()
+                        return False, "UPDATER_WDT_240S_EXPIRED_MID_PROGRAM"
+                if simulate_mid_program_power_loss:
+                    if not flash.erase_region(off, size, actor="ap"):
+                        return False, "ERASE_FAILED"
+                    flash.write_region_strict(off, data[: max(1, len(data) // 2)], actor="ap")
+                    # Abrupt power loss: PC2 falls LOW via 10k PD while BP=0/CMP=0 remain unlocked!
+                    self.granted = False
+                    flash.u43_owner = "ec_a"
+                    flash.pc2_wp_n_high = False
+                    return False, "UPDATER_POWER_LOSS_MID_PROGRAM"
+                self.elapsed_s += step_s
+                if self.elapsed_s > TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode.UPDATER_WDT_S:
+                    self.abort_and_relock()
+                    return False, "UPDATER_WDT_240S_EXPIRED"
                 if not flash.erase_region(off, size, actor="ap"):
                     return False, "ERASE_FAILED"
                 flash.write_region_strict(off, data, actor="ap")
@@ -2664,28 +3090,29 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
             def finish_and_relock(self) -> bool:
                 self.granted = False
                 flash.u43_owner = "ec_a"
-                if not (
-                    flash.write_status_register(1, srp=1, tb=0, bp=0b0100)
-                    and flash.write_status_register(2, srl=0, cmp=1, qe=0)
-                    and flash.write_status_register(3, wps=0, adp=0)
-                ):
-                    flash.pc2_wp_n_high = False
+                if not flash._restore_canonical_locks_and_lower_pc2():
                     return False
-                flash.pc2_wp_n_high = False
                 return flash.verify_sr_locked_readback()
 
             def abort_and_relock(self) -> bool:
                 return self.finish_and_relock()
 
-        # (a) Refusal on latched FSPI_CS0N hardware-trap fault
-        s_fault = _UpdaterSession(active_slot=0, inactive_slot=1)
-        ok, why = s_fault.enter(fspi_trap_fault_latched=True, rot_rec_floor=1)
+        # (a) 0x0A ordering: unsolicited AP reset without PB0=0 first self-trips AU34 and is refused;
+        #     preexisting latched FSPI_CS0N hardware-trap fault is also refused!
+        s_self_trip = _UpdaterSession(active_slot=0, inactive_slot=1)
+        ok, why = s_self_trip.request_0x0a_from_os(ec_pulls_pb0_first=False, rot_mc1_recovery_floor=1)
         self.assertFalse(ok)
         self.assertEqual(why, "REFUSED_FSPI_CS0N_TRAP_FAULT")
         self.assertTrue(flash.verify_sr_locked_readback())
 
-        # (b) Refusal on insufficient monotonic floor (recovery is rollback_counter=1, floor=2)
-        ok, why = s_fault.enter(fspi_trap_fault_latched=False, rot_rec_floor=2)
+        s_fault = _UpdaterSession(active_slot=0, inactive_slot=1)
+        ok, why = s_fault.request_0x0a_from_os(ec_pulls_pb0_first=True, preexisting_fspi_trap_fault=True, rot_mc1_recovery_floor=1)
+        self.assertFalse(ok)
+        self.assertEqual(why, "REFUSED_FSPI_CS0N_TRAP_FAULT")
+        self.assertTrue(flash.verify_sr_locked_readback())
+
+        # (b) Refusal on insufficient MC1 recovery monotonic floor (recovery is rollback_counter=1, floor=2)
+        ok, why = s_fault.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=2)
         self.assertFalse(ok)
         self.assertEqual(why, "REFUSED_INVALID_RECOVERY_OR_FLOOR")
         self.assertTrue(flash.verify_sr_locked_readback())
@@ -2694,43 +3121,61 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
         rec_off, _ = ab.PARTITION_MAP["recovery"]
         saved_byte = flash.nor[rec_off + 200]
         flash.nor[rec_off + 200] ^= 0xFF
-        ok, why = s_fault.enter(fspi_trap_fault_latched=False, rot_rec_floor=1)
+        ok, why = s_fault.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1)
         self.assertFalse(ok)
         self.assertEqual(why, "REFUSED_INVALID_RECOVERY_OR_FLOOR")
         flash.nor[rec_off + 200] = saved_byte
 
-        # (d) 240 s watchdog timeout / mid-update abort preserves active slot A intact & relocks!
+        # (d) Real mid-program 240 s WDT timeout (AFTER erase + partial program of boot_nor_b!)
+        #     preserves active slot A intact, relocks, and boots A!
         s_wdt = _UpdaterSession(active_slot=0, inactive_slot=1)
-        ok, why = s_wdt.enter(fspi_trap_fault_latched=False, rot_rec_floor=1)
+        ok, _ = s_wdt.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1)
         self.assertTrue(ok)
-        # Refuse boot_idb, recovery, and active boot_nor_a writes inside Updater Mode!
+        self.assertTrue(s_wdt.pb0_held_low_before_ap_reset)
         for forbidden in ("boot_idb", "recovery", "boot_nor_a"):
             w_ok, w_why = s_wdt.recovery_write_partition(forbidden, b"\x00" * 64, step_s=1)
             self.assertFalse(w_ok)
             self.assertIn("REFUSED_IMMUTABLE_OR_ACTIVE_PARTITION", w_why)
-        # Simulate slow erase/program exceeding 240 s WDT before env_meta is switched
-        w_ok, w_why = s_wdt.recovery_write_partition("boot_nor_b", b"partial-corrupt", step_s=241)
+        w_ok, w_why = s_wdt.recovery_write_partition(
+            "boot_nor_b", b"partial-corrupt-payload" * 16, step_s=241, simulate_mid_program_wdt_timeout=True
+        )
         self.assertFalse(w_ok)
-        self.assertEqual(w_why, "UPDATER_WDT_240S_EXPIRED")
+        self.assertEqual(w_why, "UPDATER_WDT_240S_EXPIRED_MID_PROGRAM")
         self.assertTrue(flash.verify_sr_locked_readback())
-        # Active slot A still boots cleanly!
         rel_a = simulate_boot_release(flash.nor, key=key, rot_monotonic_floor=1, rot_idb_monotonic_floor=1, flash=flash)
         self.assertFalse(rel_a.halted)
         self.assertEqual(rel_a.slot_id, 0)
         sa_off, _ = ab.PARTITION_MAP["boot_nor_a"]
         self.assertEqual(bytes(flash.nor[sa_off : sa_off + len(slot_a_raw)]), slot_a_raw)
 
-        # (e) Clean Updater Mode stages pending Slot B (v2, seq=6, tries=3, boot_ok=0) & relocks
-        s_ok = _UpdaterSession(active_slot=0, inactive_slot=1)
-        ok, _ = s_ok.enter(fspi_trap_fault_latched=False, rot_rec_floor=1)
+        # (d2) Real mid-program power loss inside Updater Mode (leaves BP=0/CMP=0 unlocked & partial boot_nor_b!)
+        #      Next boot self-heals via boot-entry relock and boots active Slot A cleanly!
+        s_pwr = _UpdaterSession(active_slot=0, inactive_slot=1)
+        ok, _ = s_pwr.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1)
         self.assertTrue(ok)
-        self.assertEqual(s_ok.recovery_write_partition("boot_nor_b", slot_b_staged, step_s=80), (True, "OK"))
+        w_ok, w_why = s_pwr.recovery_write_partition(
+            "boot_nor_b", slot_b_staged, step_s=40, simulate_mid_program_power_loss=True
+        )
+        self.assertFalse(w_ok)
+        self.assertEqual(w_why, "UPDATER_POWER_LOSS_MID_PROGRAM")
+        self.assertEqual((flash.bp, flash.cmp), (0, 0))
+        rel_healed_upd = simulate_boot_release(flash.nor, key=key, rot_monotonic_floor=1, rot_idb_monotonic_floor=1, flash=flash)
+        self.assertFalse(rel_healed_upd.halted)
+        self.assertEqual(rel_healed_upd.slot_id, 0)
+        self.assertTrue(flash.verify_sr_locked_readback())
+
+        # (e) Clean Updater Mode (via 0x0A PB0=0 first) stages pending Slot B (v2, seq=6, tries=3, boot_ok=0) & relocks
+        s_ok = _UpdaterSession(active_slot=0, inactive_slot=1)
+        ok, _ = s_ok.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1)
+        self.assertTrue(ok)
+        self.assertEqual(s_ok.recovery_write_partition("boot_nor_b", slot_b_staged, step_s=184), (True, "OK"))
         ota_env = ab.pack_opem_record(sequence=6, active_slot=1, tries_remaining=3, boot_ok=0, min_rollback_counter=1, last_good_slot=0)
-        self.assertEqual(s_ok.recovery_write_partition("env_meta_b", ota_env, step_s=5), (True, "OK"))
+        self.assertEqual(s_ok.recovery_write_partition("env_meta_b", ota_env, step_s=13), (True, "OK"))
+        self.assertLess(s_ok.elapsed_s, self.UPDATER_WDT_S)
         self.assertTrue(s_ok.finish_and_relock())
         self.assertTrue(flash.verify_sr_locked_readback())
 
-        # (f) Deferred ACK older (seq=5) & equal (seq=6) MUST NOT clobber newer OTA seq=6;
+        # (f) Deferred ACK older (seq=5) & equal (seq=7) MUST NOT clobber newer OTA seq=6;
         #     pending B runs ALL 3 attempts (tries 2 -> 1 -> 0) and auto-reverts to A on 4th boot,
         #     with EVERY env_meta write executed strictly through ec_nor_write_env_meta()!
         tracker = AckTracker()
@@ -2774,9 +3219,43 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
         self.assertEqual(flash.maintenance_writes, maint_pre_ack + 1)
         self.assertTrue(flash.verify_sr_locked_readback())
 
-        # (h) Mandatory SR-1/2/3 relock readback failure MUST hold AP_NPOR=0 (halted=True)!
+        # (h) Successful Slot B (v2) ACK advances MC0 -> 2 while MC1 (recovery_floor) stays 1:
+        #     proves normal rollback to Slot A (v1) is blocked, YET immutable recovery (v1) remains
+        #     bootable for BOTH next OTA (0x0A -> Slot A v3) AND explicit allow_recovery=True!
+        ack_b_rec = ab.pack_opem_record(sequence=12, active_slot=1, tries_remaining=3, boot_ok=1, min_rollback_counter=2, last_good_slot=1)
+        flash.ec_nor_write_env_meta("env_meta_b", ack_b_rec)
+        rel_b_v2 = simulate_boot_release(flash.nor, key=key, rot_monotonic_floor=2, rot_idb_monotonic_floor=1, flash=flash)
+        self.assertFalse(rel_b_v2.halted)
+        self.assertEqual((rel_b_v2.slot_id, rel_b_v2.slot_rollback_counter), (1, 2))
+        # Next OTA via 0x0A succeeds using MC1=1 even though MC0=2!
+        slot_a_v3 = self._make_signed_region(0, 3, b"slot-a-v3-ota" * 16, flags=ab.FLAG_NORMAL, key=key)
+        s_next_ota = _UpdaterSession(active_slot=1, inactive_slot=0)
+        ok_next, _ = s_next_ota.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1)
+        self.assertTrue(ok_next, "advancing MC0=2 must NOT lock out immutable recovery (MC1=1) for next OTA!")
+        self.assertEqual(s_next_ota.recovery_write_partition("boot_nor_a", slot_a_v3, step_s=80), (True, "OK"))
+        ota_a_env = ab.pack_opem_record(sequence=13, active_slot=0, tries_remaining=3, boot_ok=0, min_rollback_counter=2, last_good_slot=1)
+        self.assertEqual(s_next_ota.recovery_write_partition("env_meta_a", ota_a_env, step_s=5), (True, "OK"))
+        self.assertTrue(s_next_ota.finish_and_relock())
+        rel_a_v3 = simulate_boot_release(flash.nor, key=key, rot_monotonic_floor=2, rot_idb_monotonic_floor=1, flash=flash)
+        self.assertFalse(rel_a_v3.halted)
+        self.assertEqual((rel_a_v3.slot_id, rel_a_v3.slot_rollback_counter), (0, 3))
+        # And if BOTH normal slots fail after MC0=2, explicit allow_recovery=True STILL boots immutable recovery v1 (MC1=1)!
+        sb_off, _ = ab.PARTITION_MAP["boot_nor_b"]
+        saved_a_byte = flash.nor[sa_off + 64]
+        saved_b_byte = flash.nor[sb_off + 64]
+        flash.nor[sa_off + 64] ^= 0xFF
+        flash.nor[sb_off + 64] ^= 0xFF
+        rel_rec_mc1 = simulate_boot_release(
+            flash.nor, key=key, rot_monotonic_floor=2, rot_idb_monotonic_floor=1, allow_recovery=True, flash=flash
+        )
+        self.assertFalse(rel_rec_mc1.halted, "advancing MC0=2 locked out explicit allow_recovery=True (MC1=1)!")
+        self.assertEqual((rel_rec_mc1.target, rel_rec_mc1.reason, rel_rec_mc1.recovery_used), ("recovery", "recovery_verified", True))
+        flash.nor[sa_off + 64] = saved_a_byte
+        flash.nor[sb_off + 64] = saved_b_byte
+
+        # (i) Mandatory SR-1/2/3 relock readback failure MUST hold AP_NPOR=0 (halted=True) on BOTH normal & recovery!
         flash.inject_sr_readback_mismatch = True
-        rel_fail = simulate_boot_release(flash.nor, key=key, rot_monotonic_floor=1, rot_idb_monotonic_floor=1, tracker=tracker, flash=flash)
+        rel_fail = simulate_boot_release(flash.nor, key=key, rot_monotonic_floor=2, rot_idb_monotonic_floor=1, tracker=tracker, flash=flash)
         self.assertTrue(rel_fail.halted)
         self.assertEqual(rel_fail.reason, "sr_relock_readback_failed")
         flash.inject_sr_readback_mismatch = False

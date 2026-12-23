@@ -1032,19 +1032,51 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
     trap_doc = ars.get("runtime_u43_reclaim_and_fspi_cs0n_hardware_trap", {})
     reclaim_doc = trap_doc.get("runtime_u43_reclaim", {})
     bl31_doc = trap_doc.get("bl31_reset_policy", {})
+    stages = trap_doc.get("stage_propagation_delays_ns_85c", {})
+    s_u55 = float(stages.get("u55_1g32_ns", 0.0))
+    s_u56 = float(stages.get("u56_1g08_ns", 0.0))
+    s_u53 = float(stages.get("u53_1g74_clr_to_q_ns", 0.0))
+    s_u18 = float(stages.get("u18_1g08_ns", 0.0))
+    calc_to_q = round(s_u55 + s_u56 + s_u53, 3)
+    calc_to_npor = round(calc_to_q + s_u18, 3)
+    calc_pmic = round(s_u56 + s_u53 + s_u18, 3)
+    require(
+        s_u55 >= 7.2
+        and s_u56 >= 7.2
+        and s_u53 >= 12.9
+        and s_u18 >= 7.2
+        and abs(calc_to_q - float(stages.get("total_to_u53_q_ns", -1.0))) < 1e-3
+        and abs(calc_to_npor - float(stages.get("total_to_ap_npor_ns", -1.0))) < 1e-3
+        and abs(calc_pmic - float(stages.get("pmic_resetb_to_ap_npor_ns", -1.0))) < 1e-3
+        and abs(calc_to_npor - float(trap_doc.get("hardware_latch_propagation_ns_max", -1.0))) < 1e-3
+        and abs(calc_to_q - float(trap_doc.get("hardware_latch_to_u53_q_ns_max", -1.0))) < 1e-3,
+        f"Codex R4-4 4-stage reset sum invalid or incomplete (expected U55+U56+U53+U18={calc_to_npor} ns, to Q={calc_to_q} ns): {stages}",
+    )
+    windows = trap_doc.get("u43_ownership_windows", {})
+    require(
+        {"window_1_early_boot", "window_2_updater_grant", "window_3_runtime_userspace"}.issubset(windows.keys())
+        and "switch_root" in str(reclaim_doc.get("linux_fspi_unbind_policy", ""))
+        and "FSPI" in str(reclaim_doc.get("linux_fspi_unbind_policy", "")),
+        f"Codex R4-4 missing 3 U43 ownership windows or Linux FSPI unbind policy: {sorted(windows.keys())}",
+    )
     require(
         reclaim_doc.get("opcode_hex") == "0x09"
         and reclaim_doc.get("opcode_name") == "RELEASE_NOR_TO_EC"
         and trap_doc.get("u55_fspi_trap_or", {}).get("mpn") == "SN74LVC1G32DBVR"
         and trap_doc.get("u56_rst_clr_and", {}).get("mpn") == "SN74LVC1G08DBVR"
-        and float(trap_doc.get("hardware_latch_propagation_ns_max", 999.0)) <= 25.0
         and float(trap_doc.get("isr_latency_dependency_us", 999.0)) == 0.0
         and "0x0C10" in str(trap_doc.get("reset_domain_citation", ""))
         and "0x0C0C" in str(trap_doc.get("reset_domain_citation", ""))
         and "0x0C10" in str(bl31_doc.get("cru_glb_rst_con_offset", ""))
         and "0x0C0C" in str(bl31_doc.get("cru_glb_srst_snd_offset", ""))
-        and "SGRF" in str(bl31_doc.get("sgrf_secure_firewall", "")),
-        f"D12 runtime U43 reclaim / U55+U56 FSPI_CS0N trap / BL31 CRU_GLB_RST_CON citation incomplete: {trap_doc}",
+        and int(bl31_doc.get("wdt_select_bit", -1)) == 11
+        and int(bl31_doc.get("wdt_enable_bit", -1)) == 6
+        and int(bl31_doc.get("tsadc_select_bit", -1)) == 0
+        and int(bl31_doc.get("tsadc_enable_bit", -1)) == 1
+        and "sgrf_secure_firewall" not in bl31_doc
+        and "root-reachable" in str(bl31_doc.get("snd_reachability_disclosure", ""))
+        and "SARADC_IN0_BOOT" in str(trap_doc.get("saradc_boot_strap_and_rom_order_disclosure", "")),
+        f"D13 runtime U43 reclaim / U55+U56+U53+U18 trap / BL31 0x0C10 bits (11,6,0,1) incomplete: {bl31_doc}",
     )
     wp = ars.get("u24_wp_n_structural_lock", {})
     require(
@@ -1053,6 +1085,15 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
         and wp.get("u3_pin_name") == "PC2"
         and wp.get("pull") == "ext_10k_pd_to_gnd",
         f"O2 structural U24_WP_N lock missing or invalid (expected W25Q256JWEIM + U3.PC2 pin 10 + ext_10k_pd_to_gnd): {wp}",
+    )
+    relock = wp.get("boot_entry_relock_protocol", {})
+    require(
+        relock.get("t_shwl_before_pc2_low") is True
+        and float(relock.get("t_w_max_ms", 999.0)) <= 30.0
+        and float(relock.get("t_shwl_min_ns", 0.0)) >= 100.0
+        and "allow_recovery" in str(relock.get("centralized_release_guard", ""))
+        and "MC1" in str(relock.get("recovery_floor_separation", "")),
+        f"Opus R4-1 / Codex R4-5 boot_entry_relock_protocol missing or incomplete: {relock}",
     )
     maint = wp.get("ec_trusted_maintenance_window_env_meta", {})
     require(
@@ -1064,15 +1105,26 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
         f"Critic R3-5 Trusted EC Maintenance Window (ec_nor_write_env_meta) missing or incomplete: {maint}",
     )
     upd = wp.get("ota_mediation_updater_mode", {})
+    tpp_ms = float(upd.get("tpp_max_ms", 0.0))
+    calc_slot_s = round(56 * 2.0 + 14336 * (tpp_ms / 1000.0), 2)
+    calc_env_s = round(4 * 2.0 + 1024 * (tpp_ms / 1000.0), 2)
+    calc_tot_s = round(calc_slot_s + calc_env_s, 2)
     require(
         upd.get("mode_name") == "EC_ATTESTED_RECOVERY_UPDATER_MODE"
         and int(upd.get("updater_watchdog_s", 0)) >= 240
+        and tpp_ms >= 5.0
+        and abs(calc_slot_s - float(upd.get("slot_3v5_mib_worst_case_s", -1.0))) < 1e-2
+        and abs(calc_env_s - float(upd.get("env_meta_256_kib_worst_case_s", -1.0))) < 1e-2
+        and abs(calc_tot_s - float(upd.get("total_erase_program_worst_case_s", -1.0))) < 1e-2
+        and calc_tot_s < int(upd.get("updater_watchdog_s", 0))
         and "REQUEST_UPDATER_MODE" in str(upd.get("step_1_stage", ""))
+        and "PB0=0" in str(upd.get("step_1_stage", ""))
         and "FSPI_CS0N" in str(upd.get("step_2_ec_verify_and_grant", ""))
+        and "MC1" in str(upd.get("step_2_ec_verify_and_grant", ""))
         and "FINISH_UPDATER_REBOOT" in str(upd.get("step_3_recovery_write", ""))
         and "PC2=LOW" in str(upd.get("step_4_ec_relock_and_reverify", ""))
         and "readback" in str(upd.get("step_4_ec_relock_and_reverify", "")).lower(),
-        f"EC-attested recovery Updater Mode missing, < 240 s WDT, or missing SR readback: {upd}",
+        f"EC-attested recovery Updater Mode missing, < 240 s WDT, wrong tPP=5ms math ({calc_tot_s}s), or missing PB0=0 pre-reset ordering: {upd}",
     )
     require(
         any(
@@ -1105,7 +1157,7 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
         f"ap_reset_sense_wiring missing enumerated 6-vector reset rows: {sorted(required_vectors - vec_names)}",
     )
 
-    # 2. R3-2 + R3-3 + R2-5: U9.PG <= U9.VCC + 0.3V, U49 -> U48 (SLVSD76C 45/60R) -> U54 (TPS3808G15 >=180ms) -> U52 (1G08) & U50 (1G00) -> U46 (1G32), U51 TPS7A5201RPSR Slot-3 Kelvin sense
+    # 2. R4-2 + R4-3 + R2-5: U9.PG <= U9.VCC + 0.3V, Schmitt U49(1G97) -> U48(SLVSD76C) & U54.MR_N(pin3) -> Schmitt U52(1G97) & U50(1G98) -> U46(1G32), U51 TPS7A5201RPSR Slot-3 >= 1.0 ms lead + D6 BAT54
     u46 = instances.get("security.bb_ri_gate.U46")
     require(
         u46 is not None and u46.get("mpn") == "SN74LVC1G32DBVR",
@@ -1113,23 +1165,28 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
     )
     u49 = instances.get("security.bb_pg_gate.U49")
     require(
-        u49 is not None and u49.get("mpn") == "SN74LVC1G08DBVR",
-        f"Missing or wrong U49 PG gate (expected SN74LVC1G08DBVR): {u49}",
+        u49 is not None and u49.get("mpn") == "SN74LVC1G97DBVR",
+        f"Missing or wrong U49 Schmitt PG gate (expected SN74LVC1G97DBVR): {u49}",
     )
     u50 = instances.get("security.bb_pg_inv.U50")
     require(
-        u50 is not None and u50.get("mpn") == "SN74LVC1G00DBVR",
-        f"Missing or wrong U50 zero-glitch NAND gate (expected SN74LVC1G00DBVR): {u50}",
+        u50 is not None and u50.get("mpn") == "SN74LVC1G98DBVR",
+        f"Missing or wrong U50 Schmitt zero-glitch NAND gate (expected SN74LVC1G98DBVR): {u50}",
     )
     u51 = instances.get("power.usb3_ldo_0v85.U51")
     require(
         u51 is not None and u51.get("mpn") == "TPS7A5201RPSR",
         f"Missing or wrong U51 J36 Slot-3 LDO (expected TPS7A5201RPSR): {u51}",
     )
+    d6_clamp = instances.get("power.usb3_clamp.D6")
+    require(
+        d6_clamp is not None and d6_clamp.get("mpn") == "BAT54",
+        f"Missing or wrong D6 BAT54 Schottky reverse-current clamp (J36 -> 1V8_AON): {d6_clamp}",
+    )
     u52 = instances.get("security.bb_pwr_off_buf.U52")
     require(
-        u52 is not None and u52.get("mpn") == "SN74LVC1G08DBVR",
-        f"Missing or wrong U52 M.2 pin 6 hardware-Tpr AND gate (expected SN74LVC1G08DBVR): {u52}",
+        u52 is not None and u52.get("mpn") == "SN74LVC1G97DBVR",
+        f"Missing or wrong U52 M.2 pin 6 Schmitt hardware-Tpr AND gate (expected SN74LVC1G97DBVR): {u52}",
     )
     u54 = instances.get("security.bb_tpr_sup.U54")
     require(
@@ -1151,20 +1208,33 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
     pg_ratio = r_pg_pd / (r_pg_pu + r_pg_pd)
     require(
         pg_ratio <= 1.0
-        and (3.0 * pg_ratio) >= 1.27
+        and (3.0 * pg_ratio) >= 1.56
         and (5.45 * pg_ratio) <= 5.5
         and abs(pg_ratio - float(pg_net.get("divider_ratio", -1.0))) < 1e-3,
-        f"U9.PG divider ratio {pg_ratio:.4f} violates SLVSH28A V_PG<=VCC or SN74LVC1G08 VIH/VI_max",
+        f"U9.PG divider ratio {pg_ratio:.4f} violates SLVSH28A V_PG<=VCC or SN74LVC1G97 Schmitt VT+/VI_max",
     )
     u54_doc = u46_doc.get("u54_tpr_supervisor", {})
+    u49_doc = u46_doc.get("u49_pg_gate", {})
+    u50_doc = u46_doc.get("u50_pg_inverter", {})
+    u52_doc = u46_doc.get("u52_pin6_buffer", {})
+    aon_q = u54_doc.get("aon_1v8_off_state_quiescent_budget", {})
+    calc_u49_u50_85 = round(float(u49_doc.get("t_pd_max_85c_ns", 0.0)) + float(u50_doc.get("t_pd_max_85c_ns", 0.0)), 2)
+    calc_u49_u50_125 = round(float(u49_doc.get("t_pd_max_125c_ns", 0.0)) + float(u50_doc.get("t_pd_max_125c_ns", 0.0)), 2)
     require(
         u46_doc.get("u46_mpn") == "SN74LVC1G32DBVR"
-        and u46_doc.get("u49_pg_gate", {}).get("mpn") == "SN74LVC1G08DBVR"
-        and u46_doc.get("u50_pg_inverter", {}).get("mpn") == "SN74LVC1G00DBVR"
-        and u46_doc.get("u52_pin6_buffer", {}).get("mpn") == "SN74LVC1G08DBVR"
+        and u49_doc.get("mpn") == "SN74LVC1G97DBVR"
+        and u50_doc.get("mpn") == "SN74LVC1G98DBVR"
+        and u52_doc.get("mpn") == "SN74LVC1G97DBVR"
         and u54_doc.get("mpn") == "TPS3808G15DBVR"
-        and float(u54_doc.get("t_d_min_ms", 0.0)) >= 180.0,
-        f"u46_wake_and_u48_vdd_bb_1v8_sw missing U49/U54(>=180ms)/U50(1G00)/U52(1G08)/U46 chain: {u46_doc.keys()}",
+        and u54_doc.get("mr_n_wired_to") == "U49.Y (BB_PWR_GOOD_SW)"
+        and int(u54_doc.get("mr_n_pin_number_dbv", 0)) == 3
+        and float(u54_doc.get("t_d_min_ms", 0.0)) >= 180.0
+        and abs(calc_u49_u50_85 - 28.8) < 1e-2
+        and abs(calc_u49_u50_125 - 32.8) < 1e-2
+        and abs(float(u46_doc.get("u49_plus_u50_prop_delay_85c_ns", 0.0)) - calc_u49_u50_85) < 1e-2
+        and float(aon_q.get("u54_i_mr_typ_ua_at_1v80", 0.0)) == 20.0
+        and float(aon_q.get("u54_i_mr_max_ua_at_1v854", 0.0)) >= 26.4,
+        f"Codex R4-2 U49(1G97)/U50(1G98)/U52(1G97)/U54(MR_N<-U49.Y, pin3, I_MR) chain incomplete: {u54_doc}",
     )
     qod = u46_doc.get("u48_qod_spec", {})
     require(
@@ -1236,9 +1306,10 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
             and p.get("mux_mode") == "EXTI11_IN"
             for p in pinmux
         )
-        and any(p.get("pad_id") == "U54_RESET_N_U52_B_BB_TPR_ELAPSED_H" and p.get("peripheral") == "security.bb_pwr_off_buf.U52" for p in pinmux)
-        and any(p.get("pad_id") == "U54_RESET_N_U50_B_BB_TPR_ELAPSED_H" and p.get("peripheral") == "security.bb_pg_inv.U50" for p in pinmux),
-        "U48.ON must be PG-gated via U49 and U54.RESET_N must feed U52.B & U50.B",
+        and any(p.get("pad_id") == "U49_Y_U54_MR_N_BB_PWR_GOOD_SW" and p.get("peripheral") == "security.bb_tpr_sup.U54" and p.get("signal") == "MR_N" for p in pinmux)
+        and any(p.get("pad_id") == "U54_RESET_N_U52_C_BB_TPR_ELAPSED_H" and p.get("peripheral") == "security.bb_pwr_off_buf.U52" and p.get("signal") == "C" for p in pinmux)
+        and any(p.get("pad_id") == "U54_RESET_N_U50_C_BB_TPR_ELAPSED_H" and p.get("peripheral") == "security.bb_pg_inv.U50" and p.get("signal") == "C" for p in pinmux),
+        "U48.ON must be PG-gated via U49, U49.Y must wire directly to U54.MR_N, and U54.RESET_N must feed Schmitt U52.C & U50.C",
     )
 
     u47 = instances.get("security.usb3_iso.U47")
@@ -1281,13 +1352,33 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
         and float(vdd_u3_0v85.get("v_tol_pct", 9.9)) <= 2.0,
         f"J36 VDD_USB3_PHY_0V85 must be sourced by power.usb3_ldo_0v85.U51 with max_ir_drop_pct <= 0.45 & v_tol_pct <= 2.0: {vdd_u3_0v85}",
     )
-    # Sequencing edge for VDD_USB3_PHY_0V85 MUST originate from Slot <= 3 (1V8_AON), NEVER VDD_3V3_IO (Slot 5)!
+    # Sequencing edges: J36 from 1V8_AON (Slot 3) must settle >= 1.0 ms BEFORE BOTH H34 (Slot 5) AND VDD_3V3_IO (Slot 5)!
     j36_edges = [se for se in seq_edges if se.get("to_rail") == "VDD_USB3_PHY_0V85"]
+    h34_edges = [se for se in seq_edges if se.get("to_rail") == "VDD_USB3_PHY_1V8" and se.get("from_rail") == "1V8_AON"]
     require(
         len(j36_edges) >= 1 and all(se.get("from_rail") in {"1V8_AON", "VDD_LOGIC_0V75"} for se in j36_edges),
         f"Challenger R3-3: VDD_USB3_PHY_0V85 sequencing edge must originate from Slot <= 3 (1V8_AON), not VDD_3V3_IO: {j36_edges}",
     )
+    require(len(h34_edges) == 1, f"Missing 1V8_AON -> VDD_USB3_PHY_1V8 sequencing edge: {h34_edges}")
+    j36_delay_ms = float(j36_edges[0].get("delay_ms", 99.0))
+    h34_delay_ms = float(h34_edges[0].get("delay_ms", 0.0))
+    # Compute cumulative delay from 1V8_AON -> VDD_3V3_IO (via VDD_CAM_1V2_PRE or direct)
+    cam1v2_delay = next((float(se.get("delay_ms", 0.0)) for se in seq_edges if se.get("from_rail") == "1V8_AON" and se.get("to_rail") == "VDD_CAM_1V2_PRE"), 0.0)
+    io3v3_step = next((float(se.get("delay_ms", 0.0)) for se in seq_edges if se.get("from_rail") == "VDD_CAM_1V2_PRE" and se.get("to_rail") == "VDD_3V3_IO"), 0.0)
+    io3v3_from_aon_ms = cam1v2_delay + io3v3_step
+    require(
+        (h34_delay_ms - j36_delay_ms) >= 1.0 - 1e-6
+        and (io3v3_from_aon_ms - j36_delay_ms) >= 1.0 - 1e-6,
+        f"Codex R4-3 J36 startup lead < 1.0 ms: H34({h34_delay_ms} ms)-J36({j36_delay_ms} ms)={h34_delay_ms-j36_delay_ms:.2f} ms, 3V3_IO({io3v3_from_aon_ms} ms)-J36={io3v3_from_aon_ms-j36_delay_ms:.2f} ms",
+    )
     j36_doc = u47_doc.get("phy_power_rails", {}).get("J36_PCIE20_SATA30_USB30_2_AVDD_0V85", {})
+    clamp_doc = j36_doc.get("reverse_current_schottky_clamp", {})
+    require(
+        clamp_doc.get("mpn") == "BAT54"
+        and clamp_doc.get("refdes") == "D6"
+        and float(clamp_doc.get("vf_max_v", 9.9)) <= 0.30,
+        f"Codex R4-3 missing D6 BAT54 Schottky clamp (V_F <= 0.30 V) from J36 -> 1V8_AON: {clamp_doc}",
+    )
     j36_fb = j36_doc.get("fb_divider", {})
     u51_r1 = float(j36_fb.get("r1_ohm", 0.0))
     u51_r2 = float(j36_fb.get("r2_ohm", 0.0))
@@ -1471,63 +1562,6 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
         f"U9 EN/UVLO recomputed corners ON={[calc_on_min, calc_on_typ, calc_on_max]} OFF={[calc_off_min, calc_off_typ, calc_off_max]} invalid or <= 3.00 V VIN_min",
     )
 
-    # Recompute FULL R_cell + both-FB-corners battery & USB-PD matrix!
-    matrix = pwr.get("operating_charging_supplement_matrix", [])
-    require(isinstance(matrix, list) and len(matrix) >= 20, f"operating_charging_supplement_matrix too small: {len(matrix)}")
-    temps_seen: set[int] = set()
-    for row in matrix:
-        cid = row.get("case_id", "<unnamed>")
-        require("r_cell_mohm" in row and row["r_cell_mohm"] is not None, f"Matrix row {cid} missing explicit r_cell_mohm")
-        r_cell = float(row["r_cell_mohm"])
-        r_path = float(row.get("r_path_mohm", 34.0))
-        vocv = float(row["vbat_ocv_v"])
-        isys = float(row["i_sys_a"])
-        iout = float(row["i_out_a"])
-        eta_r = float(row.get("eta", 0.90))
-        require(float(row.get("i_wifi_a", 0.0)) >= 0.5, f"Matrix row {cid} missing full 0.5 A Wi-Fi co-load")
-        require(eta_r <= 0.90 + 1e-6, f"Matrix row {cid} eta={eta_r} must be <= conservative 0.90")
-        temps_seen.add(int(row["temp_c"]))
-        r_tot = (r_cell + r_path) / 1000.0
-        if row.get("mode") == "battery_only":
-            def _solve_b(vout_val: float) -> tuple[float, float]:
-                p_in = vout_val * iout / eta_r
-                b = vocv - r_tot * isys
-                disc = b * b - 4.0 * r_tot * p_in
-                require(disc >= 0.0, f"Matrix row {cid} voltage collapse at Vout={vout_val}")
-                vsys_v = (b + math.sqrt(disc)) / 2.0
-                return vsys_v, isys + (p_in / vsys_v)
-            c_vh, c_ibh = _solve_b(calc_fb_hi)
-            c_vl, _ = _solve_b(calc_fb_lo)
-        else:
-            vreg = float(row["vsys_reg_v"])
-            ibuck = float(row.get("i_buck_max_a", 5.0))
-            def _solve_pd(vout_val: float) -> tuple[float, float]:
-                p_in = vout_val * iout / eta_r
-                if isys + p_in / vreg <= ibuck:
-                    return vreg, 0.0
-                b = vocv - r_tot * (isys - ibuck)
-                disc = b * b - 4.0 * r_tot * p_in
-                require(disc >= 0.0, f"Matrix row {cid} PD-supplement collapse at Vout={vout_val}")
-                vsys_v = (b + math.sqrt(disc)) / 2.0
-                return vsys_v, max(0.0, isys + (p_in / vsys_v) - ibuck)
-            c_vh, c_ibh = _solve_pd(calc_fb_hi)
-            c_vl, _ = _solve_pd(calc_fb_lo)
-        require(
-            abs(c_vh - float(row["vsys_vout_hi_v"])) < 2e-3
-            and abs(c_vl - float(row["vsys_vout_lo_v"])) < 2e-3
-            and abs(c_ibh - float(row["i_bat_vout_hi_a"])) < 3e-3,
-            f"Matrix row {cid} declared numbers diverge from recomputed quadratic: calc=({c_vl:.4f}, {c_vh:.4f}, {c_ibh:.3f}) vs row={row}",
-        )
-        if row.get("permitted"):
-            i_lim = float(row.get("i_bat_limit_a", 6.0))
-            max_allowed_i = 7.65 if iout >= 4.0 else 6.00
-            require(
-                c_vh >= calc_off_max + 0.050 - 1e-4
-                and c_ibh <= min(i_lim, max_allowed_i) + 1e-3,
-                f"Permitted matrix row {cid} violates VSYS >= V_IN(OFF)max+50mV ({c_vh:.4f} vs {calc_off_max+0.050:.4f}) or I_BAT <= {max_allowed_i} A ({c_ibh:.3f} A)",
-            )
-    require({25, 0}.issubset(temps_seen), f"Matrix must include both 25 C BOL and 0 C EOL rows, got {sorted(temps_seen)}")
-
     vsys = rails.get("VSYS_NVDC")
     vsys_rec = pwr.get("vsys_burst_reconciliation", {})
     vsys_burst = float((vsys or {}).get("load_ma_burst", 0.0))
@@ -1544,6 +1578,125 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
             alg_sum > 0.0 and vsys_burst >= alg_sum - 1e-6,
             f"VSYS_NVDC burst ({vsys_burst} mA) < algebraic Σ sinks ({alg_sum} mA) without documented de-rating policy",
         )
+
+    # Recompute FULL 30-row R_cell + both-FB-corners battery, USB-PD & adapter-removal matrix!
+    ec_pol = pwr.get("m4_ec_policy", {})
+    run_inhibit_v = float(ec_pol.get("running_loaded_inhibit_v", 9.9))
+    run_cutback_v = float(ec_pol.get("running_cutback_v", 9.9))
+    idle_retry_v = float(ec_pol.get("idle_admission_and_retry_v", 0.0))
+    sys_cap_a = float(ec_pol.get("sys_total_current_cap_a", 0.0))
+    require(
+        abs(run_inhibit_v - 3.265) < 1e-4
+        and run_inhibit_v > calc_off_max
+        and abs(run_cutback_v - 3.280) < 1e-4
+        and idle_retry_v >= 3.55 - 1e-6
+        and abs(sys_cap_a - 7.200) < 1e-4,
+        f"Codex R4-1 split m4_ec_policy invalid (expected inhibit=3.265 V, cutback=3.280 V, idle/retry>=3.55 V, sys_cap=7.200 A): {ec_pol}",
+    )
+    matrix = pwr.get("operating_charging_supplement_matrix", [])
+    expected_case_ids = {
+        "batt_25c_4v35_4a_peak",
+        "batt_25c_4v35_3a_cont",
+        "batt_25c_4v00_4a_peak",
+        "batt_25c_3v85_3a_cont",
+        "batt_25c_3v85_4a_blocked",
+        "batt_25c_3v72_2a_backoff",
+        "batt_25c_3v62_1v5a_backoff",
+        "batt_25c_3v55_1v5a_inhibit",
+        "batt_25c_3v55_0a_idle",
+        "batt_25c_3v45_2a_inhibit",
+        "batt_25c_3v45_0a_idle",
+        "batt_25c_3v2725_0a_uvlo",
+        "batt_0c_4v20_2a_cont",
+        "batt_0c_4v00_1v5a_cont",
+        "batt_0c_3v85_1a_cont",
+        "batt_0c_3v65_1a_inhibit",
+        "pd_lowpack_3v2725_por3v5_1v5a",
+        "pd_lowpack_3v2725_m4_3v7_1v5a",
+        "pd_supp_25c_3v55_3a_cont",
+        "pd_supp_25c_3v55_4a_peak",
+        "pd_supp_0c_3v55_3a_cont",
+        "pd_supp_0c_3v55_4a_blocked",
+        "pd_vreg_4v144_4a_peak",
+        "pd_vreg_4v208_por_4a_peak",
+        "pd_vreg_4v352_4a_peak",
+        "pd_removal_25c_3v55_4a_unmanaged",
+        "pd_removal_25c_3v55_inhibited_0a",
+        "pd_removal_25c_3v2725_1v5a_unmanaged",
+        "pd_removal_0c_3v55_3a_unmanaged",
+        "pd_removal_0c_3v55_inhibited_0a",
+    }
+    got_case_ids = {r.get("case_id") for r in matrix}
+    require(
+        isinstance(matrix, list) and len(matrix) == len(expected_case_ids) and got_case_ids == expected_case_ids,
+        f"Codex R4-1 operating_charging_supplement_matrix must match exact 30-row case set; missing={sorted(expected_case_ids - got_case_ids)} extra={sorted(got_case_ids - expected_case_ids)}",
+    )
+    vsys_burst_limit_a = float(rails.get("VSYS_NVDC", {}).get("load_ma_burst", 7200.0)) / 1000.0
+    temps_seen: set[int] = set()
+    for row in matrix:
+        cid = row.get("case_id", "<unnamed>")
+        require("r_cell_mohm" in row and row["r_cell_mohm"] is not None, f"Matrix row {cid} missing explicit r_cell_mohm")
+        r_cell = float(row["r_cell_mohm"])
+        r_path = float(row.get("r_path_mohm", 34.0))
+        vocv = float(row["vbat_ocv_v"])
+        isys = float(row["i_sys_a"])
+        iout = float(row["i_out_a"])
+        eta_r = float(row.get("eta", 0.90))
+        require(float(row.get("i_wifi_a", 0.0)) >= 0.5 and isys >= 0.5, f"Matrix row {cid} missing full 0.5 A Wi-Fi allowance")
+        require(eta_r <= 0.90 + 1e-6, f"Matrix row {cid} eta={eta_r} must be <= conservative 0.90")
+        temps_seen.add(int(row["temp_c"]))
+        r_tot = (r_cell + r_path) / 1000.0
+        if row.get("mode") == "battery_only":
+            def _solve_b(vout_val: float) -> tuple[float, float, float]:
+                p_in = vout_val * iout / eta_r
+                b = vocv - r_tot * isys
+                disc = b * b - 4.0 * r_tot * p_in
+                require(disc >= 0.0, f"Matrix row {cid} voltage collapse at Vout={vout_val}")
+                vsys_v = (b + math.sqrt(disc)) / 2.0
+                iu9_v = p_in / vsys_v
+                return vsys_v, isys + iu9_v, isys + iu9_v
+            c_vh, c_ibh, c_itoth = _solve_b(calc_fb_hi)
+            c_vl, _, _ = _solve_b(calc_fb_lo)
+        else:
+            vreg = float(row["vsys_reg_v"])
+            ibuck = float(row.get("i_buck_max_a", 5.0))
+            def _solve_pd(vout_val: float) -> tuple[float, float, float]:
+                p_in = vout_val * iout / eta_r
+                if isys + p_in / vreg <= ibuck:
+                    iu9_v = p_in / vreg
+                    return vreg, 0.0, isys + iu9_v
+                b = vocv - r_tot * (isys - ibuck)
+                disc = b * b - 4.0 * r_tot * p_in
+                require(disc >= 0.0, f"Matrix row {cid} PD-supplement collapse at Vout={vout_val}")
+                vsys_v = (b + math.sqrt(disc)) / 2.0
+                iu9_v = p_in / vsys_v
+                return vsys_v, max(0.0, isys + iu9_v - ibuck), isys + iu9_v
+            c_vh, c_ibh, c_itoth = _solve_pd(calc_fb_hi)
+            c_vl, _, _ = _solve_pd(calc_fb_lo)
+        require(
+            abs(c_vh - float(row["vsys_vout_hi_v"])) < 2e-3
+            and abs(c_vl - float(row["vsys_vout_lo_v"])) < 2e-3
+            and abs(c_ibh - float(row["i_bat_vout_hi_a"])) < 3e-3
+            and abs(c_itoth - float(row.get("i_sys_total_vout_hi_a", -1.0))) < 3e-3,
+            f"Matrix row {cid} declared numbers diverge from recomputed quadratic: calc=({c_vl:.4f}, {c_vh:.4f}, ibat={c_ibh:.3f}, itot={c_itoth:.3f}) vs row={row}",
+        )
+        if cid == "batt_25c_3v2725_0a_uvlo":
+            require(
+                "UVLO_TRANSITION_BAND_EC_INHIBITED" in str(row.get("disposition", "")),
+                f"3.1315 V idle row must be labeled UVLO_TRANSITION_BAND_EC_INHIBITED: {row}",
+            )
+        if row.get("permitted"):
+            i_lim = float(row.get("i_bat_limit_a", 6.0))
+            max_allowed_i = 7.65 if iout >= 4.0 else 6.00
+            require(
+                c_vh >= calc_off_max + 0.050 - 1e-4
+                and c_vh > run_inhibit_v
+                and c_vh > run_cutback_v
+                and c_ibh <= min(i_lim, max_allowed_i) + 1e-3
+                and c_itoth <= min(sys_cap_a, vsys_burst_limit_a) + 1e-3,
+                f"Permitted matrix row {cid} violates VSYS >= max(3.283 V, cutback={run_cutback_v} V, inhibit={run_inhibit_v} V) ({c_vh:.4f} V), I_BAT <= {max_allowed_i} A ({c_ibh:.3f} A), or I_SYS_total <= {min(sys_cap_a, vsys_burst_limit_a):.3f} A ({c_itoth:.3f} A)",
+            )
+    require({25, 0}.issubset(temps_seen), f"Matrix must include both 25 C BOL and 0 C EOL rows, got {sorted(temps_seen)}")
 
     # 4. C2 + R3-2 + R2-5: Complete 75/75 M.2 Key-B per-SKU map, pin 24 DNP, RedCap DNP links (29/31/35/37), & pins {6,8,23,67}
     m2 = delta.get("m2_key_b_pinout_cross_check", {})
@@ -1608,11 +1761,11 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
     p6_term = terms["pin_6_full_card_power_off_n"]
     require(
         p6_term.get("drive_topology") == "HARDWARE_TPR_AND_GATE_U52_WITH_U54_SUPERVISOR"
-        and p6_term.get("buffer_mpn") == "SN74LVC1G08DBVR"
+        and p6_term.get("buffer_mpn") == "SN74LVC1G97DBVR"
         and p6_term.get("supervisor_mpn") == "TPS3808G15DBVR"
         and float(p6_term.get("reset_default_v", 9.9)) == 0.0
         and float(p6_term.get("tpr_min_ms", 0.0)) >= 180.0,
-        f"M.2 pin 6 must use U52 SN74LVC1G08DBVR + U54 TPS3808G15DBVR (0 V reset default, hardware Tpr >= 180 ms): {p6_term}",
+        f"M.2 pin 6 must use Schmitt U52 SN74LVC1G97DBVR + U54 TPS3808G15DBVR (0 V reset default, hardware Tpr >= 180 ms): {p6_term}",
     )
     require(
         any(
@@ -1866,11 +2019,43 @@ def verify_negative_mutations(
         )
 
 
-def verify_silicon_bsdl_audit(audit: dict, intent: dict) -> None:
+def _check_no_stale_tokens(obj: object, label: str, path: str = "") -> None:
+    """Opus R4-2 anti-staleness gate: reject AP_ALIVE_EC, U1.D39 ->, 120 s updater, TPS74601,
+    and 663 GND anywhere outside explicit removed/history notes."""
+    ALLOWED_HISTORY_KEYS = {
+        "replaces_removed_ap_alive_ec",
+        "why_tps746_and_pldo1_removed",
+    }
+    BANNED = ("AP_ALIVE_EC", "U1.D39 ->", "120 s updater", "TPS74601", "663 GND")
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in ALLOWED_HISTORY_KEYS:
+                continue
+            _check_no_stale_tokens(v, label, f"{path}.{k}" if path else str(k))
+    elif isinstance(obj, list):
+        for i, item in enumerate(obj):
+            _check_no_stale_tokens(item, label, f"{path}[{i}]")
+    elif isinstance(obj, str):
+        for tok in BANNED:
+            if tok in obj:
+                # Allow explicit "replaced removed AP_ALIVE_EC" / "replaced AP_ALIVE_EC" historical note ONLY on PD2 spare pin or check_4 summary
+                if tok == "AP_ALIVE_EC" and ("replaced AP_ALIVE_EC" in obj or "replaced removed AP_ALIVE_EC" in obj) and (
+                    "all_64_pins" in path or "datasheet_checks_closed" in path
+                ):
+                    continue
+                raise AssertionError(
+                    f"Stale token `{tok}` found in {label} at `{path}`: {obj[:160]}"
+                )
+
+
+def verify_silicon_bsdl_audit(audit: dict, intent: dict, delta: dict | None = None) -> None:
     require(
         audit.get("rev_b_source_sha256") == intent.get("source_sha256"),
         "silicon-bsdl-audit.json rev_b_source_sha256 mismatch",
     )
+    _check_no_stale_tokens(audit, "silicon-bsdl-audit.json")
+    if delta is not None:
+        _check_no_stale_tokens(delta, "rev-b-pinmux-delta.json")
     u1a = audit.get("u1_rk3588s_1253_ball_audit", {})
     require(
         u1a.get("total_balls") == 1253
@@ -1897,6 +2082,23 @@ def verify_silicon_bsdl_audit(audit: dict, intent: dict) -> None:
         f"C5/R2-2 FU-009 honest scope split invalid (mapped={mapped_count}/69): {fu009}",
     )
     u3a = audit.get("u3_stm32u575rit6_ds13737_audit", {})
+    # Opus R4-2: forbid duplicate stale ap_reset_sense block and enforce verbatim parity with delta!
+    require(
+        "ap_reset_sense" not in u3a,
+        "Opus R4-2 violation: duplicate stale `ap_reset_sense` block present in silicon-bsdl-audit.json",
+    )
+    if delta is not None:
+        require(
+            u3a.get("ap_reset_sense_wiring") == delta.get("ap_reset_sense_wiring"),
+            "Opus R4-2 violation: silicon-bsdl-audit.json ap_reset_sense_wiring diverges from rev-b-pinmux-delta.json",
+        )
+        require(
+            audit.get("vcc_bb_3v7_power_path") == delta.get("vcc_bb_3v7_power_path")
+            and audit.get("u46_wake_and_u48_vdd_bb_1v8_sw") == delta.get("u46_wake_and_u48_vdd_bb_1v8_sw")
+            and audit.get("u47_usb3_iso_selection") == delta.get("u47_usb3_iso_wiring")
+            and audit.get("adr0010_m2_key_b_audit") == delta.get("m2_key_b_pinout_cross_check"),
+            "silicon-bsdl-audit.json shared hardware blocks diverge from rev-b-pinmux-delta.json",
+        )
     pins_64 = u3a.get("all_64_pins", [])
     by_p = {r.get("pin"): r for r in pins_64}
     require(
@@ -1938,7 +2140,10 @@ def verify_contract_negative_mutations(intent: dict, delta: dict, audit: dict) -
         b_side["S3B"] = "U44.A3 BB_PCM_DIN"
         b_side["S4B"] = "U44.A4Y BB_PCM_DOUT"
 
+    neg_count = 0
+
     def _assert_rejected(name: str, fn, expected_substr: str) -> None:
+        nonlocal neg_count
         try:
             fn()
         except AssertionError as exc:
@@ -1946,6 +2151,7 @@ def verify_contract_negative_mutations(intent: dict, delta: dict, audit: dict) -
                 expected_substr in str(exc),
                 f"negative contract case `{name}` raised unexpected AssertionError: {exc}",
             )
+            neg_count += 1
             return
         raise AssertionError(f"negative contract case `{name}` unexpectedly passed!")
 
@@ -2332,7 +2538,7 @@ def verify_contract_negative_mutations(intent: dict, delta: dict, audit: dict) -
     _assert_rejected(
         "u9_3v45_2a_restored_permitted",
         lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_3v45),
-        "violates VSYS >= V_IN(OFF)max+50mV",
+        "violates VSYS",
     )
     md_norcell = copy.deepcopy(delta)
     md_norcell["vcc_bb_3v7_power_path"]["operating_charging_supplement_matrix"][0].pop("r_cell_mohm", None)
@@ -2376,7 +2582,191 @@ def verify_contract_negative_mutations(intent: dict, delta: dict, audit: dict) -
         "max_ir_drop_pct <= 0.45",
     )
 
-    return 43
+    # 31. D13 / Codex R4-1: Running inhibit raised to 3.35 V, 3.55 V PD 4A I_sys=2.5 A (>7.2 A SYS cap), dropped row, missing UVLO_TRANSITION_BAND_EC_INHIBITED
+    md_inh335 = copy.deepcopy(delta)
+    md_inh335["vcc_bb_3v7_power_path"]["m4_ec_policy"]["running_loaded_inhibit_v"] = 3.35
+    _assert_rejected(
+        "u9_running_inhibit_3v35_conflict",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_inh335),
+        "Codex R4-1 split m4_ec_policy",
+    )
+    md_sys772 = copy.deepcopy(delta)
+    for r in md_sys772["vcc_bb_3v7_power_path"]["operating_charging_supplement_matrix"]:
+        if r["case_id"] == "pd_supp_25c_3v55_4a_peak":
+            r["i_sys_a"] = 2.5
+            r["vsys_vout_lo_v"] = 3.3144
+            r["vsys_vout_hi_v"] = 3.2943
+            r["i_bat_vout_hi_a"] = 2.720
+            r["i_sys_total_vout_hi_a"] = 7.720
+    _assert_rejected(
+        "u9_pd_4a_exceeds_7200ma_sys_cap",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_sys772),
+        "I_SYS_total <=",
+    )
+    md_drop_row = copy.deepcopy(delta)
+    md_drop_row["vcc_bb_3v7_power_path"]["operating_charging_supplement_matrix"].pop()
+    _assert_rejected(
+        "u9_matrix_missing_exact_row",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_drop_row),
+        "exact 30-row case set",
+    )
+    md_uvlo_lbl = copy.deepcopy(delta)
+    for r in md_uvlo_lbl["vcc_bb_3v7_power_path"]["operating_charging_supplement_matrix"]:
+        if r["case_id"] == "batt_25c_3v2725_0a_uvlo":
+            r["disposition"] = "HW UVLO OFF"
+    _assert_rejected(
+        "u9_3v1315_missing_transition_band_label",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_uvlo_lbl),
+        "UVLO_TRANSITION_BAND_EC_INHIBITED",
+    )
+
+    # 32. D13 / Codex R4-2: Disconnecting U54.MR_N, reverting U49/U52 to non-Schmitt 1G08, reverting U50 to non-Schmitt 1G00
+    mi_nomr = copy.deepcopy(intent)
+    mi_nomr["pinmux_assignments"] = [p for p in mi_nomr["pinmux_assignments"] if p["pad_id"] != "U49_Y_U54_MR_N_BB_PWR_GOOD_SW"]
+    _assert_rejected(
+        "u54_mr_n_disconnected",
+        lambda: verify_m1_adr0010_and_reset_sense(mi_nomr, copy.deepcopy(delta)),
+        "U54.MR_N",
+    )
+    mi_u49_old = copy.deepcopy(intent)
+    for inst in mi_u49_old["instances"]:
+        if inst["hierarchical_id"] == "security.bb_pg_gate.U49":
+            inst["mpn"] = "SN74LVC1G08DBVR"
+    _assert_rejected(
+        "u49_reverted_non_schmitt_1g08",
+        lambda: verify_m1_adr0010_and_reset_sense(mi_u49_old, copy.deepcopy(delta)),
+        "SN74LVC1G97DBVR",
+    )
+    mi_u50_old = copy.deepcopy(intent)
+    for inst in mi_u50_old["instances"]:
+        if inst["hierarchical_id"] == "security.bb_pg_inv.U50":
+            inst["mpn"] = "SN74LVC1G00DBVR"
+    _assert_rejected(
+        "u50_reverted_non_schmitt_1g00",
+        lambda: verify_m1_adr0010_and_reset_sense(mi_u50_old, copy.deepcopy(delta)),
+        "SN74LVC1G98DBVR",
+    )
+    mi_u52_old = copy.deepcopy(intent)
+    for inst in mi_u52_old["instances"]:
+        if inst["hierarchical_id"] == "security.bb_pwr_off_buf.U52":
+            inst["mpn"] = "SN74LVC1G08DBVR"
+    _assert_rejected(
+        "u52_reverted_non_schmitt_1g08",
+        lambda: verify_m1_adr0010_and_reset_sense(mi_u52_old, copy.deepcopy(delta)),
+        "SN74LVC1G97DBVR",
+    )
+
+    # 33. D13 / Codex R4-3: Restoring 0.06 ms J36->H34 gap, removing D6 BAT54 Schottky clamp
+    mi_gap06 = copy.deepcopy(intent)
+    for se in mi_gap06["sequencing_edges"]:
+        if se["from_rail"] == "1V8_AON" and se["to_rail"] == "VDD_USB3_PHY_1V8":
+            se["delay_ms"] = 1.0
+        elif se["from_rail"] == "1V8_AON" and se["to_rail"] == "VDD_USB3_PHY_0V85":
+            se["delay_ms"] = 0.94
+    _assert_rejected(
+        "j36_h34_0v06ms_gap_restored",
+        lambda: verify_m1_adr0010_and_reset_sense(mi_gap06, copy.deepcopy(delta)),
+        "Codex R4-3 J36 startup lead < 1.0 ms",
+    )
+    mi_nod6 = copy.deepcopy(intent)
+    mi_nod6["instances"] = [i for i in mi_nod6["instances"] if i["hierarchical_id"] != "power.usb3_clamp.D6"]
+    _assert_rejected(
+        "j36_missing_d6_bat54_clamp",
+        lambda: verify_m1_adr0010_and_reset_sense(mi_nod6, copy.deepcopy(delta)),
+        "BAT54",
+    )
+
+    # 34. D13 / Codex R4-4 & Opus P2: Incomplete 23 ns sum (omitting U18), wrong BL31 0x0C10 bit, missing ownership window
+    md_sum23 = copy.deepcopy(delta)
+    md_sum23["ap_reset_sense_wiring"]["runtime_u43_reclaim_and_fspi_cs0n_hardware_trap"]["hardware_latch_propagation_ns_max"] = 23.0
+    _assert_rejected(
+        "reset_trap_incomplete_23ns_sum",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_sum23),
+        "Codex R4-4 4-stage reset sum",
+    )
+    md_bl31_bad = copy.deepcopy(delta)
+    md_bl31_bad["ap_reset_sense_wiring"]["runtime_u43_reclaim_and_fspi_cs0n_hardware_trap"]["bl31_reset_policy"]["wdt_select_bit"] = 5
+    _assert_rejected(
+        "bl31_0x0c10_wrong_wdt_bit",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_bl31_bad),
+        "BL31 0x0C10 bits",
+    )
+    md_win = copy.deepcopy(delta)
+    md_win["ap_reset_sense_wiring"]["runtime_u43_reclaim_and_fspi_cs0n_hardware_trap"]["u43_ownership_windows"].pop("window_2_updater_grant", None)
+    _assert_rejected(
+        "missing_u43_ownership_window",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_win),
+        "3 U43 ownership windows",
+    )
+
+    # 35. D13 / Opus R4-1 & Codex R4-5: Missing boot_entry_relock_protocol, missing PB0=0 in 0x0A, wrong tPP=3ms
+    md_norelock = copy.deepcopy(delta)
+    md_norelock["ap_reset_sense_wiring"]["u24_wp_n_structural_lock"].pop("boot_entry_relock_protocol", None)
+    _assert_rejected(
+        "missing_boot_entry_relock_protocol",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_norelock),
+        "boot_entry_relock_protocol",
+    )
+    md_nopb0 = copy.deepcopy(delta)
+    md_nopb0["ap_reset_sense_wiring"]["u24_wp_n_structural_lock"]["ota_mediation_updater_mode"]["step_1_stage"] = "Normal OS sends 0x0A REQUEST_UPDATER_MODE and reboots."
+    _assert_rejected(
+        "updater_0x0a_missing_pb0_pre_reset",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_nopb0),
+        "PB0=0",
+    )
+    md_tpp3 = copy.deepcopy(delta)
+    md_tpp3["ap_reset_sense_wiring"]["u24_wp_n_structural_lock"]["ota_mediation_updater_mode"]["tpp_max_ms"] = 3.0
+    _assert_rejected(
+        "updater_stale_tpp_3ms",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_tpp3),
+        "tPP=5ms",
+    )
+
+    # 36. D13 / Opus R4-2: Reinserting duplicate stale ap_reset_sense block, drifting audit vs delta, stale tokens (AP_ALIVE_EC, 120 s updater, TPS74601, 663 GND)
+    ma_dup = copy.deepcopy(audit)
+    ma_dup["u3_stm32u575rit6_ds13737_audit"]["ap_reset_sense"] = {"stale": True}
+    _assert_rejected(
+        "audit_duplicate_stale_ap_reset_sense_block",
+        lambda: verify_silicon_bsdl_audit(ma_dup, copy.deepcopy(intent), copy.deepcopy(delta)),
+        "duplicate stale `ap_reset_sense`",
+    )
+    ma_drift = copy.deepcopy(audit)
+    ma_drift["u3_stm32u575rit6_ds13737_audit"]["ap_reset_sense_wiring"]["pull"] = "drifted"
+    _assert_rejected(
+        "audit_reset_contract_diverges_from_delta",
+        lambda: verify_silicon_bsdl_audit(ma_drift, copy.deepcopy(intent), copy.deepcopy(delta)),
+        "diverges from rev-b-pinmux-delta.json",
+    )
+    ma_alive = copy.deepcopy(audit)
+    ma_alive["u3_stm32u575rit6_ds13737_audit"]["m4_exti_guards"][1] = "Shares EXTI2 with PD2 AP_ALIVE_EC NVIC prio 0"
+    _assert_rejected(
+        "audit_stale_ap_alive_ec_guard",
+        lambda: verify_silicon_bsdl_audit(ma_alive, copy.deepcopy(intent), copy.deepcopy(delta)),
+        "Stale token `AP_ALIVE_EC`",
+    )
+    md_120s = copy.deepcopy(delta)
+    md_120s["u43_nor_mux_wiring"]["wp_n_hardware_control"]["ota_write_protocol"] = "120 s updater WDT"
+    _assert_rejected(
+        "delta_stale_120s_updater_token",
+        lambda: verify_silicon_bsdl_audit(copy.deepcopy(audit), copy.deepcopy(intent), md_120s),
+        "Stale token `120 s updater`",
+    )
+    md_746 = copy.deepcopy(delta)
+    md_746["u1_delta"][0]["note"] = "J36 powered by TPS74601PDRVR"
+    _assert_rejected(
+        "delta_stale_tps74601_u1_note",
+        lambda: verify_silicon_bsdl_audit(copy.deepcopy(audit), copy.deepcopy(intent), md_746),
+        "Stale token `TPS74601`",
+    )
+    ma_663 = copy.deepcopy(audit)
+    ma_663["stackup_impact"] = "663 GND + 168 power"
+    _assert_rejected(
+        "audit_stale_663_gnd_prose",
+        lambda: verify_silicon_bsdl_audit(ma_663, copy.deepcopy(intent), copy.deepcopy(delta)),
+        "Stale token `663 GND`",
+    )
+
+    return neg_count
 
 
 def verify_remote_dtc() -> str:
@@ -2480,23 +2870,23 @@ def main() -> int:
     verify_ee_eval()
     verify_sec_eval()
 
-    # 7. M1 Round-2 silicon-bsdl-audit.json parity (1253 balls, honest FU-009 split, 64/64 U3 + VCAP)
+    # 7. M1 Round-5 silicon-bsdl-audit.json parity (1253 balls, honest FU-009 split, 64/64 U3 + VCAP, Opus R4-2 verbatim parity + anti-staleness)
     audit = json.loads(AUDIT_PATH.read_text(encoding="utf-8"))
-    verify_silicon_bsdl_audit(audit, intent)
+    verify_silicon_bsdl_audit(audit, intent, delta)
 
-    # 8. 4 fw-hil-mcp negative mutations + 17 B04/F21/M1-R2 contract negative mutations
+    # 8. 4 fw-hil-mcp negative mutations + B04/F21/M1-R5 contract negative mutations
     verify_negative_mutations(intent, truths, dts_text, report_schema, subcodes)
     contract_neg_count = verify_contract_negative_mutations(intent, delta, audit)
 
     remote_note = verify_remote_dtc() if args.remote else "not requested"
     print(
         f"[PASS] check_revb_dts_contract.py: schema+SHA OK, 5/5 checks closed, U1 balls={u1_count} unique/AF+allowlist verified, "
-        f"U3 pins={u3_count} delta (64/64 DS13737 incl. VCAP=30, 9 EXTI, 0 conflicts), O2=W25Q256JWEIM+PC2+ec_nor_write_env_meta+0x09_reclaim+U55/U56/U53_FSPI_trap(<=23ns)+6x4_SND+BL31_0x0C10+240s_Updater, "
-        f"ADR0010=75/75 M.2(RedCap DNP 29/31/35/37)+U9.PG(U9.VCC 47k/100k)+U49->U48(SLVSD76C 45/60R)->U54(TPS3808G15 >=180ms)->U52(1G08)&U50(1G00)->U46(1G32)+U47+U10+U51(J36 TPS7A5201 Slot3 Kelvin)+U9(TPS552892 R_cell 60/150mOhm), "
+        f"U3 pins={u3_count} delta (64/64 DS13737 incl. VCAP=30, 9 EXTI, 0 conflicts), O2=W25Q256JWEIM+PC2+boot_entry_relock+ec_nor_write_env_meta+0x09_reclaim+U55/U56/U53/U18_FSPI_trap(34.5ns)+6x4_SND+BL31_0x0C10(11,6,0,1)+240s_Updater(tPP=5ms,0x0A_PB0), "
+        f"ADR0010=75/75 M.2(RedCap DNP 29/31/35/37)+U9.PG(U9.VCC 47k/100k)+U49(1G97)->U48(SLVSD76C 45/60R)&U54.MR_N(TPS3808G15 >=180ms)->U52(1G97)&U50(1G98,<=28.8ns)->U46(1G32)+U47+U10+U51(J36 TPS7A5201 Slot3 >=1.27ms lead + D6 BAT54)+U9(TPS552892 30-row <=7.2A, inhibit<3.265V, retry>=3.55V), "
         f"U44=TXU0304PWR(3+1), U45=single-driver-per-net(SEL=0/1, S3B=A4Y_DOUT/S4B=A3_DIN), U43=A:EC/B:AP(4-ch), "
         f"INA232=0x48..0x4b, 1253-ball+FU-009(22/26+4 OPEN M2, 2/69 mapped) OK, fw-hil=exit 0 (dts={dts_sha[:12]}), overlay parity+sense-index OK "
         f"(ov={ov_sha_exp[:12]}), ee-verify=exit 0, sec-arch=exit 0, "
-        f"4/4 fw-hil + {contract_neg_count}/{contract_neg_count} B04/F21/M1-R4 negative mutations caught, "
+        f"4/4 fw-hil + {contract_neg_count}/{contract_neg_count} B04/F21/M1-R5 negative mutations caught, "
         f"remote_dtc={remote_note}"
     )
     return 0
