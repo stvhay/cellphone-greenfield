@@ -660,8 +660,19 @@ def build_routing_and_zones(
                             return False
         return True
 
+    # Exclude projected Kelvin pads from buried and backside vias as well as VIPPO.
+    sense_pads = [p for p in all_pads if (p["ref"], p["pad_num"]) in KELVIN_SENSE_PADS]
+
+    def on_sense_pad(x, y, net):
+        return any(
+            p["net"] == net and abs(x - p["kx"]) <= p["sx"] / 2 + 0.05 and abs(y - p["ky"]) <= p["sy"] / 2 + 0.05
+            for p in sense_pads
+        )
+
     # Helper: check if a candidate buried core via (0.20/0.40mm, In1.Cu..In6.Cu) at (kx, ky) clears all holes_core & holes_l1_l2
     def core_via_clear(kx: float, ky: float, net: str, allow_close_same_uv: bool = False) -> bool:
+        if on_sense_pad(kx, ky, net):
+            return False
         if kx < 25.6 or kx > 174.4 or ky < 25.6 or ky > 124.4:
             return False
         bx0, by0 = int(kx // 2.0), int(ky // 2.0)
@@ -1765,9 +1776,15 @@ def build_routing_and_zones(
     # -----------------------------------------------------------------------
     # Step 4f: Multi-layer collision-free Grid A* Router on In2.Cu, In3.Cu, In4.Cu, In5.Cu!
     # -----------------------------------------------------------------------
-    # Each layer grid stores owner net_id (0 = free, -1 = permanent obstacle, >0 = net_id).
-    # We keep a clearance halo around all holes_core (radius + 0.05 + 0.085) so tracks
-    # NEVER touch foreign vias/THT pads!
+    # Keep the 0.20 mm escape pattern, then project the exact via centers
+    # onto a 0.16 mm signal grid. Adjacent 80 um tracks have 80 um spacing
+    # (75 um minimum). The second grid step clears a 0.40 mm via by 80 um.
+    STEP = 0.16
+    NX = int(round((174.0 - GX0) / STEP)) + 1
+    NY = int(round((124.0 - GY0) / STEP)) + 1
+    for terms in net_core_terms.values():
+        for t in terms:
+            t["gx"], t["gy"] = k2g(t["kx"], t["ky"])
     ROUTING_LAYERS = ["In2.Cu", "In3.Cu", "In4.Cu", "In5.Cu", "In6.Cu"]
     # Use integer array (list of ints) per layer for net_id ownership (0 = free, -1 = blocked by NPTH/zone)
     occ: dict[str, list[int]] = {lay: [0] * (NX * NY) for lay in ROUTING_LAYERS}
@@ -1822,23 +1839,6 @@ def build_routing_and_zones(
                     gbx, gby = k2b(*g2k(gx, gy))
                     if not (-12 < gbx < 12 and -6 < gby < 15) and point_in_in5_zone(znet, gbx, gby, margin=-0.35):
                         in5_occ[base + gx] = znid
-
-    # Precompute a soft via-proximity penalty map (0 = open, 250 = adjacent to any buried core via halo)
-    # so early nets steer around unrouted BGA via fields instead of entombing inner BGA vias!
-    via_prox: list[int] = [0] * (NX * NY)
-    for hx, hy, hr, hdrl, hnet in holes_core:
-        if hnet in (NPTH_NET, "GND"):
-            continue
-        cgx, cgy = k2g(hx, hy)
-        for dy in range(-2, 3):
-            gy = cgy + dy
-            if gy < 0 or gy >= NY:
-                continue
-            base = gy * NX
-            for dx in range(-2, 3):
-                gx = cgx + dx
-                if 0 <= gx < NX:
-                    via_prox[base + gx] = 250
 
     # B.Cu overflow routing grid: block ALL pads touching B.Cu or *.Cu (incl. QFN B.Cu heatsink pads + THT/NPTH!)
     occ_bcu: list[int] = [0] * (NX * NY)
@@ -1902,9 +1902,11 @@ def build_routing_and_zones(
             if ux < 25.6 or ux > 174.4 or uy < 25.6 or uy > 124.4:
                 continue
             gx, gy = k2g(ux, uy)
-            # Snap B.Cu microvia to exact 0.20mm grid so 3x3 halo is centered!
+            if occ_bcu[idx_of(gx, gy)] not in (0, nid):
+                continue
+            # Snap B.Cu microvia to the signal grid so 3x3 halo is centered!
             ux, uy = g2k(gx, gy)
-            if math.hypot(ux - vx, uy - vy) < 0.36:
+            if on_sense_pad(ux, uy, net_name) or math.hypot(ux - vx, uy - vy) < 0.36:
                 continue
             ok = True
             if extra_holes:
@@ -2169,6 +2171,19 @@ def build_routing_and_zones(
                     bcu_power_stitch[bznet] += 1
                 added_b += 1
 
+    # Reserve the complete stepped AP core pours, including their U1 fanout,
+    # for both normal routing and overflow. Keep the physical via map separate
+    # so signal-layer transitions and same-net power stitching still fit.
+    core_reserved = -2
+    core_gx0, core_gy0 = k2g(77.0, 62.0)
+    core_gx1, core_gy1 = k2g(111.0, 92.0)
+    for gy in range(core_gy0, core_gy1 + 1):
+        for gx in range(core_gx0, core_gx1 + 1):
+            ci = idx_of(gx, gy)
+            for arr in (in5_occ, occ_bcu):
+                if arr[ci] == 0:
+                    arr[ci] = core_reserved
+
     # Multi-layer HVH A* router with dynamic buried core via insertion (O(1) spatial bucket via check!)
     def astar_multilayer(
         layers_dir: list[tuple[str, str]],  # [(layer_name, "H"|"V"), ...]
@@ -2178,12 +2193,17 @@ def build_routing_and_zones(
         net_name: str,
         max_expansions: int = 55000,
         h_weight: int = 14,
-        prox_weight: int = 1,
     ) -> list[tuple[str, int, int]] | None:
         sx, sy = start
         gx_t, gy_t = goal
         if sx == gx_t and sy == gy_t:
             return [(layers_dir[0][0], sx, sy)]
+        # A* accepts terminal cells regardless of grid ownership. Exclude
+        # In5 explicitly when either end escapes inside the reserved area.
+        if net_name not in HIGH_CURRENT_POWER_NETS and any(
+            core_gx0 <= x <= core_gx1 and core_gy0 <= y <= core_gy1 for x, y in (start, goal)
+        ):
+            layers_dir = [pair for pair in layers_dir if pair[0] != "In5.Cu"]
         n_lay = len(layers_dir)
         arrs = [occ[layer] for layer, _ in layers_dir]
         # Balanced HV preference (10 in preferred direction, 18 orthogonal) keeps channels clean without starving N-S buses!
@@ -2238,8 +2258,7 @@ def build_routing_and_zones(
                 ni = ci + 1
                 ov = arr[ni]
                 if ni == goal_i or ov == 0 or ov == nid:
-                    pen = 0 if (ov == nid or prox_weight == 0) else via_prox[ni]
-                    ng = g + hc + pen - (2 if ov == nid else 0)
+                    ng = g + hc - (2 if ov == nid else 0)
                     nst = l_base + ni
                     if ng < g_cost.get(nst, 10**9):
                         g_cost[nst] = ng
@@ -2249,8 +2268,7 @@ def build_routing_and_zones(
                 ni = ci - 1
                 ov = arr[ni]
                 if ni == goal_i or ov == 0 or ov == nid:
-                    pen = 0 if (ov == nid or prox_weight == 0) else via_prox[ni]
-                    ng = g + hc + pen - (2 if ov == nid else 0)
+                    ng = g + hc - (2 if ov == nid else 0)
                     nst = l_base + ni
                     if ng < g_cost.get(nst, 10**9):
                         g_cost[nst] = ng
@@ -2260,8 +2278,7 @@ def build_routing_and_zones(
                 ni = ci + NX
                 ov = arr[ni]
                 if ni == goal_i or ov == 0 or ov == nid:
-                    pen = 0 if (ov == nid or prox_weight == 0) else via_prox[ni]
-                    ng = g + vc + pen - (2 if ov == nid else 0)
+                    ng = g + vc - (2 if ov == nid else 0)
                     nst = l_base + ni
                     if ng < g_cost.get(nst, 10**9):
                         g_cost[nst] = ng
@@ -2271,8 +2288,7 @@ def build_routing_and_zones(
                 ni = ci - NX
                 ov = arr[ni]
                 if ni == goal_i or ov == 0 or ov == nid:
-                    pen = 0 if (ov == nid or prox_weight == 0) else via_prox[ni]
-                    ng = g + vc + pen - (2 if ov == nid else 0)
+                    ng = g + vc - (2 if ov == nid else 0)
                     nst = l_base + ni
                     if ng < g_cost.get(nst, 10**9):
                         g_cost[nst] = ng
@@ -2389,13 +2405,53 @@ def build_routing_and_zones(
         span = (max(xs) - min(xs)) + (max(ys) - min(ys))
         if net_name in SHIELDED_INNER_NETS:
             return (0, span, net_name)
+        if net_name.startswith(("DRAM_CH0_CK", "DRAM_CH0_DQS", "DRAM_CH1_CK", "DRAM_CH1_DQS")):
+            return (0, 250 + span, net_name)
+        # Route the long Wi-Fi kill line before the DRAM channels close.
+        if net_name == "KILL_SW_WIFI":
+            return (0, 200, net_name)
+        # Reserve signal channels for the U1 escapes that otherwise spill
+        # into the AP power planes. Clock and strobe pairs go first above.
+        if net_name in {
+            "AP_BB_USB_DM",
+            "AP_BT_REG_ON",
+            "AP_BT_UART_CTS_N",
+            "AP_BT_UART_RTS_N",
+            "AP_BT_UART_TX",
+            "AP_CAM_I2C_SDA",
+            "AP_NPOR",
+            "AP_WIFI_SDIO_D0",
+            "AP_WIFI_SDIO_D1",
+            "AP_WIFI_SDIO_D2",
+            "AP_WL_REG_ON",
+            "DRAM_CH0_DQ7_B",
+            "DRAM_CH0_DQ8_B",
+            "DRAM_CH1_CA2_B",
+            "DRAM_CH1_CA5_A",
+            "DRAM_CH1_DMI0_B",
+            "DRAM_CH1_DMI1_A",
+            "DRAM_CH1_DMI1_B",
+            "DRAM_CH1_DQ0_B",
+            "DRAM_CH1_DQ15_B",
+            "DRAM_CH1_DQ7_A",
+            "DRAM_CH1_DQ8_A",
+            "DRAM_CH1_DQ8_B",
+            "DSI0_CLK_P",
+            "EC_AP_INT_N",
+            "EMMC_DAT7",
+            "TYPEC0_USB20_OTG0_REXT",
+            "USBC_TX_N",
+            "USBC_TX_P",
+            "VDD_DDR_VDD2_1V1",
+            "VDD_DDR_VDDQ_0V6",
+        }:
+            return (0, 600 + span, net_name)
         if net_name in {
             "USIM_DET",
             "USIM_CLK",
             "USIM_DATA",
             "USIM_RST",
             "USIM_VDD",
-            "KILL_SW_WIFI",
             "U51_DISABLE",
             "DRAM_CH0_DQ0_B",
             "AP_BT_UART_RX",
@@ -2407,6 +2463,8 @@ def build_routing_and_zones(
             "I2S0_LRCK_TX",
             "I2S0_SDO0",
             "FSPI_CS0N_M2",
+            "FSPI_D0_M2",
+            "FSPI_D1_M2",
             "AP_GNSS_RESET_N",
             "AP_GNSS_1PPS",
             "TYPEC0_USB20_OTG_DP",
@@ -2455,7 +2513,6 @@ def build_routing_and_zones(
             in_tree.append(best_pair[1])
             remaining.remove(best_pair[1])
 
-        # Keep grid width 0.08mm on 0.20mm grid so adjacent parallel tracks always have 0.12mm space (>= 0.075mm)!
         grid_w = 0.08
 
         for u, v in edges:
@@ -2494,15 +2551,9 @@ def build_routing_and_zones(
             else:
                 ml_layers = [("In2.Cu", "H"), ("In3.Cu", "V"), ("In4.Cu", "H")]
 
-            if net_name == "DRAM_CH0_DQS1_N":
-                # Follow the P escape through the open In5 channel. Favor the
-                # direct path here to avoid a long detour around the AP array.
-                ml_layers.append(("In5.Cu", "V"))
-                path2 = astar_multilayer(ml_layers, start_g, end_g, nid, net_name, h_weight=25, prox_weight=0)
-            else:
-                path2 = astar_multilayer(ml_layers, start_g, end_g, nid, net_name)
+            path2 = astar_multilayer(ml_layers, start_g, end_g, nid, net_name)
             if path2 is None and net_name not in SHIELDED_INNER_NETS:
-                # Fallback allowing In5.Cu open areas without soft via_prox detour penalty
+                # Allow In5.Cu overflow outside the reserved power corridor.
                 path2 = astar_multilayer(
                     [("In2.Cu", "H"), ("In3.Cu", "V"), ("In4.Cu", "H"), ("In5.Cu", "V")],
                     start_g,
@@ -2511,12 +2562,10 @@ def build_routing_and_zones(
                     net_name,
                     max_expansions=90000,
                     h_weight=16,
-                    prox_weight=0,
                 )
             if path2 is None and net_name not in SHIELDED_INNER_NETS:
                 # 1+N+1 HDI B.Cu overflow via B.Cu<->In6.Cu 0.10/0.20mm laser microvias!
-                # First try direct B.Cu route; if planar-crossed on B.Cu, escape on B.Cu out of local collar
-                # and drop back into open In2..In5 multilayer space!
+                # The same core reservation also applies to the backside overflow grid.
                 def commit_bcu_path(
                     bpath_: list[tuple[int, int]], p_start_k: tuple[float, float], p_end_k: tuple[float, float]
                 ) -> None:
@@ -2572,9 +2621,7 @@ def build_routing_and_zones(
                 # Last resort for trapped fanouts. Charge a high per-step penalty on
                 # In6 to return to signal layers as soon as a clear core via fits.
                 rescue = [("In2.Cu", "H"), ("In3.Cu", "V"), ("In4.Cu", "H"), ("In5.Cu", "V"), ("In6.Cu", "V")]
-                path2 = astar_multilayer(
-                    rescue, start_g, end_g, nid, net_name, max_expansions=200000, h_weight=16, prox_weight=0
-                )
+                path2 = astar_multilayer(rescue, start_g, end_g, nid, net_name, max_expansions=200000, h_weight=16)
             if path2 is None:
                 raise RuntimeError(
                     f"Routing failed for net {net_name}: {tu['ref']}.{tu['pad_num']} -> {tv['ref']}.{tv['pad_num']}"
@@ -2632,11 +2679,16 @@ def build_routing_and_zones(
             commit_path(run_lay, run_pts, start_k if first_run else g2k(*run_pts[0]), end_k, net_name, nid, grid_w)
             routed_edges += 1
 
+    # Release only empty B-side cells for the subsequent power stitches.
+    for ci, owner in enumerate(occ_bcu):
+        if owner == core_reserved:
+            occ_bcu[ci] = 0
+
     # Stitch VDD_CPU_BIG_0V85 & VDD_LOGIC_0V75 blind core vias into their parallel B.Cu power islands AFTER routing
     # so In6.Cu<->B.Cu laser microvias never interfere with inner-layer or B.Cu overflow routing!
-    # Add parallel links between the two power planes where both ends can be
-    # tied to existing copper. A pair joined only on In6.Cu can be stranded if
-    # KiCad cuts both plane connections around neighboring tracks and drills.
+    # Every new pair has an In6 stub and a routed tie to existing copper
+    # on at least one plane. This keeps the pair connected even if clearances
+    # isolate a local patch of the other plane during refill.
     def in_final_bcu_zone(net_n: str, bx: float, by: float, margin: float = 0.20) -> bool:
         if net_n == "VDD_CPU_BIG_0V85":
             return (
@@ -2647,8 +2699,10 @@ def build_routing_and_zones(
                 or (-2.5 - margin <= bx <= 1.85 - margin and 4.5 + margin <= by <= 9.45 - margin)
             )
         if net_n == "VDD_LOGIC_0V75":
-            return (5.7 + margin <= bx <= 9.5 - margin and -11.0 + margin <= by <= 9.0 - margin) or (
-                2.30 + margin <= bx <= 9.5 - margin and 2.5 + margin <= by <= 9.0 - margin
+            return (
+                (-0.8 + margin <= bx <= 10.5 - margin and 9.9 + margin <= by <= 12.0 - margin)
+                or (5.7 + margin <= bx <= 10.5 - margin and -11.0 + margin <= by <= 12.0 - margin)
+                or (2.30 + margin <= bx <= 10.5 - margin and 2.5 + margin <= by <= 12.0 - margin)
             )
         return point_in_bcu_zone(net_n, bx, by, margin=margin)
 
@@ -2703,8 +2757,8 @@ def build_routing_and_zones(
         ),
         (
             "VDD_LOGIC_0V75",
-            [round(6.0 + 0.8 * i, 2) for i in range(5)] + [round(2.8 + 0.8 * i, 2) for i in range(4)],
-            [round(8.4 - 1.2 * i, 2) for i in range(15)],
+            [round(2.8 + 0.32 * i, 2) for i in range(20)],
+            [round(8.4 - 0.48 * i, 2) for i in range(39)],
             16,
         ),
     ]:
@@ -2712,10 +2766,11 @@ def build_routing_and_zones(
         added_br = 0
         # Anchor the B-side tie at a through-via tied directly to the shunt.
         # On In5.Cu also allow existing buried power vias fed by In1.Cu.
-        shunt_vias = [(v["kx"], v["ky"]) for v in vias if v["net"] == b_net and v["kind"] == "through"]
-        in5_landings = shunt_vias + [
-            (v["kx"], v["ky"]) for v in vias if v["net"] == b_net and v["kind"] == "blind"
-        ]
+        bcu_landings = [(v["kx"], v["ky"]) for v in vias if v["net"] == b_net and v["kind"] == "through"]
+        in5_landings = bcu_landings + [(v["kx"], v["ky"]) for v in vias if v["net"] == b_net and v["kind"] == "blind"]
+        # Tap the vertical section of the continuous RS3 strap emitted below.
+        if b_net == "VDD_CPU_BIG_0V85":
+            bcu_landings.extend((86.6, 68.0 + i) for i in range(19))
         for my_c in y_cands:
             for mx_c in x_cands:
                 if added_br >= max_br:
@@ -2739,7 +2794,7 @@ def build_routing_and_zones(
                 if not (core_via_clear(vx, vy, b_net) and in1_via_clears_segs(vx, vy, 0.20, b_net)):
                     continue
                 if any(
-                    occ[rl][idx_of(gx_c + dx_, gy_c + dy_)] not in (0, bnid)
+                    (occ_in5_tracks if rl == "In5.Cu" else occ[rl])[idx_of(gx_c + dx_, gy_c + dy_)] not in (0, bnid)
                     for rl in ("In2.Cu", "In3.Cu", "In4.Cu", "In5.Cu")
                     for dx_ in (-1, 0, 1)
                     for dy_ in (-1, 0, 1)
@@ -2752,8 +2807,8 @@ def build_routing_and_zones(
                 if not in_final_bcu_zone(b_net, ubx, uby, margin=0.20):
                     continue
                 tie_in5 = plane_tie("In5.Cu", (vx, vy), b_net, in5_landings)
-                tie_bcu = plane_tie("B.Cu", cand_b[2:], b_net, shunt_vias)
-                if tie_in5 is None or tie_bcu is None:
+                tie_bcu = plane_tie("B.Cu", cand_b[2:], b_net, bcu_landings)
+                if tie_in5 is None and tie_bcu is None:
                     continue
                 vias.append(
                     {
@@ -2771,6 +2826,8 @@ def build_routing_and_zones(
                 add_in1_hole(vx, vy, 0.20, b_net)
                 commit_bcu_escape(vx, vy, cand_b, b_net, bnid, w_in6=0.20)
                 for tie in (tie_in5, tie_bcu):
+                    if tie is None:
+                        continue
                     segments.append(tie)
                     plane_segments[tie["layer"]].append(tie)
                     arr = occ_bcu if tie["layer"] == "B.Cu" else occ_in5_tracks
@@ -2783,6 +2840,8 @@ def build_routing_and_zones(
                             if pt_seg_dist(*g2k(gx, gy), *a, *b) <= radius:
                                 ci = idx_of(gx, gy)
                                 arr[ci] = bnid if arr[ci] in (0, bnid) else -1
+                in5_landings.append((vx, vy))
+                bcu_landings.append(cand_b[2:])
                 bcu_power_stitch[b_net] += 1
                 added_br += 1
 
@@ -2793,7 +2852,7 @@ def build_routing_and_zones(
             vbx, vby = k2b(bv["kx"], bv["ky"])
             if not in_final_bcu_zone(bznet, vbx, vby, margin=0.05):
                 continue
-            if any(math.hypot(bv["kx"] - bx_, bv["ky"] - by_) < 0.45 for bx_, by_, bn_ in bcu_uv_holes if bn_ == bznet):
+            if any(math.hypot(bv["kx"] - bx_, bv["ky"] - by_) < 0.6 for bx_, by_, bn_ in bcu_uv_holes if bn_ == bznet):
                 continue
             cand_u = find_bcu_escape(bv["kx"], bv["ky"], bznet, bznid, w_in6=0.20)
             used_w = 0.20
@@ -2949,26 +3008,12 @@ def build_routing_and_zones(
     ]
 
     # Tie the U1 north escape directly to RS3 through the western B.Cu pour.
-    # Two In6.Cu crossovers pass under the backside DRAM, Wi-Fi and DSI
-    # tracks that divide the CPU pour when KiCad fills the board.
+    # The protected corridor needs no crossovers on the In6.Cu reference plane.
     cpu_big = "VDD_CPU_BIG_0V85"
-    east_crossing = ((93.95, 65.30), (90.50, 65.30))
-    west_crossing = ((89.50, 63.20), (87.60, 65.50))
-    for vx, vy in (*east_crossing, *west_crossing):
-        vias.append(
-            dict(kind="micro", kx=vx, ky=vy, size=0.20, drill=0.10, l1="In6.Cu", l2="B.Cu", net=cpu_big, bridge=True)
-        )
-    for layer, width, path in (
-        ("B.Cu", 0.35, ((98.00, 65.80), east_crossing[0])),
-        ("In6.Cu", 0.30, east_crossing),
-        ("B.Cu", 0.30, (east_crossing[1], (90.30, 65.10), (90.30, 64.00), west_crossing[0])),
-        ("In6.Cu", 0.50, (west_crossing[0], (89.05, 63.25), (87.65, 64.70), (87.60, 65.20), west_crossing[1])),
-        ("B.Cu", 0.30, (west_crossing[1], (86.80, 66.30))),
-        ("B.Cu", 0.50, ((86.80, 66.30), (86.80, 86.40), (87.40, 87.00), (88.40, 87.00))),
-    ):
-        for start, end in zip(path, path[1:]):
-            a, b = sorted((start, end))
-            dedup_segments.append(dict(layer=layer, net=cpu_big, w=width, p1=a, p2=b, bridge=True))
+    path = [(98.64, 66.16), (87.0, 66.16), (86.6, 66.56), (86.6, 86.0), (87.05, 86.45), (91.9, 86.45)]
+    for start, end in zip(path, path[1:]):
+        a, b = sorted((start, end))
+        dedup_segments.append(dict(layer="B.Cu", net=cpu_big, w=0.50, p1=a, p2=b, bridge=True))
 
     # Fixed straps and off-grid fanouts can bypass the routing grids. Check the
     # final copper geometry so neither can silently encroach on a mechanical drill.
@@ -3128,9 +3173,11 @@ def build_routing_and_zones(
                 b2k(px, py)
                 for px, py in [
                     (5.7, -11.0),
-                    (9.5, -11.0),
-                    (9.5, 9.0),
-                    (2.30, 9.0),
+                    (10.5, -11.0),
+                    (10.5, 12.0),
+                    (-0.8, 12.0),
+                    (-0.8, 9.9),
+                    (2.30, 9.9),
                     (2.30, 2.5),
                     (5.7, 2.5),
                 ]

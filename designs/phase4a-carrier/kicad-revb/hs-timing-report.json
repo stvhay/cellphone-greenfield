@@ -9,86 +9,86 @@
         {
           "net_p": "DRAM_CH0_CK_P",
           "net_n": "DRAM_CH0_CK_N",
-          "length_p_mm": 23.52527,
-          "length_n_mm": 22.54932,
-          "intra_pair_mm": 0.97596,
-          "intra_pair_ps": 5.8557
+          "length_p_mm": 12.29471,
+          "length_n_mm": 12.33533,
+          "intra_pair_mm": 0.04061,
+          "intra_pair_ps": 0.2437
         },
         {
           "net_p": "DRAM_CH0_CK_t_B",
           "net_n": "DRAM_CH0_CK_c_B",
-          "length_p_mm": 13.16633,
-          "length_n_mm": 12.99551,
-          "intra_pair_mm": 0.17082,
-          "intra_pair_ps": 1.0249
+          "length_p_mm": 13.56891,
+          "length_n_mm": 13.49439,
+          "intra_pair_mm": 0.07451,
+          "intra_pair_ps": 0.4471
         },
         {
           "net_p": "DRAM_CH0_DQS0_P",
           "net_n": "DRAM_CH0_DQS0_N",
-          "length_p_mm": 22.98667,
-          "length_n_mm": 23.10474,
-          "intra_pair_mm": 0.11807,
-          "intra_pair_ps": 0.7084
+          "length_p_mm": 21.81268,
+          "length_n_mm": 21.88131,
+          "intra_pair_mm": 0.06863,
+          "intra_pair_ps": 0.4118
         },
         {
           "net_p": "DRAM_CH0_DQS0_t_B",
           "net_n": "DRAM_CH0_DQS0_c_B",
-          "length_p_mm": 26.5626,
-          "length_n_mm": 26.71398,
-          "intra_pair_mm": 0.15138,
-          "intra_pair_ps": 0.9083
+          "length_p_mm": 26.74149,
+          "length_n_mm": 26.82712,
+          "intra_pair_mm": 0.08563,
+          "intra_pair_ps": 0.5138
         },
         {
           "net_p": "DRAM_CH0_DQS1_P",
           "net_n": "DRAM_CH0_DQS1_N",
-          "length_p_mm": 20.2682,
-          "length_n_mm": 20.43084,
-          "intra_pair_mm": 0.16264,
-          "intra_pair_ps": 0.9759
+          "length_p_mm": 20.76709,
+          "length_n_mm": 20.85686,
+          "intra_pair_mm": 0.08977,
+          "intra_pair_ps": 0.5386
         },
         {
           "net_p": "DRAM_CH0_DQS1_t_B",
           "net_n": "DRAM_CH0_DQS1_c_B",
-          "length_p_mm": 45.91539,
-          "length_n_mm": 45.91398,
-          "intra_pair_mm": 0.00141,
-          "intra_pair_ps": 0.0085
+          "length_p_mm": 16.92483,
+          "length_n_mm": 17.06712,
+          "intra_pair_mm": 0.14228,
+          "intra_pair_ps": 0.8537
         }
       ],
       "lanes": [
         {
           "lane": "DRAM_CH0_CK_P",
-          "mean_mm": 23.0373,
-          "skew_ps": 5.8557
+          "mean_mm": 12.31502,
+          "skew_ps": 0.2437
         },
         {
           "lane": "DRAM_CH0_CK_t_B",
-          "mean_mm": 13.08092,
-          "skew_ps": 1.0249
+          "mean_mm": 13.53165,
+          "skew_ps": 0.4471
         },
         {
           "lane": "DRAM_CH0_DQS0_P",
-          "mean_mm": 23.0457,
-          "skew_ps": 0.7084
+          "mean_mm": 21.84699,
+          "skew_ps": 0.4118
         },
         {
           "lane": "DRAM_CH0_DQS0_t_B",
-          "mean_mm": 26.63829,
-          "skew_ps": 0.9083
+          "mean_mm": 26.7843,
+          "skew_ps": 0.5138
         },
         {
           "lane": "DRAM_CH0_DQS1_P",
-          "mean_mm": 20.34952,
-          "skew_ps": 0.9758
+          "mean_mm": 20.81198,
+          "skew_ps": 0.5386
         },
         {
           "lane": "DRAM_CH0_DQS1_t_B",
-          "mean_mm": 45.91469,
-          "skew_ps": 0.0085
+          "mean_mm": 16.99598,
+          "skew_ps": 0.8537
         }
       ],
-      "max_intra_pair_ps": 5.8557,
-      "inter_pair_spread_ps": 197.0026,
+      "max_intra_pair_ps": 0.8537,
+      "inter_pair_spread_ps": 86.8157,
       "within_target": true
     },
     {
@@ -99,86 +99,86 @@
         {
           "net_p": "DRAM_CH1_CK_P",
           "net_n": "DRAM_CH1_CK_N",
-          "length_p_mm": 56.60982,
-          "length_n_mm": 56.68107,
-          "intra_pair_mm": 0.07126,
-          "intra_pair_ps": 0.4275
+          "length_p_mm": 24.56295,
+          "length_n_mm": 24.71421,
+          "intra_pair_mm": 0.15126,
+          "intra_pair_ps": 0.9075
         },
         {
           "net_p": "DRAM_CH1_CK_t_B",
           "net_n": "DRAM_CH1_CK_c_B",
-          "length_p_mm": 72.82099,
-          "length_n_mm": 72.98667,
-          "intra_pair_mm": 0.16569,
-          "intra_pair_ps": 0.9941
+          "length_p_mm": 31.27043,
+          "length_n_mm": 31.20324,
+          "intra_pair_mm": 0.06719,
+          "intra_pair_ps": 0.4031
         },
         {
           "net_p": "DRAM_CH1_DQS0_P",
           "net_n": "DRAM_CH1_DQS0_N",
-          "length_p_mm": 43.99551,
-          "length_n_mm": 44.08107,
+          "length_p_mm": 25.14152,
+          "length_n_mm": 25.22708,
           "intra_pair_mm": 0.08557,
           "intra_pair_ps": 0.5134
         },
         {
           "net_p": "DRAM_CH1_DQS0_t_B",
           "net_n": "DRAM_CH1_DQS0_c_B",
-          "length_p_mm": 33.43084,
-          "length_n_mm": 33.58667,
-          "intra_pair_mm": 0.15583,
-          "intra_pair_ps": 0.935
+          "length_p_mm": 16.63084,
+          "length_n_mm": 16.49981,
+          "intra_pair_mm": 0.13103,
+          "intra_pair_ps": 0.7862
         },
         {
           "net_p": "DRAM_CH1_DQS1_P",
           "net_n": "DRAM_CH1_DQS1_N",
-          "length_p_mm": 59.51398,
-          "length_n_mm": 59.3755,
-          "intra_pair_mm": 0.13848,
-          "intra_pair_ps": 0.8309
+          "length_p_mm": 33.54712,
+          "length_n_mm": 33.54708,
+          "intra_pair_mm": 3e-05,
+          "intra_pair_ps": 0.0002
         },
         {
           "net_p": "DRAM_CH1_DQS1_t_B",
           "net_n": "DRAM_CH1_DQS1_c_B",
-          "length_p_mm": 86.63084,
-          "length_n_mm": 86.4682,
-          "intra_pair_mm": 0.16264,
-          "intra_pair_ps": 0.9759
+          "length_p_mm": 23.83084,
+          "length_n_mm": 23.72477,
+          "intra_pair_mm": 0.10608,
+          "intra_pair_ps": 0.6365
         }
       ],
       "lanes": [
         {
           "lane": "DRAM_CH1_CK_P",
-          "mean_mm": 56.64544,
-          "skew_ps": 0.4275
+          "mean_mm": 24.63858,
+          "skew_ps": 0.9076
         },
         {
           "lane": "DRAM_CH1_CK_t_B",
-          "mean_mm": 72.90383,
-          "skew_ps": 0.9941
+          "mean_mm": 31.23683,
+          "skew_ps": 0.4031
         },
         {
           "lane": "DRAM_CH1_DQS0_P",
-          "mean_mm": 44.03829,
+          "mean_mm": 25.1843,
           "skew_ps": 0.5134
         },
         {
           "lane": "DRAM_CH1_DQS0_t_B",
-          "mean_mm": 33.50876,
-          "skew_ps": 0.935
+          "mean_mm": 16.56533,
+          "skew_ps": 0.7862
         },
         {
           "lane": "DRAM_CH1_DQS1_P",
-          "mean_mm": 59.44474,
-          "skew_ps": 0.8309
+          "mean_mm": 33.5471,
+          "skew_ps": 0.0002
         },
         {
           "lane": "DRAM_CH1_DQS1_t_B",
-          "mean_mm": 86.54952,
-          "skew_ps": 0.9758
+          "mean_mm": 23.77781,
+          "skew_ps": 0.6364
         }
       ],
-      "max_intra_pair_ps": 0.9941,
-      "inter_pair_spread_ps": 318.2446,
+      "max_intra_pair_ps": 0.9076,
+      "inter_pair_spread_ps": 101.8906,
       "within_target": true
     },
     {
@@ -189,47 +189,47 @@
         {
           "net_p": "DSI0_CLK_P",
           "net_n": "DSI0_CLK_N",
-          "length_p_mm": 109.2302,
-          "length_n_mm": 109.13577,
-          "intra_pair_mm": 0.09443,
-          "intra_pair_ps": 0.5666
+          "length_p_mm": 78.52891,
+          "length_n_mm": 78.52891,
+          "intra_pair_mm": 0.0,
+          "intra_pair_ps": 0.0
         },
         {
           "net_p": "DSI0_D0_P",
           "net_n": "DSI0_D0_N",
-          "length_p_mm": 83.73577,
-          "length_n_mm": 83.93577,
-          "intra_pair_mm": 0.2,
-          "intra_pair_ps": 1.2
+          "length_p_mm": 73.87234,
+          "length_n_mm": 73.72891,
+          "intra_pair_mm": 0.14343,
+          "intra_pair_ps": 0.8606
         },
         {
           "net_p": "DSI0_D1_P",
           "net_n": "DSI0_D1_N",
-          "length_p_mm": 77.8173,
-          "length_n_mm": 77.8173,
-          "intra_pair_mm": 0.0,
-          "intra_pair_ps": 0.0
+          "length_p_mm": 75.06674,
+          "length_n_mm": 74.95619,
+          "intra_pair_mm": 0.11056,
+          "intra_pair_ps": 0.6633
         }
       ],
       "lanes": [
         {
           "lane": "DSI0_CLK_P",
-          "mean_mm": 109.18299,
-          "skew_ps": 0.5666
+          "mean_mm": 78.52891,
+          "skew_ps": 0.0
         },
         {
           "lane": "DSI0_D0_P",
-          "mean_mm": 83.83577,
-          "skew_ps": 1.2
+          "mean_mm": 73.80062,
+          "skew_ps": 0.8606
         },
         {
           "lane": "DSI0_D1_P",
-          "mean_mm": 77.8173,
-          "skew_ps": 0.0
+          "mean_mm": 75.01147,
+          "skew_ps": 0.6633
         }
       ],
-      "max_intra_pair_ps": 1.2,
-      "inter_pair_spread_ps": 188.1941,
+      "max_intra_pair_ps": 0.8606,
+      "inter_pair_spread_ps": 28.3697,
       "within_target": true
     },
     {
@@ -240,71 +240,71 @@
         {
           "net_p": "CSI0_CLK_P",
           "net_n": "CSI0_CLK_N",
-          "length_p_mm": 15.54399,
-          "length_n_mm": 15.48942,
-          "intra_pair_mm": 0.05457,
-          "intra_pair_ps": 0.3274
+          "length_p_mm": 16.77713,
+          "length_n_mm": 16.65887,
+          "intra_pair_mm": 0.11827,
+          "intra_pair_ps": 0.7096
         },
         {
           "net_p": "AP_CSI0_CLK_P",
           "net_n": "AP_CSI0_CLK_N",
-          "length_p_mm": 60.95477,
-          "length_n_mm": 60.75953,
-          "intra_pair_mm": 0.19524,
-          "intra_pair_ps": 1.1714
+          "length_p_mm": 62.32448,
+          "length_n_mm": 62.44924,
+          "intra_pair_mm": 0.12476,
+          "intra_pair_ps": 0.7486
         },
         {
           "net_p": "CSI0_D0_P",
           "net_n": "CSI0_D0_N",
-          "length_p_mm": 16.15917,
-          "length_n_mm": 16.22396,
-          "intra_pair_mm": 0.06479,
-          "intra_pair_ps": 0.3887
+          "length_p_mm": 13.43917,
+          "length_n_mm": 13.47341,
+          "intra_pair_mm": 0.03423,
+          "intra_pair_ps": 0.2054
         },
         {
           "net_p": "AP_CSI0_D0_P",
           "net_n": "AP_CSI0_D0_N",
-          "length_p_mm": 65.47819,
-          "length_n_mm": 65.59888,
-          "intra_pair_mm": 0.12069,
-          "intra_pair_ps": 0.7242
+          "length_p_mm": 60.12789,
+          "length_n_mm": 60.02489,
+          "intra_pair_mm": 0.103,
+          "intra_pair_ps": 0.618
         },
         {
           "net_p": "CSI0_D1_P",
           "net_n": "CSI0_D1_N",
-          "length_p_mm": 18.5489,
-          "length_n_mm": 18.4846,
-          "intra_pair_mm": 0.0643,
-          "intra_pair_ps": 0.3858
+          "length_p_mm": 14.04546,
+          "length_n_mm": 14.19061,
+          "intra_pair_mm": 0.14515,
+          "intra_pair_ps": 0.8709
         },
         {
           "net_p": "AP_CSI0_D1_P",
           "net_n": "AP_CSI0_D1_N",
-          "length_p_mm": 63.14679,
-          "length_n_mm": 62.95481,
-          "intra_pair_mm": 0.19197,
-          "intra_pair_ps": 1.1518
+          "length_p_mm": 62.93992,
+          "length_n_mm": 62.84425,
+          "intra_pair_mm": 0.09567,
+          "intra_pair_ps": 0.574
         }
       ],
       "lanes": [
         {
           "lane": "CSI0_CLK_P",
-          "mean_mm": 76.37385,
-          "skew_ps": 1.4989
+          "mean_mm": 79.10486,
+          "skew_ps": 0.039
         },
         {
           "lane": "CSI0_D0_P",
-          "mean_mm": 81.7301,
-          "skew_ps": 1.1129
+          "mean_mm": 73.53268,
+          "skew_ps": 0.4126
         },
         {
           "lane": "CSI0_D1_P",
-          "mean_mm": 81.56755,
-          "skew_ps": 1.5377
+          "mean_mm": 77.01012,
+          "skew_ps": 0.2969
         }
       ],
-      "max_intra_pair_ps": 1.5377,
-      "inter_pair_spread_ps": 32.1375,
+      "max_intra_pair_ps": 0.4126,
+      "inter_pair_spread_ps": 33.4331,
       "within_target": true
     },
     {
@@ -315,42 +315,42 @@
         {
           "net_p": "BB_USB_DP",
           "net_n": "BB_USB_DM",
-          "length_p_mm": 57.42227,
-          "length_n_mm": 57.45747,
-          "intra_pair_mm": 0.0352,
-          "intra_pair_ps": 0.2112
+          "length_p_mm": 57.63884,
+          "length_n_mm": 57.71635,
+          "intra_pair_mm": 0.07752,
+          "intra_pair_ps": 0.4651
         },
         {
           "net_p": "AP_BB_USB_DP",
           "net_n": "AP_BB_USB_DM",
-          "length_p_mm": 48.71625,
-          "length_n_mm": 48.645,
-          "intra_pair_mm": 0.07126,
-          "intra_pair_ps": 0.4275
+          "length_p_mm": 43.78939,
+          "length_n_mm": 43.7837,
+          "intra_pair_mm": 0.00569,
+          "intra_pair_ps": 0.0341
         },
         {
           "net_p": "TYPEC0_USB20_OTG_DP",
           "net_n": "TYPEC0_USB20_OTG_DM",
-          "length_p_mm": 66.01183,
-          "length_n_mm": 66.20659,
-          "intra_pair_mm": 0.19476,
-          "intra_pair_ps": 1.1686
+          "length_p_mm": 54.3884,
+          "length_n_mm": 54.29603,
+          "intra_pair_mm": 0.09237,
+          "intra_pair_ps": 0.5542
         }
       ],
       "lanes": [
         {
           "lane": "USB20_HOST0",
-          "mean_mm": 106.1205,
-          "skew_ps": 0.2163
+          "mean_mm": 101.46414,
+          "skew_ps": 0.4309
         },
         {
           "lane": "TYPEC0_USB20_OTG_DP",
-          "mean_mm": 66.10921,
-          "skew_ps": 1.1686
+          "mean_mm": 54.34221,
+          "skew_ps": 0.5542
         }
       ],
-      "max_intra_pair_ps": 1.1686,
-      "inter_pair_spread_ps": 240.0677,
+      "max_intra_pair_ps": 0.5542,
+      "inter_pair_spread_ps": 282.7316,
       "within_target": true
     },
     {
@@ -361,34 +361,34 @@
         {
           "net_p": "USBC_TX_P",
           "net_n": "USBC_TX_N",
-          "length_p_mm": 85.30376,
-          "length_n_mm": 85.32844,
-          "intra_pair_mm": 0.02468,
-          "intra_pair_ps": 0.1481
+          "length_p_mm": 46.41423,
+          "length_n_mm": 46.36122,
+          "intra_pair_mm": 0.05301,
+          "intra_pair_ps": 0.318
         },
         {
           "net_p": "USBC_RX_P",
           "net_n": "USBC_RX_N",
-          "length_p_mm": 52.63672,
-          "length_n_mm": 52.77468,
-          "intra_pair_mm": 0.13795,
-          "intra_pair_ps": 0.8277
+          "length_p_mm": 51.06274,
+          "length_n_mm": 51.05245,
+          "intra_pair_mm": 0.01029,
+          "intra_pair_ps": 0.0617
         }
       ],
       "lanes": [
         {
           "lane": "USBC_TX_P",
-          "mean_mm": 85.3161,
-          "skew_ps": 0.1481
+          "mean_mm": 46.38773,
+          "skew_ps": 0.3181
         },
         {
           "lane": "USBC_RX_P",
-          "mean_mm": 52.7057,
-          "skew_ps": 0.8278
+          "mean_mm": 51.05759,
+          "skew_ps": 0.0617
         }
       ],
-      "max_intra_pair_ps": 0.8278,
-      "inter_pair_spread_ps": 195.6624,
+      "max_intra_pair_ps": 0.3181,
+      "inter_pair_spread_ps": 28.0192,
       "within_target": true
     },
     {
@@ -399,70 +399,70 @@
         {
           "net_p": "BB_USB3_TX_P",
           "net_n": "BB_USB3_TX_N",
-          "length_p_mm": 30.15009,
-          "length_n_mm": 30.20872,
-          "intra_pair_mm": 0.05863,
-          "intra_pair_ps": 0.3518
+          "length_p_mm": 30.2561,
+          "length_n_mm": 30.40186,
+          "intra_pair_mm": 0.14576,
+          "intra_pair_ps": 0.8746
         },
         {
           "net_p": "USB30_SSTXP",
           "net_n": "USB30_SSTXN",
-          "length_p_mm": 38.67733,
-          "length_n_mm": 38.48361,
-          "intra_pair_mm": 0.19372,
-          "intra_pair_ps": 1.1623
+          "length_p_mm": 35.8539,
+          "length_n_mm": 35.74018,
+          "intra_pair_mm": 0.11372,
+          "intra_pair_ps": 0.6823
         },
         {
           "net_p": "M2_SS_TX_P",
           "net_n": "M2_SS_TX_N",
-          "length_p_mm": 87.82342,
-          "length_n_mm": 87.63774,
-          "intra_pair_mm": 0.18569,
-          "intra_pair_ps": 1.1141
+          "length_p_mm": 86.15313,
+          "length_n_mm": 86.09431,
+          "intra_pair_mm": 0.05882,
+          "intra_pair_ps": 0.3529
         },
         {
           "net_p": "BB_USB3_RX_P",
           "net_n": "BB_USB3_RX_N",
-          "length_p_mm": 73.56372,
-          "length_n_mm": 73.68311,
-          "intra_pair_mm": 0.11939,
-          "intra_pair_ps": 0.7163
+          "length_p_mm": 75.21316,
+          "length_n_mm": 75.25968,
+          "intra_pair_mm": 0.04651,
+          "intra_pair_ps": 0.2791
         },
         {
           "net_p": "USB30_SSRXP",
           "net_n": "USB30_SSRXN",
-          "length_p_mm": 43.00208,
-          "length_n_mm": 42.80208,
-          "intra_pair_mm": 0.2,
-          "intra_pair_ps": 1.2
+          "length_p_mm": 39.85865,
+          "length_n_mm": 39.71522,
+          "intra_pair_mm": 0.14343,
+          "intra_pair_ps": 0.8606
         },
         {
           "net_p": "M2_SS_RX_P",
           "net_n": "M2_SS_RX_N",
-          "length_p_mm": 13.76481,
-          "length_n_mm": 13.69971,
-          "intra_pair_mm": 0.0651,
-          "intra_pair_ps": 0.3906
+          "length_p_mm": 13.90138,
+          "length_n_mm": 13.99628,
+          "intra_pair_mm": 0.0949,
+          "intra_pair_ps": 0.5694
         }
       ],
       "lanes": [
         {
           "lane": "USB30_HOST2_TX",
-          "mean_mm": 156.49045,
-          "skew_ps": 1.9246
+          "mean_mm": 152.24974,
+          "skew_ps": 0.1607
         },
         {
           "lane": "USB30_HOST2_RX",
-          "mean_mm": 130.25776,
-          "skew_ps": 0.8743
+          "mean_mm": 128.97218,
+          "skew_ps": 0.0121
         }
       ],
-      "max_intra_pair_ps": 1.9246,
-      "inter_pair_spread_ps": 157.3961,
+      "max_intra_pair_ps": 0.1607,
+      "inter_pair_spread_ps": 139.6654,
       "within_target": true
     }
   ],
   "all_within_target": true,
   "project": "openphone-v1-phase4a-revb",
-  "source_pcb_sha256": "6b966b58e13c467cdd177e077412295dc41173554a028e3118c4f329d3d9b16c"
+  "source_pcb_sha256": "fd30c1dbcd74a259d864732ea0421989dff1212111f422932e0fc74a8a3dfb9c"
 }
