@@ -989,8 +989,8 @@ def build_routing_and_zones(
 
     # Regulated CPU output reaches RS3 from the outside of L_BUCK1.
     cpu_pre = "VDD_CPU_BIG_0V85_PRE"
-    front(cpu_pre, 0.8, (89.34, 84.5), (90.45, 84.5), (90.45, 82.3), (91.51, 81.24))
-    front(cpu_pre, 1.0, (91.51, 81.24), (101.95, 81.24), (102.65, 81.94),
+    front(cpu_pre, 0.8, (89.34, 84.5), (90.45, 84.5), (90.45, 81.00), (91.05, 80.40))
+    front(cpu_pre, 1.0, (91.05, 80.40), (93.65, 80.40), (94.49, 81.24), (101.95, 81.24), (102.65, 81.94),
           (102.65, 83.15))
     front(cpu_pre, 0.6, (102.65, 83.15), pin_xy("L_BUCK1", 2), (102.65, 85.15))
 
@@ -1075,8 +1075,6 @@ def build_routing_and_zones(
     for i in (5, 6, 8, 9):
         ref = f"L_BUCK{i}"
         x, y = pin_xy(ref, "2")
-        if i == 9:
-            x = 92.91
         if i == 5:
             x = 102.625
         via_bank(ref, 2, [(x+d, y) if i == 6 else (x, y+d) for d in ((0,) if i == 5 else (0, -0.55, 0.55))])
@@ -1192,7 +1190,7 @@ def build_routing_and_zones(
                 reserve_inner(layer,p,q,width,net)
 
     # Bridge the slotted In4 plane westward from BUCK9's output.
-    line("In4.Cu", "VDD_DDR_VDD2_1V1", .90, [(92.91,82.09),(89.6,81.),(86.5,81.)])
+    line("In4.Cu", "VDD_DDR_VDD2_1V1", .90, [(91.655,81.69),(89.6,81.),(86.5,81.)])
 
     # The last two strobes / clocks have opposing pad ordering.
     # Route the western byte around the other strobe via pair with
@@ -1719,7 +1717,7 @@ def build_routing_and_zones(
         x, y = pin_xy(*key)
         if i == 2:
             front(net, 0.60, (x, ys[0]), (x, y), (x, ys[-1]))
-            front(net, 0.95, (x, y), (103.87, y), (103.87, 87.0), (104.34, 86.5))
+            front(net, 0.95, (x, y), (103.48, y), (103.48, 86.76), (103.74, 86.5))
         for j, vy in enumerate(ys):
             add_through_via(x, vy, net, *key, register_core_term=j == 0, size=0.50, drill=0.30)
 
@@ -3553,6 +3551,15 @@ def build_routing_and_zones(
                     commit_bcu_escape(bv["kx"], bv["ky"], cand_u, bznet, bznid, w_in6=used_w)
                     bcu_power_stitch[bznet] += 1
 
+    # BUCK8 supplies the west-side reservoir and U57 directly on the front.
+    # Bypass the thin In3/In4 paths across the slots in the In2 plane.
+    aon = "1V8_AON"
+    front(aon, 0.55, pin_xy("L_BUCK8", 2), (90.855, 88.65), (90.37, 89.135),
+          (86.75, 89.135), pin_xy("C_BUCK8_A", 1))
+    front(aon, 0.55, (86.75, 89.135), (85.91, 88.295), pin_xy("C_BUCK8_B", 1))
+    front(aon, 0.22, (90.855, 88.65), (90.855, 89.75), (91.23, 90.125),
+          (91.23, 91.8), pin_xy("U57", 3), (90.6, 92.3), pin_xy("U57", 1))
+
     # Post-route In1.Cu copper upgrade for U1 VDD_CPU_BIG_0V85 & VDD_LOGIC_0V75:
     # 1) Widen existing 0.20mm In1.Cu power stubs up to 0.36mm wherever DRC-clear of foreign holes/segs;
     # 2) Add short parallel In1.Cu cross-ties (<= 1.6mm) between same-net U1 microvias and blind vias so all 14 blind vias
@@ -3589,6 +3596,16 @@ def build_routing_and_zones(
                         break
 
     # -----------------------------------------------------------------------
+    # Spread the BUCK8 reservoir current into In2 and share CPU burst
+    # across M28–M30 within the existing via review limits.
+    for ref, pin, net, width in [("C_BUCK8_A", 1, aon, 0.15), ("C_BUCK8_B", 1, aon, 0.15),
+                                 ("U1", "M30", "VDD_CPU_BIG_0V85", 0.375)]:
+        landing = pin_xy(ref, pin)
+        for seg in segments:
+            if seg["layer"] == "In1.Cu" and seg["net"] == net and landing in (seg["p1"], seg["p2"]):
+                if in1_seg_clear(*seg["p1"], *seg["p2"], net, width):
+                    seg["w"] = max(width, seg["w"])
+
     # Step 4g: Undirected segment deduplication (0 duplicate or reversed segments!)
     # -----------------------------------------------------------------------
     dedup_segments: list[dict[str, Any]] = []
@@ -3762,13 +3779,15 @@ def build_routing_and_zones(
         elif znet == "VSYS_NVDC":
             # Stepped polygon: covers RS1.2 (37.96,-37), U9.7 (-34.54,-24.5), and U5 south VIN pins (x in [-6,0], y=-15.3)
             # cleanly clearing VCC_BB_3V7 (-28.0..-24.5, -24.5..-20.8) and VDD_LOGIC_0V75_PRE (0.5..5.2, -16.2..-8.0)!
+            # Widen the RS1 feed to U5 south of the logic shunt island.
+            # Preserve 0.6 mm to its edge and leave the west branch unchanged.
             poly_vsys = [
                 (-45.0, -39.0),
-                (44.0, -39.0),
+                (-20.0, -39.0),
+                (-20.0, -44.0),
+                (44.0, -44.0),
                 (44.0, -16.8),
-                (5.7, -16.8),
-                (5.7, -25.2),
-                (0.0, -25.2),
+                (0.0, -16.8),
                 (0.0, -13.9),
                 (0.40, -13.9),
                 (0.40, -8.55),
@@ -5046,7 +5065,7 @@ def parts():
         if ref.startswith("C_BUCK") or ref in ("C_U57_IN","C_U57_OUT"):
             values[ref] = "47uF" if bom[ref][0] == "CL21A476MQYNNNE" else "22uF"
     values.update(
-        C26="2.2uF", R33="120k", R_FB6_UP="20k", R_FB6_DN="100k",
+        C26="2.2uF", R_PMIC_RESETB_PU="10k", R33="120k", R_FB6_UP="20k", R_FB6_DN="100k",
         R_U57_FB_UP="10k", R_U57_FB_DN="20k", R_U5_VDC_PD="10k", R_U5_EXTEN_PD="10k",
         C_U5_VCCA="1uF", C_U5_VCC11="1uF",
         U4="RM520N-GL -AA",
@@ -5341,6 +5360,7 @@ def circuit(bom):
     for p in read(RELEASE / "truths/rk806s-5.component-truth.json")["pins"]:
         setpin("U5", p["pin_id"], pmic.get(p["name"], "-"), p["name"], p["direction"])
     connect("C26", "PMIC_VCCIO_1V8", g)
+    connect("R_PMIC_RESETB_PU", "PMIC_VCCIO_1V8", "PMIC_RESETB")
     for ref in ("C_U5_VCCA", "C_U5_VCC11"):
         connect(ref, "VSYS_NVDC", g)
     connect("R_U5_VDC_PD", "PMIC_VDC", g)
@@ -5599,35 +5619,38 @@ def build_design(out, install=False):
         "L_BUCK1": (101.925, 84.24, 0),
         "L_BUCK5": (101.925, 87.45, 0), "L_BUCK2": (101.925, 91.17, 0),
         "L_BUCK4": (95.68, 92.95, 270), "L_BUCK6": (97.99, 92.95, 270),
-        "L_BUCK8": (91.58, 87.90, 180), "L_BUCK9": (94.08, 82.64, 180),
-        "R_FB6_UP": (100.25, 93.25, 0), "R_FB6_DN": (100.25, 94.23, 180),
+        "L_BUCK8": (91.58, 87.90, 180), "L_BUCK9": (92.38, 82.24, 180),
+        "R_FB6_UP": (103.64, 92.98, 0), "R_FB6_DN": (103.64, 94.03, 180),
         "R31": (101.82,85.86,180), "R32": (101.94,89.20,0),
         "U57": (89.6, 91.8, 180),
         "R35": (147.95,110.97,0), "R36": (148.1,112.48,0),
         "TP6": (110.65,77.6,0), "TP5": (79.7,84.4,0), "C52": (84.35,82.2,0), "TP3": (89.0,99.65,0), "U3": (98,105,0), "C22": (94,112.6,0), "C24": (94,113.7,0),
         "R_U57_FB_UP": (89.5,94.1,0), "R_U57_FB_DN": (89.5,95.2,180),
-        "C_U57_OUT": (86.55,93.25,270), "C_U57_IN": (92.25,95.75,90),
-        "C_BUCK4_A": (94.34,96,90), "C_BUCK4_B": (96.44,96,90),
-        "C_BUCK6_A": (98.54,96.52,90), "C_BUCK6_B": (100.64,96.5,90),
-        "C_BUCK6_IN": (102.74,96.5,90), "C_BUCK4_IN": (89.38,96.8,180),
-        "C_BUCK8_A": (88.56,87.9,180), "C_BUCK8_B": (84.96,87.9,180),
+        "C_U57_OUT": (86.55,93.25,270), "C_U57_IN": (91.48,95.60,90),
+        "C_BUCK4_A": (88.68,96.86,180), "C_BUCK4_B": (96.44,96,90),
+        "C_BUCK6_A": (100.53,96.35,270), "C_BUCK6_B": (102.65,96.35,270),
+        # Input pad 1 faces the corresponding VCC pin. Keep the CPU
+        # strap above BUCK9 and the logic strap clear of BUCK5's VIN land.
+        "C_BUCK6_IN": (98.46,96.15,270), "C_BUCK4_IN": (93.51,93.24,270),
+        "C_BUCK8_A": (85.8,90.18,180), "C_BUCK8_B": (84.96,87.9,180),
         "Y1": (81.6,90.7,0), "C12": (81,93.2,0), "C13": (83,93.2,0),
-        "C_BUCK8_IN": (85.8,90.18,180),
+        "C_BUCK8_IN": (88.56,87.9,180),
         "C_BUCK9_A": (88.46,80.57,180), "C_BUCK9_B": (81.44,80.72,180),
-        "C_BUCK9_IN": (84.95,80.72,180), "C18": (108.6,73.7,0),
+        "C_BUCK9_IN": (95.42,82.72,0), "C18": (108.6,73.7,0),
         "C_BUCK1_A": (104.35,80.54,0), "C_BUCK1_B": (107.77,80.54,0),
-        "C_BUCK1_IN": (111.25,81.15,0), "C_U5_VCC11": (98.7,82.55,0),
-        "C_BUCK5_A": (106.3,87.65,0), "C_BUCK5_B": (109.89,87.65,0),
-        "C_BUCK5_IN": (106.3,89.78,0), "C39": (109.8,97.5,0), "C53": (112.88,87.93,0),
+        "C_BUCK1_IN": (98.89,82.72,180), "C_U5_VCC11": (99.32,80.10,0),
+        "C_BUCK5_A": (106.3,89.85,0), "C_BUCK5_B": (109.89,87.65,0),
+        "C_BUCK5_IN": (105.48,87.77,0), "C39": (109.8,97.5,0), "C53": (112.88,87.93,0),
         "C_BUCK2_A": (106.3,91.9,0), "C_BUCK2_B": (106.3,94.02,0),
-        "C_BUCK2_IN": (106.3,96.14,0), "U18": (114.9,77,0), "R23": (113.55,79.4,0),
-        "C_U5_VCCA": (92.06,89.48,180), "R_U5_VDC_PD": (104.84,97.94,0),
-        "R_U5_EXTEN_PD": (103.45,92.98,0),
+        "C_BUCK2_IN": (100.90,93.37,0), "U18": (114.9,77,0), "R23": (113.55,79.4,0),
+        "C_U5_VCCA": (92.06,89.48,180), "R_U5_VDC_PD": (106.01,97.94,0),
+        "R_U5_EXTEN_PD": (104.59,95.80,0),
         "D_EC_BTN": (168.82,81.0,90), "D_PWRON": (172.15,90.25,90),
-        "R33": (96.43, 82.15, 0), "R34": (96.43, 83.23, 180),
-        "C16": (98, 80.10, 0), "C20": (100, 80.10, 0),
-        "C23": (102.6, 93.95, 0), "C25": (93.53, 92.07, 180),
-        "C26": (93.53, 93.22, 180), "C_U3_VCAP": (101.525, 112.66, 0),
+        "R33": (95.38, 80.10, 0), "R34": (97.35, 80.10, 180),
+        "C16": (101.32, 80.10, 0), "C20": (84.95, 80.72, 180),
+        "C23": (104.59, 96.85, 0), "C25": (94.22, 95.65, 180),
+        "R_PMIC_RESETB_PU": (91.92, 91.02, 90),
+        "C26": (91.92, 92.93, 270), "C_U3_VCAP": (101.525, 112.66, 0),
         "L4": (146.55, 106.90, 0), "C72": (141.475, 108.4, 180),
         "C68": (141.475, 106.65, 0),
         "U15": (114.1,111.5,0), "U40": (126.1,113.0,270), "C62": (132.3,116.0,0),

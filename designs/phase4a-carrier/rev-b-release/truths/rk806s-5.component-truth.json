@@ -25,7 +25,7 @@
       "status": "not_applicable"
     },
     "libcamera_supported": false,
-    "notes": "RK806S-5 master, Rev 1.5 §2.7 and Table 4-3 p.31. 1 ms slots. Slot 2 BUCK1/2 local sense before RS3/4 and BUCK5 464k/100k camera 2.820 V. Slot 3 BUCK8 1V8_AON and separate PLDO6 VCCIO. Slot 4 BUCK9 120k/100k DDR VDD2. Slot 5 BUCK4 IO and PLDO2 USB. Slot 7 BUCK6 20k/100k DDR VDDQ. Slot 12 RESETB. BUCK3/7/10 unused. EXT_EN pulled low, PWRON via SW6. Confirm unloaded OTP outputs, divider tolerances and capacitor bias before fab."
+    "notes": "RK806S-5 master, Rev 1.5 §2.7 and Table 4-3 p.31. 1 ms slots. Slot 2 BUCK1/2 local sense before RS3/4 and BUCK5 464k/100k camera 2.820 V. Slot 3 BUCK8 1V8_AON and separate PLDO6 VCCIO. Slot 4 BUCK9 120k/100k DDR VDD2. Slot 5 BUCK4 IO and PLDO2 USB. Slot 7 BUCK6 20k/100k DDR VDDQ. Slot 12 open-drain RESETB with 10k to VCCIO (Fig. 1-4). BUCK3/7/10 unused. EXT_EN pulled low, PWRON via SW6. Confirm unloaded OTP outputs, divider tolerances and capacitor bias before fab."
   },
   "pins": [
     {
@@ -655,8 +655,8 @@
     {
       "pin_id": "40",
       "name": "RESETB",
-      "direction": "bidir",
-      "power_domain": "RESETB",
+      "direction": "open_drain",
+      "power_domain": "PMIC_VCCIO_1V8",
       "active_low": true,
       "abs_max_v": 5.5,
       "provenance": {

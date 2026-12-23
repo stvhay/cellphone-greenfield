@@ -470,6 +470,91 @@ class Network:
         return out
 
 
+def pin_directions(folder):
+    result = {}
+    for path in sorted(folder.glob("*.component-truth.json")):
+        truth = json.loads(path.read_text())
+        result[truth["mpn"]] = {p["pin_id"]: p["direction"] for p in truth["pins"]}
+    return result
+
+
+def check_open_drains(b, intent, revision, components, bom):
+    """Use pin identities from the device tables and actual pad nets from the PCB."""
+    frozen = pin_directions(BASE / "truths")
+    for mpn, pins in revision.items():
+        for pin, direction in frozen.get(mpn, {}).items():
+            b.check(pins.get(pin) == direction, "M2R3-1",
+                    f"{mpn}.{pin} must retain frozen direction {direction}")
+    directions = frozen | pin_directions(BASE / "rev-a-release/truths") | revision
+    rails = {r["rail_id"]: b.nets[r["rail_id"]].pins(r["source_ref"].split(".")[-1])
+             for r in intent["power_rails"]}
+    for i, (_, rail, _) in BUCKS.items():
+        if rail in rails:
+            rails[rail] = [f"L_BUCK{i}.2"]
+    # Local regulator outputs and the switched 1V8 supply are outside the rail budget.
+    for key, net in (("U5.20", "PMIC_VCCIO_1V8"), ("U9.18", "U9_VCC")):
+        if key in b.pads and b.pads[key].net == net:
+            rails[net] = [key]
+    fitted = {c["refdes"] for c in components if not c["dnp"]
+              and c["refdes"] in b.parts and not b.parts[c["refdes"]][1]}
+    if "SW2" in fitted and all(key in b.pads and b.pads[key].net == net for key, net in
+                                (("SW2.1", "1V8_AON"), ("SW2.2", "KILL_SW_WIFI"))):
+        rails["KILL_SW_WIFI"] = ["SW2.2"]
+
+    pullups = defaultdict(list)
+    for row in bom["lines"]:
+        if row["category"] != "Resistors" or row["dnp"]:
+            continue
+        for ref in row["refdes"]:
+            if ref not in fitted or not all(f"{ref}.{n}" in b.pads for n in "12"):
+                continue
+            a, z = (b.pads[f"{ref}.{n}"] for n in "12")
+            if (a.net in rails) != (z.net in rails):
+                supply, signal = (a, z) if a.net in rails else (z, a)
+                pullups[signal.net].append((signal, supply))
+
+    checked = {}
+    for c in components:
+        ref = c["refdes"]
+        if not ref.startswith("U"):
+            continue
+        pins = directions[c["mpn"]]
+        for p in c["pins"]:
+            if "open_drain" not in (pins.get(p["pin_id"]), p["direction"]):
+                continue
+            key = ref + "." + p["pad_num"]
+            pad = b.pads.get(key)
+            if not p["net"] and (not pad or pad.net.startswith("unconnected-")):
+                continue
+            b.check(pad and pad.net == p["net"] and pullups[pad.net], "M2R3-1",
+                    f"{key} {p['net']} open_drain needs a fitted pull-up to a supply")
+            checked[key] = []
+            for signal, supply in pullups[p["net"]]:
+                # Matching pad names cannot prove that either trace survived a cut.
+                b.measure(signal.net, [key], [signal.name], f"M2R3-1 {key}")
+                b.measure(supply.net, rails[supply.net], [supply.name], f"M2R3-1 {key}")
+                checked[key].append(signal.name.split(".")[0])
+    b.results["open_drain_pullups"] = checked
+
+
+def check_button(b, spec):
+    """Screen D20 acceptance limits. Temperature curves give typical values only."""
+    limits = spec["qualification_required"]
+    hot = limits["ir_max_ua_4p5v_85c"]
+    cold = limits["vf_max_v_0p2ma_minus40c"]
+    drop = hot * 1e-6 * 45000
+    typical = spec["typical_curves"]
+    b.check(b.parts.get("D_EC_BTN") == (spec["mpn"], False) and
+            (spec["manufacturer"], spec["mpn"], spec["ir_max_na_50v_25c"]) == ("Rectron", "BAS70WS", 100),
+            "M2R3-2", "D_EC_BTN requires the screened Rectron BAS70WS")
+    b.check(0 < typical["ir_ua_5v_85c"] <= hot <= 10 and drop < 0.3 * 4.2,
+            "M2R3-2", "D_EC_BTN hot leakage exceeds PWRON budget")
+    b.check(0 < typical["vf_v_0p2ma_minus40c"] <= cold <= 0.40 < 0.54,
+            "M2R3-2", "D_EC_BTN cold forward voltage exceeds EC budget")
+    b.results["ec_button"] = dict(qualification_required=True, hot_drop_budget_v=drop,
+                                  cold_forward_budget_v=cold)
+
+
 def check_pmic_parts(b):
     """Population and feedback guards independent of generated symbols."""
     def require(ref, value, net, other="GND"):
@@ -490,7 +575,8 @@ def check_pmic_parts(b):
     b.check({r for r in b.parts if r.startswith("L_BUCK")} == {f"L_BUCK{i}" for i in BUCKS},
             "U5", "unexpected buck population")
     require("D_PWRON","PMEG2020AEA","BTN_POWER_N","PMIC_PWRON_N")
-    require("D_EC_BTN","PMEG2020AEA","BTN_POWER_N","EC_BTN_POWER_N")
+    require("D_EC_BTN","BAS70WS","BTN_POWER_N","EC_BTN_POWER_N")
+    require("R_PMIC_RESETB_PU","10k","PMIC_VCCIO_1V8","PMIC_RESETB")
     require("R_U5_VDC_PD","10k","PMIC_VDC")
     require("R_U5_EXTEN_PD","10k","PMIC_EXT_EN")
     require("C26","2.2uF","PMIC_VCCIO_1V8")
@@ -517,9 +603,15 @@ def check_pmic_parts(b):
         pad = f"C_BUCK{i}_IN.1"
         distance = min((math.dist(b.pads[f"U5.{p}"].xy, b.pads[pad].xy)
                         for p in VCC[i] if f"U5.{p}" in b.pads and pad in b.pads), default=None)
+        b.check(distance is not None and distance <= 4.5, "N3-1",
+                f"{pad} must be within 4.5 mm of U5 VCC{i}, measured {distance} mm")
         b.results["bucks"][part].update(fitted_uf=2*cap, minimum_uf=minimum, input_distance_mm=distance)
-    b.check({p.name for p in b.nets["PMIC_VCCIO_1V8"].pads} == {"C26.1","U5.20"},
+    b.check({p.name for p in b.pads.values() if p.net == "PMIC_VCCIO_1V8"}
+            == {"C26.1","U5.20","R_PMIC_RESETB_PU.1"},
             "U5", "PLDO6 domain isolation")
+    b.check({p.name for p in b.pads.values() if p.net == "PMIC_RESETB"}
+            == {"U5.40","U56.1","R_PMIC_RESETB_PU.2"},
+            "M2R3-1", "U5.40 RESETB must have only the pull-up and U56 input, no added capacitor")
 
 
 def check_bucks(b):
@@ -1533,7 +1625,11 @@ def audit(text, intent):
     b.results["rf"] = {r: launch(b, r, n) for r, n in (("J10", "RF_WIFI_50OHM"), ("J11", "RF_GNSS_50OHM"))}
     check_sense(b)
     inputs, wired = defaultdict(set), defaultdict(set)
-    for component in json.loads(NETLIST.read_text())["components"]:
+    components = json.loads(NETLIST.read_text())["components"]
+    check_open_drains(b, intent, pin_directions(INTENT.parent / "truths"), components,
+                      json.loads((INTENT.parent / "bom-revb.yaml").read_text()))
+    check_button(b, json.loads((INTENT.parent / "stage-a-revb-audit.json").read_text())["ec_button"])
+    for component in components:
         for pin in component["pins"]:
             net = pin["net"]
             name = component["refdes"] + "." + pin["pad_num"]
@@ -1895,6 +1991,68 @@ def self_test():
     check_pmic_parts(real)
     sys_exit(real)
     expect(not real.errors, "populated D19 board and SYS exit")
+    revision = pin_directions(INTENT.parent / "truths")
+    components = json.loads(NETLIST.read_text())["components"]
+    intent = json.loads(INTENT.read_text())
+    bom = json.loads((INTENT.parent / "bom-revb.yaml").read_text())
+    button = json.loads((INTENT.parent / "stage-a-revb-audit.json").read_text())["ec_button"]
+
+    def controls(spec=button):
+        real.errors.clear()
+        check_open_drains(real, intent, revision, components, bom)
+        check_button(real, spec)
+        check_pmic_parts(real)
+        return "\n".join(real.errors)
+
+    pu = "R_PMIC_RESETB_PU"
+    expect(not controls() and real.results["open_drain_pullups"]["U5.40"] == [pu],
+           "D20 fitted reset pull-up and BAS70WS qualification budgets")
+    pad1 = real.pads.pop(pu + ".1")
+    pad2 = real.pads.pop(pu + ".2")
+    expect("U5.40 PMIC_RESETB open_drain" in controls(), "floating PMIC reset rejected")
+    real.pads[pad2.name] = pad2
+    real.pads[pad1.name] = replace(pad1, net="GND")
+    expect("U5.40 PMIC_RESETB open_drain" in controls(), "grounded reset pull-up rejected")
+    real.pads[pad1.name] = pad1
+    real.parts[pu] = ("10k", True)
+    expect("U5.40 PMIC_RESETB open_drain" in controls(), "DNP reset pull-up rejected")
+    real.parts[pu] = ("10k", False)
+    for net in ("PMIC_RESETB", "PMIC_VCCIO_1V8"):
+        traces = real.nets[net].traces
+        real.nets[net].traces = []
+        real.graphs.pop(net, None)
+        expect(f"M2R3-1 U5.40 {net} open" in controls(), f"cut {net} pull-up copper rejected")
+        real.nets[net].traces = traces
+        real.graphs.pop(net, None)
+    bias = next(row for row in bom["lines"] if "R43" in row["refdes"])
+    bias["dnp"] = True
+    expect("U27.6 EC_I2C1_SDA open_drain" in controls(), "DNP shared I2C pull-up in BOM rejected")
+    bias["dnp"] = False
+    revision["RK806S-5"]["40"] = "bidir"
+    expect("RK806S-5.40 must retain frozen direction open_drain" in controls(), "reset direction drift rejected")
+    revision["RK806S-5"]["40"] = "open_drain"
+    pl = real.pads["U5.20"]
+    real.pads[pl.name] = replace(pl, net="1V8_AON")
+    expect("PLDO6 domain isolation" in controls(), "U5.20 directly tied to 1V8_AON rejected")
+    real.pads[pl.name] = pl
+    real.parts["D_EC_BTN"] = ("PMEG2020AEA", False)
+    expect("M2R3-2" in controls(), "high-leakage PMEG2020AEA on EC side rejected")
+    real.parts["D_EC_BTN"] = ("BAS70WS", False)
+    for field, value, message in [("ir_max_ua_4p5v_85c", 29, "hot leakage"),
+                                  ("vf_max_v_0p2ma_minus40c", .41, "cold forward")]:
+        bad = copy.deepcopy(button)
+        bad["qualification_required"][field] = value
+        expect(message in controls(bad), message + " budget exceeded")
+    k, a = (real.pads["D_EC_BTN." + n] for n in "12")
+    real.pads[k.name], real.pads[a.name] = replace(k, net=a.net), replace(a, net=k.net)
+    expect("D_EC_BTN require fitted" in controls(), "reversed EC button diode rejected")
+    real.pads[k.name], real.pads[a.name] = k, a
+    for i in BUCKS:
+        cap = real.pads[f"C_BUCK{i}_IN.1"]
+        real.pads[cap.name] = replace(cap, xy=(0, 0))
+        expect("N3-1 " + cap.name in controls(), f"remote BUCK{i} input rejected")
+        real.pads[cap.name] = cap
+    expect(not controls(), "D20 control fixtures restored")
     real.parts["C26"] = ("100nF",False)
     check_pmic_parts(real)
     expect(any("C26" in e for e in real.errors), "100 nF PLDO6 rejected")

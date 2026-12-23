@@ -99,12 +99,12 @@ def check_bom(data):
                     gen.ESTIMATE in row["risk_flags"] and "FU-023" in row["risk_flags"], "estimate " + mpn)
     require(total == Decimal(lock["tier_totals_amortized"]["5"]), "extended total")
     placed = {p["refdes"] for p in read(BASE / "kicad-revb/netlist-revb.json")["components"] if p["in_bom"]}
-    require(len(lock["lines"]) == data["audit"]["bom_line_count"] == 157 and
-            len(placed) == 383 and len(refs) == 384 and set(refs) == placed | {"J_M2"} and
+    require(len(lock["lines"]) == data["audit"]["bom_line_count"] == 158 and
+            len(placed) == 384 and len(refs) == 385 and set(refs) == placed | {"J_M2"} and
             refs["J_M2"] == "REQ-M2-KEY-B-3052" and refs["U4"] == "RM520N-GL", "BOM/PCB coverage")
     require(set(refs.values()) == set(parts), "orphan part")
     require(all(refs.get(f"L_BUCK{i}") == "MWTC201610SR47MT" for i in (1, 2, 4, 5, 6, 8, 9))
-            and total == Decimal("542.49615"), "cached U5 inductor allocation")
+            and total == Decimal("542.49945"), "cached U5 inductor allocation")
     # The frozen M1 intent reserves D6 with a placeholder. The Stage A
     # BOM and qualification bind its replacement until Rev B capture lands.
     expected = {e["refdes"]: e["mpn"] for e in data["intent"]["instances"]}
@@ -170,8 +170,8 @@ def check(data):
     d19 = {
         "0402WGF4643TCE": ["R31"], "0402WGF1003TCE": ["R32", "R34", "R_FB6_DN"],
         "0402WGF2002TCE": ["R_FB6_UP", "R_U57_FB_DN"], "REQ-120K-0402": ["R33"],
-        "0402WGF1002TCE": ["R_U5_EXTEN_PD", "R_U5_VDC_PD", "R_U57_FB_UP"],
-        "PMEG2020AEA": ["D_PWRON", "D_EC_BTN"], "TPS7A5201RPSR": ["U57"],
+        "0402WGF1002TCE": ["R_U5_EXTEN_PD", "R_U5_VDC_PD", "R_U57_FB_UP", "R_PMIC_RESETB_PU"],
+        "PMEG2020AEA": ["D_PWRON"], "BAS70WS": ["D_EC_BTN"], "TPS7A5201RPSR": ["U57"],
         "REQ-2U2-0402": ["C26", "C_PLD02"], "CL05A105KA5NQNC": ["C_U5_VCCA", "C_U5_VCC11"],
         "CL21A476MQYNNNE": [f"C_BUCK{i}_{k}" for i in (1, 2, 4) for k in "AB"],
         "CL21A226MAQNNNE": ["C_U57_IN", "C_U57_OUT", *[f"C_BUCK{i}_IN" for i in (1, 2, 4, 5, 6, 8, 9)],
@@ -179,6 +179,10 @@ def check(data):
     }
     for mpn, parts in d19.items():
         require(all(refs.get(ref) == mpn for ref in parts), "D19 population " + mpn)
+    diode = data["parts"]["BAS70WS"]
+    require(diode["manufacturer"] == audit["ec_button"]["manufacturer"] == "Rectron"
+            and diode["package"]["name"] == "SOD323" and diode["offers"][0]["distributor"] == "OFFLINE",
+            "D20 EC button diode source")
     rails = {r["rail_id"]: r for r in data["intent"]["power_rails"]}
     aon, cam = rails["1V8_AON"], rails["VDD_CAM_1V2_PRE"]
     source = "power.cam_ldo_1v2.U57"
@@ -470,7 +474,7 @@ def main():
     print(f"PASS {len(counts)} ICs, {sum(counts.values())} connected pins including U1 191 and U3 59")
     verify_mcp(data)
     print(f"PASS Stage A: {len(data['truths'])} truths, {len(data['parts'])} PartRecords, "
-          f"{len(data['lock']['lines'])} BOM lines / 384 refdes, {len(data['audit']['d17_2'])} D17.2 dispositions, 3 static decks, {n+2} negative tests, 0 POs.")
+          f"{len(data['lock']['lines'])} BOM lines / 385 refdes, {len(data['audit']['d17_2'])} D17.2 dispositions, 3 static decks, {n+2} negative tests, 0 POs.")
     print("OPEN: U9 loop and D6 bench qualification, four A6 vendor dispositions.")
 
 

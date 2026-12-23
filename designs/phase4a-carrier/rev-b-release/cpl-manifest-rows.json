@@ -47,7 +47,7 @@
   {
     "refdes": "C16",
     "mpn": "CL05B104KB54PNC",
-    "mid_x_mm": -2.0,
+    "mid_x_mm": 1.32,
     "mid_y_mm": -5.1,
     "rotation_deg": 0.0,
     "side": "top",
@@ -92,9 +92,9 @@
   {
     "refdes": "C20",
     "mpn": "CL05B104KB54PNC",
-    "mid_x_mm": 0.0,
-    "mid_y_mm": -5.1,
-    "rotation_deg": 0.0,
+    "mid_x_mm": -15.05,
+    "mid_y_mm": -5.72,
+    "rotation_deg": 180.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
   },
@@ -119,8 +119,8 @@
   {
     "refdes": "C23",
     "mpn": "CL05B104KB54PNC",
-    "mid_x_mm": 2.6,
-    "mid_y_mm": -18.95,
+    "mid_x_mm": 4.59,
+    "mid_y_mm": -21.85,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -137,8 +137,8 @@
   {
     "refdes": "C25",
     "mpn": "CL05B104KB54PNC",
-    "mid_x_mm": -6.47,
-    "mid_y_mm": -17.07,
+    "mid_x_mm": -5.78,
+    "mid_y_mm": -20.65,
     "rotation_deg": 180.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -146,9 +146,9 @@
   {
     "refdes": "C26",
     "mpn": "REQ-2U2-0402",
-    "mid_x_mm": -6.47,
-    "mid_y_mm": -18.22,
-    "rotation_deg": 180.0,
+    "mid_x_mm": -8.08,
+    "mid_y_mm": -17.93,
+    "rotation_deg": -90.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
   },
@@ -686,9 +686,9 @@
   {
     "refdes": "C_BUCK1_IN",
     "mpn": "CL21A226MAQNNNE",
-    "mid_x_mm": 11.25,
-    "mid_y_mm": -6.15,
-    "rotation_deg": 0.0,
+    "mid_x_mm": -1.11,
+    "mid_y_mm": -7.72,
+    "rotation_deg": 180.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
   },
@@ -713,8 +713,8 @@
   {
     "refdes": "C_BUCK2_IN",
     "mpn": "CL21A226MAQNNNE",
-    "mid_x_mm": 6.3,
-    "mid_y_mm": -21.14,
+    "mid_x_mm": 0.9,
+    "mid_y_mm": -18.37,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -722,9 +722,9 @@
   {
     "refdes": "C_BUCK4_A",
     "mpn": "CL21A476MQYNNNE",
-    "mid_x_mm": -5.66,
-    "mid_y_mm": -21.0,
-    "rotation_deg": 90.0,
+    "mid_x_mm": -11.32,
+    "mid_y_mm": -21.86,
+    "rotation_deg": 180.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
   },
@@ -740,9 +740,9 @@
   {
     "refdes": "C_BUCK4_IN",
     "mpn": "CL21A226MAQNNNE",
-    "mid_x_mm": -10.62,
-    "mid_y_mm": -21.8,
-    "rotation_deg": 180.0,
+    "mid_x_mm": -6.49,
+    "mid_y_mm": -18.24,
+    "rotation_deg": -90.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
   },
@@ -750,7 +750,7 @@
     "refdes": "C_BUCK5_A",
     "mpn": "CL21A226MAQNNNE",
     "mid_x_mm": 6.3,
-    "mid_y_mm": -12.65,
+    "mid_y_mm": -14.85,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -767,8 +767,8 @@
   {
     "refdes": "C_BUCK5_IN",
     "mpn": "CL21A226MAQNNNE",
-    "mid_x_mm": 6.3,
-    "mid_y_mm": -14.78,
+    "mid_x_mm": 5.48,
+    "mid_y_mm": -12.77,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -776,35 +776,35 @@
   {
     "refdes": "C_BUCK6_A",
     "mpn": "CL21A226MAQNNNE",
-    "mid_x_mm": -1.46,
-    "mid_y_mm": -21.52,
-    "rotation_deg": 90.0,
+    "mid_x_mm": 0.53,
+    "mid_y_mm": -21.35,
+    "rotation_deg": -90.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
   },
   {
     "refdes": "C_BUCK6_B",
     "mpn": "CL21A226MAQNNNE",
-    "mid_x_mm": 0.64,
-    "mid_y_mm": -21.5,
-    "rotation_deg": 90.0,
+    "mid_x_mm": 2.65,
+    "mid_y_mm": -21.35,
+    "rotation_deg": -90.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
   },
   {
     "refdes": "C_BUCK6_IN",
     "mpn": "CL21A226MAQNNNE",
-    "mid_x_mm": 2.74,
-    "mid_y_mm": -21.5,
-    "rotation_deg": 90.0,
+    "mid_x_mm": -1.54,
+    "mid_y_mm": -21.15,
+    "rotation_deg": -90.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
   },
   {
     "refdes": "C_BUCK8_A",
     "mpn": "CL21A226MAQNNNE",
-    "mid_x_mm": -11.44,
-    "mid_y_mm": -12.9,
+    "mid_x_mm": -14.2,
+    "mid_y_mm": -15.18,
     "rotation_deg": 180.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -821,8 +821,8 @@
   {
     "refdes": "C_BUCK8_IN",
     "mpn": "CL21A226MAQNNNE",
-    "mid_x_mm": -14.2,
-    "mid_y_mm": -15.18,
+    "mid_x_mm": -11.44,
+    "mid_y_mm": -12.9,
     "rotation_deg": 180.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -848,9 +848,9 @@
   {
     "refdes": "C_BUCK9_IN",
     "mpn": "CL21A226MAQNNNE",
-    "mid_x_mm": -15.05,
-    "mid_y_mm": -5.72,
-    "rotation_deg": 180.0,
+    "mid_x_mm": -4.58,
+    "mid_y_mm": -7.72,
+    "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
   },
@@ -930,7 +930,7 @@
     "refdes": "C_U3_VBAT",
     "mpn": "CL05B104KB54PNC",
     "mid_x_mm": 6.0,
-    "mid_y_mm": -36.5,
+    "mid_y_mm": -24.5,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -1172,8 +1172,8 @@
   {
     "refdes": "C_U53_BYP",
     "mpn": "CL05B104KB54PNC",
-    "mid_x_mm": 12.0,
-    "mid_y_mm": -33.5,
+    "mid_x_mm": 6.0,
+    "mid_y_mm": -36.5,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -1208,8 +1208,8 @@
   {
     "refdes": "C_U57_IN",
     "mpn": "CL21A226MAQNNNE",
-    "mid_x_mm": -7.75,
-    "mid_y_mm": -20.75,
+    "mid_x_mm": -8.52,
+    "mid_y_mm": -20.6,
     "rotation_deg": 90.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -1226,8 +1226,8 @@
   {
     "refdes": "C_U5_VCC11",
     "mpn": "CL05A105KA5NQNC",
-    "mid_x_mm": -1.3,
-    "mid_y_mm": -7.55,
+    "mid_x_mm": -0.68,
+    "mid_y_mm": -5.1,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -1414,7 +1414,7 @@
   },
   {
     "refdes": "D_EC_BTN",
-    "mpn": "PMEG2020AEA",
+    "mpn": "BAS70WS",
     "mid_x_mm": 68.82,
     "mid_y_mm": -6.0,
     "rotation_deg": 90.0,
@@ -1640,8 +1640,8 @@
   {
     "refdes": "L_BUCK9",
     "mpn": "MWTC201610SR47MT",
-    "mid_x_mm": -5.92,
-    "mid_y_mm": -7.64,
+    "mid_x_mm": -7.62,
+    "mid_y_mm": -7.24,
     "rotation_deg": 180.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -1937,8 +1937,8 @@
   {
     "refdes": "R33",
     "mpn": "REQ-120K-0402",
-    "mid_x_mm": -3.57,
-    "mid_y_mm": -7.15,
+    "mid_x_mm": -4.62,
+    "mid_y_mm": -5.1,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -1946,8 +1946,8 @@
   {
     "refdes": "R34",
     "mpn": "0402WGF1003TCE",
-    "mid_x_mm": -3.57,
-    "mid_y_mm": -8.23,
+    "mid_x_mm": -2.65,
+    "mid_y_mm": -5.1,
     "rotation_deg": 180.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -2198,8 +2198,8 @@
   {
     "refdes": "R_AU34_PU",
     "mpn": "0402WGF1002TCE",
-    "mid_x_mm": -10.5,
-    "mid_y_mm": -31.5,
+    "mid_x_mm": -6.0,
+    "mid_y_mm": -22.0,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -2207,7 +2207,7 @@
   {
     "refdes": "R_AU7",
     "mpn": "REQ-200R",
-    "mid_x_mm": -13.0,
+    "mid_x_mm": -10.5,
     "mid_y_mm": -31.5,
     "rotation_deg": 0.0,
     "side": "top",
@@ -2243,8 +2243,8 @@
   {
     "refdes": "R_BOOT0_PD",
     "mpn": "0402WGF1002TCE",
-    "mid_x_mm": -14.0,
-    "mid_y_mm": -24.0,
+    "mid_x_mm": -13.0,
+    "mid_y_mm": -31.5,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -2253,7 +2253,7 @@
     "refdes": "R_BOOT_DN",
     "mpn": "REQ-499K",
     "mid_x_mm": -14.0,
-    "mid_y_mm": -22.5,
+    "mid_y_mm": -24.0,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -2261,8 +2261,8 @@
   {
     "refdes": "R_BOOT_UP",
     "mpn": "REQ-100K",
-    "mid_x_mm": -14.0,
-    "mid_y_mm": -21.0,
+    "mid_x_mm": -10.5,
+    "mid_y_mm": -33.0,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -2279,7 +2279,7 @@
   {
     "refdes": "R_EC_INT_PU",
     "mpn": "0402WGF1002TCE",
-    "mid_x_mm": -10.5,
+    "mid_x_mm": -13.0,
     "mid_y_mm": -33.0,
     "rotation_deg": 0.0,
     "side": "top",
@@ -2288,8 +2288,8 @@
   {
     "refdes": "R_EC_SCL_PU",
     "mpn": "0402WGF4701TCE",
-    "mid_x_mm": -13.0,
-    "mid_y_mm": -33.0,
+    "mid_x_mm": -14.5,
+    "mid_y_mm": -22.5,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -2297,8 +2297,8 @@
   {
     "refdes": "R_EC_SDA_PU",
     "mpn": "0402WGF4701TCE",
-    "mid_x_mm": -14.0,
-    "mid_y_mm": -34.5,
+    "mid_x_mm": -14.5,
+    "mid_y_mm": -21.0,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -2306,8 +2306,8 @@
   {
     "refdes": "R_FB6_DN",
     "mpn": "0402WGF1003TCE",
-    "mid_x_mm": 0.25,
-    "mid_y_mm": -19.23,
+    "mid_x_mm": 3.64,
+    "mid_y_mm": -19.03,
     "rotation_deg": 180.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -2315,8 +2315,8 @@
   {
     "refdes": "R_FB6_UP",
     "mpn": "0402WGF2002TCE",
-    "mid_x_mm": 0.25,
-    "mid_y_mm": -18.25,
+    "mid_x_mm": 3.64,
+    "mid_y_mm": -17.98,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -2396,8 +2396,8 @@
   {
     "refdes": "R_PA1_PD",
     "mpn": "REQ-100K",
-    "mid_x_mm": 6.5,
-    "mid_y_mm": -29.0,
+    "mid_x_mm": -14.0,
+    "mid_y_mm": -34.5,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -2405,8 +2405,8 @@
   {
     "refdes": "R_PB10_PD",
     "mpn": "REQ-100K",
-    "mid_x_mm": -14.0,
-    "mid_y_mm": -36.0,
+    "mid_x_mm": 6.5,
+    "mid_y_mm": -29.0,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -2414,14 +2414,32 @@
   {
     "refdes": "R_PB15_PD",
     "mpn": "REQ-100K",
-    "mid_x_mm": 7.5,
-    "mid_y_mm": -24.0,
+    "mid_x_mm": 7.0,
+    "mid_y_mm": -21.5,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
   },
   {
     "refdes": "R_PB3_PD",
+    "mpn": "0402WGF1002TCE",
+    "mid_x_mm": -14.0,
+    "mid_y_mm": -36.0,
+    "rotation_deg": 0.0,
+    "side": "top",
+    "status": "generated_from_kicad_pcb"
+  },
+  {
+    "refdes": "R_PB4_PU",
+    "mpn": "0402WGF1002TCE",
+    "mid_x_mm": 8.5,
+    "mid_y_mm": -24.0,
+    "rotation_deg": 0.0,
+    "side": "top",
+    "status": "generated_from_kicad_pcb"
+  },
+  {
+    "refdes": "R_PB5_PD",
     "mpn": "0402WGF1002TCE",
     "mid_x_mm": -18.5,
     "mid_y_mm": -13.0,
@@ -2430,7 +2448,7 @@
     "status": "generated_from_kicad_pcb"
   },
   {
-    "refdes": "R_PB4_PU",
+    "refdes": "R_PB8_PD",
     "mpn": "0402WGF1002TCE",
     "mid_x_mm": 9.0,
     "mid_y_mm": -29.0,
@@ -2439,7 +2457,7 @@
     "status": "generated_from_kicad_pcb"
   },
   {
-    "refdes": "R_PB5_PD",
+    "refdes": "R_PB9_PD",
     "mpn": "0402WGF1002TCE",
     "mid_x_mm": 6.5,
     "mid_y_mm": -38.0,
@@ -2448,7 +2466,7 @@
     "status": "generated_from_kicad_pcb"
   },
   {
-    "refdes": "R_PB8_PD",
+    "refdes": "R_PC2_PD",
     "mpn": "0402WGF1002TCE",
     "mid_x_mm": 9.0,
     "mid_y_mm": -38.0,
@@ -2457,28 +2475,10 @@
     "status": "generated_from_kicad_pcb"
   },
   {
-    "refdes": "R_PB9_PD",
-    "mpn": "0402WGF1002TCE",
-    "mid_x_mm": 10.0,
-    "mid_y_mm": -24.0,
-    "rotation_deg": 0.0,
-    "side": "top",
-    "status": "generated_from_kicad_pcb"
-  },
-  {
-    "refdes": "R_PC2_PD",
+    "refdes": "R_PC4_PD",
     "mpn": "0402WGF1002TCE",
     "mid_x_mm": -8.5,
     "mid_y_mm": -39.0,
-    "rotation_deg": 0.0,
-    "side": "top",
-    "status": "generated_from_kicad_pcb"
-  },
-  {
-    "refdes": "R_PC4_PD",
-    "mpn": "0402WGF1002TCE",
-    "mid_x_mm": 0.0,
-    "mid_y_mm": -39.5,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -2522,7 +2522,7 @@
   {
     "refdes": "R_PD2_PD",
     "mpn": "0402WGF1002TCE",
-    "mid_x_mm": 6.5,
+    "mid_x_mm": 0.0,
     "mid_y_mm": -39.5,
     "rotation_deg": 0.0,
     "side": "top",
@@ -2543,6 +2543,15 @@
     "mid_x_mm": -21.0,
     "mid_y_mm": -13.0,
     "rotation_deg": 0.0,
+    "side": "top",
+    "status": "generated_from_kicad_pcb"
+  },
+  {
+    "refdes": "R_PMIC_RESETB_PU",
+    "mpn": "0402WGF1002TCE",
+    "mid_x_mm": -8.08,
+    "mid_y_mm": -16.02,
+    "rotation_deg": 90.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
   },
@@ -2630,8 +2639,8 @@
   {
     "refdes": "R_U5_EXTEN_PD",
     "mpn": "0402WGF1002TCE",
-    "mid_x_mm": 3.45,
-    "mid_y_mm": -17.98,
+    "mid_x_mm": 4.59,
+    "mid_y_mm": -20.8,
     "rotation_deg": 0.0,
     "side": "top",
     "status": "generated_from_kicad_pcb"
@@ -2639,7 +2648,7 @@
   {
     "refdes": "R_U5_VDC_PD",
     "mpn": "0402WGF1002TCE",
-    "mid_x_mm": 4.84,
+    "mid_x_mm": 6.01,
     "mid_y_mm": -22.94,
     "rotation_deg": 0.0,
     "side": "top",

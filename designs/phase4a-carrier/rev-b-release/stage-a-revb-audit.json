@@ -6,6 +6,20 @@
     "odt_ca": "FOUR_PULLUPS_LOCKED_A6_QUARANTINED",
     "tshut": "CRU_UNWIRED"
   },
+  "ec_button": {
+    "mpn": "BAS70WS",
+    "manufacturer": "Rectron",
+    "datasheet": "https://rt.rectron.com.tw/uploads/schottky_diodes/bas70ws.pdf",
+    "ir_max_na_50v_25c": 100,
+    "typical_curves": {
+      "ir_ua_5v_85c": 0.4,
+      "vf_v_0p2ma_minus40c": 0.38
+    },
+    "qualification_required": {
+      "ir_max_ua_4p5v_85c": 10,
+      "vf_max_v_0p2ma_minus40c": 0.4
+    }
+  },
   "u9_loop_stability": {
     "source": "TI SLVSH28A §8.2.2.7 and Table 5-1",
     "status": "DESIGNED_PENDING_LIVE_NGSPICE_VERIFICATION",
@@ -34,8 +48,8 @@
   "pinmux_sha256": "b8ca3a1d1bdf5b94d3c55ad184852774bdb53b1b8f782216a359ccda867976a8",
   "truth_count": 35,
   "new_truth_count": 18,
-  "part_record_count": 121,
-  "bom_line_count": 157,
+  "part_record_count": 122,
+  "bom_line_count": 158,
   "truths": {
     "BQ25890RTWR": {
       "path": "rev-b-release/truths/bq25890rtwr.component-truth.json",
@@ -74,7 +88,7 @@
     },
     "RK806S-5": {
       "path": "rev-b-release/truths/rk806s-5.component-truth.json",
-      "sha256": "a3688486bdc11ba1c7def28f14632f0696ad79eedfc01b52027590c7cab2e168",
+      "sha256": "4b29a1b245e845aadb9c3229efd70c29b48ea6805b1d8bf5e809e752b53526d0",
       "refs": [
         "U5"
       ]
@@ -335,11 +349,11 @@
   "stage": "ENGINEERING_ONLY_BLOCKED_FOR_FAB",
   "artifacts": {
     "security-policy-revb.json": "bd99e87a8f4262f4a8bad03b1551666956a2ba0cbbdd8d1f5a149e0f6f1b575c",
-    "bom-revb.yaml": "784b55ca10de75798a501d784dd4bdd7c6bf6b47296db1df458f342ebe02e5dd",
-    "bom-revb.lock.json": "829d4d9b5f63cdc5be102e1c96a6edb1230fd4db7a8ce03e7199a6d0f7cf4d22",
+    "bom-revb.yaml": "cd42945bfc2b81bab9c68123d612902d90343bebfa3ab089263af7547e6c8bae",
+    "bom-revb.lock.json": "af1c68a575caf2197646400e817f3078bf57e246b7f89f0e63c25f186eea0800",
     "u4-pinout.json": "b9b666baf5b8d5ee8020adacb4efd5ec113b23fed40cfc859052b2a881789151",
     "silicon-closure-addendum.json": "c70c63e1b1fa43783edfbaff3a4cfb3aff847744b03ceb23b1d935e86f3af2b0",
-    "silicon-closure-addendum.md": "01aaae63879ce9550fc71b79671484724779f414e864af9fd077c8ffe6ac14bd",
+    "silicon-closure-addendum.md": "038f72eb6ab7db993b62f52fd5ed889adaf2caee50f5d095700582ba6e172eac",
     "d6-qualification.json": "7676fd99564dff0f0e8fa6bacdbfa53be90e71b8bee805aed01d54922dac056d",
     "parts/cl10b474ka8nnnc.part-record.json": "24e1952fbe4356dca055861d858ec52da23e66f46f41e1005877fe06ba204459",
     "parts/0402cg180j500nt.part-record.json": "851e39636abceb766dd0c66c6cfd361de22b8979165e959ed98ee1bc0b68361b",
@@ -421,7 +435,8 @@
     "parts/sn74lvc1g74dcur.part-record.json": "bbf18a9310c096851113e744abcfc473f56495b75e447b1b26495acaf162402f",
     "parts/tps3808g15dbvr.part-record.json": "f1b8802affcfac3fe1fb51f593bc2fd3e907e13449a4c2a7877f756ed97612a1",
     "parts/req-120k-0402.part-record.json": "043d4c59ffddf2915c3ee6f4c7f2cb3d20caf6cc7859b2e5f2a1e2379be0727c",
-    "parts/pmeg2020aea.part-record.json": "e3de6f8c05bdb589b10f588e32a6a1377b7666099279bec2d435e15edff886fe",
+    "parts/pmeg2020aea.part-record.json": "28ee249e64d7da226e644ab78660983d3c34f2743bac7063ea87da1701e5795b",
+    "parts/bas70ws.part-record.json": "2b64c04ab44995c818cbc9ab0cfe7eaa6a8dc6034bd37c6a54f47aa5c75414ea",
     "parts/cl21a476mqynnne.part-record.json": "ddf68311e008a7e97d811203e5cb9b13bfc3bd92412c930af5586645107ff735",
     "parts/req-usb2-otg0.part-record.json": "7d2ce5a8b1bc0ffccb1b201f46ffa242f0880c3039e6221728af7536c2d94749",
     "parts/req-uart2-m0.part-record.json": "48b69df7e0ac4a97518e59180745a52593b32d0cb473adba493b6d4f47298703",
@@ -472,7 +487,7 @@
     "truths/tps7a5201rpsr.component-truth.json": "0cbc863590f7bfa02882c81b37e504b432408b4794ad60e87e2785ef9e9bf945",
     "truths/sn74lvc1g74dcur.component-truth.json": "3ada08a99317649d7d77c0d8c104eb7d6490c99629b4bea1988328bb0cf5b72b",
     "truths/tps3808g15dbvr.component-truth.json": "e3a19ae60876403c079a463ef0af6d4432cd7784785a3cf7ff4f7793603ae25a",
-    "truths/rk806s-5.component-truth.json": "a3688486bdc11ba1c7def28f14632f0696ad79eedfc01b52027590c7cab2e168",
+    "truths/rk806s-5.component-truth.json": "4b29a1b245e845aadb9c3229efd70c29b48ea6805b1d8bf5e809e752b53526d0",
     "truths/bq25890rtwr.component-truth.json": "18aed968d498dab781a2b025744fbc11329ecf81fca874645c33374ee4681aba",
     "truths/fusb302bmpx.component-truth.json": "ad8edb18286bb58ca667a0cc832a21b97aa1925720d12ca034d3fb5b392d3402",
     "truths/es8316.component-truth.json": "447cf86327d08eaf1f1c0ead28962a736f81badf6159ff6a4dd56bfee67dff9f",

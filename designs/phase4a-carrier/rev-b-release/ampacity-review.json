@@ -1,13 +1,4 @@
 {
-  "1V8_AON": {
-    "review": "Widen the In3 U57 feed and In4 bridge or demonstrate acceptable temperature under sustained duty.",
-    "sections_ma": {
-      "post In3.Cu 0.08 mm (90.16, 90.96) to (90.0, 92.8)": 275,
-      "post In3.Cu 0.08 mm (90.16, 90.96) to (90.8, 90.96)": 407,
-      "post In3.Cu 0.08 mm (90.855, 88.45) to (90.8, 90.96)": 407,
-      "post In4.Cu 0.08 mm (86.48, 88.4) to (90.0, 88.4)": 444
-    }
-  },
   "VDD_LOGIC_0V75": {
     "review": "Revisit U1 current sharing after full power-ball capture and qualify filled laser vias.",
     "sections_ma": {

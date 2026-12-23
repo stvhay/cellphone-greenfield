@@ -1,8 +1,8 @@
 {
   "proof": {
-    "assets_sha256": "6ced2e5f179dd78c778ab3549f438e119462b222b880882eff34ffd384bd0eae",
+    "assets_sha256": "2fe33decf97cf5e2f8a0215a2d017edb8b7693325edd1a613d19df3fb8b138bf",
     "battery_energy_mwh": 17325.0,
-    "bom_est_usd": 527.7697,
+    "bom_est_usd": 527.9196,
     "delta": {
       "delta_errors": 0,
       "delta_warnings": 0
@@ -13,13 +13,13 @@
     "lockfile_status": "none",
     "mass_total_g": 264.0,
     "revision": "rev-b",
-    "source_sha256": "4127cca1c02a4c44557d066ba389c3138ac2c3ecdf4db9f2080a44c197e21561",
+    "source_sha256": "56415c0a1f04540e34a40a557cc2fc8a9f700ae2bb8921abbd83978c874f24a4",
     "verifier_details": [
       {
         "cached": false,
         "elapsed_ms": 1,
         "errors": 0,
-        "fingerprint_sha256": "edc47dd6aa40ce33606ae2f8cc050f11f47b964ab130a29c3473f67ee8e649c4",
+        "fingerprint_sha256": "f2a9b354bbbe464fff488a56165b069ae59a84e494784035895f3c40ad4cc6a1",
         "status": "ran",
         "tool": "sec-arch-mcp",
         "verifier": "sec_arch",
@@ -29,7 +29,7 @@
         "cached": false,
         "elapsed_ms": 0,
         "errors": 0,
-        "fingerprint_sha256": "e84f0517115e88da2d7151d1f7ba038c43967c7afae4e2a0d717e8dac4fc8947",
+        "fingerprint_sha256": "3c7e7ef4739bff58bebd49fffcac6e393e0be16aee75155afdb075158be091a8",
         "status": "ran",
         "tool": "ee-verify-mcp",
         "verifier": "ee_verify",
@@ -39,7 +39,7 @@
         "cached": false,
         "elapsed_ms": 2,
         "errors": 0,
-        "fingerprint_sha256": "51eb92a4b2944057e3462f78d613bfe8b55c6a2c005268c4955af66fb2ea0397",
+        "fingerprint_sha256": "e5a3533230b745308056aac1a1f9114d59430bd42109bbdab27e30f62f4994cc",
         "status": "ran",
         "tool": "fw-hil-mcp",
         "verifier": "fw_hil",
@@ -49,7 +49,7 @@
         "cached": false,
         "elapsed_ms": 0,
         "errors": 0,
-        "fingerprint_sha256": "9970d1c1a8f3160ebce1369c0ad15f47b7a879e52a7c5be9c1ff18f0689d9c1f",
+        "fingerprint_sha256": "d3a94de74827a50540df744d70efec21686eee63386ab44b2d3320311b4aac39",
         "status": "ran",
         "tool": "rf-mcp",
         "verifier": "rf",
@@ -59,7 +59,7 @@
         "cached": false,
         "elapsed_ms": 0,
         "errors": 0,
-        "fingerprint_sha256": "d509afb695e234c391cec1f182e2fbeb68c42003f5b64b6c6d7ce94bd8483955",
+        "fingerprint_sha256": "4bc1713f2db8f699b2f4c99112289e70a91a191740e2ee4f7f885c3238d0e11d",
         "status": "ran",
         "tool": "thermal-mec-mcp",
         "verifier": "thermal_mec",
@@ -69,11 +69,11 @@
         "cached": false,
         "elapsed_ms": 13,
         "errors": 0,
-        "fingerprint_sha256": "88b081e4633375685689bf13c5560c6d512902073662cc4cb67fc4eb453f3f62",
+        "fingerprint_sha256": "4ea9beaa8248960a2c411281e8c8ee360be0b4f71a755a9464c93ec4524df386",
         "status": "ran",
         "tool": "dfm-compliance-mcp",
         "verifier": "dfm_compliance",
-        "warnings": 121
+        "warnings": 122
       }
     ],
     "verifiers_cached": [],
@@ -108,7 +108,7 @@
           "target_unit": "cyw43455_wlan_bt_coprocessor"
         }
       ],
-      "assets_sha256": "6ced2e5f179dd78c778ab3549f438e119462b222b880882eff34ffd384bd0eae",
+      "assets_sha256": "2fe33decf97cf5e2f8a0215a2d017edb8b7693325edd1a613d19df3fb8b138bf",
       "blob_disclosures": [
         {
           "adr_ref": "ADR-0007",
@@ -174,7 +174,7 @@
         }
       ],
       "lockfile_status": "none",
-      "source_sha256": "4127cca1c02a4c44557d066ba389c3138ac2c3ecdf4db9f2080a44c197e21561",
+      "source_sha256": "56415c0a1f04540e34a40a557cc2fc8a9f700ae2bb8921abbd83978c874f24a4",
       "verifiers_cached": [],
       "verifiers_run": [
         "sec-arch-mcp",
@@ -187,7 +187,7 @@
     },
     "metrics": {
       "battery_energy_mwh": 17325.0,
-      "bom_est_usd": 527.7697,
+      "bom_est_usd": 527.9196,
       "delta_errors": 0,
       "delta_warnings": 0,
       "mass_total_g": 264.0,
@@ -201,9 +201,9 @@
     "ok": true,
     "strict_failed": false,
     "summary": {
-      "elapsed_ms": 194,
+      "elapsed_ms": 203,
       "errors": 0,
-      "warnings": 124
+      "warnings": 125
     },
     "tool": "phone-orch",
     "warnings": [
@@ -366,6 +366,16 @@
         "severity": "warning",
         "subcode": "SINGLE_SOURCE_CRITICAL",
         "target": "B3U-3000P"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `BAS70WS` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "BAS70WS"
       },
       {
         "code": "REPRODUCIBILITY",

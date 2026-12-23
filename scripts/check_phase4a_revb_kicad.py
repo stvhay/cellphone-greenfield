@@ -69,6 +69,9 @@ def check_design(components):
         require(not net or count > 1, "single pad net " + net)
     for r, v in {
         "C26": "2.2uF",
+        "R_PMIC_RESETB_PU": "10k",
+        "D_PWRON": "PMEG2020AEA",
+        "D_EC_BTN": "BAS70WS",
         "R_COMP_U9": "10k",
         "C_COMP_U9": "4.7nF X7R",
         "C_HF_U9": "100pF C0G",
@@ -95,7 +98,8 @@ def check_design(components):
         "U51_EN": "U51.3 Q_U51_DIS.3 R_U51_EN_PU.2",
         "U9_COMP": "U9.15 R_COMP_U9.1 C_HF_U9.1",
         "COMP_RC": "R_COMP_U9.2 C_COMP_U9.1",
-        "PMIC_VCCIO_1V8": "U5.20 C26.1",
+        "PMIC_VCCIO_1V8": "U5.20 C26.1 R_PMIC_RESETB_PU.1",
+        "PMIC_RESETB": "U5.40 U56.1 R_PMIC_RESETB_PU.2",
         "TRRS_HP_R": "U8.19 J8.R1",
         "TRRS_HP_L": "U8.20 J8.T",
         "U5_SW1": "U5.50 U5.51 L_BUCK1.1",
@@ -365,15 +369,27 @@ def connectivity(tree, ids):
         xy = point(v, "at")
         idx = add(net, layers, xy, xy, float(field(v, "size")[0]) / 2, "via")
         vias[net].append((idx, layers, xy))
+    strap = defaultdict(set)
     seen = set()
     for net, layer, a, b, w in tracks(tree):
         key = (layer, *sorted([a, b]))
         require(key not in seen and a != b, "duplicate or zero track " + net)
         seen.add(key)
         add(net, [layer], a, b, w / 2, "track")
+        if net == "VDD_CPU_BIG_0V85" and layer == "B.Cu" and w >= 0.50:
+            strap[a].add(b)
+            strap[b].add(a)
     # An outline can cover both CPU rail islands even when foreign tracks
     # separate their fills. Require a routed connection before joining zones.
     north, shunt = (98.64, 66.16), (91.9, 86.45)
+    # The rerouted board has parallel paths through narrow stitches.
+    # Require the dedicated half-millimetre strap end to end as well.
+    reached, pending = {north}, [north]
+    while pending:
+        neighbors = strap[pending.pop()] - reached
+        reached.update(neighbors)
+        pending.extend(neighbors)
+    require(shunt in reached, "VDD_CPU_BIG_0V85 missing continuous 0.50 mm B.Cu strap to RS3")
     cpu_bridge = {
         xy: find(i)
         for i, layers, xy in vias["VDD_CPU_BIG_0V85"]
@@ -781,6 +797,9 @@ def self_test(components, tree):
         and (98.64, 66.16) in (point(s, "start"), point(s, "end"))
     )
     rejects(connectivity, [s for s in tree if s is not cpu_strap], ids)
+    narrow = copy.deepcopy(cpu_strap)
+    children(narrow, "width")[0][1] = "0.20"
+    rejects(connectivity, [narrow if s is cpu_strap else s for s in tree], ids)
     for layer in ("In5.Cu", "B.Cu"):
         trench = [
             "segment",

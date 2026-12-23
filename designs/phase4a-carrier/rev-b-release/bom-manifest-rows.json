@@ -121,11 +121,12 @@
     "mpn": "0402WGF1002TCE",
     "manufacturer": "uniroyal",
     "refdes_list": [
+      "R_PMIC_RESETB_PU",
       "R_U57_FB_UP",
       "R_U5_EXTEN_PD",
       "R_U5_VDC_PD"
     ],
-    "qty": 3,
+    "qty": 4,
     "package": "0402",
     "lifecycle": "unknown",
     "snapshot_sha256": "384d0cd8063ec7b2f72cdc2cf9cab3137a2d24158cbc6cf115f9d11c2216a4ba"
@@ -298,6 +299,17 @@
     "package": "SMD,3x2.5mm",
     "lifecycle": "unknown",
     "snapshot_sha256": "cd9656abf338c4255f58159cd24a19d7231be5ed3e00e612cf0c9ba674b9fe95"
+  },
+  {
+    "mpn": "BAS70WS",
+    "manufacturer": "Rectron",
+    "refdes_list": [
+      "D_EC_BTN"
+    ],
+    "qty": 1,
+    "package": "SOD323",
+    "lifecycle": "unknown",
+    "snapshot_sha256": "f8c6c2442192f71b1ca7af0fb530aa76dbf84d02924bff49d0d9c1541c22d0fa"
   },
   {
     "mpn": "BQ25890RTWR",
@@ -992,10 +1004,9 @@
     "mpn": "PMEG2020AEA",
     "manufacturer": "Nexperia",
     "refdes_list": [
-      "D_EC_BTN",
       "D_PWRON"
     ],
-    "qty": 2,
+    "qty": 1,
     "package": "SOD323",
     "lifecycle": "unknown",
     "snapshot_sha256": "b5a1738563be77bbf9ebba68a2039e7f78bc50303aff1a64c199675e3f797d44"

@@ -1218,7 +1218,8 @@
       "refdes": [
         "R_U5_VDC_PD",
         "R_U5_EXTEN_PD",
-        "R_U57_FB_UP"
+        "R_U57_FB_UP",
+        "R_PMIC_RESETB_PU"
       ],
       "mpn": "0402WGF1002TCE",
       "manufacturer": "uniroyal",
@@ -1255,8 +1256,7 @@
     },
     {
       "refdes": [
-        "D_PWRON",
-        "D_EC_BTN"
+        "D_PWRON"
       ],
       "mpn": "PMEG2020AEA",
       "manufacturer": "Nexperia",
@@ -1264,7 +1264,19 @@
       "category": "Diodes",
       "group": "revb",
       "dnp": false,
-      "notes": "Independent pull-ups, common cathodes to SW6"
+      "notes": "PMIC PWRON anode, cathode to SW6"
+    },
+    {
+      "refdes": [
+        "D_EC_BTN"
+      ],
+      "mpn": "BAS70WS",
+      "manufacturer": "Rectron",
+      "package_code": "SOD323",
+      "category": "Diodes",
+      "group": "revb",
+      "dnp": false,
+      "notes": "EC button isolation, cathode to SW6. Qualify hot leakage and cold VF before fab."
     },
     {
       "refdes": [

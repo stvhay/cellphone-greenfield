@@ -385,7 +385,10 @@ def check_disclosures(text, tables):
                  "EXT_EN", "PLDO2", "PLDO6", "C26 = 2.2 µF", "PMIC_VCCIO_1V8", "U57", "1.200 V",
                  "0.47 µH", "0.22 µH", "BUCK1/2/4", "transient", "ADR 0008 §3 #2", "66 µF", "44 µF",
                  "default decoupling", "not fitted", "via-in-pad", "BOARD_GND_LAND", "941 connected",
-                 "U6", "R42", "R43", "U4", "R_WAKE_PU", "R_WDIS_PU", "U44", "U54"):
+                 "U6", "R42", "R43", "U4", "R_WAKE_PU", "R_WDIS_PU", "U44", "U54",
+                 "R_PMIC_RESETB_PU", "U5.40 RESETB is open-drain", "0.3 µF", "D_EC_BTN",
+                 "Rectron BAS70WS", "typical curves only", "Temperature qualification remains open",
+                 "10 µA × 45 kΩ = 0.45 V", "≤0.40 V at 0.2 mA", "seven distances to 4.5 mm"):
         require(term in text, "missing disclosure " + term)
 
 
@@ -415,7 +418,8 @@ def self_test(folder, tree, proof, text, tables, audit):
         passed.append(label)
 
     rejected("missing DQ gate", "missing disclosure", lambda: check_disclosures(text.replace("48/64", ""), tables))
-    for token in ("not fitted", "ADR 0008 §3 #2", "C26 = 2.2 µF", "PWRON", "0.22 µH", "via-in-pad"):
+    for token in ("not fitted", "ADR 0008 §3 #2", "C26 = 2.2 µF", "PWRON", "0.22 µH", "via-in-pad",
+                  "R_PMIC_RESETB_PU", "Temperature qualification remains open", "typical curves only"):
         rejected("missing " + token, "missing disclosure", lambda: check_disclosures(text.replace(token, ""), tables))
     rejected("missing tables", "stale measured", lambda: check_disclosures(text.replace(tables, ""), tables))
     stale = copy.deepcopy(proof)

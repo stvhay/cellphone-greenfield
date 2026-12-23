@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "BAS70WS",
+  "manufacturer": "Rectron",
+  "category": "Diodes",
+  "package": {
+    "name": "SOD323"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "f8c6c2442192f71b1ca7af0fb530aa76dbf84d02924bff49d0d9c1541c22d0fa",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-BAS70WS",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.15
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. EC button isolation, cathode to SW6. Qualify hot leakage and cold VF before fab."
+}

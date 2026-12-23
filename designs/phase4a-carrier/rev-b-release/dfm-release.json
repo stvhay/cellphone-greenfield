@@ -1,6 +1,6 @@
 {
   "proof": {
-    "assets_sha256": "d98bb40f1d4de830cebacc85eec1fcc73d0b175b673bc4331d5b69a8f460aa70",
+    "assets_sha256": "e604dd794fc6ddf9f17bef9085c2219358d448b755f2d35c7d3e92fdd57d1836",
     "esd_ports_checked": 9,
     "exposed_datums_checked": 9,
     "fcc_ce_sar_tested": false,
@@ -14,7 +14,7 @@
       100.0
     ],
     "rulepack_known": true,
-    "source_sha256": "493dec3f754f305804cdc217e526811e8a6576938e395c9925f8467bba37e55d",
+    "source_sha256": "822283fec547076f7f55f4d5d8836b2c2f4feb98bd1e0d39249f0d6742e00340",
     "sourcing_audit": [
       {
         "eol_or_nrnd": false,
@@ -118,6 +118,14 @@
         "mpn": "B3U-3000P",
         "single_source": true,
         "stocked_distributors": 1,
+        "verified_alternates": 0
+      },
+      {
+        "eol_or_nrnd": false,
+        "lifecycle": "unknown",
+        "mpn": "BAS70WS",
+        "single_source": true,
+        "stocked_distributors": 0,
         "verified_alternates": 0
       },
       {
@@ -989,15 +997,15 @@
   },
   "report": {
     "facts": {
-      "assets_sha256": "d98bb40f1d4de830cebacc85eec1fcc73d0b175b673bc4331d5b69a8f460aa70",
-      "source_sha256": "493dec3f754f305804cdc217e526811e8a6576938e395c9925f8467bba37e55d",
+      "assets_sha256": "e604dd794fc6ddf9f17bef9085c2219358d448b755f2d35c7d3e92fdd57d1836",
+      "source_sha256": "822283fec547076f7f55f4d5d8836b2c2f4feb98bd1e0d39249f0d6742e00340",
       "vendor_class": "jlcpcb_pcbway_eurocircuits_hdi"
     },
     "ok": true,
     "strict_failed": false,
     "summary": {
       "errors": 0,
-      "warnings": 121
+      "warnings": 122
     },
     "tool": "dfm-compliance-mcp",
     "warnings": [
@@ -1130,6 +1138,16 @@
         "severity": "warning",
         "subcode": "SINGLE_SOURCE_CRITICAL",
         "target": "B3U-3000P"
+      },
+      {
+        "code": "REPRODUCIBILITY",
+        "hint": "Source from >= 2 stocked distributors or verify a pin-compatible alternate.",
+        "limit": 2.0,
+        "measured": 0.0,
+        "message": "part `BAS70WS` has 0 stocked distributor(s) and 0 verified pin-compatible alternate(s)",
+        "severity": "warning",
+        "subcode": "SINGLE_SOURCE_CRITICAL",
+        "target": "BAS70WS"
       },
       {
         "code": "REPRODUCIBILITY",

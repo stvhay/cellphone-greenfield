@@ -12,16 +12,16 @@
       "sha256": "19cc7bb159a9a88d3c67c6d9982a74105adf09554694eb8b07d93bad7a8482a3"
     },
     "openphone-v1-phase4a-revb.kicad_sch": {
-      "bytes": 2250365,
-      "sha256": "a210e3108db3fb1c1fab2be8c64982a7de11ea72fb946cf60ed5746aa16f75a6"
+      "bytes": 2253265,
+      "sha256": "1ed61701798feb8270c3e098a335daf742eaee543cfb874197ed25e935884b3a"
     },
     "openphone-v1-phase4a-revb.kicad_pcb": {
-      "bytes": 13918280,
-      "sha256": "b0e215951954f75bf3c30403e564e821a0bff97e59b27334135c2e15b7c55eb1"
+      "bytes": 14021676,
+      "sha256": "8b8f20c9669200184353a2e6f085fefb5e369b76c94ae3d990761e7f74c384dd"
     },
     "openphone_phase4a_revb.kicad_sym": {
-      "bytes": 832275,
-      "sha256": "093b6775a0604b1f9b44e0fc92009e51e8e3f4ad92516e380103b80247343276"
+      "bytes": 833327,
+      "sha256": "f0ebd74d8ffe5a192148d335a4bf9d9836fa28395aa4198397d6d3ef6fc10c9d"
     },
     "fp-lib-table": {
       "bytes": 3401,
@@ -36,8 +36,8 @@
       "sha256": "82ee27a2606993b302585e49e03e4b9c637b6ee32ef36f523a362a30fe6461b4"
     },
     "netlist-revb.json": {
-      "bytes": 1024643,
-      "sha256": "927f73b8203d4f70da56fa34c70dc33c82f97ec1975b69e187aa01e2356646bb"
+      "bytes": 1025649,
+      "sha256": "0a84695aa11af2b696e8bee48694420716e39854bb5c959b7a12915bce20c33b"
     }
   },
   "erc_summary": {
@@ -52,7 +52,7 @@
     "unconnected_items": 0,
     "schematic_parity_issues": 0
   },
-  "cpl_placements": 383,
+  "cpl_placements": 384,
   "cpl_max_position_error_mm": 0.0,
   "artifact_counts": {
     "cpl": 1,
@@ -66,198 +66,198 @@
     {
       "path": "cpl/openphone-v1-phase4a-revb-cpl.csv",
       "kind": "cpl",
-      "bytes": 29095,
-      "sha256": "4abc0c5b0c56de64f94651b05f0c709abe88861dbcccdfe1a3ba7dc600884c4e",
-      "canonical_sha256": "4abc0c5b0c56de64f94651b05f0c709abe88861dbcccdfe1a3ba7dc600884c4e"
+      "bytes": 29176,
+      "sha256": "49fe6a89eed96522f72a42ec96a9dc794387be45e55dffcbe1af1d0a8bce51db",
+      "canonical_sha256": "49fe6a89eed96522f72a42ec96a9dc794387be45e55dffcbe1af1d0a8bce51db"
     },
     {
       "path": "drill/openphone-v1-phase4a-revb-NPTH-drl_map.gbr",
       "kind": "drill_map",
       "bytes": 60241,
-      "sha256": "4174a215d205828c1ca42cf1d9f6a140f176ed70b07bbd2cc32f2e78f2d3f906",
+      "sha256": "a92f2f80c2290a36d349ffb960865bc8335de37182c964d43fe5c66b3595b998",
       "canonical_sha256": "faed0d929237558d8659efc606842e43044cb429e1664de5278bd41460ff00d5"
     },
     {
       "path": "drill/openphone-v1-phase4a-revb-NPTH.drl",
       "kind": "excellon_drill",
       "bytes": 620,
-      "sha256": "e1fe6f364716caae313c6fabde4515fe198583a071523ca147f466f35b6da02a",
+      "sha256": "910cb7248ddddf80968c216e772173a2563741374b3d3b802591a42cb26c7509",
       "canonical_sha256": "39a6827cc01b9c6709389034a8a278b9a0cf0f74f172ea5f4530048e2392f3c1"
     },
     {
       "path": "drill/openphone-v1-phase4a-revb-PTH-drl_map.gbr",
       "kind": "drill_map",
       "bytes": 185081,
-      "sha256": "5e93634afcaa2c595225edc1e7cb985aeb3e1d1e99c1185eb7225160b1d6bcb4",
-      "canonical_sha256": "a02dab0a671c2f373ef49cf6120a00c3d8919d51187c0d52d664b0f311ebd722"
+      "sha256": "7ec97a98f109afdafd455fcf083cfdf59e817a5c8ee9cdeaff4c62f1e7b4db8d",
+      "canonical_sha256": "6ed8ff72cd4c1f8b6b04b180683ac005d7204c9748bf459ed05d8dc63ffcfc35"
     },
     {
       "path": "drill/openphone-v1-phase4a-revb-PTH.drl",
       "kind": "excellon_drill",
-      "bytes": 8615,
-      "sha256": "c75915a0ff795c7f66b4a8188ccac937ce40641dd891cc60825a7c6822359557",
-      "canonical_sha256": "fdda98ffe8796180f506fe9fb4379470fb56b6aaeb880463c3b5786556aef3e1"
+      "bytes": 8618,
+      "sha256": "e7f3582dedea03ee914c38bfbb80128d9427d042a255c8f4bde96eeea12b8def",
+      "canonical_sha256": "a858b924b1b0fca24fa5ee46c43fcb0c19057206af3ba3b0384fd471935811a6"
     },
     {
       "path": "drill/openphone-v1-phase4a-revb-front-in1-drl_map.gbr",
       "kind": "drill_map",
-      "bytes": 145662,
-      "sha256": "fe293a9ebb6a5af8edd8e8f1db1c4ba821b5a639efa69f1376d7f225d292a137",
-      "canonical_sha256": "154622a3c1a0bb4c91f4eb80a3c81ed2db45a46f59b636505328bb06d963b79e"
+      "bytes": 146690,
+      "sha256": "627a09b4e057109c0a79333f8d0df113dced688f3adcd7874a21600162b7ab32",
+      "canonical_sha256": "874d7fb165e888abbd216f94047ddf7fdb2313135be9c4530c4196df106e54a8"
     },
     {
       "path": "drill/openphone-v1-phase4a-revb-front-in1.drl",
       "kind": "excellon_drill",
-      "bytes": 20473,
-      "sha256": "41ebc6fc4bef6b8fa9722df490e6399b060296923c12eb0bab21b702926d27eb",
-      "canonical_sha256": "b02fc0573e33e38afec0d919bfc34db63d6d9260cddd17b16d15fe0f3e9b8815"
+      "bytes": 20486,
+      "sha256": "0b92d3b74b9e78e06243a0054730ec9796c15cda41879f6529c845623fa28138",
+      "canonical_sha256": "f7a8e77597d5c35edf331d3ea0075b900f867b04fb53e5ef36350a2c73b1681c"
     },
     {
       "path": "drill/openphone-v1-phase4a-revb-in1-in6-drl_map.gbr",
       "kind": "drill_map",
-      "bytes": 200826,
-      "sha256": "b94eec3ca518468a2b7ce18892b49e1bfe6687a7e4f0504f656ddd5cbccdff87",
-      "canonical_sha256": "6630f2feb537a3fe5243ff6e49ab291532c8f994bf025ea3bb3d307b6163fb04"
+      "bytes": 202356,
+      "sha256": "9fa60b63d2fce95e1ca965bc05df5da9fa2eb1d118f3d7daf65ee1f999ee78ce",
+      "canonical_sha256": "676cb1c629c505bd5ffa3d7fd88ede9e6592bcba73890cfe5d4dc0e76baaa244"
     },
     {
       "path": "drill/openphone-v1-phase4a-revb-in1-in6.drl",
       "kind": "excellon_drill",
-      "bytes": 27058,
-      "sha256": "68de023e145ac0b401f046ac3a65db1655b4d319c56a66fa5ac1b99b5caa4a13",
-      "canonical_sha256": "e72233c18c05781433ec9fc8c8010a9dbcfd511989cda61886adc3b2778be646"
+      "bytes": 27387,
+      "sha256": "236978ce0b2d46ca5e955ab1b7179f63f630808aad7738e7a4903b4626e72129",
+      "canonical_sha256": "401cc513833b840dd6ed05f41328b6dd4225136b1c7778126b01a53cd8d13743"
     },
     {
       "path": "drill/openphone-v1-phase4a-revb-in6-back-drl_map.gbr",
       "kind": "drill_map",
-      "bytes": 27730,
-      "sha256": "cb221e7d2b526fd11c8436a54d30915c095a287cca325a8eb88c5af78728068c",
-      "canonical_sha256": "1e5039f90356c14a1ac9225bab504f006be111073634b84bc16194f69a159af0"
+      "bytes": 27316,
+      "sha256": "b6f5b363d1d90c16e27e8d6914662ebad8737f09928cf280519eb04159f8be91",
+      "canonical_sha256": "ab7e867c52f755576eec761f129209e32a181d8c697741fe8441ee69b6c5a2a3"
     },
     {
       "path": "drill/openphone-v1-phase4a-revb-in6-back.drl",
       "kind": "excellon_drill",
-      "bytes": 1714,
-      "sha256": "6dd4f12452775208695c0eab3abcc20b67174abac5673d06a4bd21408f0268ff",
-      "canonical_sha256": "b1dfca44a327dead4c5e2539a9a460ae216ca41f4fde3716558b166c56a347b9"
+      "bytes": 1772,
+      "sha256": "fe2f3941cd233d565d915d2d6eb37e41822f94093a9c6a577435f728a2a58768",
+      "canonical_sha256": "640db454371379fae2c37b550f939e416fd03313a10ca8177adce687ff40f9c6"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-revb-B_Cu.gbl",
       "kind": "gerber",
-      "bytes": 115890,
-      "sha256": "8a2712495ec2a928dd54a6e13f6330086edc31d960c64811eb9fe7a76fa6a843",
-      "canonical_sha256": "46ace66254767309c1c99a24bd998d99a35cfe77087cd1ff2b896800017dfc88"
+      "bytes": 118023,
+      "sha256": "6c2de4b11fed24f835eae7e26d9feef06116b1772b5ad61db612d4b50302ee06",
+      "canonical_sha256": "5fa006771e8d57c11a3a287bf907a2ad281f7325812bb598f69be67c5602609c"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-revb-B_Mask.gbs",
       "kind": "gerber",
       "bytes": 4842,
-      "sha256": "d3a7d6101d86e113459ef2a6dd90f43b8b4045b6a82889f14ab0e20a0a44ef12",
+      "sha256": "b1534a965c1ae94906d606113ab3900384f7294590dea9601a3ddcd24a19e2dd",
       "canonical_sha256": "f0f2e923e495bfc1bde9c22f61223d559c0b0216b244fd7493f6177cc07a74a9"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-revb-B_Paste.gbp",
       "kind": "gerber",
       "bytes": 469,
-      "sha256": "c3bda1ebd1616c73ed00760ae36e4a0db68ec8bfa6236a5034b50a04fc280ef9",
+      "sha256": "75101f6e1fc89d051758751f84158ea36cc6588fb177a9843cfdd83a5672646e",
       "canonical_sha256": "c80e7d2fc028eaa61e0278af05c09239ef948126ec3a8c7a16c00061d2f52bef"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-revb-B_Silkscreen.gbo",
       "kind": "gerber",
       "bytes": 470,
-      "sha256": "e26610eeb5514ecd67015677fa39ea8c3802d879550158e4f40c17375451ca5c",
+      "sha256": "6a97ec77a244e717b980c361fa6e6b1d98498105549fa33c4e55b499cff3101d",
       "canonical_sha256": "4a5e18ceee0cd4f5ef44e1ba80a10013202ad90a270d581009ffc01e56a4ef3a"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-revb-Edge_Cuts.gm1",
       "kind": "gerber",
       "bytes": 623,
-      "sha256": "0705038d2b68c83145c8a6d167fb146524c96c8f0433fa12c5125749f464cfcf",
+      "sha256": "b6233e257ea6ca380f7a8ecbcb3f4f71b9e242f5384900867c96ccfdabdecaf1",
       "canonical_sha256": "fe78146465c891408bcfc785051879dc63f6aa4ac4c0eaa79de755e652861120"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-revb-F_Cu.gtl",
       "kind": "gerber",
-      "bytes": 922884,
-      "sha256": "36017dc7ac054456ceec987546147e277f89ec8d1f2cb1d2a5588a848f0b2d02",
-      "canonical_sha256": "ccd67c804647baaa504263ec5bd4d86fa0d1540959dc625a3719f125bbf80fa9"
+      "bytes": 931235,
+      "sha256": "181a5f99b2812347f660e0a73b8260c5bafdc9e3b816f6f0876607f254de7112",
+      "canonical_sha256": "5d5e7a5a15f7cba6e59b3648f675bbdd397c9850695e03cb82718becaa16f8c1"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-revb-F_Mask.gts",
       "kind": "gerber",
-      "bytes": 105794,
-      "sha256": "5af3c4d5c41aae815be6cec1892c639333e78a508a16cde9572e256e2442b361",
-      "canonical_sha256": "b236f8339cf5e73f3333d92cfa9ffb5e143b5f462f0357d7c89306878dc3ce46"
+      "bytes": 105902,
+      "sha256": "055a8736c1a15f8c8bd3eb1b3d6e607fc742dd272b993a930d141c164c518541",
+      "canonical_sha256": "5381a701132ce3e54ce71beb06953f6070b60a77c98648a145fda412daaa6993"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-revb-F_Paste.gtp",
       "kind": "gerber",
-      "bytes": 103554,
-      "sha256": "0650f23c56e5a86113e05962a6f7f32695bfc8f7480ab6e7c3a8f022edf6a8d7",
-      "canonical_sha256": "a5b7b5ccddf4e8f267c255efb9f4342ea084207eb7e19d5efbe529d47b93afa8"
+      "bytes": 103662,
+      "sha256": "0c921a731bc9e5a607a1d148e3602f202c1faa9925563a432f64c8382ed0c9f0",
+      "canonical_sha256": "25a2dc93753020f02c9d7aa5385675df1c0e921a375ec7a71b4963ccb2eb9fc9"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-revb-F_Silkscreen.gto",
       "kind": "gerber",
-      "bytes": 69149,
-      "sha256": "98df4855055b95882a4ad37879876c7c65ae5c8ecca81f4f28911b8175fdbd15",
-      "canonical_sha256": "a9b2350c3e0d1856b34054fba92136f1cd42a7e068bf128148db13de88d62c8e"
+      "bytes": 69256,
+      "sha256": "3df94b2e9ce8af50705a9c34e2848d1e3827462a3d7880ad421e1079dcdedfd9",
+      "canonical_sha256": "1da630efcef44fdacce06727526baec8312d15b747b48d2e28eeb6400a102084"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-revb-In1_Cu.g1",
       "kind": "gerber",
-      "bytes": 2127169,
-      "sha256": "e6dd9ddbb46a9128dac4a8df35f75ac3085b5450521ad6bc3d0a3c40af69643a",
-      "canonical_sha256": "a3ac61037a3d5544449c97205759ba22f61adb62ea861520284f0e01548fbbf9"
+      "bytes": 2144430,
+      "sha256": "678988cf52656881a683504168baa9b7b2e3651dc58153a97c330f3604dabdee",
+      "canonical_sha256": "faba0acb81d87bb684fff9ff8d4dfcb0495856ccff1fe0a320b4c5b2df4676c4"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-revb-In2_Cu.g2",
       "kind": "gerber",
-      "bytes": 1627292,
-      "sha256": "477808c6e0785bb11a2ab35f8c749ac8c619a56cfb8337d53dd17b238fefa990",
-      "canonical_sha256": "968053033418d9458eadf02ecda55b7d09d0726dea8fdc05947ac172906290e8"
+      "bytes": 1612609,
+      "sha256": "9f44068506e982fe5e86557987328db54e672ca7c5f11f6042fe229b8bcc7b6b",
+      "canonical_sha256": "afcd4fe1a52a41d68eda790baa1f106edefb78d99f05d465398557037f0ddf13"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-revb-In3_Cu.g3",
       "kind": "gerber",
-      "bytes": 1373940,
-      "sha256": "abb61e6883027774cc9c9721403b7acbd4dde8bc394d3a9f5bbc6fc12b64683a",
-      "canonical_sha256": "8e7f85ebeca0db7bf3968f309f6642a93118d739ee979cbe56e20fd053ee0826"
+      "bytes": 1385411,
+      "sha256": "42dd450e3b096e095b04e48274b03a88a8973f57dd75f8b4647129c0eb57ff5d",
+      "canonical_sha256": "894d9e593a86b8215cd798b94a828144211cac8623b98ead66fc6e2f0929f79f"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-revb-In4_Cu.g4",
       "kind": "gerber",
-      "bytes": 989246,
-      "sha256": "d747c0c62622e931a9f8c0ec07cd52e0fd1366edab7be2751818e266686f3e79",
-      "canonical_sha256": "a3cceccafaa254e95f0ca087af268206481139892391d1ab265a4fc1bb20e9c6"
+      "bytes": 945954,
+      "sha256": "4d174744c96ed65d8d142d575acb3a5c8b82ea1abce41602a78a9eb8700743f6",
+      "canonical_sha256": "b4a90826e9cc43b02f7243ade7a8a46a1827540fdf7eb90b24bdee36cabeecc3"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-revb-In5_Cu.g5",
       "kind": "gerber",
-      "bytes": 1190036,
-      "sha256": "a97309b968a642f2dd6fb83a52960931669c012ad7e635c030af62202445f968",
-      "canonical_sha256": "4117ca5b16266391415e30c03e70eb5c8b79412b1ac692d67de3b0fd76853bf8"
+      "bytes": 1287071,
+      "sha256": "28201644140af1caecdb7cebb464e56042ee8c8e63bbc45bb620a78f220ab55d",
+      "canonical_sha256": "ac6456b3de6acb3dd7b73560b985345bb766ce2267d435bcf220e4b516a753e5"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-revb-In6_Cu.g6",
       "kind": "gerber",
-      "bytes": 1605260,
-      "sha256": "bd545b0556998e2f31cfd71056ab601e7809f0d4bca89bd2a8ce48ebee78ed24",
-      "canonical_sha256": "b5f95329f5aadf07dc035a6d6ce425e7c1c2ef73d4c5102af1f269eb38b94ada"
+      "bytes": 1618458,
+      "sha256": "b166f687b20f8a59b62e46c351c2b786f653fca702bc97aa9af29eb104f4ba5f",
+      "canonical_sha256": "c27ee2e6cbc29db6637287b517a473e863ebcdceb8c3a32dd80b98f8529d7150"
     },
     {
       "path": "gerbers/openphone-v1-phase4a-revb-job.gbrjob",
       "kind": "gerber_job",
       "bytes": 6081,
-      "sha256": "e2b1a0ee7a37db17acc31700e127d87b3b54acf477896d66a19fc4cc8da0ba60",
+      "sha256": "f0acf7ea3f9d74446161b080a431ec77da3d7e46ffac9d354512772e6fa85f5e",
       "canonical_sha256": "66c2c4e97d00b0e85edb6dd75cf0afd3a0f40d440b236d38aaaaa2e7bbdc5ef6"
     },
     {
       "path": "ipc2581/openphone-v1-phase4a-revb.xml",
       "kind": "ipc2581",
-      "bytes": 38654122,
-      "sha256": "897c48c9c36b243942bde9542abb8f4451346e196236ad179b813c8011e8175c",
-      "canonical_sha256": "331353866534d24abab20bfca77212b6816cfc1c8470ac0e3b38367c33709332"
+      "bytes": 38932978,
+      "sha256": "5b260c33cb114949419918806fc11e0504ab6260678eb3302ad83181a597613d",
+      "canonical_sha256": "b7b2f3541be603e0c4288ed38d6f02b7dabe85ca18335ed100e7a2b702fdae10"
     }
   ],
   "cpl_rows": [
@@ -310,7 +310,7 @@
       "refdes": "C16",
       "val": "100nF",
       "package": "C_0402_1005Metric",
-      "pos_x_mm": -2.0,
+      "pos_x_mm": 1.32,
       "pos_y_mm": -5.1,
       "rot_deg": 0.0,
       "side": "top"
@@ -355,9 +355,9 @@
       "refdes": "C20",
       "val": "100nF",
       "package": "C_0402_1005Metric",
-      "pos_x_mm": 0.0,
-      "pos_y_mm": -5.1,
-      "rot_deg": 0.0,
+      "pos_x_mm": -15.05,
+      "pos_y_mm": -5.72,
+      "rot_deg": 180.0,
       "side": "top"
     },
     {
@@ -382,8 +382,8 @@
       "refdes": "C23",
       "val": "100nF",
       "package": "C_0402_1005Metric",
-      "pos_x_mm": 2.6,
-      "pos_y_mm": -18.95,
+      "pos_x_mm": 4.59,
+      "pos_y_mm": -21.85,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -400,8 +400,8 @@
       "refdes": "C25",
       "val": "100nF",
       "package": "C_0402_1005Metric",
-      "pos_x_mm": -6.47,
-      "pos_y_mm": -17.07,
+      "pos_x_mm": -5.78,
+      "pos_y_mm": -20.65,
       "rot_deg": 180.0,
       "side": "top"
     },
@@ -409,9 +409,9 @@
       "refdes": "C26",
       "val": "2.2uF",
       "package": "C_0402_1005Metric",
-      "pos_x_mm": -6.47,
-      "pos_y_mm": -18.22,
-      "rot_deg": 180.0,
+      "pos_x_mm": -8.08,
+      "pos_y_mm": -17.93,
+      "rot_deg": -90.0,
       "side": "top"
     },
     {
@@ -949,9 +949,9 @@
       "refdes": "C_BUCK1_IN",
       "val": "22uF",
       "package": "C_0805_2012Metric",
-      "pos_x_mm": 11.25,
-      "pos_y_mm": -6.15,
-      "rot_deg": 0.0,
+      "pos_x_mm": -1.11,
+      "pos_y_mm": -7.72,
+      "rot_deg": 180.0,
       "side": "top"
     },
     {
@@ -976,8 +976,8 @@
       "refdes": "C_BUCK2_IN",
       "val": "22uF",
       "package": "C_0805_2012Metric",
-      "pos_x_mm": 6.3,
-      "pos_y_mm": -21.14,
+      "pos_x_mm": 0.9,
+      "pos_y_mm": -18.37,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -985,9 +985,9 @@
       "refdes": "C_BUCK4_A",
       "val": "47uF",
       "package": "C_0805_2012Metric",
-      "pos_x_mm": -5.66,
-      "pos_y_mm": -21.0,
-      "rot_deg": 90.0,
+      "pos_x_mm": -11.32,
+      "pos_y_mm": -21.86,
+      "rot_deg": 180.0,
       "side": "top"
     },
     {
@@ -1003,9 +1003,9 @@
       "refdes": "C_BUCK4_IN",
       "val": "22uF",
       "package": "C_0805_2012Metric",
-      "pos_x_mm": -10.62,
-      "pos_y_mm": -21.8,
-      "rot_deg": 180.0,
+      "pos_x_mm": -6.49,
+      "pos_y_mm": -18.24,
+      "rot_deg": -90.0,
       "side": "top"
     },
     {
@@ -1013,7 +1013,7 @@
       "val": "22uF",
       "package": "C_0805_2012Metric",
       "pos_x_mm": 6.3,
-      "pos_y_mm": -12.65,
+      "pos_y_mm": -14.85,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -1030,8 +1030,8 @@
       "refdes": "C_BUCK5_IN",
       "val": "22uF",
       "package": "C_0805_2012Metric",
-      "pos_x_mm": 6.3,
-      "pos_y_mm": -14.78,
+      "pos_x_mm": 5.48,
+      "pos_y_mm": -12.77,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -1039,35 +1039,35 @@
       "refdes": "C_BUCK6_A",
       "val": "22uF",
       "package": "C_0805_2012Metric",
-      "pos_x_mm": -1.46,
-      "pos_y_mm": -21.52,
-      "rot_deg": 90.0,
+      "pos_x_mm": 0.53,
+      "pos_y_mm": -21.35,
+      "rot_deg": -90.0,
       "side": "top"
     },
     {
       "refdes": "C_BUCK6_B",
       "val": "22uF",
       "package": "C_0805_2012Metric",
-      "pos_x_mm": 0.64,
-      "pos_y_mm": -21.5,
-      "rot_deg": 90.0,
+      "pos_x_mm": 2.65,
+      "pos_y_mm": -21.35,
+      "rot_deg": -90.0,
       "side": "top"
     },
     {
       "refdes": "C_BUCK6_IN",
       "val": "22uF",
       "package": "C_0805_2012Metric",
-      "pos_x_mm": 2.74,
-      "pos_y_mm": -21.5,
-      "rot_deg": 90.0,
+      "pos_x_mm": -1.54,
+      "pos_y_mm": -21.15,
+      "rot_deg": -90.0,
       "side": "top"
     },
     {
       "refdes": "C_BUCK8_A",
       "val": "22uF",
       "package": "C_0805_2012Metric",
-      "pos_x_mm": -11.44,
-      "pos_y_mm": -12.9,
+      "pos_x_mm": -14.2,
+      "pos_y_mm": -15.18,
       "rot_deg": 180.0,
       "side": "top"
     },
@@ -1084,8 +1084,8 @@
       "refdes": "C_BUCK8_IN",
       "val": "22uF",
       "package": "C_0805_2012Metric",
-      "pos_x_mm": -14.2,
-      "pos_y_mm": -15.18,
+      "pos_x_mm": -11.44,
+      "pos_y_mm": -12.9,
       "rot_deg": 180.0,
       "side": "top"
     },
@@ -1111,9 +1111,9 @@
       "refdes": "C_BUCK9_IN",
       "val": "22uF",
       "package": "C_0805_2012Metric",
-      "pos_x_mm": -15.05,
-      "pos_y_mm": -5.72,
-      "rot_deg": 180.0,
+      "pos_x_mm": -4.58,
+      "pos_y_mm": -7.72,
+      "rot_deg": 0.0,
       "side": "top"
     },
     {
@@ -1193,7 +1193,7 @@
       "val": "100nF",
       "package": "C_0402_1005Metric",
       "pos_x_mm": 6.0,
-      "pos_y_mm": -36.5,
+      "pos_y_mm": -24.5,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -1435,8 +1435,8 @@
       "refdes": "C_U53_BYP",
       "val": "CL05B104KB54PNC",
       "package": "C_0402_1005Metric",
-      "pos_x_mm": 12.0,
-      "pos_y_mm": -33.5,
+      "pos_x_mm": 6.0,
+      "pos_y_mm": -36.5,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -1471,8 +1471,8 @@
       "refdes": "C_U57_IN",
       "val": "22uF",
       "package": "C_0805_2012Metric",
-      "pos_x_mm": -7.75,
-      "pos_y_mm": -20.75,
+      "pos_x_mm": -8.52,
+      "pos_y_mm": -20.6,
       "rot_deg": 90.0,
       "side": "top"
     },
@@ -1489,8 +1489,8 @@
       "refdes": "C_U5_VCC11",
       "val": "1uF",
       "package": "C_0402_1005Metric",
-      "pos_x_mm": -1.3,
-      "pos_y_mm": -7.55,
+      "pos_x_mm": -0.68,
+      "pos_y_mm": -5.1,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -1676,7 +1676,7 @@
     },
     {
       "refdes": "D_EC_BTN",
-      "val": "PMEG2020AEA",
+      "val": "BAS70WS",
       "package": "SOD323",
       "pos_x_mm": 68.82,
       "pos_y_mm": -6.0,
@@ -1903,8 +1903,8 @@
       "refdes": "L_BUCK9",
       "val": "0.47uH Isat>=4A",
       "package": "L_Murata_DFE201610P",
-      "pos_x_mm": -5.92,
-      "pos_y_mm": -7.64,
+      "pos_x_mm": -7.62,
+      "pos_y_mm": -7.24,
       "rot_deg": 180.0,
       "side": "top"
     },
@@ -2200,8 +2200,8 @@
       "refdes": "R33",
       "val": "120k",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": -3.57,
-      "pos_y_mm": -7.15,
+      "pos_x_mm": -4.62,
+      "pos_y_mm": -5.1,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -2209,8 +2209,8 @@
       "refdes": "R34",
       "val": "100kOhm",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": -3.57,
-      "pos_y_mm": -8.23,
+      "pos_x_mm": -2.65,
+      "pos_y_mm": -5.1,
       "rot_deg": 180.0,
       "side": "top"
     },
@@ -2461,8 +2461,8 @@
       "refdes": "R_AU34_PU",
       "val": "10k",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": -10.5,
-      "pos_y_mm": -31.5,
+      "pos_x_mm": -6.0,
+      "pos_y_mm": -22.0,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -2470,7 +2470,7 @@
       "refdes": "R_AU7",
       "val": "REQ-200R",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": -13.0,
+      "pos_x_mm": -10.5,
       "pos_y_mm": -31.5,
       "rot_deg": 0.0,
       "side": "top"
@@ -2506,8 +2506,8 @@
       "refdes": "R_BOOT0_PD",
       "val": "10k",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": -14.0,
-      "pos_y_mm": -24.0,
+      "pos_x_mm": -13.0,
+      "pos_y_mm": -31.5,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -2516,7 +2516,7 @@
       "val": "499k",
       "package": "R_0402_1005Metric",
       "pos_x_mm": -14.0,
-      "pos_y_mm": -22.5,
+      "pos_y_mm": -24.0,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -2524,8 +2524,8 @@
       "refdes": "R_BOOT_UP",
       "val": "100k",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": -14.0,
-      "pos_y_mm": -21.0,
+      "pos_x_mm": -10.5,
+      "pos_y_mm": -33.0,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -2542,7 +2542,7 @@
       "refdes": "R_EC_INT_PU",
       "val": "10k",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": -10.5,
+      "pos_x_mm": -13.0,
       "pos_y_mm": -33.0,
       "rot_deg": 0.0,
       "side": "top"
@@ -2551,8 +2551,8 @@
       "refdes": "R_EC_SCL_PU",
       "val": "4.7k",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": -13.0,
-      "pos_y_mm": -33.0,
+      "pos_x_mm": -14.5,
+      "pos_y_mm": -22.5,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -2560,8 +2560,8 @@
       "refdes": "R_EC_SDA_PU",
       "val": "4.7k",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": -14.0,
-      "pos_y_mm": -34.5,
+      "pos_x_mm": -14.5,
+      "pos_y_mm": -21.0,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -2569,8 +2569,8 @@
       "refdes": "R_FB6_DN",
       "val": "100k",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": 0.25,
-      "pos_y_mm": -19.23,
+      "pos_x_mm": 3.64,
+      "pos_y_mm": -19.03,
       "rot_deg": 180.0,
       "side": "top"
     },
@@ -2578,8 +2578,8 @@
       "refdes": "R_FB6_UP",
       "val": "20k",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": 0.25,
-      "pos_y_mm": -18.25,
+      "pos_x_mm": 3.64,
+      "pos_y_mm": -17.98,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -2659,8 +2659,8 @@
       "refdes": "R_PA1_PD",
       "val": "REQ-100K",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": 6.5,
-      "pos_y_mm": -29.0,
+      "pos_x_mm": -14.0,
+      "pos_y_mm": -34.5,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -2668,8 +2668,8 @@
       "refdes": "R_PB10_PD",
       "val": "REQ-100K",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": -14.0,
-      "pos_y_mm": -36.0,
+      "pos_x_mm": 6.5,
+      "pos_y_mm": -29.0,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -2677,13 +2677,31 @@
       "refdes": "R_PB15_PD",
       "val": "REQ-100K",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": 7.5,
-      "pos_y_mm": -24.0,
+      "pos_x_mm": 7.0,
+      "pos_y_mm": -21.5,
       "rot_deg": 0.0,
       "side": "top"
     },
     {
       "refdes": "R_PB3_PD",
+      "val": "0402WGF1002TCE",
+      "package": "R_0402_1005Metric",
+      "pos_x_mm": -14.0,
+      "pos_y_mm": -36.0,
+      "rot_deg": 0.0,
+      "side": "top"
+    },
+    {
+      "refdes": "R_PB4_PU",
+      "val": "0402WGF1002TCE",
+      "package": "R_0402_1005Metric",
+      "pos_x_mm": 8.5,
+      "pos_y_mm": -24.0,
+      "rot_deg": 0.0,
+      "side": "top"
+    },
+    {
+      "refdes": "R_PB5_PD",
       "val": "0402WGF1002TCE",
       "package": "R_0402_1005Metric",
       "pos_x_mm": -18.5,
@@ -2692,7 +2710,7 @@
       "side": "top"
     },
     {
-      "refdes": "R_PB4_PU",
+      "refdes": "R_PB8_PD",
       "val": "0402WGF1002TCE",
       "package": "R_0402_1005Metric",
       "pos_x_mm": 9.0,
@@ -2701,7 +2719,7 @@
       "side": "top"
     },
     {
-      "refdes": "R_PB5_PD",
+      "refdes": "R_PB9_PD",
       "val": "0402WGF1002TCE",
       "package": "R_0402_1005Metric",
       "pos_x_mm": 6.5,
@@ -2710,7 +2728,7 @@
       "side": "top"
     },
     {
-      "refdes": "R_PB8_PD",
+      "refdes": "R_PC2_PD",
       "val": "0402WGF1002TCE",
       "package": "R_0402_1005Metric",
       "pos_x_mm": 9.0,
@@ -2719,29 +2737,11 @@
       "side": "top"
     },
     {
-      "refdes": "R_PB9_PD",
-      "val": "0402WGF1002TCE",
-      "package": "R_0402_1005Metric",
-      "pos_x_mm": 10.0,
-      "pos_y_mm": -24.0,
-      "rot_deg": 0.0,
-      "side": "top"
-    },
-    {
-      "refdes": "R_PC2_PD",
+      "refdes": "R_PC4_PD",
       "val": "0402WGF1002TCE",
       "package": "R_0402_1005Metric",
       "pos_x_mm": -8.5,
       "pos_y_mm": -39.0,
-      "rot_deg": 0.0,
-      "side": "top"
-    },
-    {
-      "refdes": "R_PC4_PD",
-      "val": "0402WGF1002TCE",
-      "package": "R_0402_1005Metric",
-      "pos_x_mm": 0.0,
-      "pos_y_mm": -39.5,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -2785,7 +2785,7 @@
       "refdes": "R_PD2_PD",
       "val": "10k",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": 6.5,
+      "pos_x_mm": 0.0,
       "pos_y_mm": -39.5,
       "rot_deg": 0.0,
       "side": "top"
@@ -2806,6 +2806,15 @@
       "pos_x_mm": -21.0,
       "pos_y_mm": -13.0,
       "rot_deg": 0.0,
+      "side": "top"
+    },
+    {
+      "refdes": "R_PMIC_RESETB_PU",
+      "val": "10k",
+      "package": "R_0402_1005Metric",
+      "pos_x_mm": -8.08,
+      "pos_y_mm": -16.02,
+      "rot_deg": 90.0,
       "side": "top"
     },
     {
@@ -2893,8 +2902,8 @@
       "refdes": "R_U5_EXTEN_PD",
       "val": "10k",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": 3.45,
-      "pos_y_mm": -17.98,
+      "pos_x_mm": 4.59,
+      "pos_y_mm": -20.8,
       "rot_deg": 0.0,
       "side": "top"
     },
@@ -2902,7 +2911,7 @@
       "refdes": "R_U5_VDC_PD",
       "val": "10k",
       "package": "R_0402_1005Metric",
-      "pos_x_mm": 4.84,
+      "pos_x_mm": 6.01,
       "pos_y_mm": -22.94,
       "rot_deg": 0.0,
       "side": "top"

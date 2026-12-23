@@ -51,7 +51,7 @@
       "trust_domain": "dom_ec",
       "power_mw_sustained": 520.0,
       "power_mw_burst": 1750.0,
-      "truth_sha256": "a3688486bdc11ba1c7def28f14632f0696ad79eedfc01b52027590c7cab2e168"
+      "truth_sha256": "4b29a1b245e845aadb9c3229efd70c29b48ea6805b1d8bf5e809e752b53526d0"
     },
     {
       "hierarchical_id": "power.charger.U6",

@@ -4,22 +4,22 @@
   "device_id": "openphone-v1-phase4a-carrier-revb",
   "revision": "0.3.0",
   "lock_date": "2026-12-23",
-  "source_sha256": "493dec3f754f305804cdc217e526811e8a6576938e395c9925f8467bba37e55d",
-  "assets_sha256": "d98bb40f1d4de830cebacc85eec1fcc73d0b175b673bc4331d5b69a8f460aa70",
+  "source_sha256": "822283fec547076f7f55f4d5d8836b2c2f4feb98bd1e0d39249f0d6742e00340",
+  "assets_sha256": "e604dd794fc6ddf9f17bef9085c2219358d448b755f2d35c7d3e92fdd57d1836",
   "artifacts": [
     {
       "kind": "bom",
       "filename": "bom-manifest-rows.json",
       "format": "json",
       "status": "generated",
-      "sha256": "cac24455f7f8b48a75052f66963e9b31d98d0744862e77bfc386660e76087cf8"
+      "sha256": "b45654e62e48f69aac84c99e6dbdd96bc516bc4165000c4bbf7410f26a72fb89"
     },
     {
       "kind": "cpl",
       "filename": "cpl/openphone-v1-phase4a-revb-cpl.csv",
       "format": "CSV",
       "status": "generated",
-      "sha256": "4abc0c5b0c56de64f94651b05f0c709abe88861dbcccdfe1a3ba7dc600884c4e"
+      "sha256": "49fe6a89eed96522f72a42ec96a9dc794387be45e55dffcbe1af1d0a8bce51db"
     },
     {
       "kind": "drill_map",
@@ -33,28 +33,28 @@
       "filename": "drill/openphone-v1-phase4a-revb-PTH-drl_map.gbr",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "a02dab0a671c2f373ef49cf6120a00c3d8919d51187c0d52d664b0f311ebd722"
+      "sha256": "6ed8ff72cd4c1f8b6b04b180683ac005d7204c9748bf459ed05d8dc63ffcfc35"
     },
     {
       "kind": "drill_map",
       "filename": "drill/openphone-v1-phase4a-revb-front-in1-drl_map.gbr",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "154622a3c1a0bb4c91f4eb80a3c81ed2db45a46f59b636505328bb06d963b79e"
+      "sha256": "874d7fb165e888abbd216f94047ddf7fdb2313135be9c4530c4196df106e54a8"
     },
     {
       "kind": "drill_map",
       "filename": "drill/openphone-v1-phase4a-revb-in1-in6-drl_map.gbr",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "6630f2feb537a3fe5243ff6e49ab291532c8f994bf025ea3bb3d307b6163fb04"
+      "sha256": "676cb1c629c505bd5ffa3d7fd88ede9e6592bcba73890cfe5d4dc0e76baaa244"
     },
     {
       "kind": "drill_map",
       "filename": "drill/openphone-v1-phase4a-revb-in6-back-drl_map.gbr",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "1e5039f90356c14a1ac9225bab504f006be111073634b84bc16194f69a159af0"
+      "sha256": "ab7e867c52f755576eec761f129209e32a181d8c697741fe8441ee69b6c5a2a3"
     },
     {
       "kind": "excellon_drill",
@@ -68,35 +68,35 @@
       "filename": "drill/openphone-v1-phase4a-revb-PTH.drl",
       "format": "Excellon",
       "status": "generated",
-      "sha256": "fdda98ffe8796180f506fe9fb4379470fb56b6aaeb880463c3b5786556aef3e1"
+      "sha256": "a858b924b1b0fca24fa5ee46c43fcb0c19057206af3ba3b0384fd471935811a6"
     },
     {
       "kind": "excellon_drill",
       "filename": "drill/openphone-v1-phase4a-revb-front-in1.drl",
       "format": "Excellon",
       "status": "generated",
-      "sha256": "b02fc0573e33e38afec0d919bfc34db63d6d9260cddd17b16d15fe0f3e9b8815"
+      "sha256": "f7a8e77597d5c35edf331d3ea0075b900f867b04fb53e5ef36350a2c73b1681c"
     },
     {
       "kind": "excellon_drill",
       "filename": "drill/openphone-v1-phase4a-revb-in1-in6.drl",
       "format": "Excellon",
       "status": "generated",
-      "sha256": "e72233c18c05781433ec9fc8c8010a9dbcfd511989cda61886adc3b2778be646"
+      "sha256": "401cc513833b840dd6ed05f41328b6dd4225136b1c7778126b01a53cd8d13743"
     },
     {
       "kind": "excellon_drill",
       "filename": "drill/openphone-v1-phase4a-revb-in6-back.drl",
       "format": "Excellon",
       "status": "generated",
-      "sha256": "b1dfca44a327dead4c5e2539a9a460ae216ca41f4fde3716558b166c56a347b9"
+      "sha256": "640db454371379fae2c37b550f939e416fd03313a10ca8177adce687ff40f9c6"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-revb-B_Cu.gbl",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "46ace66254767309c1c99a24bd998d99a35cfe77087cd1ff2b896800017dfc88"
+      "sha256": "5fa006771e8d57c11a3a287bf907a2ad281f7325812bb598f69be67c5602609c"
     },
     {
       "kind": "gerber",
@@ -131,70 +131,70 @@
       "filename": "gerbers/openphone-v1-phase4a-revb-F_Cu.gtl",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "ccd67c804647baaa504263ec5bd4d86fa0d1540959dc625a3719f125bbf80fa9"
+      "sha256": "5d5e7a5a15f7cba6e59b3648f675bbdd397c9850695e03cb82718becaa16f8c1"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-revb-F_Mask.gts",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "b236f8339cf5e73f3333d92cfa9ffb5e143b5f462f0357d7c89306878dc3ce46"
+      "sha256": "5381a701132ce3e54ce71beb06953f6070b60a77c98648a145fda412daaa6993"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-revb-F_Paste.gtp",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "a5b7b5ccddf4e8f267c255efb9f4342ea084207eb7e19d5efbe529d47b93afa8"
+      "sha256": "25a2dc93753020f02c9d7aa5385675df1c0e921a375ec7a71b4963ccb2eb9fc9"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-revb-F_Silkscreen.gto",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "a9b2350c3e0d1856b34054fba92136f1cd42a7e068bf128148db13de88d62c8e"
+      "sha256": "1da630efcef44fdacce06727526baec8312d15b747b48d2e28eeb6400a102084"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-revb-In1_Cu.g1",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "a3ac61037a3d5544449c97205759ba22f61adb62ea861520284f0e01548fbbf9"
+      "sha256": "faba0acb81d87bb684fff9ff8d4dfcb0495856ccff1fe0a320b4c5b2df4676c4"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-revb-In2_Cu.g2",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "968053033418d9458eadf02ecda55b7d09d0726dea8fdc05947ac172906290e8"
+      "sha256": "afcd4fe1a52a41d68eda790baa1f106edefb78d99f05d465398557037f0ddf13"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-revb-In3_Cu.g3",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "8e7f85ebeca0db7bf3968f309f6642a93118d739ee979cbe56e20fd053ee0826"
+      "sha256": "894d9e593a86b8215cd798b94a828144211cac8623b98ead66fc6e2f0929f79f"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-revb-In4_Cu.g4",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "a3cceccafaa254e95f0ca087af268206481139892391d1ab265a4fc1bb20e9c6"
+      "sha256": "b4a90826e9cc43b02f7243ade7a8a46a1827540fdf7eb90b24bdee36cabeecc3"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-revb-In5_Cu.g5",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "4117ca5b16266391415e30c03e70eb5c8b79412b1ac692d67de3b0fd76853bf8"
+      "sha256": "ac6456b3de6acb3dd7b73560b985345bb766ce2267d435bcf220e4b516a753e5"
     },
     {
       "kind": "gerber",
       "filename": "gerbers/openphone-v1-phase4a-revb-In6_Cu.g6",
       "format": "RS-274X",
       "status": "generated",
-      "sha256": "b5f95329f5aadf07dc035a6d6ce425e7c1c2ef73d4c5102af1f269eb38b94ada"
+      "sha256": "c27ee2e6cbc29db6637287b517a473e863ebcdceb8c3a32dd80b98f8529d7150"
     },
     {
       "kind": "gerber_job",
@@ -208,7 +208,7 @@
       "filename": "ipc2581/openphone-v1-phase4a-revb.xml",
       "format": "IPC-2581C",
       "status": "generated",
-      "sha256": "331353866534d24abab20bfca77212b6816cfc1c8470ac0e3b38367c33709332"
+      "sha256": "b7b2f3541be603e0c4288ed38d6f02b7dabe85ca18335ed100e7a2b702fdae10"
     },
     {
       "kind": "odbpp",
@@ -341,11 +341,12 @@
       "mpn": "0402WGF1002TCE",
       "manufacturer": "uniroyal",
       "refdes_list": [
+        "R_PMIC_RESETB_PU",
         "R_U57_FB_UP",
         "R_U5_EXTEN_PD",
         "R_U5_VDC_PD"
       ],
-      "qty": 3,
+      "qty": 4,
       "package": "0402",
       "lifecycle": "unknown",
       "snapshot_sha256": "384d0cd8063ec7b2f72cdc2cf9cab3137a2d24158cbc6cf115f9d11c2216a4ba"
@@ -518,6 +519,17 @@
       "package": "SMD,3x2.5mm",
       "lifecycle": "unknown",
       "snapshot_sha256": "cd9656abf338c4255f58159cd24a19d7231be5ed3e00e612cf0c9ba674b9fe95"
+    },
+    {
+      "mpn": "BAS70WS",
+      "manufacturer": "Rectron",
+      "refdes_list": [
+        "D_EC_BTN"
+      ],
+      "qty": 1,
+      "package": "SOD323",
+      "lifecycle": "unknown",
+      "snapshot_sha256": "f8c6c2442192f71b1ca7af0fb530aa76dbf84d02924bff49d0d9c1541c22d0fa"
     },
     {
       "mpn": "BQ25890RTWR",
@@ -1212,10 +1224,9 @@
       "mpn": "PMEG2020AEA",
       "manufacturer": "Nexperia",
       "refdes_list": [
-        "D_EC_BTN",
         "D_PWRON"
       ],
-      "qty": 2,
+      "qty": 1,
       "package": "SOD323",
       "lifecycle": "unknown",
       "snapshot_sha256": "b5a1738563be77bbf9ebba68a2039e7f78bc50303aff1a64c199675e3f797d44"
@@ -2223,7 +2234,7 @@
     {
       "refdes": "C16",
       "mpn": "CL05B104KB54PNC",
-      "mid_x_mm": -2.0,
+      "mid_x_mm": 1.32,
       "mid_y_mm": -5.1,
       "rotation_deg": 0.0,
       "side": "top",
@@ -2268,9 +2279,9 @@
     {
       "refdes": "C20",
       "mpn": "CL05B104KB54PNC",
-      "mid_x_mm": 0.0,
-      "mid_y_mm": -5.1,
-      "rotation_deg": 0.0,
+      "mid_x_mm": -15.05,
+      "mid_y_mm": -5.72,
+      "rotation_deg": 180.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
     },
@@ -2295,8 +2306,8 @@
     {
       "refdes": "C23",
       "mpn": "CL05B104KB54PNC",
-      "mid_x_mm": 2.6,
-      "mid_y_mm": -18.95,
+      "mid_x_mm": 4.59,
+      "mid_y_mm": -21.85,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -2313,8 +2324,8 @@
     {
       "refdes": "C25",
       "mpn": "CL05B104KB54PNC",
-      "mid_x_mm": -6.47,
-      "mid_y_mm": -17.07,
+      "mid_x_mm": -5.78,
+      "mid_y_mm": -20.65,
       "rotation_deg": 180.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -2322,9 +2333,9 @@
     {
       "refdes": "C26",
       "mpn": "REQ-2U2-0402",
-      "mid_x_mm": -6.47,
-      "mid_y_mm": -18.22,
-      "rotation_deg": 180.0,
+      "mid_x_mm": -8.08,
+      "mid_y_mm": -17.93,
+      "rotation_deg": -90.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
     },
@@ -2862,9 +2873,9 @@
     {
       "refdes": "C_BUCK1_IN",
       "mpn": "CL21A226MAQNNNE",
-      "mid_x_mm": 11.25,
-      "mid_y_mm": -6.15,
-      "rotation_deg": 0.0,
+      "mid_x_mm": -1.11,
+      "mid_y_mm": -7.72,
+      "rotation_deg": 180.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
     },
@@ -2889,8 +2900,8 @@
     {
       "refdes": "C_BUCK2_IN",
       "mpn": "CL21A226MAQNNNE",
-      "mid_x_mm": 6.3,
-      "mid_y_mm": -21.14,
+      "mid_x_mm": 0.9,
+      "mid_y_mm": -18.37,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -2898,9 +2909,9 @@
     {
       "refdes": "C_BUCK4_A",
       "mpn": "CL21A476MQYNNNE",
-      "mid_x_mm": -5.66,
-      "mid_y_mm": -21.0,
-      "rotation_deg": 90.0,
+      "mid_x_mm": -11.32,
+      "mid_y_mm": -21.86,
+      "rotation_deg": 180.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
     },
@@ -2916,9 +2927,9 @@
     {
       "refdes": "C_BUCK4_IN",
       "mpn": "CL21A226MAQNNNE",
-      "mid_x_mm": -10.62,
-      "mid_y_mm": -21.8,
-      "rotation_deg": 180.0,
+      "mid_x_mm": -6.49,
+      "mid_y_mm": -18.24,
+      "rotation_deg": -90.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
     },
@@ -2926,7 +2937,7 @@
       "refdes": "C_BUCK5_A",
       "mpn": "CL21A226MAQNNNE",
       "mid_x_mm": 6.3,
-      "mid_y_mm": -12.65,
+      "mid_y_mm": -14.85,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -2943,8 +2954,8 @@
     {
       "refdes": "C_BUCK5_IN",
       "mpn": "CL21A226MAQNNNE",
-      "mid_x_mm": 6.3,
-      "mid_y_mm": -14.78,
+      "mid_x_mm": 5.48,
+      "mid_y_mm": -12.77,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -2952,35 +2963,35 @@
     {
       "refdes": "C_BUCK6_A",
       "mpn": "CL21A226MAQNNNE",
-      "mid_x_mm": -1.46,
-      "mid_y_mm": -21.52,
-      "rotation_deg": 90.0,
+      "mid_x_mm": 0.53,
+      "mid_y_mm": -21.35,
+      "rotation_deg": -90.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
     },
     {
       "refdes": "C_BUCK6_B",
       "mpn": "CL21A226MAQNNNE",
-      "mid_x_mm": 0.64,
-      "mid_y_mm": -21.5,
-      "rotation_deg": 90.0,
+      "mid_x_mm": 2.65,
+      "mid_y_mm": -21.35,
+      "rotation_deg": -90.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
     },
     {
       "refdes": "C_BUCK6_IN",
       "mpn": "CL21A226MAQNNNE",
-      "mid_x_mm": 2.74,
-      "mid_y_mm": -21.5,
-      "rotation_deg": 90.0,
+      "mid_x_mm": -1.54,
+      "mid_y_mm": -21.15,
+      "rotation_deg": -90.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
     },
     {
       "refdes": "C_BUCK8_A",
       "mpn": "CL21A226MAQNNNE",
-      "mid_x_mm": -11.44,
-      "mid_y_mm": -12.9,
+      "mid_x_mm": -14.2,
+      "mid_y_mm": -15.18,
       "rotation_deg": 180.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -2997,8 +3008,8 @@
     {
       "refdes": "C_BUCK8_IN",
       "mpn": "CL21A226MAQNNNE",
-      "mid_x_mm": -14.2,
-      "mid_y_mm": -15.18,
+      "mid_x_mm": -11.44,
+      "mid_y_mm": -12.9,
       "rotation_deg": 180.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -3024,9 +3035,9 @@
     {
       "refdes": "C_BUCK9_IN",
       "mpn": "CL21A226MAQNNNE",
-      "mid_x_mm": -15.05,
-      "mid_y_mm": -5.72,
-      "rotation_deg": 180.0,
+      "mid_x_mm": -4.58,
+      "mid_y_mm": -7.72,
+      "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
     },
@@ -3106,7 +3117,7 @@
       "refdes": "C_U3_VBAT",
       "mpn": "CL05B104KB54PNC",
       "mid_x_mm": 6.0,
-      "mid_y_mm": -36.5,
+      "mid_y_mm": -24.5,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -3348,8 +3359,8 @@
     {
       "refdes": "C_U53_BYP",
       "mpn": "CL05B104KB54PNC",
-      "mid_x_mm": 12.0,
-      "mid_y_mm": -33.5,
+      "mid_x_mm": 6.0,
+      "mid_y_mm": -36.5,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -3384,8 +3395,8 @@
     {
       "refdes": "C_U57_IN",
       "mpn": "CL21A226MAQNNNE",
-      "mid_x_mm": -7.75,
-      "mid_y_mm": -20.75,
+      "mid_x_mm": -8.52,
+      "mid_y_mm": -20.6,
       "rotation_deg": 90.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -3402,8 +3413,8 @@
     {
       "refdes": "C_U5_VCC11",
       "mpn": "CL05A105KA5NQNC",
-      "mid_x_mm": -1.3,
-      "mid_y_mm": -7.55,
+      "mid_x_mm": -0.68,
+      "mid_y_mm": -5.1,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -3590,7 +3601,7 @@
     },
     {
       "refdes": "D_EC_BTN",
-      "mpn": "PMEG2020AEA",
+      "mpn": "BAS70WS",
       "mid_x_mm": 68.82,
       "mid_y_mm": -6.0,
       "rotation_deg": 90.0,
@@ -3816,8 +3827,8 @@
     {
       "refdes": "L_BUCK9",
       "mpn": "MWTC201610SR47MT",
-      "mid_x_mm": -5.92,
-      "mid_y_mm": -7.64,
+      "mid_x_mm": -7.62,
+      "mid_y_mm": -7.24,
       "rotation_deg": 180.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -4113,8 +4124,8 @@
     {
       "refdes": "R33",
       "mpn": "REQ-120K-0402",
-      "mid_x_mm": -3.57,
-      "mid_y_mm": -7.15,
+      "mid_x_mm": -4.62,
+      "mid_y_mm": -5.1,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -4122,8 +4133,8 @@
     {
       "refdes": "R34",
       "mpn": "0402WGF1003TCE",
-      "mid_x_mm": -3.57,
-      "mid_y_mm": -8.23,
+      "mid_x_mm": -2.65,
+      "mid_y_mm": -5.1,
       "rotation_deg": 180.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -4374,8 +4385,8 @@
     {
       "refdes": "R_AU34_PU",
       "mpn": "0402WGF1002TCE",
-      "mid_x_mm": -10.5,
-      "mid_y_mm": -31.5,
+      "mid_x_mm": -6.0,
+      "mid_y_mm": -22.0,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -4383,7 +4394,7 @@
     {
       "refdes": "R_AU7",
       "mpn": "REQ-200R",
-      "mid_x_mm": -13.0,
+      "mid_x_mm": -10.5,
       "mid_y_mm": -31.5,
       "rotation_deg": 0.0,
       "side": "top",
@@ -4419,8 +4430,8 @@
     {
       "refdes": "R_BOOT0_PD",
       "mpn": "0402WGF1002TCE",
-      "mid_x_mm": -14.0,
-      "mid_y_mm": -24.0,
+      "mid_x_mm": -13.0,
+      "mid_y_mm": -31.5,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -4429,7 +4440,7 @@
       "refdes": "R_BOOT_DN",
       "mpn": "REQ-499K",
       "mid_x_mm": -14.0,
-      "mid_y_mm": -22.5,
+      "mid_y_mm": -24.0,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -4437,8 +4448,8 @@
     {
       "refdes": "R_BOOT_UP",
       "mpn": "REQ-100K",
-      "mid_x_mm": -14.0,
-      "mid_y_mm": -21.0,
+      "mid_x_mm": -10.5,
+      "mid_y_mm": -33.0,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -4455,7 +4466,7 @@
     {
       "refdes": "R_EC_INT_PU",
       "mpn": "0402WGF1002TCE",
-      "mid_x_mm": -10.5,
+      "mid_x_mm": -13.0,
       "mid_y_mm": -33.0,
       "rotation_deg": 0.0,
       "side": "top",
@@ -4464,8 +4475,8 @@
     {
       "refdes": "R_EC_SCL_PU",
       "mpn": "0402WGF4701TCE",
-      "mid_x_mm": -13.0,
-      "mid_y_mm": -33.0,
+      "mid_x_mm": -14.5,
+      "mid_y_mm": -22.5,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -4473,8 +4484,8 @@
     {
       "refdes": "R_EC_SDA_PU",
       "mpn": "0402WGF4701TCE",
-      "mid_x_mm": -14.0,
-      "mid_y_mm": -34.5,
+      "mid_x_mm": -14.5,
+      "mid_y_mm": -21.0,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -4482,8 +4493,8 @@
     {
       "refdes": "R_FB6_DN",
       "mpn": "0402WGF1003TCE",
-      "mid_x_mm": 0.25,
-      "mid_y_mm": -19.23,
+      "mid_x_mm": 3.64,
+      "mid_y_mm": -19.03,
       "rotation_deg": 180.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -4491,8 +4502,8 @@
     {
       "refdes": "R_FB6_UP",
       "mpn": "0402WGF2002TCE",
-      "mid_x_mm": 0.25,
-      "mid_y_mm": -18.25,
+      "mid_x_mm": 3.64,
+      "mid_y_mm": -17.98,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -4572,8 +4583,8 @@
     {
       "refdes": "R_PA1_PD",
       "mpn": "REQ-100K",
-      "mid_x_mm": 6.5,
-      "mid_y_mm": -29.0,
+      "mid_x_mm": -14.0,
+      "mid_y_mm": -34.5,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -4581,8 +4592,8 @@
     {
       "refdes": "R_PB10_PD",
       "mpn": "REQ-100K",
-      "mid_x_mm": -14.0,
-      "mid_y_mm": -36.0,
+      "mid_x_mm": 6.5,
+      "mid_y_mm": -29.0,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -4590,14 +4601,32 @@
     {
       "refdes": "R_PB15_PD",
       "mpn": "REQ-100K",
-      "mid_x_mm": 7.5,
-      "mid_y_mm": -24.0,
+      "mid_x_mm": 7.0,
+      "mid_y_mm": -21.5,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
     },
     {
       "refdes": "R_PB3_PD",
+      "mpn": "0402WGF1002TCE",
+      "mid_x_mm": -14.0,
+      "mid_y_mm": -36.0,
+      "rotation_deg": 0.0,
+      "side": "top",
+      "status": "generated_from_kicad_pcb"
+    },
+    {
+      "refdes": "R_PB4_PU",
+      "mpn": "0402WGF1002TCE",
+      "mid_x_mm": 8.5,
+      "mid_y_mm": -24.0,
+      "rotation_deg": 0.0,
+      "side": "top",
+      "status": "generated_from_kicad_pcb"
+    },
+    {
+      "refdes": "R_PB5_PD",
       "mpn": "0402WGF1002TCE",
       "mid_x_mm": -18.5,
       "mid_y_mm": -13.0,
@@ -4606,7 +4635,7 @@
       "status": "generated_from_kicad_pcb"
     },
     {
-      "refdes": "R_PB4_PU",
+      "refdes": "R_PB8_PD",
       "mpn": "0402WGF1002TCE",
       "mid_x_mm": 9.0,
       "mid_y_mm": -29.0,
@@ -4615,7 +4644,7 @@
       "status": "generated_from_kicad_pcb"
     },
     {
-      "refdes": "R_PB5_PD",
+      "refdes": "R_PB9_PD",
       "mpn": "0402WGF1002TCE",
       "mid_x_mm": 6.5,
       "mid_y_mm": -38.0,
@@ -4624,7 +4653,7 @@
       "status": "generated_from_kicad_pcb"
     },
     {
-      "refdes": "R_PB8_PD",
+      "refdes": "R_PC2_PD",
       "mpn": "0402WGF1002TCE",
       "mid_x_mm": 9.0,
       "mid_y_mm": -38.0,
@@ -4633,28 +4662,10 @@
       "status": "generated_from_kicad_pcb"
     },
     {
-      "refdes": "R_PB9_PD",
-      "mpn": "0402WGF1002TCE",
-      "mid_x_mm": 10.0,
-      "mid_y_mm": -24.0,
-      "rotation_deg": 0.0,
-      "side": "top",
-      "status": "generated_from_kicad_pcb"
-    },
-    {
-      "refdes": "R_PC2_PD",
+      "refdes": "R_PC4_PD",
       "mpn": "0402WGF1002TCE",
       "mid_x_mm": -8.5,
       "mid_y_mm": -39.0,
-      "rotation_deg": 0.0,
-      "side": "top",
-      "status": "generated_from_kicad_pcb"
-    },
-    {
-      "refdes": "R_PC4_PD",
-      "mpn": "0402WGF1002TCE",
-      "mid_x_mm": 0.0,
-      "mid_y_mm": -39.5,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -4698,7 +4709,7 @@
     {
       "refdes": "R_PD2_PD",
       "mpn": "0402WGF1002TCE",
-      "mid_x_mm": 6.5,
+      "mid_x_mm": 0.0,
       "mid_y_mm": -39.5,
       "rotation_deg": 0.0,
       "side": "top",
@@ -4719,6 +4730,15 @@
       "mid_x_mm": -21.0,
       "mid_y_mm": -13.0,
       "rotation_deg": 0.0,
+      "side": "top",
+      "status": "generated_from_kicad_pcb"
+    },
+    {
+      "refdes": "R_PMIC_RESETB_PU",
+      "mpn": "0402WGF1002TCE",
+      "mid_x_mm": -8.08,
+      "mid_y_mm": -16.02,
+      "rotation_deg": 90.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
     },
@@ -4806,8 +4826,8 @@
     {
       "refdes": "R_U5_EXTEN_PD",
       "mpn": "0402WGF1002TCE",
-      "mid_x_mm": 3.45,
-      "mid_y_mm": -17.98,
+      "mid_x_mm": 4.59,
+      "mid_y_mm": -20.8,
       "rotation_deg": 0.0,
       "side": "top",
       "status": "generated_from_kicad_pcb"
@@ -4815,7 +4835,7 @@
     {
       "refdes": "R_U5_VDC_PD",
       "mpn": "0402WGF1002TCE",
-      "mid_x_mm": 4.84,
+      "mid_x_mm": 6.01,
       "mid_y_mm": -22.94,
       "rotation_deg": 0.0,
       "side": "top",
@@ -5624,14 +5644,14 @@
     }
   ],
   "section_sha256": {
-    "artifacts": "391b1a7fdcc4dc3d32fb27a24c28088f8a3a56479827a65bcfc260cc448cacd3",
-    "bom": "cac24455f7f8b48a75052f66963e9b31d98d0744862e77bfc386660e76087cf8",
-    "budget": "b89a9ac8ab10b945045505445892609d76f0e093fd700b3f49eb2aa70997b6aa",
+    "artifacts": "b6e2f1d437ea9928b8e9ead6fb73a30c8fb6456ecdb12d86d25550eb0f13c9ec",
+    "bom": "b45654e62e48f69aac84c99e6dbdd96bc516bc4165000c4bbf7410f26a72fb89",
+    "budget": "bbe296fc82813b8f7ac0ef65e602640f3dd96d5a84fa43514ff28d654c87b659",
     "compliance": "b9b6045a12d5bdb4845d8b8d8889508b51e1d2dc3a675dfb795a935786c9be3d",
-    "cpl": "6e56545618817f85aba4dcaf35e34ab0ca5d17f98fa86754f25c9f58d38775d4",
-    "intent": "40800d9faa099be40a8576d0e39bcc7992a00e8dd587d6b9a394e6665321ec3f",
-    "mechanical": "4da0c2e7ef0d7c65b543a5128515757a09fbea8922696b19c2b87654312b13c7",
-    "part_records": "f6d1202c6a4cce694a024cf1d51444d73c3c6c03b67a78669a069a67f7a0e9ef",
+    "cpl": "3daf07be981c0a068dceed2060baf25e3f1a67645d22e1b7c198cd923bc0a4ee",
+    "intent": "a66b225f884867b6f20ebaaded62e73e43907056fc5c85f0b7262552917f3ba5",
+    "mechanical": "3539b261b405a244a0fb9e03c651f8789686eaeb361ec6f191775cae1cb9dc7f",
+    "part_records": "f0f9e503f5cecf662412a12a6e76ded44ace2ccf06d8498fc332eddf1635aecd",
     "pcb_metrics": "1f29b68d950325ce13b2a83ca24979126786693f0ea857017239e7a9ca6b515e"
   }
 }

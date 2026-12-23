@@ -7,10 +7,10 @@
   "build_quantities": [
     5
   ],
-  "bom_sha256": "784b55ca10de75798a501d784dd4bdd7c6bf6b47296db1df458f342ebe02e5dd",
+  "bom_sha256": "cd42945bfc2b81bab9c68123d612902d90343bebfa3ab089263af7547e6c8bae",
   "source_lock_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1",
   "tier_totals_amortized": {
-    "5": "542.49615"
+    "5": "542.49945"
   },
   "lines": [
     {
@@ -2656,15 +2656,16 @@
       }
     },
     {
-      "line_id": "R_U5_VDC_PD,R_U5_EXTEN_PD,R_U57_FB_UP",
+      "line_id": "R_U5_VDC_PD,R_U5_EXTEN_PD,R_U57_FB_UP,R_PMIC_RESETB_PU",
       "refdes": [
         "R_U5_VDC_PD",
         "R_U5_EXTEN_PD",
-        "R_U57_FB_UP"
+        "R_U57_FB_UP",
+        "R_PMIC_RESETB_PU"
       ],
       "mpn": "0402WGF1002TCE",
       "dnp": false,
-      "qty_per_board": 3,
+      "qty_per_board": 4,
       "risk_flags": [
         "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
         "FU-023"
@@ -2678,12 +2679,12 @@
           "fetched_at": null,
           "is_stale": true,
           "unit_price": "0.0033",
-          "required_qty": 15,
-          "parts_cost": "0.0495"
+          "required_qty": 20,
+          "parts_cost": "0.0660"
         }
       },
       "tier_amortized_per_board": {
-        "5": "0.0099"
+        "5": "0.0132"
       }
     },
     {
@@ -2744,14 +2745,13 @@
       }
     },
     {
-      "line_id": "D_PWRON,D_EC_BTN",
+      "line_id": "D_PWRON",
       "refdes": [
-        "D_PWRON",
-        "D_EC_BTN"
+        "D_PWRON"
       ],
       "mpn": "PMEG2020AEA",
       "dnp": false,
-      "qty_per_board": 2,
+      "qty_per_board": 1,
       "risk_flags": [
         "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
         "FU-023"
@@ -2765,12 +2765,41 @@
           "fetched_at": null,
           "is_stale": true,
           "unit_price": "0.15",
-          "required_qty": 10,
-          "parts_cost": "1.50"
+          "required_qty": 5,
+          "parts_cost": "0.75"
         }
       },
       "tier_amortized_per_board": {
-        "5": "0.30"
+        "5": "0.15"
+      }
+    },
+    {
+      "line_id": "D_EC_BTN",
+      "refdes": [
+        "D_EC_BTN"
+      ],
+      "mpn": "BAS70WS",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-BAS70WS",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.15",
+          "required_qty": 5,
+          "parts_cost": "0.75"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.15"
       }
     },
     {

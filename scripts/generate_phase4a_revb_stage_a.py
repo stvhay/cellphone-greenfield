@@ -249,10 +249,11 @@ def truth(ref, part, digest, module):
 BUCK_IDS = (1, 2, 4, 5, 6, 8, 9)
 ADDITIONS = [
     ("R33", "REQ-120K-0402", "0402", .01, "120k 1% U5 FB9, FU-023"),
-    ("R_U5_VDC_PD R_U5_EXTEN_PD R_U57_FB_UP", "0402WGF1002TCE", "0402", .01, "10k 1%"),
+    ("R_U5_VDC_PD R_U5_EXTEN_PD R_U57_FB_UP R_PMIC_RESETB_PU", "0402WGF1002TCE", "0402", .01, "10k 1%"),
     ("R_FB6_UP R_U57_FB_DN", "0402WGF2002TCE", "0402", .01, "20k 1%"),
     ("R_FB6_DN", "0402WGF1003TCE", "0402", .01, "100k 1%"),
-    ("D_PWRON D_EC_BTN", "PMEG2020AEA", "SOD323", .15, "Independent pull-ups, common cathodes to SW6"),
+    ("D_PWRON", "PMEG2020AEA", "SOD323", .15, "PMIC PWRON anode, cathode to SW6"),
+    ("D_EC_BTN", "BAS70WS", "SOD323", .15, "EC button isolation, cathode to SW6. Qualify hot leakage and cold VF before fab."),
     ("C_U5_VCCA C_U5_VCC11", "CL05A105KA5NQNC", "0402", .05, "1 uF local bypass"),
     (" ".join(f"C_BUCK{i}_IN" for i in BUCK_IDS), "CL21A226MAQNNNE", "0805", .1, "22 uF input"),
     (" ".join(f"C_BUCK{i}_{k}" for i in (1, 2, 4) for k in "AB"),
@@ -376,6 +377,8 @@ def make_bom(instances):
             cached = None
         if mpn == "PMEG2020AEA":
             manufacturer = "Nexperia"
+        if mpn == "BAS70WS":
+            manufacturer = "Rectron"
         if cached:
             manufacturer = meta[mpn]["manufacturer"]
             price = Decimal(cached["unit_price"])
@@ -495,7 +498,7 @@ Level 6 selects FSPI_M2 then USB without eMMC or SD fallback. R_BOOT_UP (100 kΩ
 
 ## AC39 thermal shutdown
 
-Keep AC39 and W41 unwired and hw-tshut-mode = <0> (CRU), with no BOM change. An external low assertion of PMIC_RESETB could force the hardware reset latch even while PB3 is high. Risks include driving a bidirectional PMIC output, incorrect polarity, reset-loop lockout and startup glitches. Do not directly tie the pads. A candidate option adds one open-drain buffer with confirmed inactive reset state, a bias resistor and a series isolation link. Verify rail compatibility, PMIC pulse limits, boot defaults and recovery from overtemperature before changing the DTS.
+Keep AC39 and W41 unwired and hw-tshut-mode = <0> (CRU), with no BOM change. An external low assertion of PMIC_RESETB could force the hardware reset latch even while PB3 is high. Risks include externally asserting the open-drain PMIC reset line, incorrect polarity, reset-loop lockout and startup glitches. Do not directly tie the pads. A candidate option adds one open-drain buffer with confirmed inactive reset state, a bias resistor and a series isolation link. Verify rail compatibility, PMIC pulse limits, boot defaults and recovery from overtemperature before changing the DTS.
 """
     return info, md.encode()
 
@@ -545,14 +548,14 @@ def expanded_truth(ref, t, digest):
             "RK806S-5 master, Rev 1.5 §2.7 and Table 4-3 p.31. 1 ms slots. Slot 2 BUCK1/2 local sense "
             "before RS3/4 and BUCK5 464k/100k camera 2.820 V. Slot 3 BUCK8 1V8_AON and separate PLDO6 "
             "VCCIO. Slot 4 BUCK9 120k/100k DDR VDD2. Slot 5 BUCK4 IO and PLDO2 USB. Slot 7 BUCK6 "
-            "20k/100k DDR VDDQ. Slot 12 RESETB. BUCK3/7/10 unused. EXT_EN pulled low, PWRON via SW6. "
+            "20k/100k DDR VDDQ. Slot 12 open-drain RESETB with 10k to VCCIO (Fig. 1-4). BUCK3/7/10 unused. EXT_EN pulled low, PWRON via SW6. "
             "Confirm unloaded OTP outputs, divider tolerances and capacitor bias before fab.")
         for n, name in enumerate(PMIC_NAMES, 1):
             direction = ("ground" if n == 69 else "power_out" if name.startswith(("SW","NLDO","PLDO"))
                          or n == 20 else "power_in" if name.startswith("VCC") else
-                         "bidir" if n in (2,3,15,16,39,40,61,62) else "output" if n == 19 else "input")
+                         "open_drain" if n == 40 else "bidir" if n in (2,3,15,16,39,61,62) else "output" if n == 19 else "input")
             domain = ("GND" if n == 69 else "VSYS_NVDC" if direction == "power_in" else
-                      "PMIC_VCCIO_1V8" if n in (15,16,17,18,19,20) else name)
+                      "PMIC_VCCIO_1V8" if n in (15,16,17,18,19,20,40) else name)
             limit = 0 if n == 69 else 6.5 if name.startswith("SW") else 3.4 if n in (15,16,17,19,20) else 5.5
             add(n, name, direction, domain, limit, 15 if n <= 34 else 16,
                 "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3")
@@ -657,6 +660,11 @@ def generate():
                                   shunt_capacitor="C_HF_U9", c_hf_pf=100))
     audit = dict(d17_2=dict(u9_loop=LOOP, u51_d6_shutdown=CLAMP, aw15="LEVEL_6_LOCKED",
                             odt_ca="FOUR_PULLUPS_LOCKED_A6_QUARANTINED", tshut="CRU_UNWIRED"),
+                 ec_button=dict(mpn="BAS70WS", manufacturer="Rectron",
+                                datasheet="https://rt.rectron.com.tw/uploads/schottky_diodes/bas70ws.pdf",
+                                ir_max_na_50v_25c=100,
+                                typical_curves=dict(ir_ua_5v_85c=0.4, vf_v_0p2ma_minus40c=0.38),
+                                qualification_required=dict(ir_max_ua_4p5v_85c=10, vf_max_v_0p2ma_minus40c=0.40)),
                  u9_loop_stability=loop, supply_refresh_mode="OFFLINE_CACHED_NO_LIVE_API", po_count=0, live_api_calls=0,
                  intent_sha256=sha(INTENT.read_bytes()), source_sha256=intent["source_sha256"],
                  pinmux_sha256=sha(PINMUX.read_bytes()), truth_count=len(links), new_truth_count=len(DEVICES)+len(expanded),
