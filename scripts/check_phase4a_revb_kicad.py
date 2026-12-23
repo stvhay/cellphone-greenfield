@@ -210,6 +210,27 @@ def distance(a, b, c, d):
     return min(point_distance(a, c, d), point_distance(b, c, d), point_distance(c, a, b), point_distance(d, a, b))
 
 
+def check_core_planes(tree, ids):
+    # Test the emitted copper independently of the router's grid. Include
+    # segments crossing the entire corridor with both endpoints outside it.
+    for net, layer, a, b, width in tracks(tree):
+        if layer not in ("In5.Cu", "B.Cu") or net in gen.HIGH_CURRENT_POWER_NETS:
+            continue
+        r = width / 2
+        require(
+            max(a[0], b[0]) + r < 77
+            or min(a[0], b[0]) - r > 111
+            or max(a[1], b[1]) + r < 62
+            or min(a[1], b[1]) - r > 92,
+            f"{net} cuts the core power corridor on {layer} at {a}–{b}",
+        )
+
+    counts = Counter((ids[field(v, "net")[0]], *field(v, "layers")) for v in children(tree, "via"))
+    for net, buried, laser in (("VDD_CPU_BIG_0V85", 25, 21), ("VDD_LOGIC_0V75", 14, 14)):
+        require(counts[net, "In1.Cu", "In6.Cu"] >= buried, net + " buried via count")
+        require(counts[net, "In6.Cu", "B.Cu"] >= laser, net + " backside stitch count")
+
+
 def check_npth_clearance(tree):
     holes = []
     for fp in children(tree, "footprint"):
@@ -319,7 +340,7 @@ def connectivity(tree, ids):
         add(net, [layer], a, b, w / 2, "track")
     # An outline can cover both CPU rail islands even when foreign tracks
     # separate their fills. Require a routed connection before joining zones.
-    north, shunt = (98.0, 65.8), (91.9, 86.45)
+    north, shunt = (98.64, 66.16), (91.9, 86.45)
     cpu_bridge = {
         xy: find(i)
         for i, layers, xy in vias["VDD_CPU_BIG_0V85"]
@@ -369,8 +390,10 @@ def verify_reports(reports):
         "Peak intra / inter-pair ps",
         [(b["bus_id"], b["max_intra_pair_ps"], b["inter_pair_spread_ps"]) for b in hs["buses"]],
     )
-    if not hs["all_within_target"]:
-        print("OPEN: HS targets exceeded. Timing report is characterization only.")
+    require(
+        hs["all_within_target"] and all(b["max_intra_pair_ps"] <= b["limit_ps"] for b in hs["buses"]),
+        "HS intra-pair skew limit exceeded",
+    )
 
 
 def check_public_paths(value, field_name=None):
@@ -593,6 +616,7 @@ def offline():
         {"J13", "J14", "U4"} <= {s_val(t[1]) for t in children(tree, "gr_text") if field(t, "layer")[0] == "F.SilkS"},
         "reference silk",
     )
+    check_core_planes(tree, ids)
     escapes = check_shield(tree)
     check_npth_clearance(tree)
     connectivity(tree, ids)
@@ -683,13 +707,37 @@ def self_test(components, tree):
     owner[1] = next(n[1] for n in children(tree, "net") if s_val(n[2]) == "GND")
     rejects(connectivity, tree, ids)
     owner[1] = before
-    cpu_crossover = next(
-        s for s in children(tree, "segment")
+    cpu_strap = next(
+        s
+        for s in children(tree, "segment")
         if ids[field(s, "net")[0]] == "VDD_CPU_BIG_0V85"
-        and field(s, "layer")[0] == "In6.Cu"
-        and (93.95, 65.3) in (point(s, "start"), point(s, "end"))
+        and field(s, "layer")[0] == "B.Cu"
+        and (98.64, 66.16) in (point(s, "start"), point(s, "end"))
     )
-    rejects(connectivity, [s for s in tree if s is not cpu_crossover], ids)
+    rejects(connectivity, [s for s in tree if s is not cpu_strap], ids)
+    for layer in ("In5.Cu", "B.Cu"):
+        trench = [
+            "segment",
+            ["start", "76", "68"],
+            ["end", "112", "68"],
+            ["width", "0.08"],
+            ["layer", layer],
+            ["net", next(i for i, net in ids.items() if net == "EMMC_DAT7")],
+        ]
+        rejects(check_core_planes, [*tree, trench], ids)
+    for net in ("VDD_CPU_BIG_0V85", "VDD_LOGIC_0V75"):
+        for span in (["In1.Cu", "In6.Cu"], ["In6.Cu", "B.Cu"]):
+            without_stitches = [
+                node
+                for node in tree
+                if not (
+                    isinstance(node, list)
+                    and node[0] == "via"
+                    and ids[field(node, "net")[0]] == net
+                    and field(node, "layers") == span
+                )
+            ]
+            rejects(check_core_planes, without_stitches, ids)
     # Reinsert the baseline U4 clearance failure on an inner copper layer.
     hole_segment = [
         "segment",
