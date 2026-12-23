@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "DMN2058U",
+  "manufacturer": "Diodes Incorporated",
+  "category": "Transistors",
+  "package": {
+    "name": "SOT-23"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "e6d6313e4d59b0c284a4aa7caadc66d57a1d341f62ec816c106bac11849468d8",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-DMN2058U",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.2
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. Verify drive at 1.746 V"
+}

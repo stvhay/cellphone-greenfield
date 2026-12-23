@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "REQ-160R-1",
+  "manufacturer": "TBD",
+  "category": "Resistors",
+  "package": {
+    "name": "0402"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "67aff84c111a77e214d5b648c78df4644047b9f2a0814ec4599d64d04c8eb877",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-REQ-160R-1",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.01
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. 160 ohm 1% U51 OUT to GND"
+}

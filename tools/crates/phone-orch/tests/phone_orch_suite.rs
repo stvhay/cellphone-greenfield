@@ -794,47 +794,30 @@ fn registered_subcodes_match_contract_md_exact_52() {
     let contract_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../CONTRACT.md");
     let contract = std::fs::read_to_string(&contract_path).expect("read CONTRACT.md");
 
-    let mut in_sec4 = false;
+    let (_, section) = contract.split_once("## 4. ").expect("diagnostic registry");
+    let (section, _) = section.split_once("## 5. ").expect("end of registry");
     let mut from_contract = BTreeSet::new();
-    for line in contract.lines() {
-        if line.starts_with("## 4. ") {
-            in_sec4 = true;
-            continue;
-        }
-        if in_sec4 && line.starts_with("## 5. ") {
-            break;
-        }
-        if !in_sec4 || !line.starts_with("| `") {
-            continue;
-        }
-        if let Some(rest) = line.strip_prefix("| `")
+    for line in section.lines() {
+        if let Some(row) = line.strip_prefix("| `")
+            && let Some((subcode, rest)) = row.split_once("` | `")
             && let Some((code, _)) = rest.split_once('`')
-            && code
-                .bytes()
-                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
         {
             assert!(
-                from_contract.insert(code.to_string()),
-                "duplicate subcode `{code}` in CONTRACT.md §4"
+                from_contract.insert((subcode, code)),
+                "duplicate subcode `{subcode}`"
             );
         }
     }
+    assert_eq!(from_contract.len(), 52);
 
+    let from_rust: BTreeSet<_> = phone_orch::runner::REGISTERED_SUBCODES
+        .iter()
+        .map(|&(sub, code)| (sub, code.as_str()))
+        .collect();
     assert_eq!(
-        from_contract.len(),
-        52,
-        "expected exactly 52 subcodes in CONTRACT.md §4, got {}",
-        from_contract.len()
+        from_rust.len(),
+        phone_orch::runner::REGISTERED_SUBCODES.len()
     );
-
-    let mut from_rust = BTreeSet::new();
-    for &code in phone_orch::runner::REGISTERED_SUBCODES {
-        assert!(
-            from_rust.insert(code.to_string()),
-            "duplicate subcode `{code}` in REGISTERED_SUBCODES"
-        );
-    }
-
     assert_eq!(from_rust, from_contract);
 }
 
@@ -893,6 +876,35 @@ fn same_verifier_distinct_messages_preserved_and_cross_verifier_deduped() {
         .collect();
     assert_eq!(shared_errs.len(), 1);
     assert_eq!(shared_errs[0].message, "first external message");
+
+    let mut error = shared_errs[0].clone();
+    error.message = String::from("definitive error");
+    let mut warning = error.clone();
+    warning.severity = Severity::Warning;
+    warning.message = String::from("early warning");
+    for pair in [[&warning, &error], [&error, &warning]] {
+        cross.external_reports = pair
+            .into_iter()
+            .enumerate()
+            .map(|(index, diag)| {
+                VerifierReport::from_diagnostics(
+                    format!("ext-{index}"),
+                    false,
+                    None,
+                    vec![diag.clone()],
+                )
+            })
+            .collect();
+        let (report, _) = evaluate_orch(&cross, true);
+        let found: Vec<_> = report
+            .errors
+            .iter()
+            .chain(&report.warnings)
+            .filter(|diag| diag.target == error.target)
+            .collect();
+        assert_eq!(found, vec![&error]);
+        assert!(report.strict_failed);
+    }
 }
 
 #[test]
@@ -933,7 +945,7 @@ fn delta_summary_tracks_none_subcodes() {
 }
 
 #[test]
-fn external_report_unknown_subcode_emits_evidence_completeness_error() {
+fn external_reports_strip_invalid_subcodes_and_preserve_original_findings() {
     let mut bundle = load_baseline_bundle();
     let bogus_a = Diagnostic {
         code: DiagnosticCode::ErcError,
@@ -948,22 +960,29 @@ fn external_report_unknown_subcode_emits_evidence_completeness_error() {
         suggested_fix: None,
     };
     let bogus_b = Diagnostic {
-        code: DiagnosticCode::ErcError,
-        subcode: Some(String::from("KILL_SWITCH_BACKPOWER")),
+        code: DiagnosticCode::DrcError,
+        subcode: Some(String::from("KILLSWITCH_BACKPOWER_PATH")),
         severity: Severity::Error,
         target: Some(String::from("kill_sw_cell")),
         location: None,
-        message: String::from("unregistered subcode B"),
+        message: String::from("wrong code family"),
         measured: None,
         limit: None,
         hint: None,
         suggested_fix: None,
     };
+    let valid = Diagnostic {
+        code: DiagnosticCode::ErcError,
+        subcode: Some(String::from("KILLSWITCH_BACKPOWER_PATH")),
+        target: Some(String::from("valid.switch")),
+        message: String::from("valid code family"),
+        ..bogus_b.clone()
+    };
     bundle.external_reports = vec![VerifierReport::from_diagnostics(
         "third-party",
         false,
         None,
-        vec![bogus_a, bogus_b],
+        vec![bogus_a, bogus_b, valid],
     )];
 
     let (report, _) = evaluate_orch(&bundle, true);
@@ -989,13 +1008,26 @@ fn external_report_unknown_subcode_emits_evidence_completeness_error() {
     assert!(
         ev_errs
             .iter()
-            .any(|d| d.message.contains("KILL_SWITCH_BACKPOWER")
+            .any(|d| d.message.contains("KILLSWITCH_BACKPOWER_PATH")
                 && d.message.contains("kill_sw_cell"))
     );
+    for (message, subcode) in [
+        ("unregistered subcode A", None),
+        ("wrong code family", None),
+        ("valid code family", Some("KILLSWITCH_BACKPOWER_PATH")),
+    ] {
+        let original = report
+            .errors
+            .iter()
+            .chain(&report.warnings)
+            .find(|d| d.message == message)
+            .expect("original diagnostic");
+        assert_eq!(original.subcode.as_deref(), subcode);
+    }
 }
 
 #[test]
-fn draft_reexport_removes_stale_lockfile_and_reports_flag() {
+fn draft_reexport_archives_final_lockfile_and_no_lock_reports_presence() {
     let tmp_dir =
         std::env::temp_dir().join(format!("phone-orch-stale-lock-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&tmp_dir);
@@ -1016,9 +1048,10 @@ fn draft_reexport_removes_stale_lockfile_and_reports_flag() {
     s_final
         .export_to_path(&out_path, false, true)
         .expect("final export");
-    assert!(lock_path.is_file());
+    let finalized = std::fs::read(&lock_path).expect("finalized lockfile");
+    let stale_path = tmp_dir.join("report.json.sculta-lock.json.stale");
 
-    // 2. Draft re-export to same path removes stale lockfile and sets stale_lockfile_removed=true.
+    // Draft archives the active lockfile and keeps reporting its removal from the active path.
     let mut draft_b = load_baseline_bundle();
     draft_b.lock_status = Some(String::from("draft"));
     draft_b.lock_date = Some(String::from("2026-12-20"));
@@ -1029,6 +1062,22 @@ fn draft_reexport_removes_stale_lockfile_and_reports_flag() {
             .0,
         0
     );
+    for (path, present) in [
+        (out_path.clone(), true),
+        (tmp_dir.join("fresh.json"), false),
+    ] {
+        let result = s_draft
+            .export_to_path(&path, false, false)
+            .expect("no-lock export");
+        assert_eq!(result["facts"]["stale_lockfile_present"], present);
+        let report: Value = serde_json::from_slice(&std::fs::read(path).expect("export output"))
+            .expect("parse fixture");
+        assert_eq!(report["report"]["facts"]["stale_lockfile_present"], present);
+    }
+    assert_eq!(
+        std::fs::read(&lock_path).expect("read active lockfile"),
+        finalized
+    );
     let res1 = s_draft
         .export_to_path(&out_path, false, true)
         .expect("draft re-export");
@@ -1036,11 +1085,131 @@ fn draft_reexport_removes_stale_lockfile_and_reports_flag() {
     assert!(res1["lockfile"].is_null());
     assert_eq!(res1["stale_lockfile_removed"], json!(true));
 
-    // 3. Repeating draft export when no stale lockfile exists omits stale_lockfile_removed.
+    assert_eq!(
+        std::fs::read(&stale_path).expect("read archived lockfile"),
+        finalized
+    );
+
+    // Repeating a draft export leaves the archive intact.
     let res2 = s_draft
         .export_to_path(&out_path, false, true)
         .expect("second draft export");
     assert!(res2.get("stale_lockfile_removed").is_none());
+    let result = s_draft
+        .export_to_path(&out_path, false, false)
+        .expect("no-lock with archive");
+    assert_eq!(result["facts"]["stale_lockfile_present"], true);
+
+    s_final
+        .export_to_path(&out_path, false, true)
+        .expect("new final export");
+    let before = std::fs::read(&out_path).expect("read report");
+    assert!(s_draft.export_to_path(&out_path, false, true).is_err());
+    assert_eq!(std::fs::read(&out_path).expect("read report"), before);
+    assert_eq!(
+        std::fs::read(&lock_path).expect("read active lockfile"),
+        finalized
+    );
+    assert_eq!(
+        std::fs::read(&stale_path).expect("read archived lockfile"),
+        finalized
+    );
 
     let _ = std::fs::remove_dir_all(&tmp_dir);
+}
+
+#[test]
+fn source_digest_is_invariant_under_input_permutations() {
+    use phone_orch::rules::compute_source_sha256;
+
+    let mut bundle = load_baseline_bundle();
+    let truth = bundle.truths[0].clone();
+    let part = load_sample_part();
+    for suffix in ["Z", "A", "M"] {
+        let mut entry = truth.clone();
+        entry.manufacturer = format!("{}-{suffix}", truth.manufacturer);
+        bundle.truths.push(entry);
+        let mut entry = part.clone();
+        entry.manufacturer = format!("{}-{suffix}", part.manufacturer);
+        bundle.part_records.push(entry);
+    }
+    let digest = compute_source_sha256(&bundle);
+    bundle.truths.reverse();
+    assert_eq!(compute_source_sha256(&bundle), digest);
+    bundle.part_records.rotate_left(1);
+    assert_eq!(compute_source_sha256(&bundle), digest);
+    bundle.part_records[0].manufacturer.push('x');
+    assert_ne!(compute_source_sha256(&bundle), digest);
+}
+
+#[test]
+fn rev_a_blob_disclosures_survive_native_orchestration_and_cache() {
+    let carrier = examples_dir().join("../designs/phase4a-carrier");
+    let release = carrier.join("rev-a-release");
+    let mut bundle = load_baseline_bundle();
+    bundle.budget = serde_json::from_slice(
+        &std::fs::read(release.join("phone-budget.json")).expect("read release budget"),
+    )
+    .expect("parse fixture");
+    bundle.intent = serde_json::from_slice(
+        &std::fs::read(release.join("electrical-intent.json")).expect("read release intent"),
+    )
+    .expect("parse fixture");
+    bundle.truths = [
+        carrier.join("truths/rk3588s.component-truth.json"),
+        carrier.join("truths/eg25ggb-minipcie.component-truth.json"),
+        release.join("truths/lbee5hy1mw-230.component-truth.json"),
+    ]
+    .iter()
+    .map(|p| {
+        serde_json::from_slice(&std::fs::read(p).expect("read component truth"))
+            .expect("parse component truth")
+    })
+    .collect();
+    bundle.only_verifiers = Some(vec![String::from("sec-arch")]);
+    let mut cache = BTreeMap::new();
+    let (report, _) = evaluate_orch_with_cache(&bundle, false, &mut cache, None);
+    let disclosures = report.facts["blob_disclosures"]
+        .as_array()
+        .expect("security facts");
+    let names: std::collections::BTreeSet<_> = disclosures
+        .iter()
+        .map(|d| d["blob_name"].as_str().expect("blob name"))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "brcmfmac43455-sdio.bin",
+            "eg25g_mdm9207_modem_fw",
+            "mali_csffw.bin",
+            "rk3588_ddr_lp4_2112MHz_lp5_2400MHz_v1.16.bin",
+        ]
+        .into_iter()
+        .collect()
+    );
+    assert_eq!(disclosures.len(), 4);
+    let tier = report.facts["allowed_by_tier"]
+        .as_array()
+        .expect("tier disclosures");
+    assert_eq!(tier.len(), 1);
+    assert_eq!(tier[0]["blob_name"], "brcmfmac43455-sdio.bin");
+    assert_eq!(tier[0]["status"], "allowed_by_tier");
+    assert_eq!(
+        report.facts["blob_disclosures"],
+        cache["sec-arch-mcp"].report.facts["blob_disclosures"]
+    );
+    let (cached, _) = evaluate_orch_with_cache(&bundle, false, &mut cache, None);
+    assert_eq!(
+        cached.facts["blob_disclosures"],
+        report.facts["blob_disclosures"]
+    );
+    assert_eq!(
+        cached.facts["allowed_by_tier"],
+        report.facts["allowed_by_tier"]
+    );
+
+    bundle.only_verifiers = Some(vec![String::from("dfm")]);
+    let (skipped, _) = evaluate_orch_with_cache(&bundle, false, &mut cache, None);
+    assert!(!skipped.facts.contains_key("blob_disclosures"));
+    assert!(!skipped.facts.contains_key("allowed_by_tier"));
 }

@@ -1,0 +1,49 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TPS22918DBVR",
+  "manufacturer": "Texas Instruments",
+  "category": "Load Switches",
+  "package": {
+    "name": "SOT-23-6",
+    "mounting": "smd",
+    "pin_count": 6
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C131941",
+      "in_stock_qty": 61234,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.3511
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "604945cff2891c1c7003aa4aa33b4e6449aa0a97125510db2435f08557d8c79e",
+    "fetched_at_utc": "2026-10-16T08:12:21Z"
+  },
+  "description": "-40℃~+105℃ 1 1V~5.5V 2A 53mΩ Active High Load Switch SOT-23-6 Power Distribution Switches ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://www.ti.com/cn/lit/gpn/tps22918"
+  }
+}

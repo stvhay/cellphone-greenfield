@@ -1,0 +1,407 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TMUXHS4212IRKSR",
+  "manufacturer": "Texas Instruments",
+  "role": "bus_isolator",
+  "package": "VQFN-20 RKS",
+  "part_record_sha256": "0414c01eaea285738407b0ee191134308927dc87a92252e632ca1990745eaab5",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "notes": "EP to GND per §9.2.1.2. RSVD1/2 to VCC. SEL low selects B. OEn high isolates. Control limit VCC+0.4 V."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "RSVD1",
+      "direction": "passive",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 4,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "OEn",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 2.2,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "A0p",
+      "direction": "bidir",
+      "power_domain": "USB3",
+      "abs_max_v": 2.4,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "A0",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "4",
+      "name": "A0n",
+      "direction": "bidir",
+      "power_domain": "USB3",
+      "abs_max_v": 2.4,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "A0",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "5",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "VCC",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 4,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "A1p",
+      "direction": "bidir",
+      "power_domain": "USB3",
+      "abs_max_v": 2.4,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "A1",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "8",
+      "name": "A1n",
+      "direction": "bidir",
+      "power_domain": "USB3",
+      "abs_max_v": 2.4,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "A1",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "9",
+      "name": "SEL",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 2.2,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "10",
+      "name": "RSVD2",
+      "direction": "passive",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 4,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "11",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "12",
+      "name": "C1n",
+      "direction": "bidir",
+      "power_domain": "USB3",
+      "abs_max_v": 2.4,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "C1",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "13",
+      "name": "C1p",
+      "direction": "bidir",
+      "power_domain": "USB3",
+      "abs_max_v": 2.4,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "C1",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "14",
+      "name": "C0n",
+      "direction": "bidir",
+      "power_domain": "USB3",
+      "abs_max_v": 2.4,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "C0",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "15",
+      "name": "C0p",
+      "direction": "bidir",
+      "power_domain": "USB3",
+      "abs_max_v": 2.4,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "C0",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "16",
+      "name": "B1n",
+      "direction": "bidir",
+      "power_domain": "USB3",
+      "abs_max_v": 2.4,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "B1",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "17",
+      "name": "B1p",
+      "direction": "bidir",
+      "power_domain": "USB3",
+      "abs_max_v": 2.4,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "B1",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "18",
+      "name": "B0n",
+      "direction": "bidir",
+      "power_domain": "USB3",
+      "abs_max_v": 2.4,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "B0",
+      "diff_polarity": "N"
+    },
+    {
+      "pin_id": "19",
+      "name": "B0p",
+      "direction": "bidir",
+      "power_domain": "USB3",
+      "abs_max_v": 2.4,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "diff_pair_group": "B0",
+      "diff_polarity": "P"
+    },
+    {
+      "pin_id": "20",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "21",
+      "name": "THERMAL_PAD",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+        "page": 3,
+        "table_ref": "TI SLASEP7A package exposed land",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.71,
+      "v_max_v": 1.98,
+      "i_max_ma": 0.25
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 3.5,
+    "courtyard_y_mm": 5.5,
+    "max_height_mm": 1.5
+  },
+  "provenance": {
+    "source_tool": "phase4a-revb-stage-a",
+    "datasheet_sha256": "5a8e6d1c52b5a00d98222a867a4aa34fbf1d4d43d68f0a9d65885ddc81894353",
+    "revision": "TI SLASEP7A",
+    "extracted_at_utc": "2026-12-22T00:00:00Z"
+  }
+}

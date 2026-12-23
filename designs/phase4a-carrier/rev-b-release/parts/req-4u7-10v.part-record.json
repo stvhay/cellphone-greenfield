@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "REQ-4U7-10V",
+  "manufacturer": "TBD",
+  "category": "Capacitors",
+  "package": {
+    "name": "0603"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "d8d0e453e8f1f63ddc7c95ff262923f6c8b6da253f0e78028145a2faf55b20b9",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-REQ-4U7-10V",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.1
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. 4.7 uF 10 V REGN pin 22 to analog GND"
+}

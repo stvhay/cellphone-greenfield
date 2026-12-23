@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "0402WGF1200TCE",
+  "manufacturer": "uniroyal",
+  "category": "Resistors",
+  "package": {
+    "name": "0402"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "95e32fe56af4271b7a2a4947c2d85b6eb496f0a43038cd03e13bcfb834cacbd0",
+    "fetched_at_utc": "2026-10-15T08:20:58Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C25079",
+      "in_stock_qty": 653462,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0034
+        }
+      ]
+    }
+  ]
+}

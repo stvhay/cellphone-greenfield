@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "0402WGF2201TCE",
+  "manufacturer": "uniroyal",
+  "category": "Resistors",
+  "package": {
+    "name": "0402"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "f83543154b797bda297e59fb9d0bc76f550bc97a68b865ef53a5a808e12e7840",
+    "fetched_at_utc": "2026-10-15T08:22:17Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C25879",
+      "in_stock_qty": 2038473,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0011
+        }
+      ]
+    }
+  ]
+}

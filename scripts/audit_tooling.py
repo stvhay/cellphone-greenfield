@@ -255,6 +255,28 @@ def probe_binaries() -> list[dict[str, Any]]:
 
 
 def probe_python_packages() -> dict[str, bool]:
+    venv_python = REPO_ROOT / ".venv" / "bin" / "python"
+    if venv_python.is_file():
+        probe_code = (
+            "import importlib.util, json, sys; "
+            "pkgs = json.loads(sys.argv[1]); "
+            "print(json.dumps({p: importlib.util.find_spec(p) is not None for p in pkgs}))"
+        )
+        try:
+            proc = subprocess.run(
+                [str(venv_python), "-c", probe_code, json.dumps(PYTHON_PACKAGES)],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=5.0,
+                check=False,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                parsed = json.loads(proc.stdout.strip())
+                if isinstance(parsed, dict) and set(parsed.keys()) == set(PYTHON_PACKAGES):
+                    return {pkg: bool(parsed[pkg]) for pkg in PYTHON_PACKAGES}
+        except (OSError, subprocess.SubprocessError, ValueError):
+            pass
     return {pkg: importlib.util.find_spec(pkg) is not None for pkg in PYTHON_PACKAGES}
 
 

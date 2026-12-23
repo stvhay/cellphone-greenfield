@@ -31,6 +31,7 @@ Canonical cross-tool interface contract, Draft 2020-12 JSON Schemas, v1 referenc
 ## Core Verification Commands
 
 ```sh
+make venv               # uv sync --frozen (creates gitignored .venv/ for numpy/scipy/skrf/pymupdf)
 make check              # validate_schemas.py + hygiene gate + concise tooling summary (CI-safe)
 make validate           # JSON Schema, fixture, physics/policy, diff-pair, and parity checks
 make test-tools         # cargo fmt/clippy/test over tools/ (8 crates) + 7 Python schema oracles
@@ -38,6 +39,8 @@ make phase4a-check      # Phase 4a carrier schema/SHA-link/phone-orch/BOM/offlin
 make phase4a-gate1-check # Gate 1 EE + leadership review-pack SHA-256, parity, OPEN & hygiene gate
 make audit              # read-only live readiness report (siblings, binaries, dev-pass key names)
 ```
+
+Use `uv run --frozen python ...` for scientific/EDA scripts (`numpy`/`scipy`/`skrf`/`pymupdf`) and `uv add <pkg>` when new Python dependencies are needed; never hand-roll numeric solvers or commit `.venv/`.
 
 ## Git, License & Workspace Conventions
 

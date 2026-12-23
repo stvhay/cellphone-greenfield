@@ -25,6 +25,21 @@ pub const TOOL_NAME: &str = "rf-mcp";
 
 const EPS: f64 = 1e-6;
 
+/// Geometry and worst-case measured or simulated metrics for an on-board 50 Ω GCPW SMA launch.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SmaLaunch {
+    pub trace_width_mm: f64,
+    pub gap_mm: f64,
+    /// 20 log10(|S11|), in dB.
+    pub s11_db: f64,
+    pub z0_ohm: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub insertion_loss_db: Option<f64>,
+    /// Minimum signed clearance to the cutout. A negative value indicates overlap.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cutout_clearance_mm: Option<f64>,
+}
+
 /// Combined input bundle accepted by `rf-mcp eval` / `inspect` / `export`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RfBundle {
@@ -37,6 +52,8 @@ pub struct RfBundle {
     pub sim_results: Option<RfSimResult>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub openems: Option<OpenEmsConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sma_launch: Option<SmaLaunch>,
 }
 
 /// Parses either a full [`RfBundle`] JSON payload or a bare [`ElectricalIntent`].
@@ -54,6 +71,7 @@ pub fn parse_input_json(raw: &str) -> Result<RfBundle, String> {
             budget: None,
             sim_results: None,
             openems: None,
+            sma_launch: None,
         })
     }
 }
@@ -92,14 +110,14 @@ pub struct RfProofGraph {
 
 fn make_error(
     code: DiagnosticCode,
-    subcode: &str,
+    subcode: impl Into<Option<&'static str>>,
     target: impl Into<String>,
     message: impl Into<String>,
     hint: impl Into<String>,
 ) -> Diagnostic {
     Diagnostic {
         code,
-        subcode: Some(String::from(subcode)),
+        subcode: subcode.into().map(String::from),
         severity: Severity::Error,
         target: Some(target.into()),
         location: None,
@@ -565,6 +583,69 @@ pub fn evaluate_rf(bundle: &RfBundle, strict: bool) -> (VerifierReport, RfProofG
         }
     }
 
+    if let Some(launch) = &bundle.sma_launch {
+        for (field, measured) in [
+            ("trace_width_mm", launch.trace_width_mm),
+            ("gap_mm", launch.gap_mm),
+        ] {
+            if !measured.is_finite() || measured <= 0.0 {
+                diags.push(with_details(
+                    make_error(
+                        DiagnosticCode::ScaleIntegrity,
+                        None,
+                        format!("sma_launch.{field}"),
+                        "GCPW launch width and gap must be positive.",
+                        "Supply the fabricated center-trace width and coplanar gap in mm.",
+                    ),
+                    None,
+                    Some(measured),
+                    Some(0.0),
+                    None,
+                ));
+            }
+        }
+        if !launch.s11_db.is_finite() || launch.s11_db > -15.0 {
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::ScaleIntegrity,
+                    "RF_S11_OUT_OF_BAND",
+                    "sma_launch.s11_db",
+                    "GCPW SMA launch S11 must be at most -15 dB across the checked band.",
+                    "Retune the launch and remeasure its worst-case S11.",
+                ),
+                None,
+                Some(launch.s11_db),
+                Some(-15.0),
+                None,
+            ));
+        }
+        if !(45.0..=55.0).contains(&launch.z0_ohm) {
+            diags.push(with_details(
+                make_error(DiagnosticCode::ScaleIntegrity, None, "sma_launch.z0_ohm",
+                    "GCPW SMA launch Z0 must be 45–55 Ω (50 Ω ±10%).",
+                    "Verify the trace width, coplanar gap, and dielectric stackup against the target impedance."),
+                None, Some(launch.z0_ohm), Some(if launch.z0_ohm < 45.0 { 45.0 } else { 55.0 }), None,
+            ));
+        }
+        if let Some(clearance) = launch.cutout_clearance_mm
+            && (!clearance.is_finite() || clearance < 0.0)
+        {
+            diags.push(with_details(
+                make_error(
+                    DiagnosticCode::Clearance,
+                    None,
+                    "sma_launch.cutout_clearance_mm",
+                    "GCPW SMA launch must clear the cutout without overlap.",
+                    "Adjust the cutout or the launch position and measure the closest clearance.",
+                ),
+                None,
+                Some(clearance),
+                Some(0.0),
+                None,
+            ));
+        }
+    }
+
     let keepout_clean = keepout_hits.is_empty();
     let coexistence_clean = harmonic_hits.is_empty();
     let elapsed_ms = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
@@ -585,6 +666,11 @@ pub fn evaluate_rf(bundle: &RfBundle, strict: bool) -> (VerifierReport, RfProofG
         .facts
         .insert(String::from("coexistence_clean"), json!(coexistence_clean));
 
+    if let Some(launch) = &bundle.sma_launch {
+        report
+            .facts
+            .insert(String::from("sma_launch"), json!(launch));
+    }
     let solver_backend = bundle.sim_results.as_ref().map(|s| {
         if let Some(ms) = s.elapsed_ms {
             report

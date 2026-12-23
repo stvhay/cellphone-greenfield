@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "openphone_phase4a_revb")(type "KiCad")(uri "${KIPRJMOD}/openphone_phase4a_revb.kicad_sym")(options "")(descr "OpenPhone v1 Phase 4a Rev B schematic symbols"))
+)

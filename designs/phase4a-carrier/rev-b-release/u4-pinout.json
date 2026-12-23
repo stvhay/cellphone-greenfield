@@ -1,0 +1,609 @@
+{
+  "primary": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15",
+  "primary_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+  "tables": "Fig 2, Tables 5, 28, 43. CONFIG_1 grounded internally. Notch 12..19.",
+  "redcap": "RM255C-GL V1.0.0 preliminary Tables 5, 27. DNP SS links 29/31/35/37. DNP all R_PCM_* on both defaults. Pin 24 sources VDDIO_1V8.",
+  "redcap_sha256": "c390ac6205642c2ca6eccbe3c58cd5ef647848f82f8e847ff3d5ce4fe76d7566",
+  "positions": [
+    {
+      "pin": 1,
+      "name": "CONFIG_3",
+      "direction": "output",
+      "primary": "CONFIG_3 (DO, NC internally)",
+      "carrier_net": "M2_CONFIG_3_DNP (host NM-0R / NC)",
+      "redcap": "CONFIG_3 (DO, NC internally)"
+    },
+    {
+      "pin": 2,
+      "name": "VCC",
+      "direction": "power_in",
+      "primary": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
+      "carrier_net": "VCC_BB_3V7 (U9 TPS552892RYQR regulated 3.79 V buck-boost; 3.733-3.869 V corners)",
+      "redcap": "VCC (PI, 3.135-4.40 V, 3.7 V nom)"
+    },
+    {
+      "pin": 3,
+      "name": "GND",
+      "direction": "ground",
+      "primary": "GND",
+      "carrier_net": "GND",
+      "redcap": "GND"
+    },
+    {
+      "pin": 4,
+      "name": "VCC",
+      "direction": "power_in",
+      "primary": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
+      "carrier_net": "VCC_BB_3V7 (U9 TPS552892RYQR regulated 3.79 V buck-boost; 3.733-3.869 V corners)",
+      "redcap": "VCC (PI, 3.135-4.40 V, 3.7 V nom)"
+    },
+    {
+      "pin": 5,
+      "name": "GND",
+      "direction": "ground",
+      "primary": "GND",
+      "carrier_net": "GND",
+      "redcap": "GND"
+    },
+    {
+      "pin": 6,
+      "name": "FULL_CARD_POWER_OFF#",
+      "direction": "input",
+      "primary": "DI, int 100 kOhm PD (LOW=OFF, VIH>=1.19V)",
+      "carrier_net": "U3.PB15 (100k PD) -> U52.A (SN74LVC1G97DBVR on VDD_BB_1V8_SW, B=GND) AND U54.RESET_N (TPS3808G15 >=180ms, MR_N<-U49.Y) -> M.2 pin 6",
+      "redcap": "DI, int 100 kOhm PD (LOW=OFF, VIH>=1.19V)"
+    },
+    {
+      "pin": 7,
+      "name": "USB_DP",
+      "direction": "bidir",
+      "primary": "USB_DP (AIO, USB 2.0 D+)",
+      "carrier_net": "BB_USB_DP (via U10.1D+ <-> U10.D+ <- U1.AW6)",
+      "redcap": "USB_DP (AIO, USB 2.0 D+)"
+    },
+    {
+      "pin": 8,
+      "name": "W_DISABLE1#",
+      "direction": "input",
+      "primary": "DI, int 100 kOhm PU to 1.8V (LOW=Airplane)",
+      "carrier_net": "BB_W_DISABLE1_N (10 kOhm PU to VDD_BB_1V8_SW + OD NFET from U3.PB10 pin 29)",
+      "redcap": "DI, active-LOW RF disable (1.8V)"
+    },
+    {
+      "pin": 9,
+      "name": "USB_DM",
+      "direction": "bidir",
+      "primary": "USB_DM (AIO, USB 2.0 D-)",
+      "carrier_net": "BB_USB_DM (via U10.1D- <-> U10.D- <- U1.AV6)",
+      "redcap": "USB_DM (AIO, USB 2.0 D-)"
+    },
+    {
+      "pin": 10,
+      "name": "LED_WWAN#",
+      "direction": "open_drain",
+      "primary": "OD active-LOW RF status indicator (VCC)",
+      "carrier_net": "BB_LED_WWAN_N_TP (unconnected / bench LED to VCC_BB_3V7 only, never 1V8_AON)",
+      "redcap": "OD active-LOW RF status indicator (VCC)"
+    },
+    {
+      "pin": 11,
+      "name": "GND",
+      "direction": "ground",
+      "primary": "GND",
+      "carrier_net": "GND",
+      "redcap": "GND"
+    },
+    {
+      "pin": 12,
+      "name": "NOTCH",
+      "direction": "nc",
+      "primary": "Mechanical Key-B Notch",
+      "carrier_net": "NOTCH (no pin)",
+      "redcap": "Mechanical Key-B Notch"
+    },
+    {
+      "pin": 13,
+      "name": "NOTCH",
+      "direction": "nc",
+      "primary": "Mechanical Key-B Notch",
+      "carrier_net": "NOTCH (no pin)",
+      "redcap": "Mechanical Key-B Notch"
+    },
+    {
+      "pin": 14,
+      "name": "NOTCH",
+      "direction": "nc",
+      "primary": "Mechanical Key-B Notch",
+      "carrier_net": "NOTCH (no pin)",
+      "redcap": "Mechanical Key-B Notch"
+    },
+    {
+      "pin": 15,
+      "name": "NOTCH",
+      "direction": "nc",
+      "primary": "Mechanical Key-B Notch",
+      "carrier_net": "NOTCH (no pin)",
+      "redcap": "Mechanical Key-B Notch"
+    },
+    {
+      "pin": 16,
+      "name": "NOTCH",
+      "direction": "nc",
+      "primary": "Mechanical Key-B Notch",
+      "carrier_net": "NOTCH (no pin)",
+      "redcap": "Mechanical Key-B Notch"
+    },
+    {
+      "pin": 17,
+      "name": "NOTCH",
+      "direction": "nc",
+      "primary": "Mechanical Key-B Notch",
+      "carrier_net": "NOTCH (no pin)",
+      "redcap": "Mechanical Key-B Notch"
+    },
+    {
+      "pin": 18,
+      "name": "NOTCH",
+      "direction": "nc",
+      "primary": "Mechanical Key-B Notch",
+      "carrier_net": "NOTCH (no pin)",
+      "redcap": "Mechanical Key-B Notch"
+    },
+    {
+      "pin": 19,
+      "name": "NOTCH",
+      "direction": "nc",
+      "primary": "Mechanical Key-B Notch",
+      "carrier_net": "NOTCH (no pin)",
+      "redcap": "Mechanical Key-B Notch"
+    },
+    {
+      "pin": 20,
+      "name": "RESERVED",
+      "direction": "nc",
+      "primary": "RESERVED (NC)",
+      "carrier_net": "BB_PCM_CLK via 0R DNP strap R_PCM_CLK (MUST stay DNP on RM520N-GL & default/unverified RedCap)",
+      "redcap": "PCM_CLK* (DIO, 1.8V, optional voice SKU)"
+    },
+    {
+      "pin": 21,
+      "name": "CONFIG_0",
+      "direction": "output",
+      "primary": "CONFIG_0 (DO, NC internally)",
+      "carrier_net": "M2_CONFIG_0_DNP (host NM-0R / NC)",
+      "redcap": "CONFIG_0 (DO, NC internally)"
+    },
+    {
+      "pin": 22,
+      "name": "RESERVED",
+      "direction": "nc",
+      "primary": "RESERVED (NC)",
+      "carrier_net": "BB_PCM_DIN via 0R DNP strap R_PCM_DIN (MUST stay DNP on RM520N-GL & default/unverified RedCap)",
+      "redcap": "PCM_DIN* (DI, 1.8V, optional voice SKU)"
+    },
+    {
+      "pin": 23,
+      "name": "WAKE_ON_WAN#",
+      "direction": "open_drain",
+      "primary": "OD active-LOW 1 s wake pulse (1.8/3.3V)",
+      "carrier_net": "10 kOhm PU to VDD_BB_1V8_SW -> U46 (1G32 OR w/ U50 SN74LVC1G98DBVR Schmitt NAND) -> U3.PC5",
+      "redcap": "OD active-LOW 1 s wake pulse (1.8V)"
+    },
+    {
+      "pin": 24,
+      "name": "VDDIO_1V8",
+      "direction": "power_out",
+      "primary": "VDDIO_1V8 (PO 1.8V 50mA default!)",
+      "carrier_net": "BB_PCM_DOUT via 0R DNP strap R_PCM_DOUT (MUST stay DNP on RM520N-GL & default/unverified RM255C-GL!)",
+      "redcap": "VDDIO_1V8 (PO 1.8V default! Optional PCM_DOUT per Table 27)"
+    },
+    {
+      "pin": 25,
+      "name": "DPR*",
+      "direction": "input",
+      "primary": "DI, PU 1.8V (Dynamic Power Reduction)",
+      "carrier_net": "NC / TP BB_DPR_TP",
+      "redcap": "DI, 1.8V (Dynamic Power Reduction)"
+    },
+    {
+      "pin": 26,
+      "name": "W_DISABLE2#*",
+      "direction": "input",
+      "primary": "DI, int 100 kOhm PU (LOW=GNSS disable)",
+      "carrier_net": "NC / TP BB_W_DISABLE2_N_TP",
+      "redcap": "DI, 1.8V active-LOW GNSS disable (Table 19)"
+    },
+    {
+      "pin": 27,
+      "name": "GND",
+      "direction": "ground",
+      "primary": "GND",
+      "carrier_net": "GND",
+      "redcap": "GND"
+    },
+    {
+      "pin": 28,
+      "name": "RESERVED",
+      "direction": "nc",
+      "primary": "RESERVED (NC)",
+      "carrier_net": "BB_PCM_SYNC via 0R DNP strap R_PCM_SYNC (MUST stay DNP on RM520N-GL & default/unverified RedCap)",
+      "redcap": "PCM_SYNC* (DIO, 1.8V, optional voice SKU)"
+    },
+    {
+      "pin": 29,
+      "name": "USB_SS_TX_M",
+      "direction": "output",
+      "primary": "USB_SS_TX_M (AO, USB3 TX-, int AC cap)",
+      "carrier_net": "BB_USB3_RX_N via R_BB_SS_RX_N (0R 0201: POPULATED on RM520N-GL -AA, DNP on RM255C-GL RedCap -> electrically open!) <-> U47.B0n/A0n -> U1.C42",
+      "redcap": "RESERVED (NC; USB 2.0 only)"
+    },
+    {
+      "pin": 30,
+      "name": "USIM1_RST",
+      "direction": "output",
+      "primary": "USIM1_RST (DO, PD, 1.8V/3.0V)",
+      "carrier_net": "USIM1_RST -> J2 (22R + TVS)",
+      "redcap": "USIM1_RST (DO, 1.8V/3.0V)"
+    },
+    {
+      "pin": 31,
+      "name": "USB_SS_TX_P",
+      "direction": "output",
+      "primary": "USB_SS_TX_P (AO, USB3 TX+, int AC cap)",
+      "carrier_net": "BB_USB3_RX_P via R_BB_SS_RX_P (0R 0201: POPULATED on RM520N-GL -AA, DNP on RM255C-GL RedCap -> electrically open!) <-> U47.B0p/A0p -> U1.D42",
+      "redcap": "RESERVED (NC; USB 2.0 only)"
+    },
+    {
+      "pin": 32,
+      "name": "USIM1_CLK",
+      "direction": "output",
+      "primary": "USIM1_CLK (DO, PD, 1.8V/3.0V)",
+      "carrier_net": "USIM1_CLK -> J2 (22R + TVS)",
+      "redcap": "USIM1_CLK (DO, 1.8V/3.0V)"
+    },
+    {
+      "pin": 33,
+      "name": "GND",
+      "direction": "ground",
+      "primary": "GND",
+      "carrier_net": "GND",
+      "redcap": "GND"
+    },
+    {
+      "pin": 34,
+      "name": "USIM1_DATA",
+      "direction": "bidir",
+      "primary": "USIM1_DATA (DIO, PU, 1.8V/3.0V)",
+      "carrier_net": "USIM1_DATA -> J2 (22R + TVS)",
+      "redcap": "USIM1_DATA (DIO, 1.8V/3.0V)"
+    },
+    {
+      "pin": 35,
+      "name": "USB_SS_RX_M",
+      "direction": "input",
+      "primary": "USB_SS_RX_M (AI, USB3 RX-)",
+      "carrier_net": "BB_USB3_TX_N via C_BB_SS_TX_N (100nF 0201: POPULATED on RM520N-GL -AA, DNP on RM255C-GL RedCap -> electrically open!) <- U47.B1n/A1n <- U1.D41",
+      "redcap": "RESERVED (NC; USB 2.0 only)"
+    },
+    {
+      "pin": 36,
+      "name": "USIM1_VDD",
+      "direction": "power_out",
+      "primary": "USIM1_VDD (PO, 1.8V/3.0V)",
+      "carrier_net": "USIM1_VDD -> J2 (+ 1 uF + TVS)",
+      "redcap": "USIM1_VDD (PO, 1.8V/3.0V)"
+    },
+    {
+      "pin": 37,
+      "name": "USB_SS_RX_P",
+      "direction": "input",
+      "primary": "USB_SS_RX_P (AI, USB3 RX+)",
+      "carrier_net": "BB_USB3_TX_P via C_BB_SS_TX_P (100nF 0201: POPULATED on RM520N-GL -AA, DNP on RM255C-GL RedCap -> electrically open!) <- U47.B1p/A1p <- U1.E41",
+      "redcap": "RESERVED (NC; USB 2.0 only)"
+    },
+    {
+      "pin": 38,
+      "name": "WLAN_TX_EN*",
+      "direction": "input",
+      "primary": "DI 1.8V (WLAN coex)",
+      "carrier_net": "NC (no cross-domain radio bridge)",
+      "redcap": "DI 1.8V (WLAN coex)"
+    },
+    {
+      "pin": 39,
+      "name": "GND",
+      "direction": "ground",
+      "primary": "GND",
+      "carrier_net": "GND",
+      "redcap": "GND"
+    },
+    {
+      "pin": 40,
+      "name": "USIM2_DET",
+      "direction": "input",
+      "primary": "DI, PD 1.8V (SIM2 detect)",
+      "carrier_net": "NC (single-SIM Rev B carrier)",
+      "redcap": "DI 1.8V (SIM2 detect)"
+    },
+    {
+      "pin": 41,
+      "name": "PCIE_TX_M",
+      "direction": "output",
+      "primary": "AO PCIe TX-",
+      "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)",
+      "redcap": "AO PCIe Gen2 TX-"
+    },
+    {
+      "pin": 42,
+      "name": "USIM2_DATA",
+      "direction": "bidir",
+      "primary": "DIO (SIM2 data)",
+      "carrier_net": "NC (single-SIM Rev B carrier)",
+      "redcap": "DIO (SIM2 data)"
+    },
+    {
+      "pin": 43,
+      "name": "PCIE_TX_P",
+      "direction": "output",
+      "primary": "AO PCIe TX+",
+      "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)",
+      "redcap": "AO PCIe Gen2 TX+"
+    },
+    {
+      "pin": 44,
+      "name": "USIM2_CLK",
+      "direction": "output",
+      "primary": "DO, PD (SIM2 clock)",
+      "carrier_net": "NC (single-SIM Rev B carrier)",
+      "redcap": "DO (SIM2 clock)"
+    },
+    {
+      "pin": 45,
+      "name": "GND",
+      "direction": "ground",
+      "primary": "GND",
+      "carrier_net": "GND",
+      "redcap": "GND"
+    },
+    {
+      "pin": 46,
+      "name": "USIM2_RST",
+      "direction": "output",
+      "primary": "DO, PD (SIM2 reset)",
+      "carrier_net": "NC (single-SIM Rev B carrier)",
+      "redcap": "DO (SIM2 reset)"
+    },
+    {
+      "pin": 47,
+      "name": "PCIE_RX_M",
+      "direction": "input",
+      "primary": "AI PCIe RX-",
+      "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)",
+      "redcap": "AI PCIe Gen2 RX-"
+    },
+    {
+      "pin": 48,
+      "name": "USIM2_VDD",
+      "direction": "power_out",
+      "primary": "PO (SIM2 VDD)",
+      "carrier_net": "NC (single-SIM Rev B carrier)",
+      "redcap": "PO (SIM2 VDD)"
+    },
+    {
+      "pin": 49,
+      "name": "PCIE_RX_P",
+      "direction": "input",
+      "primary": "AI PCIe RX+",
+      "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)",
+      "redcap": "AI PCIe Gen2 RX+"
+    },
+    {
+      "pin": 50,
+      "name": "PCIE_RST_N",
+      "direction": "input",
+      "primary": "DI 1.8/3.3V (PCIe reset)",
+      "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)",
+      "redcap": "DI 1.8/3.3V (PERST#)"
+    },
+    {
+      "pin": 51,
+      "name": "GND",
+      "direction": "ground",
+      "primary": "GND",
+      "carrier_net": "GND",
+      "redcap": "GND"
+    },
+    {
+      "pin": 52,
+      "name": "PCIE_CLKREQ_N",
+      "direction": "open_drain",
+      "primary": "OD 1.8/3.3V (PCIe clkreq)",
+      "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)",
+      "redcap": "OD 1.8/3.3V (CLKREQ#)"
+    },
+    {
+      "pin": 53,
+      "name": "PCIE_REFCLK_M",
+      "direction": "bidir",
+      "primary": "AIO PCIe refclk-",
+      "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)",
+      "redcap": "AIO PCIe refclk-"
+    },
+    {
+      "pin": 54,
+      "name": "PCIE_WAKE_N",
+      "direction": "open_drain",
+      "primary": "OD 1.8/3.3V (PCIe wake)",
+      "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)",
+      "redcap": "OD 1.8/3.3V (PEWAKE#)"
+    },
+    {
+      "pin": 55,
+      "name": "PCIE_REFCLK_P",
+      "direction": "bidir",
+      "primary": "AIO PCIe refclk+",
+      "carrier_net": "INTENTIONALLY_NC (zero-DMA PROD-SEC-02)",
+      "redcap": "AIO PCIe refclk+"
+    },
+    {
+      "pin": 56,
+      "name": "RFFE_CLK*",
+      "direction": "output",
+      "primary": "DO, PD 1.8V (MIPI RFFE)",
+      "carrier_net": "NC (no external antenna tuner)",
+      "redcap": "DO 1.8V (MIPI RFFE)"
+    },
+    {
+      "pin": 57,
+      "name": "GND",
+      "direction": "ground",
+      "primary": "GND",
+      "carrier_net": "GND",
+      "redcap": "GND"
+    },
+    {
+      "pin": 58,
+      "name": "RFFE_DATA*",
+      "direction": "bidir",
+      "primary": "DIO, PD 1.8V (MIPI RFFE)",
+      "carrier_net": "NC (no external antenna tuner)",
+      "redcap": "DIO 1.8V (MIPI RFFE)"
+    },
+    {
+      "pin": 59,
+      "name": "RESERVED",
+      "direction": "nc",
+      "primary": "RESERVED (NC)",
+      "carrier_net": "NC (reserved per Quectel Note 1)",
+      "redcap": "RESERVED (NC)"
+    },
+    {
+      "pin": 60,
+      "name": "N79_TX_EN*",
+      "direction": "output",
+      "primary": "DO 1.8V (n79 TX coex)",
+      "carrier_net": "NC (no cross-domain radio bridge)",
+      "redcap": "DO 1.8V (n79 TX coex)"
+    },
+    {
+      "pin": 61,
+      "name": "RESERVED",
+      "direction": "nc",
+      "primary": "RESERVED (NC)",
+      "carrier_net": "NC (reserved per Quectel Note 1)",
+      "redcap": "RESERVED (NC)"
+    },
+    {
+      "pin": 62,
+      "name": "COEX_RXD*",
+      "direction": "input",
+      "primary": "DI, PD 1.8V (WLAN coex)",
+      "carrier_net": "NC (no cross-domain radio bridge)",
+      "redcap": "DI 1.8V (WLAN coex)"
+    },
+    {
+      "pin": 63,
+      "name": "RESERVED",
+      "direction": "nc",
+      "primary": "RESERVED (NC)",
+      "carrier_net": "NC (reserved per Quectel Note 1)",
+      "redcap": "RESERVED (NC)"
+    },
+    {
+      "pin": 64,
+      "name": "COEX_TXD*",
+      "direction": "output",
+      "primary": "DO, PD 1.8V (WLAN coex)",
+      "carrier_net": "NC (no cross-domain radio bridge)",
+      "redcap": "DO 1.8V (WLAN coex)"
+    },
+    {
+      "pin": 65,
+      "name": "RESERVED",
+      "direction": "nc",
+      "primary": "RESERVED (NC)",
+      "carrier_net": "NC (reserved per Quectel Note 1)",
+      "redcap": "RESERVED (NC)"
+    },
+    {
+      "pin": 66,
+      "name": "USIM1_DET",
+      "direction": "input",
+      "primary": "DI, PD 1.8V (SIM1 hot-plug detect)",
+      "carrier_net": "USIM1_DET -> J2",
+      "redcap": "DI 1.8V (SIM1 hot-plug detect)"
+    },
+    {
+      "pin": 67,
+      "name": "RESET#",
+      "direction": "input",
+      "primary": "DI, int PU 1.8V (active-LOW reset)",
+      "carrier_net": "BB_RESET_N (OD NFET from U3.PA1 pin 15; int 1.8V PU; 0 uA when SW1=OFF)",
+      "redcap": "DI, int PU 1.8V (active-LOW reset)"
+    },
+    {
+      "pin": 68,
+      "name": "RESERVED",
+      "direction": "nc",
+      "primary": "RESERVED (NC)",
+      "carrier_net": "NC (reserved per Quectel Note 1)",
+      "redcap": "RESERVED (NC)"
+    },
+    {
+      "pin": 69,
+      "name": "CONFIG_1",
+      "direction": "output",
+      "primary": "CONFIG_1 (DO, GND internally)",
+      "carrier_net": "M2_CONFIG_1_0R (host 0R / NC)",
+      "redcap": "CONFIG_1 (DO, GND internally)"
+    },
+    {
+      "pin": 70,
+      "name": "VCC",
+      "direction": "power_in",
+      "primary": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
+      "carrier_net": "VCC_BB_3V7 (U9 TPS552892RYQR regulated 3.79 V buck-boost; 3.733-3.869 V corners)",
+      "redcap": "VCC (PI, 3.135-4.40 V, 3.7 V nom)"
+    },
+    {
+      "pin": 71,
+      "name": "GND",
+      "direction": "ground",
+      "primary": "GND",
+      "carrier_net": "GND",
+      "redcap": "GND"
+    },
+    {
+      "pin": 72,
+      "name": "VCC",
+      "direction": "power_in",
+      "primary": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
+      "carrier_net": "VCC_BB_3V7 (U9 TPS552892RYQR regulated 3.79 V buck-boost; 3.733-3.869 V corners)",
+      "redcap": "VCC (PI, 3.135-4.40 V, 3.7 V nom)"
+    },
+    {
+      "pin": 73,
+      "name": "GND",
+      "direction": "ground",
+      "primary": "GND",
+      "carrier_net": "GND",
+      "redcap": "GND"
+    },
+    {
+      "pin": 74,
+      "name": "VCC",
+      "direction": "power_in",
+      "primary": "VCC (PI, 3.135-4.40 V, 3.7 V nom)",
+      "carrier_net": "VCC_BB_3V7 (U9 TPS552892RYQR regulated 3.79 V buck-boost; 3.733-3.869 V corners)",
+      "redcap": "VCC (PI, 3.135-4.40 V, 3.7 V nom)"
+    },
+    {
+      "pin": 75,
+      "name": "CONFIG_2",
+      "direction": "output",
+      "primary": "CONFIG_2 (DO, NC internally)",
+      "carrier_net": "M2_CONFIG_2_DNP (host NM-0R / NC — safe for both NC and internal-GND SKUs)",
+      "redcap": "CONFIG_2 (DO, GND internally per Table 26!)"
+    }
+  ]
+}

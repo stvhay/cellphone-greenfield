@@ -1,6 +1,9 @@
-.PHONY: check validate hygiene hygiene-self-test cad test-tools phase3-dry-run phase4a-check phase4a-bom-check phase4a-plates phase4a-plates-offline phase4a-plates-self-test phase4a-stage-a-check phase4a-kicad-check phase4a-kicad-self-test phase4a-kicad-remote phase4a-release-check phase4a-release-self-test phase4a-gate1-check phase4a-gate1-self-test prefab-sw-check phase4a-smoke-remote audit audit-remote audit-json smoke-remote rf-smoke-remote thermal-smoke-remote ee-smoke-remote fw-smoke-remote
+.PHONY: venv check validate hygiene hygiene-self-test cad test-tools phase3-dry-run phase4a-check phase4a-bom-check phase4a-plates phase4a-plates-offline phase4a-plates-self-test phase4a-stage-a-check phase4a-kicad-check phase4a-kicad-self-test phase4a-kicad-remote phase4a-release-check phase4a-release-self-test phase4a-gate1-check phase4a-gate1-self-test prefab-sw-check phase4a-smoke-remote audit audit-remote audit-json smoke-remote rf-smoke-remote thermal-smoke-remote ee-smoke-remote fw-smoke-remote
 
 CARGO_RUN := $(shell if command -v rustc >/dev/null 2>&1; then echo "cargo"; else echo "nix develop --command cargo"; fi)
+
+venv:
+	uv sync --frozen
 
 check: validate hygiene
 	python3 scripts/audit_tooling.py --summary
@@ -134,3 +137,25 @@ fw-smoke-remote:
 
 audit-json:
 	python3 scripts/audit_tooling.py --json
+
+.PHONY: phase4a-revb-stage-a-check phase4a-revb-kicad-check phase4a-revb-kicad-self-test phase4a-revb-check phase4a-revb-release-check phase4a-revb-release-self-test
+
+phase4a-revb-stage-a-check:
+	python3 -O scripts/check_phase4a_revb_stage_a.py
+
+phase4a-revb-kicad-check:
+	python3 -O scripts/check_phase4a_revb_kicad.py --offline
+
+phase4a-revb-kicad-self-test:
+	python3 -O scripts/check_phase4a_revb_kicad.py --offline --self-test
+
+phase4a-revb-check: phase4a-revb-stage-a-check phase4a-revb-kicad-check phase4a-revb-kicad-self-test
+	uv run --frozen python scripts/audit_revb_copper_physics.py --self-test
+	python3 -O scripts/run_phase4a_revb_solvers.py --dry-run
+	python3 -O scripts/run_phase4a_revb_solvers.py --self-test
+
+phase4a-revb-release-check:
+	uv run --frozen python -O scripts/check_phase4a_revb_release.py
+
+phase4a-revb-release-self-test:
+	uv run --frozen python -O scripts/check_phase4a_revb_release.py --self-test

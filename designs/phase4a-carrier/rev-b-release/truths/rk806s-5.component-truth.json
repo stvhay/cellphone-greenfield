@@ -1,0 +1,1160 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "RK806S-5",
+  "manufacturer": "Rockchip",
+  "role": "pmic",
+  "package": "QFN-68(7x7)",
+  "part_record_sha256": "619c873b16557723a8b7b809e193212c9d1c19cf4c091a735b903083e0dc235d",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "mainline",
+      "since_version": "6.5",
+      "driver_path": "drivers/mfd/rk8xx-spi.c"
+    },
+    "uboot_mainline": {
+      "status": "mainline",
+      "since_version": "2024.04"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "RK806S-5 master, Rev 1.5 §2.7 and Table 4-3 p.31. 1 ms slots. Slot 2 BUCK1/2 local sense before RS3/4 and BUCK5 464k/100k camera 2.820 V. Slot 3 BUCK8 1V8_AON and separate PLDO6 VCCIO. Slot 4 BUCK9 120k/100k DDR VDD2. Slot 5 BUCK4 IO and PLDO2 USB. Slot 7 BUCK6 20k/100k DDR VDDQ. Slot 12 open-drain RESETB with 10k to VCCIO (Fig. 1-4). BUCK3/7/10 unused. EXT_EN pulled low, PWRON via SW6. Confirm unloaded OTP outputs, divider tolerances and capacitor bias before fab."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "VCC9",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "SYNC",
+      "direction": "bidir",
+      "power_domain": "SYNC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "SYNC_CLK",
+      "direction": "bidir",
+      "power_domain": "SYNC_CLK",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "PWRON",
+      "direction": "input",
+      "power_domain": "PWRON",
+      "active_low": true,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "VOUT8",
+      "direction": "input",
+      "power_domain": "VOUT8",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "SW8",
+      "direction": "power_out",
+      "power_domain": "SW8",
+      "active_low": false,
+      "abs_max_v": 6.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "VCC8",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "8",
+      "name": "NLDO5",
+      "direction": "power_out",
+      "power_domain": "NLDO5",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "9",
+      "name": "VCC14",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "10",
+      "name": "NLDO4",
+      "direction": "power_out",
+      "power_domain": "NLDO4",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "11",
+      "name": "NLDO3",
+      "direction": "power_out",
+      "power_domain": "NLDO3",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "12",
+      "name": "NLDO2",
+      "direction": "power_out",
+      "power_domain": "NLDO2",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "13",
+      "name": "VCC13",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "14",
+      "name": "NLDO1",
+      "direction": "power_out",
+      "power_domain": "NLDO1",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "15",
+      "name": "MOSI/SDA",
+      "direction": "bidir",
+      "power_domain": "PMIC_VCCIO_1V8",
+      "active_low": false,
+      "abs_max_v": 3.4,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "16",
+      "name": "MISO/PWRCRTL3",
+      "direction": "bidir",
+      "power_domain": "PMIC_VCCIO_1V8",
+      "active_low": false,
+      "abs_max_v": 3.4,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "17",
+      "name": "CLK/SCL",
+      "direction": "input",
+      "power_domain": "PMIC_VCCIO_1V8",
+      "active_low": false,
+      "abs_max_v": 3.4,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "18",
+      "name": "CS",
+      "direction": "input",
+      "power_domain": "PMIC_VCCIO_1V8",
+      "active_low": true,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "19",
+      "name": "INT",
+      "direction": "output",
+      "power_domain": "PMIC_VCCIO_1V8",
+      "active_low": false,
+      "abs_max_v": 3.4,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "20",
+      "name": "VCCIO",
+      "direction": "power_out",
+      "power_domain": "PMIC_VCCIO_1V8",
+      "active_low": false,
+      "abs_max_v": 3.4,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "21",
+      "name": "VCCA",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "22",
+      "name": "VCC4",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "23",
+      "name": "SW4",
+      "direction": "power_out",
+      "power_domain": "SW4",
+      "active_low": false,
+      "abs_max_v": 6.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "24",
+      "name": "VOUT4",
+      "direction": "input",
+      "power_domain": "VOUT4",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "25",
+      "name": "VOUT10",
+      "direction": "input",
+      "power_domain": "VOUT10",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "26",
+      "name": "SW10",
+      "direction": "power_out",
+      "power_domain": "SW10",
+      "active_low": false,
+      "abs_max_v": 6.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "27",
+      "name": "VCC10",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "28",
+      "name": "VCC6",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "29",
+      "name": "SW6",
+      "direction": "power_out",
+      "power_domain": "SW6",
+      "active_low": false,
+      "abs_max_v": 6.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "30",
+      "name": "VOUT6",
+      "direction": "input",
+      "power_domain": "VOUT6",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "31",
+      "name": "FB6",
+      "direction": "input",
+      "power_domain": "FB6",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "32",
+      "name": "VDC",
+      "direction": "input",
+      "power_domain": "VDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "33",
+      "name": "VCC2",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "34",
+      "name": "VCC2",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 15,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "35",
+      "name": "SW2",
+      "direction": "power_out",
+      "power_domain": "SW2",
+      "active_low": false,
+      "abs_max_v": 6.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "36",
+      "name": "SW2",
+      "direction": "power_out",
+      "power_domain": "SW2",
+      "active_low": false,
+      "abs_max_v": 6.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "37",
+      "name": "VOUT2",
+      "direction": "input",
+      "power_domain": "VOUT2",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "38",
+      "name": "FB2",
+      "direction": "input",
+      "power_domain": "FB2",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "39",
+      "name": "EXT_EN",
+      "direction": "bidir",
+      "power_domain": "EXT_EN",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "40",
+      "name": "RESETB",
+      "direction": "open_drain",
+      "power_domain": "PMIC_VCCIO_1V8",
+      "active_low": true,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "41",
+      "name": "VOUT7",
+      "direction": "input",
+      "power_domain": "VOUT7",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "42",
+      "name": "SW7",
+      "direction": "power_out",
+      "power_domain": "SW7",
+      "active_low": false,
+      "abs_max_v": 6.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "43",
+      "name": "VCC7",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "44",
+      "name": "VCC5",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "45",
+      "name": "SW5",
+      "direction": "power_out",
+      "power_domain": "SW5",
+      "active_low": false,
+      "abs_max_v": 6.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "46",
+      "name": "VOUT5",
+      "direction": "input",
+      "power_domain": "VOUT5",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "47",
+      "name": "FB5",
+      "direction": "input",
+      "power_domain": "FB5",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "48",
+      "name": "FB1",
+      "direction": "input",
+      "power_domain": "FB1",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "49",
+      "name": "VOUT1",
+      "direction": "input",
+      "power_domain": "VOUT1",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "50",
+      "name": "SW1",
+      "direction": "power_out",
+      "power_domain": "SW1",
+      "active_low": false,
+      "abs_max_v": 6.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "51",
+      "name": "SW1",
+      "direction": "power_out",
+      "power_domain": "SW1",
+      "active_low": false,
+      "abs_max_v": 6.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "52",
+      "name": "VCC1",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "53",
+      "name": "VCC1",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "54",
+      "name": "VCC3",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "55",
+      "name": "SW3",
+      "direction": "power_out",
+      "power_domain": "SW3",
+      "active_low": false,
+      "abs_max_v": 6.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "56",
+      "name": "VOUT3",
+      "direction": "input",
+      "power_domain": "VOUT3",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "57",
+      "name": "PLDO3",
+      "direction": "power_out",
+      "power_domain": "PLDO3",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "58",
+      "name": "PLDO2",
+      "direction": "power_out",
+      "power_domain": "PLDO2",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "59",
+      "name": "VCC11",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "60",
+      "name": "PLDO1",
+      "direction": "power_out",
+      "power_domain": "PLDO1",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "61",
+      "name": "PWRCRTL2",
+      "direction": "bidir",
+      "power_domain": "PWRCRTL2",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "62",
+      "name": "PWRCRTL1",
+      "direction": "bidir",
+      "power_domain": "PWRCRTL1",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "63",
+      "name": "PLDO4",
+      "direction": "power_out",
+      "power_domain": "PLDO4",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "64",
+      "name": "VCC12",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "65",
+      "name": "PLDO5",
+      "direction": "power_out",
+      "power_domain": "PLDO5",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "66",
+      "name": "FB9",
+      "direction": "input",
+      "power_domain": "FB9",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "67",
+      "name": "VOUT9",
+      "direction": "input",
+      "power_domain": "VOUT9",
+      "active_low": false,
+      "abs_max_v": 5.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "68",
+      "name": "SW9",
+      "direction": "power_out",
+      "power_domain": "SW9",
+      "active_low": false,
+      "abs_max_v": 6.5,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "69",
+      "name": "ePAD",
+      "direction": "ground",
+      "power_domain": "GND",
+      "active_low": false,
+      "abs_max_v": 0,
+      "provenance": {
+        "source_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+        "page": 16,
+        "table_ref": "Rev 1.5 §2.7 pp.15–16, Fig. 2-2, Table 4-3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VSYS_NVDC",
+      "v_nom_v": 3.9,
+      "v_min_v": 2.7,
+      "v_max_v": 5.5,
+      "i_typ_ma": 1150.0,
+      "i_max_ma": 3400.0,
+      "max_ripple_mvpp": 150.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 7.6,
+    "courtyard_y_mm": 7.6,
+    "max_height_mm": 0.9,
+    "thermal_theta_ja_degc_per_w": 24.0,
+    "tj_max_degc": 125.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "a76cfc8406394438bf195cc2b39a77bf346096a6357d93cc37ccdc59a1f3a141",
+    "revision": "Rev 1.5 (Jul. 2024)",
+    "extracted_at_utc": "2026-12-21T05:00:00Z"
+  }
+}

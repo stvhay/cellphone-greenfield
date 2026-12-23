@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "tool": "phone-orch",
+  "versions": {
+    "0.3.0": {
+      "date": "2026-12-23",
+      "source_sha256": "56415c0a1f04540e34a40a557cc2fc8a9f700ae2bb8921abbd83978c874f24a4",
+      "assets_sha256": "2fe33decf97cf5e2f8a0215a2d017edb8b7693325edd1a613d19df3fb8b138bf"
+    }
+  }
+}

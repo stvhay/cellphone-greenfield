@@ -610,7 +610,10 @@ def check_live_orch(
     if got_verifiers != EXPECTED_VERIFIERS:
         errors.append(f"phone-orch verifiers_run={got_verifiers}, expected {EXPECTED_VERIFIERS}")
 
-    # 2. Live phone-orch export into temp dir -> exact parity (normalizing ONLY elapsed_ms)
+    # 2. Live phone-orch export into temp dir -> exact parity with frozen Rev A.2
+    #    except the two documented M2 upgrades (D17.1):
+    #      - FU-019: canonical content-sorted source_sha256 across all 3 live files
+    #      - FU-024: facts.allowed_by_tier + facts.blob_disclosures (4/4 incl. brcmfmac43455-sdio.bin)
     with tempfile.TemporaryDirectory(prefix="phase4a-orch-exp-") as td:
         td_path = Path(td)
         out_path = td_path / "phone-orch-release.json"
@@ -624,17 +627,61 @@ def check_live_orch(
         if exp_res.returncode != 0:
             errors.append(f"live phone-orch export exited {exp_res.returncode}: {exp_res.stderr[:200]}")
             return {}
-        for fname in ("phone-orch-release.json.sculta-lock.json", "phone-orch-release.json.sculta-meta.json"):
-            committed = release_dir / fname
-            regen = td_path / fname
-            if not committed.is_file():
-                errors.append(f"missing committed phone-orch sidecar: {fname}")
-            elif committed.read_bytes() != regen.read_bytes():
-                errors.append(f"byte-for-byte mismatch vs live phone-orch export for {fname}")
         committed_orch = json.loads((release_dir / "phone-orch-release.json").read_text(encoding="utf-8"))
         regen_orch = json.loads(out_path.read_text(encoding="utf-8"))
-        if normalize_elapsed_ms(committed_orch) != normalize_elapsed_ms(regen_orch):
-            errors.append("phone-orch-release.json differs from live phone-orch export (outside elapsed_ms)")
+        committed_lock = json.loads((release_dir / "phone-orch-release.json.sculta-lock.json").read_text(encoding="utf-8"))
+        regen_lock = json.loads((td_path / "phone-orch-release.json.sculta-lock.json").read_text(encoding="utf-8"))
+        committed_meta = json.loads((release_dir / "phone-orch-release.json.sculta-meta.json").read_text(encoding="utf-8"))
+        regen_meta = json.loads((td_path / "phone-orch-release.json.sculta-meta.json").read_text(encoding="utf-8"))
+
+        frozen_src = committed_lock.get("versions", {}).get(EXPECTED_LOCK_VERSION, {}).get("source_sha256")
+        live_src = regen_lock.get("versions", {}).get(EXPECTED_LOCK_VERSION, {}).get("source_sha256")
+        eval_src = eval_rep.get("facts", {}).get("source_sha256")
+        if not (isinstance(live_src, str) and HEX64_RE.match(live_src)):
+            errors.append(f"live phone-orch source_sha256 invalid: {live_src!r}")
+        if live_src != regen_meta.get("producer", {}).get("source_sha256"):
+            errors.append("live phone-orch lock vs meta source_sha256 mismatch")
+        if live_src != regen_orch.get("proof", {}).get("source_sha256") or live_src != regen_orch.get("report", {}).get("facts", {}).get("source_sha256"):
+            errors.append("live phone-orch release report/proof source_sha256 mismatch")
+        if eval_src and live_src != eval_src:
+            errors.append(f"live phone-orch eval ({eval_src}) vs export ({live_src}) source_sha256 mismatch")
+
+        # FU-024: verify all 4 disclosed blobs + allowed_by_tier on live export (absent from frozen Rev A.2 export)
+        live_facts = regen_orch.get("report", {}).get("facts", {})
+        live_disclosures = live_facts.get("blob_disclosures", [])
+        live_allowed = live_facts.get("allowed_by_tier", [])
+        live_blob_names = {str(b.get("blob_name")) for b in live_disclosures}
+        if len(live_disclosures) != 4 or live_blob_names != EXPECTED_BLOBS:
+            errors.append(
+                f"live phone-orch blob_disclosures mismatch: got {len(live_disclosures)} {sorted(live_blob_names)}, "
+                f"expected 4 {sorted(EXPECTED_BLOBS)}"
+            )
+        if not any(
+            b.get("blob_name") == "brcmfmac43455-sdio.bin" and b.get("status") == "allowed_by_tier"
+            for b in live_allowed
+        ):
+            errors.append("live phone-orch missing brcmfmac43455-sdio.bin allowed_by_tier fact (FU-024)")
+
+        # Align ONLY those two documented M2 deltas before exact structural/byte parity comparison
+        norm_regen_lock = json.loads(json.dumps(regen_lock))
+        norm_regen_lock["versions"][EXPECTED_LOCK_VERSION]["source_sha256"] = frozen_src
+        if norm_regen_lock != committed_lock:
+            errors.append("phone-orch-release.json.sculta-lock.json differs from live export outside M2 FU-019 source_sha256")
+        norm_regen_meta = json.loads(json.dumps(regen_meta))
+        norm_regen_meta["producer"]["source_sha256"] = frozen_src
+        if norm_regen_meta != committed_meta:
+            errors.append("phone-orch-release.json.sculta-meta.json differs from live export outside M2 FU-019 source_sha256")
+        norm_regen_orch = json.loads(json.dumps(regen_orch))
+        norm_regen_orch["proof"]["source_sha256"] = frozen_src
+        norm_facts = norm_regen_orch.get("report", {}).get("facts", {})
+        norm_facts["source_sha256"] = frozen_src
+        committed_facts = committed_orch.get("report", {}).get("facts", {})
+        if "blob_disclosures" not in committed_facts:
+            norm_facts.pop("blob_disclosures", None)
+        if "allowed_by_tier" not in committed_facts:
+            norm_facts.pop("allowed_by_tier", None)
+        if normalize_elapsed_ms(committed_orch) != normalize_elapsed_ms(norm_regen_orch):
+            errors.append("phone-orch-release.json differs from live phone-orch export (outside elapsed_ms, FU-019, FU-024)")
 
     # 3. Verify 67 exact 3-field Keepout3D records in BOTH .sculta-meta.json v1.0 sidecars
     mech = json.loads((release_dir / "mechanical-contract.json").read_text(encoding="utf-8"))

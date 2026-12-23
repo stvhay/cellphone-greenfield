@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "DFE201612E-2R2M=P2",
+  "manufacturer": "murata",
+  "category": "Inductors",
+  "package": {
+    "name": "0806"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "154d50ba7768ea4773ef94543ecce854b635a27ab6f21abc336355f5f8818392",
+    "fetched_at_utc": "2026-10-17T21:26:13Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C337893",
+      "in_stock_qty": 35609,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.1561
+        }
+      ]
+    }
+  ]
+}

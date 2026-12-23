@@ -1,0 +1,193 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "W25Q256JWEIM",
+  "manufacturer": "Winbond Electronics",
+  "role": "storage",
+  "package": "WSON-8 E 8x6",
+  "part_record_sha256": "f780fa213aafc67fa5701b72286bd5790fc2f9cddaa626c06a3444c0456a0fb0",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "partial"
+    },
+    "uboot_mainline": {
+      "status": "partial"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "notes": "§3.2, §8.1.1 p.25, §§10.6–10.7 pp.94–96. EP to GND per §10.2. IM factory QE=0, EFh 80h 19h. PC2 controls /WP. Read back QE on each boot. IO ceiling tracks VCC+0.4 V."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "CS_N",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 2.2,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 6,
+        "table_ref": "Winbond W25Q256JW SPI Rev J 2021-03-10 §3.2 and §9.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "DO_IO1",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 2.2,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 6,
+        "table_ref": "Winbond W25Q256JW SPI Rev J 2021-03-10 §3.2 and §9.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "WP_N_IO2",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 2.2,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 6,
+        "table_ref": "Winbond W25Q256JW SPI Rev J 2021-03-10 §3.2 and §9.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 6,
+        "table_ref": "Winbond W25Q256JW SPI Rev J 2021-03-10 §3.2 and §9.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "DI_IO0",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 2.2,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 6,
+        "table_ref": "Winbond W25Q256JW SPI Rev J 2021-03-10 §3.2 and §9.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "CLK",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 2.2,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 6,
+        "table_ref": "Winbond W25Q256JW SPI Rev J 2021-03-10 §3.2 and §9.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "HOLD_N_IO3",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 2.2,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 6,
+        "table_ref": "Winbond W25Q256JW SPI Rev J 2021-03-10 §3.2 and §9.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "8",
+      "name": "VCC",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 2.5,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 6,
+        "table_ref": "Winbond W25Q256JW SPI Rev J 2021-03-10 §3.2 and §9.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "9",
+      "name": "THERMAL_PAD",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+        "page": 6,
+        "table_ref": "Winbond W25Q256JW SPI Rev J 2021-03-10 package exposed land",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.7,
+      "v_max_v": 1.95,
+      "i_typ_ma": 12.0,
+      "i_max_ma": 20.0,
+      "max_ripple_mvpp": 50.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 9,
+    "courtyard_y_mm": 7,
+    "max_height_mm": 0.8
+  },
+  "provenance": {
+    "source_tool": "phase4a-revb-stage-a",
+    "datasheet_sha256": "9032c4063ead2036bac01a3f49a74c4c6684bf7a0c40c01555505a56d70d1b2a",
+    "revision": "Winbond W25Q256JW SPI Rev J 2021-03-10",
+    "extracted_at_utc": "2026-12-22T00:00:00Z"
+  }
+}

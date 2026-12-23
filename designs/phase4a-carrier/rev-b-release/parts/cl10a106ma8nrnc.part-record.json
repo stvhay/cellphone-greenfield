@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "CL10A106MA8NRNC",
+  "manufacturer": "samsung_electro_mechanics",
+  "category": "Capacitors",
+  "package": {
+    "name": "0603"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "ad2afb33a3a7262832bd6cf4ad280b71a377eabcca3d5b194dea582bed44eec8",
+    "fetched_at_utc": "2026-10-15T22:08:13Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C96446",
+      "in_stock_qty": 4819523,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0484
+        }
+      ]
+    }
+  ]
+}

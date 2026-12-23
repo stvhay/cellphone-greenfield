@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "REQ-M2-KEY-B-3052",
+  "manufacturer": "TBD",
+  "category": "Connectors",
+  "package": {
+    "name": "M.2"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "60e2a0fb45bac8c48bd1319503c76967ace135c4209cd8891966b358d3e3c980",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-REQ-M2-KEY-B-3052",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 3.0
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. J_M2 solders onto U4 M2_KeyB_3052 lands. Mate RM520N-GL -AA (U4) into J_M2 at final assembly. Verify key, height and retention."
+}

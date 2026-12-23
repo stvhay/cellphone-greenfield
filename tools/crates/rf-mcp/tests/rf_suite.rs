@@ -40,6 +40,7 @@ fn load_baseline_bundle() -> RfBundle {
         budget: Some(budget),
         sim_results: None,
         openems: None,
+        sma_launch: None,
     }
 }
 
@@ -439,4 +440,45 @@ fn cli_exit_codes_0_1_2_3() {
     let fail_val: Value = serde_json::from_slice(&fail_out.stdout).expect("valid report json");
     assert_eq!(fail_val["ok"], false);
     assert_eq!(fail_val["strict_failed"], true);
+}
+
+#[test]
+fn optional_gcpw_sma_launch_enforces_inclusive_limits() {
+    let mut bundle = load_baseline_bundle();
+    let (absent, _) = evaluate_rf(&bundle, true);
+    assert!(absent.is_clean());
+    assert!(!absent.facts.contains_key("sma_launch"));
+
+    for z0_ohm in [45.0, 50.0, 55.0] {
+        bundle.sma_launch = Some(rf_mcp::SmaLaunch {
+            trace_width_mm: 0.25,
+            gap_mm: 0.15,
+            s11_db: -15.0,
+            z0_ohm,
+            insertion_loss_db: Some(0.4),
+            cutout_clearance_mm: Some(0.25),
+        });
+        let (passing, _) = evaluate_rf(&bundle, true);
+        assert!(passing.is_clean());
+        assert_eq!(passing.facts["sma_launch"]["insertion_loss_db"], 0.4);
+        assert!(passing.to_compact_json().get("errors").is_none());
+    }
+
+    let launch = bundle.sma_launch.as_mut().expect("launch fixture");
+    launch.s11_db = -14.9;
+    launch.z0_ohm = 55.1;
+    launch.cutout_clearance_mm = Some(-0.1);
+    let (failing, _) = evaluate_rf(&bundle, true);
+    assert!(failing.strict_failed);
+    assert_eq!(failing.errors.len(), 3);
+    assert!(has_subcode(&failing, "RF_S11_OUT_OF_BAND"));
+    assert!(
+        failing
+            .errors
+            .iter()
+            .any(|d| { d.target.as_deref() == Some("sma_launch.z0_ohm") && d.limit == Some(55.0) })
+    );
+    assert!(failing.errors.iter().any(|d| {
+        d.target.as_deref() == Some("sma_launch.cutout_clearance_mm") && d.limit == Some(0.0)
+    }));
 }

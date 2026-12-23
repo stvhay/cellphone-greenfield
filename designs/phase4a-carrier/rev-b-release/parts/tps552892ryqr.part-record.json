@@ -1,0 +1,32 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TPS552892RYQR",
+  "manufacturer": "Texas Instruments",
+  "category": "Buck-Boost Converters",
+  "package": {
+    "name": "VQFN-HR-21 RYQ",
+    "pin_count": 21
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "02b08d9afd90f51b09e090d65052fafb5912b1b70f67a73879f6e9fc4685061d",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-TPS552892RYQR",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 5.0
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. MODE low, ISP=ISN=VOUT, EXTVCC and CDC open. PG pulled up from VCC only. Control maximum is min(6 V,VCC+0.3 V) except EN. BOOT values relative to matching SW. Type-II from COMP pin 15 to AGND pin 17. Verify buck/boost loop margins, low-VIN ILIM and bootstrap refresh."
+}

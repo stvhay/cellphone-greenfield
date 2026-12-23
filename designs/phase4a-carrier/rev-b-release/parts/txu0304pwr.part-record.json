@@ -1,0 +1,49 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TXU0304PWR",
+  "manufacturer": "Texas Instruments",
+  "category": "Voltage Level Translators",
+  "package": {
+    "name": "TSSOP-14",
+    "mounting": "smd",
+    "pin_count": 14
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C4364118",
+      "in_stock_qty": 6124,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.6573
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "d4eec30b6c5a092d15b3acfd61beef23308d5562ba755f904ee13f097bd55576",
+    "fetched_at_utc": "2026-12-10T17:50:49Z"
+  },
+  "description": "-40℃~+125℃ 1 1.08V~5.5V 1.08V~5.5V 200Mbps 4 Level translator Power-off protection、Output enable high-impedance、Integrated pull-up resistor Tri-State Unidirectional TSSOP-14 Translators, Level Shifters ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://www.ti.com/cn/lit/gpn/txu0304"
+  }
+}

@@ -1,0 +1,203 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "FUSB302BMPX",
+  "manufacturer": "onsemi",
+  "role": "power_switch",
+  "package": "WFQFN-14(2.5x2.5)",
+  "part_record_sha256": "1edbdb751ae79f9754a82c49e07811fbd9572a64d8e79f80bd2bdfecc60aa7a3",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "mainline",
+      "since_version": "4.19",
+      "driver_path": "drivers/usb/typec/tcpm/fusb302.c"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "mainline",
+      "since_version": "3.6"
+    },
+    "libcamera_supported": false,
+    "notes": "I2C 7-bit address 0x22. Verified against onsemi FUSB302B-D Figure 5 & Table 3 (p.5) and Tables 7-8 (p.13)."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "CC2",
+      "direction": "bidir",
+      "power_domain": "USB_CC",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "4cdb4874aee1292b5686c151c2c1fdc3c10a454dd40e656155a54e38aa33a5d7",
+        "page": 5,
+        "table_ref": "Figure 5 & Table 3 (p.5, pins 1/14); Table 7 (p.13)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "VBUS",
+      "direction": "input",
+      "power_domain": "VBUS_USB_C",
+      "abs_min_v": -0.5,
+      "abs_max_v": 28.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "4cdb4874aee1292b5686c151c2c1fdc3c10a454dd40e656155a54e38aa33a5d7",
+        "page": 5,
+        "table_ref": "Figure 5 & Table 3 (p.5, pin 2); Table 7-8 (p.13)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "VDD",
+      "direction": "power_in",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "4cdb4874aee1292b5686c151c2c1fdc3c10a454dd40e656155a54e38aa33a5d7",
+        "page": 5,
+        "table_ref": "Figure 5 & Table 3 PIN DESCRIPTION (p.5, pins 3-4); Table 7-8 (p.13)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "SCL",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": [
+        "AF4_I2C3",
+        "SCL"
+      ],
+      "provenance": {
+        "source_sha256": "4cdb4874aee1292b5686c151c2c1fdc3c10a454dd40e656155a54e38aa33a5d7",
+        "page": 5,
+        "table_ref": "Figure 5 & Table 3 (p.5, pin 6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "SDA",
+      "direction": "open_drain",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": [
+        "AF4_I2C3",
+        "SDA"
+      ],
+      "provenance": {
+        "source_sha256": "4cdb4874aee1292b5686c151c2c1fdc3c10a454dd40e656155a54e38aa33a5d7",
+        "page": 5,
+        "table_ref": "Figure 5 & Table 3 (p.5, pin 7)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "8",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "active_low": false,
+      "abs_max_v": 0,
+      "provenance": {
+        "source_sha256": "4cdb4874aee1292b5686c151c2c1fdc3c10a454dd40e656155a54e38aa33a5d7",
+        "page": 5,
+        "table_ref": "Figure 5 MPX and Table 3",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "10",
+      "name": "CC1",
+      "direction": "bidir",
+      "power_domain": "USB_CC",
+      "abs_min_v": -0.5,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "4cdb4874aee1292b5686c151c2c1fdc3c10a454dd40e656155a54e38aa33a5d7",
+        "page": 5,
+        "table_ref": "Figure 5 & Table 3 (p.5, pins 10/11); Table 7 (p.13)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "15",
+      "name": "GND_EP",
+      "direction": "ground",
+      "power_domain": "GND",
+      "active_low": false,
+      "abs_max_v": 0,
+      "provenance": {
+        "source_sha256": "4cdb4874aee1292b5686c151c2c1fdc3c10a454dd40e656155a54e38aa33a5d7",
+        "page": 5,
+        "table_ref": "Figure 5 MPX and Table 3 thermal land",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VDD_3V3_IO",
+      "v_nom_v": 3.3,
+      "v_min_v": 2.7,
+      "v_max_v": 5.5,
+      "i_typ_ma": 2.0,
+      "i_max_ma": 10.0,
+      "max_ripple_mvpp": 50.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 3.1,
+    "courtyard_y_mm": 3.1,
+    "max_height_mm": 0.85,
+    "tj_max_degc": 125.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "4cdb4874aee1292b5686c151c2c1fdc3c10a454dd40e656155a54e38aa33a5d7",
+    "revision": "onsemi FUSB302B-D Rev 5 (Aug. 2021)",
+    "extracted_at_utc": "2026-12-21T05:00:00Z"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "BQ25890RTWR",
+  "manufacturer": "Texas Instruments",
+  "category": "Battery Management / Chargers",
+  "package": {
+    "name": "WQFN-24-EP(4x4)",
+    "mounting": "qfn",
+    "pin_count": 24
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C130451",
+      "in_stock_qty": 7868,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 2.2341
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "4ca00769f11eb4d8021cccc58e66d3e63a4d8bec3c6f876be313f463f67100a2",
+    "fetched_at_utc": "2026-10-16T08:10:02Z"
+  },
+  "description": "-40℃~+85℃ 1 12uA 3.9V~14V 5A Charging IC I2C Lithium Battery Support Support WQFN-24-EP(4x4) Battery Management ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://www.ti.com/cn/lit/gpn/bq25890"
+  }
+}

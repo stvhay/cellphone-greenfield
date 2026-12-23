@@ -1,0 +1,33 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "RM520N-GL",
+  "manufacturer": "Quectel",
+  "category": "Cellular Modules",
+  "package": {
+    "name": "M.2 Key-B 3052 (-AA)",
+    "mounting": "m2",
+    "pin_count": 75
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "4935063143c34618c97121deb6417dccf59ae9bde50e62abd5b99ab11488173c",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-RM520N-GL",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 150.0
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. -AA USB/PCIe variant. USB only behind SW1, U10/U47. Leave PCIe NC. See u4-pinout.json for all 75 positions including analog lanes. Table 43 only rates VCC and digital pins. Use 1.8 V logic, confirm USIM and interface exceptions before layout. 4 A is board budget."
+}

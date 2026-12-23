@@ -1,0 +1,183 @@
+{
+  "rk3588s_datasheet_sha256": "349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44",
+  "dram_truth_sha256": "e1e826ed28ac7d99fb59e886a09bfe9c169a751d39eb57552ab76ddcaba91abc",
+  "guide": "Rockchip RK3588S Hardware Design Guide V1.1 (2022-11-03), pp.9, 12–19, 63",
+  "guide_sha256": "e4e9fb1f140b855a56135b0e9e1bd10bd57dd12ec7cb2d0c48fd9adec2f09170",
+  "guide_url": "https://dl.xkwy2018.com/downloads/RK3588S/01_Common%20Document/RK3588S%C2%A0Hardware%C2%A0Design%C2%A0Guide-V1.1-20221103.pdf",
+  "fu009_dram_ball_status": "ODT_CA_PULLUPS_REQUIRED_A6_NC_PENDING_VENDOR_CONFIRMATION",
+  "dram": [
+    {
+      "ball": "AM2",
+      "signal": "DDR_CH0_A6_A",
+      "old_endpoint": "U21.G2",
+      "name": "ODT_CA_A",
+      "pullup": "R_ODT_21A"
+    },
+    {
+      "ball": "H1",
+      "signal": "DDR_CH0_A6_B",
+      "old_endpoint": "U21.T2",
+      "name": "ODT_CA_B",
+      "pullup": "R_ODT_21B"
+    },
+    {
+      "ball": "B7",
+      "signal": "DDR_CH1_A6_C",
+      "old_endpoint": "U22.G2",
+      "name": "ODT_CA_A",
+      "pullup": "R_ODT_22A"
+    },
+    {
+      "ball": "A33",
+      "signal": "DDR_CH1_A6_D",
+      "old_endpoint": "U22.T2",
+      "name": "ODT_CA_B",
+      "pullup": "R_ODT_22B"
+    }
+  ],
+  "odt_rail": "VDD_DDR_VDD2_1V1",
+  "pullup_ohm": 10000,
+  "strap": "SARADC_IN0_BOOT",
+  "selected_level": 6,
+  "boot_divider": {
+    "up_ref": "R_BOOT_UP",
+    "up_net": "1V8_AON",
+    "down_ref": "R_BOOT_DN",
+    "down_net": "GND",
+    "maskrom_test_pad": "TP_BOOT_MASKROM"
+  },
+  "a6_disposition": "no_connect",
+  "strap_table": [
+    {
+      "level": 1,
+      "rup_ohm": null,
+      "rdown_ohm": 100000,
+      "adc": 0,
+      "boot_order": "USB MaskROM"
+    },
+    {
+      "level": 2,
+      "rup_ohm": 100000,
+      "rdown_ohm": 20000,
+      "adc": 682,
+      "boot_order": "SD card → USB"
+    },
+    {
+      "level": 3,
+      "rup_ohm": 100000,
+      "rdown_ohm": 51000,
+      "adc": 1365,
+      "boot_order": "eMMC → USB"
+    },
+    {
+      "level": 4,
+      "rup_ohm": 100000,
+      "rdown_ohm": 100000,
+      "adc": 2047,
+      "boot_order": "FSPI_M0 → USB"
+    },
+    {
+      "level": 5,
+      "rup_ohm": 100000,
+      "rdown_ohm": 200000,
+      "adc": 2730,
+      "boot_order": "Unspecified (/)"
+    },
+    {
+      "level": 6,
+      "rup_ohm": 100000,
+      "rdown_ohm": 499000,
+      "adc": 3412,
+      "boot_order": "FSPI_M2 → USB"
+    },
+    {
+      "level": 7,
+      "rup_ohm": 100000,
+      "rdown_ohm": null,
+      "adc": 4095,
+      "boot_order": "FSPI_M2 → FSPI_M1 → FSPI_M0 → EMMC_SD Card → USB"
+    }
+  ],
+  "ac39": {
+    "signal": "TSADC_SHUT_ORG/TSADC_SHUT/GPIO0_A1_z",
+    "connected": false,
+    "alternate_ball": "W41",
+    "alternate_connected": false,
+    "hw_tshut_mode": 0,
+    "bom_delta": 0
+  },
+  "u5_buck_screen": {
+    "scope": "Component sizing only, verify installed topology on copper",
+    "mpn": "MWTC201610SR47MT",
+    "isat_requirement_a": 4.0,
+    "frequency_mhz": 2.2,
+    "max_vsys_v": 4.5045,
+    "inductance_uh": 0.47,
+    "tolerance_pct": 20,
+    "rows": [
+      {
+        "refdes": "L_BUCK1",
+        "rail_id": "VDD_CPU_BIG_0V85",
+        "vout_v": 0.85,
+        "burst_a": 3.0,
+        "i_peak_nominal_l_a": 3.333465,
+        "i_peak_min_l_a": 3.416831,
+        "margin_a": 0.583169
+      },
+      {
+        "refdes": "L_BUCK2",
+        "rail_id": "VDD_LOGIC_0V75",
+        "vout_v": 0.75,
+        "burst_a": 2.6,
+        "i_peak_nominal_l_a": 2.902285,
+        "i_peak_min_l_a": 2.977856,
+        "margin_a": 1.022144
+      },
+      {
+        "refdes": "L_BUCK4",
+        "rail_id": "VDD_3V3_IO",
+        "vout_v": 3.3,
+        "burst_a": 0.76,
+        "i_peak_nominal_l_a": 1.186701,
+        "i_peak_min_l_a": 1.293376,
+        "margin_a": 2.706624
+      },
+      {
+        "refdes": "L_BUCK5",
+        "rail_id": "VDD_CAM_2V8_PRE",
+        "vout_v": 2.8,
+        "burst_a": 0.354,
+        "i_peak_nominal_l_a": 0.86634,
+        "i_peak_min_l_a": 0.994424,
+        "margin_a": 3.005576
+      },
+      {
+        "refdes": "L_BUCK6",
+        "rail_id": "VDD_DDR_VDDQ_0V6",
+        "vout_v": 0.6,
+        "burst_a": 0.6,
+        "i_peak_nominal_l_a": 0.851489,
+        "i_peak_min_l_a": 0.914362,
+        "margin_a": 3.085638
+      },
+      {
+        "refdes": "L_BUCK8",
+        "rail_id": "1V8_AON",
+        "vout_v": 1.8,
+        "burst_a": 1.081,
+        "i_peak_nominal_l_a": 1.603592,
+        "i_peak_min_l_a": 1.734239,
+        "margin_a": 2.265761
+      },
+      {
+        "refdes": "L_BUCK9",
+        "rail_id": "VDD_DDR_VDD2_1V1",
+        "vout_v": 1.1,
+        "burst_a": 1.35,
+        "i_peak_nominal_l_a": 1.752021,
+        "i_peak_min_l_a": 1.852526,
+        "margin_a": 2.147474
+      }
+    ]
+  }
+}

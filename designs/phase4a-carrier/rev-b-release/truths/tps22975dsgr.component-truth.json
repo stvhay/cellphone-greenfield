@@ -1,0 +1,232 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TPS22975DSGR",
+  "manufacturer": "Texas Instruments",
+  "role": "power_switch",
+  "package": "WSON-8-EP(2x2)",
+  "part_record_sha256": "3e18a393dec0191b9653379ff80bab0305d57e25d04a2fd87293d4f5cdf2703d",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "6A 16mOhm typ (27mOhm max @1.2V/-40..+85C conservative VBIAS=2.5V proxy, 29mOhm @105C) active-high load switch with QOD (230 Ohm typ / 300 Ohm max) gating VDD_CAM_1V2_PRE -> VDD_CAM_1V2 (U16, VBIAS=VDD_3V3_IO)."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "VIN_1",
+      "direction": "power_in",
+      "power_domain": "VDD_CAM_1V2_PRE",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "5405dc9d901f39b4597c8c0d5e8e52d4caf43cd4e207dbc5be3be8aa9ca4af63",
+        "page": 3,
+        "table_ref": "§6 Pin Configuration and Functions (p.3); §7.1/§7.3 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "VIN_2",
+      "direction": "power_in",
+      "power_domain": "VDD_CAM_1V2_PRE",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "5405dc9d901f39b4597c8c0d5e8e52d4caf43cd4e207dbc5be3be8aa9ca4af63",
+        "page": 3,
+        "table_ref": "§6 Pin Configuration and Functions (p.3); §7.1/§7.3 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "ON",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "5405dc9d901f39b4597c8c0d5e8e52d4caf43cd4e207dbc5be3be8aa9ca4af63",
+        "page": 3,
+        "table_ref": "§6 Pin Configuration and Functions (p.3); §7.1/§7.3 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "VBIAS",
+      "direction": "power_in",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "5405dc9d901f39b4597c8c0d5e8e52d4caf43cd4e207dbc5be3be8aa9ca4af63",
+        "page": 3,
+        "table_ref": "§6 Pin Configuration and Functions (p.3); §7.1/§7.3 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "5405dc9d901f39b4597c8c0d5e8e52d4caf43cd4e207dbc5be3be8aa9ca4af63",
+        "page": 3,
+        "table_ref": "§6 Pin Configuration and Functions (p.3); §7.1/§7.3 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "CT",
+      "direction": "output",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "5405dc9d901f39b4597c8c0d5e8e52d4caf43cd4e207dbc5be3be8aa9ca4af63",
+        "page": 3,
+        "table_ref": "§6 Pin Configuration and Functions (p.3); §7.1/§7.3 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "VOUT_1",
+      "direction": "power_out",
+      "power_domain": "VDD_CAM_1V2",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "5405dc9d901f39b4597c8c0d5e8e52d4caf43cd4e207dbc5be3be8aa9ca4af63",
+        "page": 3,
+        "table_ref": "§6 Pin Configuration and Functions (p.3); §7.1/§7.3 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "8",
+      "name": "VOUT_2",
+      "direction": "power_out",
+      "power_domain": "VDD_CAM_1V2",
+      "abs_min_v": -0.3,
+      "abs_max_v": 6.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "5405dc9d901f39b4597c8c0d5e8e52d4caf43cd4e207dbc5be3be8aa9ca4af63",
+        "page": 3,
+        "table_ref": "§6 Pin Configuration and Functions (p.3); §7.1/§7.3 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "9",
+      "name": "THERMAL_PAD",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_min_v": -0.1,
+      "abs_max_v": 0.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "5405dc9d901f39b4597c8c0d5e8e52d4caf43cd4e207dbc5be3be8aa9ca4af63",
+        "page": 3,
+        "table_ref": "§6 Pin Configuration and Functions (p.3); §7.1/§7.3 (p.4)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VDD_CAM_1V2_PRE",
+      "v_nom_v": 1.2,
+      "v_min_v": 0.6,
+      "v_max_v": 5.7,
+      "i_typ_ma": 150.0,
+      "i_max_ma": 6000.0,
+      "max_ripple_mvpp": 50.0
+    },
+    {
+      "name": "VDD_3V3_IO",
+      "v_nom_v": 3.3,
+      "v_min_v": 2.5,
+      "v_max_v": 5.7,
+      "i_typ_ma": 0.037,
+      "i_max_ma": 0.045,
+      "max_ripple_mvpp": 100.0
+    }
+  ],
+  "decoupling_rules": [
+    {
+      "pin_id": "1",
+      "min_capacitance_uf": 1.0,
+      "max_distance_mm": 3.0,
+      "dielectric": "X5R/X7R"
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 2.5,
+    "courtyard_y_mm": 2.5,
+    "max_height_mm": 0.8,
+    "thermal_theta_ja_degc_per_w": 74.8,
+    "tj_max_degc": 125.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "5405dc9d901f39b4597c8c0d5e8e52d4caf43cd4e207dbc5be3be8aa9ca4af63",
+    "revision": "SLVSDD0B (Sep. 2017)",
+    "extracted_at_utc": "2026-12-21T21:15:00Z"
+  }
+}

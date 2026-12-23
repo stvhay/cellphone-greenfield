@@ -1,0 +1,32 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TPS3808G15DBVR",
+  "manufacturer": "Texas Instruments",
+  "category": "Supervisors",
+  "package": {
+    "name": "SOT-23-6 DBV",
+    "pin_count": 6
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "e666f7c7fa108905c89614134de9882b1e06fb5fe0c8b04aa1a2fe330ee8a5b1",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-TPS3808G15DBVR",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 1.0
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. DBV MR_N from U49.Y, SENSE on U48 output. CT via 100k to VDD, CT <= VDD+0.3 V. RESET_N open drain to switched pull-up. Delay 180..420 ms."
+}

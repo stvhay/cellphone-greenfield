@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "RE0402BRE07301KL",
+  "manufacturer": "yageo",
+  "category": "Resistors",
+  "package": {
+    "name": "0402"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "3e74bb343e964e2a0aa37213ac74894794f8fc386ff5766ed968096e9b8c5b40",
+    "fetched_at_utc": "2026-11-19T11:47:46Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C2936623",
+      "in_stock_qty": 15436,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0568
+        }
+      ]
+    }
+  ]
+}

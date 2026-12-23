@@ -1,0 +1,63 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "LBEE5HY1MW-230",
+  "manufacturer": "Murata Electronics",
+  "description": "Bluetooth, WiFi 802.11a/b/g/n/ac, Bluetooth v5.0 Transceiver Module 2.4GHz, 5GHz Antenna Not Included Surface Mount",
+  "category": "Wi-Fi / Bluetooth Modules",
+  "package": {
+    "name": "LGA-72(7.9x7.3)",
+    "pin_count": 72,
+    "body_mm": [
+      7.9,
+      7.3,
+      1.1
+    ],
+    "mounting": "lga"
+  },
+  "lifecycle": "active",
+  "compliance": {
+    "rohs": "compliant",
+    "reach": "unaffected"
+  },
+  "parametric_specs": [
+    {
+      "key": "chipset",
+      "value": "CYW43455"
+    },
+    {
+      "key": "wlan_interface",
+      "value": "SDIO 3.0"
+    },
+    {
+      "key": "bt_interface",
+      "value": "HCI UART"
+    },
+    {
+      "key": "msl",
+      "value": "3"
+    }
+  ],
+  "offers": [
+    {
+      "distributor": "digikey",
+      "sku": "490-18383-1-ND",
+      "in_stock_qty": 9282,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 18.93
+        }
+      ]
+    }
+  ],
+  "assets": {
+    "datasheet_url": "https://www.farnell.com/datasheets/2853020.pdf"
+  },
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "a3047dbe970f4c5cef238b8a740298ca50adf7f22b6e612a1aa6ac49e4511725",
+    "fetched_at_utc": "2026-12-21T19:30:15Z"
+  }
+}

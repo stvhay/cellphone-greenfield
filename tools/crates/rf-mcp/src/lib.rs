@@ -12,6 +12,6 @@ pub use openems::{
     run_openems_remote, validate_openems_config,
 };
 pub use rules::{
-    RfBundle, RfProofGraph, TOOL_NAME, evaluate_rf, parse_input_json, suggest_l_match,
+    RfBundle, RfProofGraph, SmaLaunch, TOOL_NAME, evaluate_rf, parse_input_json, suggest_l_match,
 };
 pub use session::{RfSession, RfState};

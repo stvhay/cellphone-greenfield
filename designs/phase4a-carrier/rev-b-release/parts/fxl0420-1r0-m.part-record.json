@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "FXL0420-1R0-M",
+  "manufacturer": "cjiang_changjiang_microelectronics_tech",
+  "category": "Inductors",
+  "package": {
+    "name": "SMD,4.4x4.2mm"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "992a6793b159c751eb70ce0a92e390e8aa9e05d3718da4ab8f659973c5bdbc1e",
+    "fetched_at_utc": "2026-10-16T15:58:35Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C167203",
+      "in_stock_qty": 96903,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.1207
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "RLM12FTCMR002",
+  "manufacturer": "ta_i_tech",
+  "category": "Resistors",
+  "package": {
+    "name": "1206"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "e6f44f5ac558e67bb0d0b6f4cf96d40a7510456dc9b30c31f055b54b71b391fd",
+    "fetched_at_utc": "2026-10-21T08:50:52Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C710257",
+      "in_stock_qty": 146319,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0476
+        }
+      ]
+    }
+  ]
+}

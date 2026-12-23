@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "BWSMA-KE-Z001",
+  "manufacturer": "bat_wireless",
+  "category": "Connectors",
+  "package": {
+    "name": "Through-Hole Edge"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "8370115ccaf40e50419d1184469ef56ef31cc2be566aab89f170863445f467c9",
+    "fetched_at_utc": "2026-10-18T21:39:26Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C496549",
+      "in_stock_qty": 139590,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.3131
+        }
+      ]
+    }
+  ]
+}

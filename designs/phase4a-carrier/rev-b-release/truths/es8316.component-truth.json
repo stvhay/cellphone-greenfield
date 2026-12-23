@@ -1,0 +1,344 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "ES8316",
+  "manufacturer": "Everest Semiconductor",
+  "role": "audio_codec",
+  "package": "QFN-32-EP(4x4)",
+  "part_record_sha256": "870e6469a6808f7a39231c1430b42e947502d268ff406ac5b41558c7fb63e42c",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "trm_public": true,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "mainline",
+      "since_version": "4.11",
+      "driver_path": "sound/soc/codecs/es8316.c"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "libcamera_supported": false,
+    "notes": "I2C 7-bit address 0x11 with CE pin 31 strapped high (001000x per Rev 6.0 §5 p.5-6). Analog mic input LIN1 (pin 30) is isolated via U12 (TS5A3159ADBVR) and MICBIAS (pin 26) is isolated separately via U19 (TS5A3159ADBVR); both switch IN pins are driven at 3.3 V by kill_sw_mic. DLRCK uses net LRCK. Pin 19 ROUT to ring 1, pin 20 LOUT to tip."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "CCLK",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": [
+        "I2C3_M0",
+        "CCLK"
+      ],
+      "provenance": {
+        "source_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+        "page": 3,
+        "table_ref": "§2 (p.3, pin 1); §7 Input Voltage DVDD+0.3V (p.7)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "MCLK",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "active_low": false,
+      "abs_max_v": 2.1,
+      "provenance": {
+        "source_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+        "page": 3,
+        "table_ref": "Rev 6.0 Pin Description",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "DVDD",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+        "page": 3,
+        "table_ref": "§2 (p.3, pin 3); §7 Recommended Operating 1.6-3.6V (p.7)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "PVDD",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+        "page": 3,
+        "table_ref": "§2 (p.3, pin 4); §7 Recommended Operating 1.6-3.6V (p.7)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "SCLK",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "active_low": false,
+      "abs_max_v": 2.1,
+      "provenance": {
+        "source_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+        "page": 3,
+        "table_ref": "Rev 6.0 Pin Description",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "DSDIN",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "active_low": false,
+      "abs_max_v": 2.1,
+      "provenance": {
+        "source_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+        "page": 3,
+        "table_ref": "Rev 6.0 Pin Description",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "8",
+      "name": "DLRCK",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "active_low": false,
+      "abs_max_v": 2.1,
+      "provenance": {
+        "source_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+        "page": 3,
+        "table_ref": "Rev 6.0 Pin Description",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "9",
+      "name": "ASDOUT",
+      "direction": "output",
+      "power_domain": "1V8_AON",
+      "active_low": false,
+      "abs_max_v": 2.1,
+      "provenance": {
+        "source_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+        "page": 3,
+        "table_ref": "Rev 6.0 Pin Description",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "19",
+      "name": "ROUT",
+      "direction": "output",
+      "power_domain": "AVDD",
+      "active_low": false,
+      "abs_max_v": 3.6,
+      "provenance": {
+        "source_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+        "page": 3,
+        "table_ref": "Rev 6.0 Pin Description",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "20",
+      "name": "LOUT",
+      "direction": "output",
+      "power_domain": "AVDD",
+      "active_low": false,
+      "abs_max_v": 3.6,
+      "provenance": {
+        "source_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+        "page": 3,
+        "table_ref": "Rev 6.0 Pin Description",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "22",
+      "name": "AVDD",
+      "direction": "power_in",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.3,
+      "abs_max_v": 5.0,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+        "page": 3,
+        "table_ref": "§2 PIN OUT AND DESCRIPTION (p.3, pin 22); §7 Recommended Operating 2.0-3.6V (p.7)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "26",
+      "name": "MICBIAS",
+      "direction": "output",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "provenance": {
+        "source_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+        "page": 3,
+        "table_ref": "§2 (p.3, pin 26, isolated from TRRS_MIC_BIAS via TS5A3159ADBVR U19 driven at 3.3 V by kill_sw_mic)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "30",
+      "name": "LIN1",
+      "direction": "input",
+      "power_domain": "VDD_3V3_IO",
+      "abs_min_v": -0.3,
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "provenance": {
+        "source_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+        "page": 3,
+        "table_ref": "§2 (p.3, pin 30, isolated from TRRS_MIC_IN via TS5A3159ADBVR U12 driven at 3.3 V by kill_sw_mic)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "31",
+      "name": "CE",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": false,
+      "strapping_role": "strapped_high_selects_i2c_0x11",
+      "provenance": {
+        "source_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+        "page": 3,
+        "table_ref": "§2 (p.3, pin 31); §5 chip address 001000x (p.5-6)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "32",
+      "name": "CDATA",
+      "direction": "bidir",
+      "power_domain": "1V8_AON",
+      "abs_min_v": -0.3,
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "esd_clamp_to_rail": true,
+      "mux_functions": [
+        "I2C3_M0",
+        "CDATA"
+      ],
+      "provenance": {
+        "source_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+        "page": 3,
+        "table_ref": "§2 (p.3, pin 32); §7 Input Voltage DVDD+0.3V (p.7)",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "33",
+      "name": "GND_EP",
+      "direction": "ground",
+      "power_domain": "GND",
+      "active_low": false,
+      "abs_max_v": 0,
+      "provenance": {
+        "source_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+        "page": 3,
+        "table_ref": "QFN exposed ground land in board library",
+        "cross_checked_via": [
+          "kicad_official"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VDD_3V3_IO",
+      "v_nom_v": 3.3,
+      "v_min_v": 2.0,
+      "v_max_v": 3.6,
+      "i_typ_ma": 10.0,
+      "i_max_ma": 40.0,
+      "max_ripple_mvpp": 50.0
+    },
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.6,
+      "v_max_v": 3.6,
+      "i_typ_ma": 5.0,
+      "i_max_ma": 20.0,
+      "max_ripple_mvpp": 50.0
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 4.6,
+    "courtyard_y_mm": 4.6,
+    "max_height_mm": 0.9,
+    "tj_max_degc": 85.0
+  },
+  "provenance": {
+    "source_tool": "cellphone-greenfield/phase4a-datasheet-verified",
+    "datasheet_sha256": "87fd94615aea6f5ccbc5b20318e4d4de0f2973ecf571b42118b84779bdc1a923",
+    "revision": "Rev 6.0 (Sep. 2018)",
+    "extracted_at_utc": "2026-12-21T05:00:00Z"
+  }
+}

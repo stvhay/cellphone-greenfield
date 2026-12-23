@@ -1,0 +1,497 @@
+{
+  "schema_version": "0.1.0",
+  "kicad_image_digest": "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729",
+  "kicad_cli_version": "9.0.9",
+  "official_count": 40,
+  "custom_count": 18,
+  "official_footprints": [
+    {
+      "footprint_id": "Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02",
+      "official_library": "Button_Switch_SMD",
+      "footprint_name": "SW_SPDT_Shouhan_MSK12C02",
+      "local_path": "official_kicad9.pretty/SW_SPDT_Shouhan_MSK12C02.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Button_Switch_SMD.pretty/SW_SPDT_Shouhan_MSK12C02.kicad_mod",
+      "sha256": "d70a416326add0c8622cc7bc40dddbc5e51d51dd799e045654912f2c7ffce544",
+      "size_bytes": 6325
+    },
+    {
+      "footprint_id": "Button_Switch_SMD:SW_SPST_B3U-3000P",
+      "official_library": "Button_Switch_SMD",
+      "footprint_name": "SW_SPST_B3U-3000P",
+      "local_path": "official_kicad9.pretty/SW_SPST_B3U-3000P.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Button_Switch_SMD.pretty/SW_SPST_B3U-3000P.kicad_mod",
+      "sha256": "5fae6ff9bf630b89d4de4b1cd963e1903c6e4ea80b326bab1584fc713992e27f",
+      "size_bytes": 6330
+    },
+    {
+      "footprint_id": "Capacitor_SMD:CP_Elec_6.3x7.7",
+      "official_library": "Capacitor_SMD",
+      "footprint_name": "CP_Elec_6.3x7.7",
+      "local_path": "official_kicad9.pretty/CP_Elec_6.3x7.7.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Capacitor_SMD.pretty/CP_Elec_6.3x7.7.kicad_mod",
+      "sha256": "81b72303abbe9d8b2d736276a64002df29937b29faf6959e3a627f2d7c253ce2",
+      "size_bytes": 5005
+    },
+    {
+      "footprint_id": "Capacitor_SMD:C_0402_1005Metric",
+      "official_library": "Capacitor_SMD",
+      "footprint_name": "C_0402_1005Metric",
+      "local_path": "official_kicad9.pretty/C_0402_1005Metric.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Capacitor_SMD.pretty/C_0402_1005Metric.kicad_mod",
+      "sha256": "88232454c8ab84afbcda21beeeccc8a2b0b745b15c0515a83e3d56ff9be2d412",
+      "size_bytes": 1766
+    },
+    {
+      "footprint_id": "Capacitor_SMD:C_0603_1608Metric",
+      "official_library": "Capacitor_SMD",
+      "footprint_name": "C_0603_1608Metric",
+      "local_path": "official_kicad9.pretty/C_0603_1608Metric.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Capacitor_SMD.pretty/C_0603_1608Metric.kicad_mod",
+      "sha256": "86a101f1dbc512aa9a73532f4b837db141edd5bded65094b0d13dca3fc3f6c68",
+      "size_bytes": 1758
+    },
+    {
+      "footprint_id": "Capacitor_SMD:C_0805_2012Metric",
+      "official_library": "Capacitor_SMD",
+      "footprint_name": "C_0805_2012Metric",
+      "local_path": "official_kicad9.pretty/C_0805_2012Metric.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Capacitor_SMD.pretty/C_0805_2012Metric.kicad_mod",
+      "sha256": "1e9871a31457c9d9932d22edb68ed91c275a6270066239b08d192eead990c301",
+      "size_bytes": 1860
+    },
+    {
+      "footprint_id": "Connector_Audio:Jack_3.5mm_KoreanHropartsElec_PJ-320D-4A_Horizontal",
+      "official_library": "Connector_Audio",
+      "footprint_name": "Jack_3.5mm_KoreanHropartsElec_PJ-320D-4A_Horizontal",
+      "local_path": "official_kicad9.pretty/Jack_3.5mm_KoreanHropartsElec_PJ-320D-4A_Horizontal.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Connector_Audio.pretty/Jack_3.5mm_KoreanHropartsElec_PJ-320D-4A_Horizontal.kicad_mod",
+      "sha256": "74e9c36680dcb7dfb4a217b03caa071eb1a785c4291ed8e9c5aeb11adced1273",
+      "size_bytes": 6281
+    },
+    {
+      "footprint_id": "Connector_Coaxial:SMA_BAT_Wireless_BWSMA-KWE-Z001",
+      "official_library": "Connector_Coaxial",
+      "footprint_name": "SMA_BAT_Wireless_BWSMA-KWE-Z001",
+      "local_path": "official_kicad9.pretty/SMA_BAT_Wireless_BWSMA-KWE-Z001.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Connector_Coaxial.pretty/SMA_BAT_Wireless_BWSMA-KWE-Z001.kicad_mod",
+      "sha256": "0205aa8aede49032260a4fe3329bfc648b93897a9aadd98bcd820bdee62ad008",
+      "size_bytes": 5765
+    },
+    {
+      "footprint_id": "Connector_FFC-FPC:Hirose_FH12-22S-0.5SH_1x22-1MP_P0.50mm_Horizontal",
+      "official_library": "Connector_FFC-FPC",
+      "footprint_name": "Hirose_FH12-22S-0.5SH_1x22-1MP_P0.50mm_Horizontal",
+      "local_path": "official_kicad9.pretty/Hirose_FH12-22S-0.5SH_1x22-1MP_P0.50mm_Horizontal.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Connector_FFC-FPC.pretty/Hirose_FH12-22S-0.5SH_1x22-1MP_P0.50mm_Horizontal.kicad_mod",
+      "sha256": "60824e35219ac83d51d4bddc0aeec4f8419e4837560da0f66ef1009aec2bf623",
+      "size_bytes": 6209
+    },
+    {
+      "footprint_id": "Connector_FFC-FPC:Hirose_FH12-30S-0.5SH_1x30-1MP_P0.50mm_Horizontal",
+      "official_library": "Connector_FFC-FPC",
+      "footprint_name": "Hirose_FH12-30S-0.5SH_1x30-1MP_P0.50mm_Horizontal",
+      "local_path": "official_kicad9.pretty/Hirose_FH12-30S-0.5SH_1x30-1MP_P0.50mm_Horizontal.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Connector_FFC-FPC.pretty/Hirose_FH12-30S-0.5SH_1x30-1MP_P0.50mm_Horizontal.kicad_mod",
+      "sha256": "7ec2a0cb0a165dfb3f4d4548b211ca4037bae55981f555b76538812d517db946",
+      "size_bytes": 6975
+    },
+    {
+      "footprint_id": "Connector_JST:JST_VH_B3P-VH_1x03_P3.96mm_Vertical",
+      "official_library": "Connector_JST",
+      "footprint_name": "JST_VH_B3P-VH_1x03_P3.96mm_Vertical",
+      "local_path": "official_kicad9.pretty/JST_VH_B3P-VH_1x03_P3.96mm_Vertical.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Connector_JST.pretty/JST_VH_B3P-VH_1x03_P3.96mm_Vertical.kicad_mod",
+      "sha256": "e415d8730851c21d55070cf225b2cae47549bc19491776a04ec0e45ea0273db6",
+      "size_bytes": 3497
+    },
+    {
+      "footprint_id": "Connector_USB:USB_C_Receptacle_Molex_105450-0101",
+      "official_library": "Connector_USB",
+      "footprint_name": "USB_C_Receptacle_Molex_105450-0101",
+      "local_path": "official_kicad9.pretty/USB_C_Receptacle_Molex_105450-0101.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Connector_USB.pretty/USB_C_Receptacle_Molex_105450-0101.kicad_mod",
+      "sha256": "1c4ab7ad73b9ad01bf096ae86b5bbd7bba9349b09c82e6f177d658a591740da9",
+      "size_bytes": 9024
+    },
+    {
+      "footprint_id": "Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm",
+      "official_library": "Crystal",
+      "footprint_name": "Crystal_SMD_3215-2Pin_3.2x1.5mm",
+      "local_path": "official_kicad9.pretty/Crystal_SMD_3215-2Pin_3.2x1.5mm.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Crystal.pretty/Crystal_SMD_3215-2Pin_3.2x1.5mm.kicad_mod",
+      "sha256": "be7bb4d0d1ca63720a2543bc1babb8dbcb61f1289adb3de72aefb96bd2c43627",
+      "size_bytes": 3353
+    },
+    {
+      "footprint_id": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+      "official_library": "Crystal",
+      "footprint_name": "Crystal_SMD_3225-4Pin_3.2x2.5mm",
+      "local_path": "official_kicad9.pretty/Crystal_SMD_3225-4Pin_3.2x2.5mm.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Crystal.pretty/Crystal_SMD_3225-4Pin_3.2x2.5mm.kicad_mod",
+      "sha256": "4d7cc6e99752c0973cd8d87fa2e5a52df5611eccce0fb95165d67c22dbf6716b",
+      "size_bytes": 1993
+    },
+    {
+      "footprint_id": "Inductor_SMD:L_Changjiang_FXL0420",
+      "official_library": "Inductor_SMD",
+      "footprint_name": "L_Changjiang_FXL0420",
+      "local_path": "official_kicad9.pretty/L_Changjiang_FXL0420.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Inductor_SMD.pretty/L_Changjiang_FXL0420.kicad_mod",
+      "sha256": "7fa68d636fd44838fa44d7a2e406d41391b1d7b458fc68d6788c2e09ae5ac7f6",
+      "size_bytes": 3520
+    },
+    {
+      "footprint_id": "Inductor_SMD:L_Murata_DFE201610P",
+      "official_library": "Inductor_SMD",
+      "footprint_name": "L_Murata_DFE201610P",
+      "local_path": "official_kicad9.pretty/L_Murata_DFE201610P.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Inductor_SMD.pretty/L_Murata_DFE201610P.kicad_mod",
+      "sha256": "8c76ba2c49f79244d31c707271376bedd7b9e273585827d7db758640b3684bd4",
+      "size_bytes": 1731
+    },
+    {
+      "footprint_id": "MountingHole:MountingHole_3.2mm_M3_Pad_Via",
+      "official_library": "MountingHole",
+      "footprint_name": "MountingHole_3.2mm_M3_Pad_Via",
+      "local_path": "official_kicad9.pretty/MountingHole_3.2mm_M3_Pad_Via.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/MountingHole.pretty/MountingHole_3.2mm_M3_Pad_Via.kicad_mod",
+      "sha256": "75f2f2b0a3eed3ff6fb502e16d1ba112ddd5e7001dbf87579df948075d3ec4f0",
+      "size_bytes": 2357
+    },
+    {
+      "footprint_id": "Package_BGA:BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm",
+      "official_library": "Package_BGA",
+      "footprint_name": "BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm",
+      "local_path": "official_kicad9.pretty/BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_BGA.pretty/BGA-200_10x14.5mm_Layout12x22_P0.8x0.65mm.kicad_mod",
+      "sha256": "dce8cb0aba958550ee9f88ee508241a508b1d78ecf39f4c539834f6c856c2c4d",
+      "size_bytes": 27315
+    },
+    {
+      "footprint_id": "Package_BGA:LFBGA-153_11.5x13mm_Layout14x14_P0.5mm",
+      "official_library": "Package_BGA",
+      "footprint_name": "LFBGA-153_11.5x13mm_Layout14x14_P0.5mm",
+      "local_path": "official_kicad9.pretty/LFBGA-153_11.5x13mm_Layout14x14_P0.5mm.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_BGA.pretty/LFBGA-153_11.5x13mm_Layout14x14_P0.5mm.kicad_mod",
+      "sha256": "2b89dbfbbdefd5cb32451ec38634f74ebb6b54936b7a4758c87015d9268030e5",
+      "size_bytes": 21529
+    },
+    {
+      "footprint_id": "Package_DFN_QFN:ArtInChip_QFN-68-1EP_7x7mm_P0.35mm_EP5.49x5.49mm_ThermalVias",
+      "official_library": "Package_DFN_QFN",
+      "footprint_name": "ArtInChip_QFN-68-1EP_7x7mm_P0.35mm_EP5.49x5.49mm_ThermalVias",
+      "local_path": "official_kicad9.pretty/ArtInChip_QFN-68-1EP_7x7mm_P0.35mm_EP5.49x5.49mm_ThermalVias.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_DFN_QFN.pretty/ArtInChip_QFN-68-1EP_7x7mm_P0.35mm_EP5.49x5.49mm_ThermalVias.kicad_mod",
+      "sha256": "ee2776b90059d43314daf18c857e805a59d78fa00f36c9b5df543157b534cded",
+      "size_bytes": 17167
+    },
+    {
+      "footprint_id": "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.6mm_ThermalVias",
+      "official_library": "Package_DFN_QFN",
+      "footprint_name": "QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.6mm_ThermalVias",
+      "local_path": "official_kicad9.pretty/QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.6mm_ThermalVias.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_DFN_QFN.pretty/QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.6mm_ThermalVias.kicad_mod",
+      "sha256": "d547091ddaa2da18e1aa683620f6ad93be8c0eec787ae53833b07f028c0aa882",
+      "size_bytes": 9813
+    },
+    {
+      "footprint_id": "Package_DFN_QFN:QFN-32-1EP_4x4mm_P0.4mm_EP2.65x2.65mm_ThermalVias",
+      "official_library": "Package_DFN_QFN",
+      "footprint_name": "QFN-32-1EP_4x4mm_P0.4mm_EP2.65x2.65mm_ThermalVias",
+      "local_path": "official_kicad9.pretty/QFN-32-1EP_4x4mm_P0.4mm_EP2.65x2.65mm_ThermalVias.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_DFN_QFN.pretty/QFN-32-1EP_4x4mm_P0.4mm_EP2.65x2.65mm_ThermalVias.kicad_mod",
+      "sha256": "a863c9ec06f6e1f8acd5046fe0eec075cfd9470bce2d8e52e71425f741aed947",
+      "size_bytes": 12555
+    },
+    {
+      "footprint_id": "Package_DFN_QFN:Texas_UQFN-10_1.5x2mm_P0.5mm",
+      "official_library": "Package_DFN_QFN",
+      "footprint_name": "Texas_UQFN-10_1.5x2mm_P0.5mm",
+      "local_path": "official_kicad9.pretty/Texas_UQFN-10_1.5x2mm_P0.5mm.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_DFN_QFN.pretty/Texas_UQFN-10_1.5x2mm_P0.5mm.kicad_mod",
+      "sha256": "b9091d25a22d45fafb588469a2a5c189d163ea1afb9ce36869e29b0e50dab5c7",
+      "size_bytes": 5395
+    },
+    {
+      "footprint_id": "Package_DFN_QFN:WQFN-14-1EP_2.5x2.5mm_P0.5mm_EP1.45x1.45mm",
+      "official_library": "Package_DFN_QFN",
+      "footprint_name": "WQFN-14-1EP_2.5x2.5mm_P0.5mm_EP1.45x1.45mm",
+      "local_path": "official_kicad9.pretty/WQFN-14-1EP_2.5x2.5mm_P0.5mm_EP1.45x1.45mm.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_DFN_QFN.pretty/WQFN-14-1EP_2.5x2.5mm_P0.5mm_EP1.45x1.45mm.kicad_mod",
+      "sha256": "3de82e39becd6ba689390933e3e20779a3bd46cf9f921280891a1e078f937256",
+      "size_bytes": 7025
+    },
+    {
+      "footprint_id": "Package_DFN_QFN:WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias",
+      "official_library": "Package_DFN_QFN",
+      "footprint_name": "WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias",
+      "local_path": "official_kicad9.pretty/WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_DFN_QFN.pretty/WQFN-42-1EP_3.5x9mm_P0.5mm_EP2.05x7.55mm_ThermalVias.kicad_mod",
+      "sha256": "5e98b2e7ad3e3e53e9152a8e3d7d18448c375ce42d0af4996155aacd0fd3b0d6",
+      "size_bytes": 15728
+    },
+    {
+      "footprint_id": "Package_QFP:LQFP-64_10x10mm_P0.5mm",
+      "official_library": "Package_QFP",
+      "footprint_name": "LQFP-64_10x10mm_P0.5mm",
+      "local_path": "official_kicad9.pretty/LQFP-64_10x10mm_P0.5mm.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_QFP.pretty/LQFP-64_10x10mm_P0.5mm.kicad_mod",
+      "sha256": "8c5089af35fda558013ffdf100c93266381a1cef7bab0a280b62db29e392d082",
+      "size_bytes": 12760
+    },
+    {
+      "footprint_id": "Package_SO:TSSOP-14_4.4x5mm_P0.65mm",
+      "official_library": "Package_SO",
+      "footprint_name": "TSSOP-14_4.4x5mm_P0.65mm",
+      "local_path": "official_kicad9.pretty/TSSOP-14_4.4x5mm_P0.65mm.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_SO.pretty/TSSOP-14_4.4x5mm_P0.65mm.kicad_mod",
+      "sha256": "62080c59452b1636e3cca9f28ff46273208d197b7d57aa89484c019238e3d892",
+      "size_bytes": 5245
+    },
+    {
+      "footprint_id": "Package_SO:TSSOP-16_4.4x5mm_P0.65mm",
+      "official_library": "Package_SO",
+      "footprint_name": "TSSOP-16_4.4x5mm_P0.65mm",
+      "local_path": "official_kicad9.pretty/TSSOP-16_4.4x5mm_P0.65mm.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_SO.pretty/TSSOP-16_4.4x5mm_P0.65mm.kicad_mod",
+      "sha256": "1f151f8092deec2e80886eced327e2e2fd5c877a20f5d578e3127699c4be2bd3",
+      "size_bytes": 5133
+    },
+    {
+      "footprint_id": "Package_SON:Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm_ThermalVias",
+      "official_library": "Package_SON",
+      "footprint_name": "Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm_ThermalVias",
+      "local_path": "official_kicad9.pretty/Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm_ThermalVias.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_SON.pretty/Texas_DSG0008A_WSON-8-1EP_2x2mm_P0.5mm_EP0.9x1.6mm_ThermalVias.kicad_mod",
+      "sha256": "efaa3ee249e2fec0acc27f5ba4849a3cc8c7c7593df8a7ca6d63a42333072939",
+      "size_bytes": 4791
+    },
+    {
+      "footprint_id": "Package_SON:USON-10_2.5x1.0mm_P0.5mm",
+      "official_library": "Package_SON",
+      "footprint_name": "USON-10_2.5x1.0mm_P0.5mm",
+      "local_path": "official_kicad9.pretty/USON-10_2.5x1.0mm_P0.5mm.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_SON.pretty/USON-10_2.5x1.0mm_P0.5mm.kicad_mod",
+      "sha256": "3eb2f599599d96d4f4428c99ce7cb24f8570da3f121f61fd7180d3bb8027d3e5",
+      "size_bytes": 5241
+    },
+    {
+      "footprint_id": "Package_SON:WSON-10-1EP_2x3mm_P0.5mm_EP0.84x2.4mm_ThermalVias",
+      "official_library": "Package_SON",
+      "footprint_name": "WSON-10-1EP_2x3mm_P0.5mm_EP0.84x2.4mm_ThermalVias",
+      "local_path": "official_kicad9.pretty/WSON-10-1EP_2x3mm_P0.5mm_EP0.84x2.4mm_ThermalVias.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_SON.pretty/WSON-10-1EP_2x3mm_P0.5mm_EP0.84x2.4mm_ThermalVias.kicad_mod",
+      "sha256": "5201f2c512d04e661dc2377f05f66c134d67fd24202fe3444a3947a229ea1276",
+      "size_bytes": 5465
+    },
+    {
+      "footprint_id": "Package_SON:WSON-8-1EP_8x6mm_P1.27mm_EP3.4x4.3mm",
+      "official_library": "Package_SON",
+      "footprint_name": "WSON-8-1EP_8x6mm_P1.27mm_EP3.4x4.3mm",
+      "local_path": "official_kicad9.pretty/WSON-8-1EP_8x6mm_P1.27mm_EP3.4x4.3mm.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_SON.pretty/WSON-8-1EP_8x6mm_P1.27mm_EP3.4x4.3mm.kicad_mod",
+      "sha256": "a888f26c65e55288525189572490cd736ff67d0c076943c41a8e3050d7594e9a",
+      "size_bytes": 5069
+    },
+    {
+      "footprint_id": "Package_TO_SOT_SMD:SOT-23-5",
+      "official_library": "Package_TO_SOT_SMD",
+      "footprint_name": "SOT-23-5",
+      "local_path": "official_kicad9.pretty/SOT-23-5.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_TO_SOT_SMD.pretty/SOT-23-5.kicad_mod",
+      "sha256": "2a5c9e030fb192cd2393b5f95872fe796deb29ae7570c83050e19f7b78ceea71",
+      "size_bytes": 4610
+    },
+    {
+      "footprint_id": "Package_TO_SOT_SMD:SOT-23-6",
+      "official_library": "Package_TO_SOT_SMD",
+      "footprint_name": "SOT-23-6",
+      "local_path": "official_kicad9.pretty/SOT-23-6.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_TO_SOT_SMD.pretty/SOT-23-6.kicad_mod",
+      "sha256": "84743605d3330f6c4825d699837b02d3db0b862006bc4e2d57ee55f55eec54a0",
+      "size_bytes": 4145
+    },
+    {
+      "footprint_id": "Package_TO_SOT_SMD:SOT-363_SC-70-6",
+      "official_library": "Package_TO_SOT_SMD",
+      "footprint_name": "SOT-363_SC-70-6",
+      "local_path": "official_kicad9.pretty/SOT-363_SC-70-6.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_TO_SOT_SMD.pretty/SOT-363_SC-70-6.kicad_mod",
+      "sha256": "055aeea8f28e97318b52c3c270a66c5f3adc20e2a5d75cdb9a6a84fd4e2ca440",
+      "size_bytes": 3810
+    },
+    {
+      "footprint_id": "Package_TO_SOT_SMD:Texas_DDF0008A_SOT-8_1.6x2.9mm_P0.65mm",
+      "official_library": "Package_TO_SOT_SMD",
+      "footprint_name": "Texas_DDF0008A_SOT-8_1.6x2.9mm_P0.65mm",
+      "local_path": "official_kicad9.pretty/Texas_DDF0008A_SOT-8_1.6x2.9mm_P0.65mm.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Package_TO_SOT_SMD.pretty/Texas_DDF0008A_SOT-8_1.6x2.9mm_P0.65mm.kicad_mod",
+      "sha256": "e2db1c6ff4cf7e0191f83599172a3e028ba63544964e5640b43b84b90d033f69",
+      "size_bytes": 4477
+    },
+    {
+      "footprint_id": "RF_GPS:ublox_MAX",
+      "official_library": "RF_GPS",
+      "footprint_name": "ublox_MAX",
+      "local_path": "official_kicad9.pretty/ublox_MAX.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/RF_GPS.pretty/ublox_MAX.kicad_mod",
+      "sha256": "42372a329a7c9c4dd245b4d74a824b62743ffc5ab370df6fd58b39e107fd1cd7",
+      "size_bytes": 7217
+    },
+    {
+      "footprint_id": "Resistor_SMD:R_0402_1005Metric",
+      "official_library": "Resistor_SMD",
+      "footprint_name": "R_0402_1005Metric",
+      "local_path": "official_kicad9.pretty/R_0402_1005Metric.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Resistor_SMD.pretty/R_0402_1005Metric.kicad_mod",
+      "sha256": "3d0936db48c6ab489699460947c0404419ffeb7b715a627460c54e101212ce02",
+      "size_bytes": 1767
+    },
+    {
+      "footprint_id": "Resistor_SMD:R_1206_3216Metric",
+      "official_library": "Resistor_SMD",
+      "footprint_name": "R_1206_3216Metric",
+      "local_path": "official_kicad9.pretty/R_1206_3216Metric.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/Resistor_SMD.pretty/R_1206_3216Metric.kicad_mod",
+      "sha256": "cb7734a40a336eea42fa813fbb36e45c6a16703ff3d5ae8eeb6ef0c1f3ce88f4",
+      "size_bytes": 1773
+    },
+    {
+      "footprint_id": "TestPoint:TestPoint_Keystone_5000-5004_Miniature",
+      "official_library": "TestPoint",
+      "footprint_name": "TestPoint_Keystone_5000-5004_Miniature",
+      "local_path": "official_kicad9.pretty/TestPoint_Keystone_5000-5004_Miniature.kicad_mod",
+      "container_path": "/usr/share/kicad/footprints/TestPoint.pretty/TestPoint_Keystone_5000-5004_Miniature.kicad_mod",
+      "sha256": "d7741a47274cd1d6e94831e19b223231a5e296fd9d2b81ec826cfa6f57abdf7c",
+      "size_bytes": 2356
+    }
+  ],
+  "custom_footprints": [
+    {
+      "footprint_id": "Custom_Phase4a:Rockchip_RK3588S_FCCSP-1253L_17x17mm_P0.4mm_VIPPO",
+      "local_path": "Custom_Phase4a.pretty/Rockchip_RK3588S_FCCSP-1253L_17x17mm_P0.4mm_VIPPO.kicad_mod",
+      "datasheet_basis": "RK3588S Datasheet Rev 1.1 Sec 2.4 exact 1,253 balls (sha256=349512664de053b23d5fd1c6c30e5bd2643107f2f4f7b8dfe29ae5ef32021e44)",
+      "sha256": "72e06f869702627cfa80651f454a4d9697bfe0e8f4fdf5b569fe10d7b2b42fe1",
+      "size_bytes": 171477
+    },
+    {
+      "footprint_id": "Custom_Phase4a:Murata_LBEE5HY1MW_LGA-72_7.9x7.3mm",
+      "local_path": "Custom_Phase4a.pretty/Murata_LBEE5HY1MW_LGA-72_7.9x7.3mm.kicad_mod",
+      "datasheet_basis": "Murata SP-HY1MW-N Sec 14 LGA-72 7.9x7.3mm",
+      "sha256": "5a65ee3b9bc61f04c2ba35d80cf427dc378086c5434d06b547f59677ffe9ec6d",
+      "size_bytes": 11000
+    },
+    {
+      "footprint_id": "Custom_Phase4a:MikroElektronika_mikroBUS_Click_45x28mm_2x8_P2.54mm",
+      "local_path": "Custom_Phase4a.pretty/MikroElektronika_mikroBUS_Click_45x28mm_2x8_P2.54mm.kicad_mod",
+      "datasheet_basis": "MikroElektronika mikroBUS specification 2x8 2.54mm PTH 25.4mm spacing",
+      "sha256": "918c3eee8ec8f5f7069fd6f7aebd3ae7ca1dcfa224fb3342579bd9ca28c566b1",
+      "size_bytes": 3857
+    },
+    {
+      "footprint_id": "Custom_Phase4a:XUNPU_SMN-303_NanoSIM_14.5x14.0mm",
+      "local_path": "Custom_Phase4a.pretty/XUNPU_SMN-303_NanoSIM_14.5x14.0mm.kicad_mod",
+      "datasheet_basis": "XUNPU SMN-303 Nano-SIM push-push land pattern",
+      "sha256": "46743da39aca2def865e65d9182cabd8e729db38be3529c6f1df94c3a529a364",
+      "size_bytes": 2976
+    },
+    {
+      "footprint_id": "Custom_Phase4a:M2_KeyB_3052",
+      "local_path": "Custom_Phase4a.pretty/M2_KeyB_3052.kicad_mod",
+      "datasheet_basis": "U4 and J_M2 combined. Key B 75 positions, 12-19 notch. Provisional socket and retention geometry.",
+      "sha256": "2733a9118d9b96de51523a4c68f9b82dcb3dabf94aae39ab8f5767c8eeab933a",
+      "size_bytes": 6199
+    },
+    {
+      "footprint_id": "Custom_Phase4a:TI_RYQ0021A",
+      "local_path": "Custom_Phase4a.pretty/TI_RYQ0021A.kicad_mod",
+      "datasheet_basis": "TPS552892 SLVSH28A p33 RYQ0021A rectangular land approximation",
+      "sha256": "73bf072f76a7a6ea543d8b7054bcdcce44f8513d5301766cc9ae0d7c6200ca6f",
+      "size_bytes": 2288
+    },
+    {
+      "footprint_id": "Custom_Phase4a:TI_RPS0012A",
+      "local_path": "Custom_Phase4a.pretty/TI_RPS0012A.kicad_mod",
+      "datasheet_basis": "TPS7A52 SBVS295A p35 RPS0012A simplified rectangular toes, verify corner extensions",
+      "sha256": "18555fa161c1f496c51a2289116e7815af31175fecc2fd053e169c93b28c1d5b",
+      "size_bytes": 1514
+    },
+    {
+      "footprint_id": "Custom_Phase4a:TI_RKS0020A",
+      "local_path": "Custom_Phase4a.pretty/TI_RKS0020A.kicad_mod",
+      "datasheet_basis": "TMUXHS4212 SLASEP7A RKS0020A land pattern, EP 21",
+      "sha256": "c80da2a4423a2c71bae251159defa8fd6c7b28953d3c2317c6755a8fe7ef23c8",
+      "size_bytes": 2301
+    },
+    {
+      "footprint_id": "Custom_Phase4a:DCU8",
+      "local_path": "Custom_Phase4a.pretty/DCU8.kicad_mod",
+      "datasheet_basis": "TI DCU VSSOP-8 nominal 0.5 mm pitch",
+      "sha256": "79a2e0940f488ba0daf8a47530823f6a9b8fbe60d821eb80669fc68ecdf4bc97",
+      "size_bytes": 1111
+    },
+    {
+      "footprint_id": "Custom_Phase4a:SOT23",
+      "local_path": "Custom_Phase4a.pretty/SOT23.kicad_mod",
+      "datasheet_basis": "SOT-23 G S D",
+      "sha256": "bc7fe894f24dc4519f12561cfe8a4726d225124bf3c4d54963089c9c32c635fe",
+      "size_bytes": 671
+    },
+    {
+      "footprint_id": "Custom_Phase4a:XO3225",
+      "local_path": "Custom_Phase4a.pretty/XO3225.kicad_mod",
+      "datasheet_basis": "Provisional oscillator OE GND OUT VDD",
+      "sha256": "b0a2d56c48b4379ad0efc3485501eefddbdc82d0dc4c8fe1e39136a425fe385c",
+      "size_bytes": 771
+    },
+    {
+      "footprint_id": "Custom_Phase4a:Chip0201",
+      "local_path": "Custom_Phase4a.pretty/Chip0201.kicad_mod",
+      "datasheet_basis": "Nominal Chip0201 lands, pending package approval",
+      "sha256": "49254cec30f062392c8108bcc80482ec01c9400a081f3acc35db9510afd6573a",
+      "size_bytes": 635
+    },
+    {
+      "footprint_id": "Custom_Phase4a:L10",
+      "local_path": "Custom_Phase4a.pretty/L10.kicad_mod",
+      "datasheet_basis": "Nominal L10 lands, pending package approval",
+      "sha256": "d58144dc99691f94ae94fb977cf931a2c445803c4118b989d38545ca9556df3e",
+      "size_bytes": 610
+    },
+    {
+      "footprint_id": "Custom_Phase4a:SOD323",
+      "local_path": "Custom_Phase4a.pretty/SOD323.kicad_mod",
+      "datasheet_basis": "Nominal SOD323 lands, pending package approval",
+      "sha256": "92029cc69f8f80577750c58e53ba24f66891b92dab3b22362201e2e9431ae28b",
+      "size_bytes": 619
+    },
+    {
+      "footprint_id": "Custom_Phase4a:TVS",
+      "local_path": "Custom_Phase4a.pretty/TVS.kicad_mod",
+      "datasheet_basis": "Nominal TVS lands, pending package approval",
+      "sha256": "a96a49f744af555d4c99070c2ed5a4aabc68d999aba155af145e4e0a437b2b42",
+      "size_bytes": 612
+    },
+    {
+      "footprint_id": "Custom_Phase4a:Debug4",
+      "local_path": "Custom_Phase4a.pretty/Debug4.kicad_mod",
+      "datasheet_basis": "1.27 mm service header contact row, provisional",
+      "sha256": "2c41c23d737db107ba304205b35e0127d586378ed1c0bf43789d2302649ed298",
+      "size_bytes": 787
+    },
+    {
+      "footprint_id": "Custom_Phase4a:Debug9",
+      "local_path": "Custom_Phase4a.pretty/Debug9.kicad_mod",
+      "datasheet_basis": "1.27 mm service header contact row, provisional",
+      "sha256": "605f398d5423ba9122b4a48f8b32b9f409c913256c219bb053f55a7638d11368",
+      "size_bytes": 1184
+    },
+    {
+      "footprint_id": "Custom_Phase4a:SMA_GCPW",
+      "local_path": "Custom_Phase4a.pretty/SMA_GCPW.kicad_mod",
+      "datasheet_basis": "SMA_BAT_Wireless_BWSMA-KWE-Z001, FU-011 Rev B launch",
+      "sha256": "04a941668c9c35527cb7e222f32f09a32c372468996f0c1773494383266ae17c",
+      "size_bytes": 8891
+    }
+  ]
+}

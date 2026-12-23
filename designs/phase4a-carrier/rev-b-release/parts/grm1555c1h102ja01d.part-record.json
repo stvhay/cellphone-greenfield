@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "GRM1555C1H102JA01D",
+  "manufacturer": "murata",
+  "category": "Capacitors",
+  "package": {
+    "name": "0402"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "945d4aa76e2eeed96a9ea7ec41b8bdb8b8e46097174a61d33bf11697752741c3",
+    "fetched_at_utc": "2026-10-15T08:40:23Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C76947",
+      "in_stock_qty": 968789,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0098
+        }
+      ]
+    }
+  ]
+}

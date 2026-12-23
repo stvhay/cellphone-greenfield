@@ -1,0 +1,55 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TMUX1574PWR",
+  "manufacturer": "Texas Instruments",
+  "category": "Signal Switches / Multiplexers",
+  "package": {
+    "name": "TSSOP-16",
+    "mounting": "smd",
+    "pin_count": 16,
+    "pitch_mm": 0.65,
+    "body_mm": [
+      5.0,
+      4.4,
+      1.2
+    ]
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C2673443",
+      "in_stock_qty": 981,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.4508
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "a0d5b34235cfe7f974a35d069efd3f1e54e1764bcdc6a10d0208303eb8c0799a",
+    "fetched_at_utc": "2026-11-16T21:11:54Z"
+  },
+  "description": "-40℃~+125℃ 1.5V~5.5V 2:1 2GHz 2Ω 3.5pC 35ns 4 7.5pF 95ns 95ps Bidirectional analog channel、Fault protection、Power-off isolation、Fail-safe disconnect TSSOP-16 Analog Switches, Multiplexers ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://www.ti.com/lit/ds/symlink/tmux1574.pdf"
+  }
+}
