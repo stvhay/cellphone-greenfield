@@ -18,14 +18,19 @@ DIELECTRICS = ((.065, 4.1), (.175, 4.4), (.215, 4.3), (.380, 4.4),
 LOSS_TAN = .02
 WIDTH, GAP = .120, .150
 HALF, SLOT_EDGE = WIDTH / 2, WIDTH / 2 + GAP
-PAD_HALF, PIN_RADIUS = 1.15, .70
+PIN_RADIUS = .70
+TOP_PAD_RADIUS, BOTTOM_PAD_RADIUS = .95, .90
 GROUND_PIN_OFFSET, GROUND_PAD_RADIUS = 2.55, 1.10
-ANTIPAD_RADIUS = 1.90
+ANTIPAD_RADIUS = 2.42
+L1_RELIEF_RADIUS = 1.50
+MIN_CLEARANCE = .075
+TAPER_ROOT_X, TAPER_ROOT_HALF = .82, .42
+MATCH_START, MATCH_STOP, MATCH_HALF = 1.17, 2.15, .27
+TRACE_START, BOARD_END = 2.65, 16.
 VIA_DRILL, VIA_PAD = .20, .40
 VIA_WALL = .025
 VIA_BARREL_RADIUS = (VIA_DRILL + VIA_WALL) / 2
 VIA_Y, VIA_PITCH = .53, .75
-TRACE_START, BOARD_END = 1.70, 16.
 BOARD_START, BOARD_HALF = -5.5, 5.
 BOX_MIN = (-8., -8., -10.)
 BOX_MAX = (BOARD_END, 8., 5.)
@@ -42,9 +47,18 @@ COAX_B = PIN_RADIUS * math.exp(REFERENCE_OHM * math.sqrt(COAX_ER) / 60)
 COAX_SHELL = COAX_B + .30
 # End the stitching before the port so its feed and probes see a uniform lead.
 VIA_X = tuple(3.5 + i * VIA_PITCH for i in range(6))
-GEOMETRY_ASSUMPTIONS = ("ADR 0008 and frozen KiCad nominal stack; idealized SMA coax and through-hole pins; "
-                        "assumed coupon taper, stitching and plane antipad; zero-thickness planar PEC foils, "
-                        "lossy FR4 at nominal dielectric thicknesses, solder masks omitted")
+GEOMETRY_ASSUMPTIONS = (
+    "ADR 0008 and frozen KiCad nominal stack. Idealized BWSMA-KWE-Z001 coax and through-hole pins. "
+    f"Signal land radii {TOP_PAD_RADIUS:.2f} mm on L1 and {BOTTOM_PAD_RADIUS:.2f} mm on L8, "
+    f"with excess L8 copper removed and no internal signal lands. Radius {ANTIPAD_RADIUS:.2f} mm "
+    f"on the L2/L5/L7/L8 antipads and {L1_RELIEF_RADIUS:.2f} mm on the L1 coplanar relief. "
+    f"The L1 taper starts at x={TAPER_ROOT_X:.2f} mm at {2 * TAPER_ROOT_HALF:.2f} mm wide, "
+    f"holds {2 * MATCH_HALF:.2f} mm width from x={MATCH_START:.2f} to {MATCH_STOP:.2f} mm, "
+    f"then narrows to {WIDTH:.3f} mm at x={TRACE_START:.2f} mm. The slots track the transition "
+    f"at a transverse {GAP:.3f} mm gap outside the L1 relief. "
+    "The final J10/J11 footprint and plane cutouts must match the coupon. "
+    "Zero-thickness planar PEC foils, lossy FR4 at nominal dielectric thicknesses, solder masks omitted."
+)
 
 
 def stack():
@@ -68,21 +82,32 @@ def geometry(pcb):
     dielectrics = tuple(tuple(map(float, row)) for row in re.findall(
         r'\(thickness ([\d.]+)\) \(material "FR4"\) \(epsilon_r ([\d.]+)\) \(loss_tangent ([\d.]+)\)', block))
     copper, _ = stack()
-    clearance = ANTIPAD_RADIUS - math.hypot(PAD_HALF, PAD_HALF)
     ground_pin_inner = math.hypot(GROUND_PIN_OFFSET, GROUND_PIN_OFFSET) - GROUND_PAD_RADIUS
+    top_launch_radius = max(TOP_PAD_RADIUS, math.hypot(MATCH_START, MATCH_HALF))
+    slot_slope = (MATCH_HALF - HALF) / (TRACE_START - MATCH_STOP)
+    clearance = min(L1_RELIEF_RADIUS - top_launch_radius,
+                    ANTIPAD_RADIUS - max(top_launch_radius, BOTTOM_PAD_RADIUS),
+                    ground_pin_inner - ANTIPAD_RADIUS, GAP / math.hypot(1, slot_slope))
     checks = {
         "frozen stack parity": (coppers == (COPPER,) * 8 and masks == (MASK,) * 2 and
                                 dielectrics == tuple((*layer, LOSS_TAN) for layer in DIELECTRICS)),
         "1.60 mm finished thickness": math.isclose(-copper[-1][1] + 2 * MASK, 1.6),
-        "DRC trace/space": min(WIDTH, GAP, clearance) >= .075,
-        "launch/taper": (PIN_RADIUS < PAD_HALF < TRACE_START < VIA_X[0] < VIA_X[-1]
-                         and VIA_X[-1] + VIA_PAD / 2 < GCPW_PORT_STOP < BOARD_END
-                         and math.hypot(TRACE_START, HALF) < ANTIPAD_RADIUS),
-        "ground pins and shell": ANTIPAD_RADIUS < COAX_B < ground_pin_inner < COAX_SHELL,
+        "DRC trace/space": min(WIDTH, GAP, clearance) >= MIN_CLEARANCE,
+        "annular lands": TOP_PAD_RADIUS >= PIN_RADIUS + .25 and BOTTOM_PAD_RADIUS >= PIN_RADIUS + .20,
+        "launch/taper": (math.hypot(TAPER_ROOT_X, TAPER_ROOT_HALF) <= TOP_PAD_RADIUS
+                         and HALF < MATCH_HALF < TAPER_ROOT_HALF
+                         and 0 < TAPER_ROOT_X < TOP_PAD_RADIUS < MATCH_START < MATCH_STOP < TRACE_START
+                         and L1_RELIEF_RADIUS <= ANTIPAD_RADIUS
+                         and math.hypot(MATCH_STOP, MATCH_HALF) < ANTIPAD_RADIUS
+                         and max(TRACE_START, ANTIPAD_RADIUS) < VIA_X[0] < VIA_X[-1]
+                         and VIA_X[-1] + VIA_PAD / 2 < GCPW_PORT_STOP < BOARD_END),
+        "ground pins and shell": (COAX_B <= ANTIPAD_RADIUS <= ground_pin_inner - MIN_CLEARANCE
+                                  and ground_pin_inner < COAX_SHELL),
         "coax and board fit": (GROUND_PIN_OFFSET + GROUND_PAD_RADIUS < min(-BOARD_START, BOARD_HALF)
                                and BOX_MIN[2] < copper[-1][1] - 5),
         "via annulus and slot": (VIA_DRILL == .20 and VIA_PAD == .40 and
-                                SLOT_EDGE < VIA_Y - VIA_PAD / 2 and VIA_PITCH > VIA_PAD),
+                                VIA_Y - VIA_PAD / 2 - SLOT_EDGE >= MIN_CLEARANCE
+                                and VIA_PITCH - VIA_PAD >= MIN_CLEARANCE),
         "frequency grid": (F_MIN, F_MAX, POINTS) == (700_000_000, 6_000_000_000, 531),
     }
     failures = [name for name, ok in checks.items() if not ok]
@@ -104,13 +129,14 @@ def mesh_lines(z):
     def span(start, stop, cells):
         return [start + i * (stop - start) / cells for i in range(cells + 1)]
 
-    # Place x lines through the plated barrel walls, leaving the port lead uniform.
+    # Keep the graded launch mesh fixed across geometry sweeps. Place x lines
+    # through the stitching barrel walls and leave the port lead uniform.
     via_x = [line for x in VIA_X for line in
              (x - VIA_BARREL_RADIUS, x + VIA_BARREL_RADIUS, x + VIA_PITCH / 2)]
     x = [*span(BOX_MIN[0], BOARD_START, PML_CELLS), *span(BOARD_START, -3., 9),
-         *span(-3., -PAD_HALF, 9), *span(-PAD_HALF, -PIN_RADIUS, 2),
-         *span(-PIN_RADIUS, PIN_RADIUS, 8), *span(PIN_RADIUS, PAD_HALF, 2),
-         *span(PAD_HALF, TRACE_START, 3), *span(TRACE_START, 3., 7),
+         *span(-3., -1.15, 9), *span(-1.15, -PIN_RADIUS, 2),
+         *span(-PIN_RADIUS, PIN_RADIUS, 8), *span(PIN_RADIUS, 1.15, 2),
+         *span(1.15, 1.70, 3), *span(1.70, 3., 7),
          3.18, *via_x, GCPW_PORT_STOP, 8.30, 8.65,
          *span(9., BOARD_END, 14)]
 
@@ -202,6 +228,11 @@ def simulate(work, source_port, z, lines):
         prop.AddLinPoly([x + radius * np.cos(circle), y + radius * np.sin(circle)],
                         "z", height, 0., priority=priority)
 
+    def launch_polygon(prop, xs, half_widths, priority):
+        prop.AddLinPoly([(*xs, *reversed(xs)),
+                         (*(-value for value in half_widths), *reversed(half_widths))],
+                        "z", z[0], 0., priority=priority)
+
     # Conductivity represents the specified loss tangent at band center.
     laminates = []
     for i, (_, dk) in enumerate(DIELECTRICS):
@@ -217,13 +248,14 @@ def simulate(work, source_port, z, lines):
                                   (PIN_RADIUS + COAX_B) / 2, COAX_B - PIN_RADIUS, priority=4)
 
     # L2/L7 ground, L5 power proxy, and back ground. L3/L4/L6 signal
-    # layers have no local traces in this coupon. Keep the PTH clear on each plane.
+    # layers have no local traces in this coupon. Keep the PTH clear on each plane
+    # and keep the L8 ground out of the coax aperture.
     for index in (1, 4, 6, 7):
         board_box(metal, z[index], z[index], 5)
         disk(air if index == 7 else laminates[index - 1], 0., 0., z[index], ANTIPAD_RADIUS, 6)
-    # Rectangular pad dimensions and pin locations follow the reference footprint.
-    for height in (z[0], board_bottom):
-        box(metal, -PAD_HALF, PAD_HALF, -PAD_HALF, PAD_HALF, height, height, 10)
+    # Keep annular solder lands at the two exterior surfaces only.
+    disk(metal, 0., 0., z[0], TOP_PAD_RADIUS, 10)
+    disk(metal, 0., 0., board_bottom, BOTTOM_PAD_RADIUS, 10)
     cylinder(metal, 0., 0., board_bottom, 0., PIN_RADIUS, 10)
     for x in (-GROUND_PIN_OFFSET, GROUND_PIN_OFFSET):
         for y in (-GROUND_PIN_OFFSET, GROUND_PIN_OFFSET):
@@ -231,19 +263,14 @@ def simulate(work, source_port, z, lines):
             disk(laminates[3], x, y, z[4], PIN_RADIUS + .25, 6)
             disk(metal, x, y, z[0], GROUND_PAD_RADIUS, 5)
 
-    # Narrow to the uniform trace within the L2 antipad. A broad taper over
-    # the shallow L2 plane adds shunt capacitance at the launch.
-    metal.AddLinPoly([[PAD_HALF, TRACE_START, TRACE_START, PAD_HALF],
-                      [-PAD_HALF, -HALF, HALF, PAD_HALF]], "z", z[0], 0., priority=10)
-    # AddMSLPort continues this strip to BOARD_END in the same plane.
-    box(metal, TRACE_START, GCPW_PORT_STOP, -HALF, HALF, z[0], z[0], 10)
-    for sign in (-1, 1):
-        metal.AddLinPoly([[BOARD_START, PAD_HALF, TRACE_START, BOARD_END, BOARD_END, BOARD_START],
-                          [sign*y for y in (PAD_HALF + GAP, PAD_HALF + GAP, SLOT_EDGE, SLOT_EDGE,
-                                            BOARD_HALF, BOARD_HALF)]],
-                         "z", z[0], 0., priority=5)
-    box(metal, BOARD_START, -ANTIPAD_RADIUS, -(PAD_HALF + GAP), PAD_HALF + GAP, z[0], z[0], 5)
-    disk(air, 0., 0., z[0], ANTIPAD_RADIUS, 6)
+    # The wider section reduces the impedance of the coplanar line over the
+    # L2 void. Taper back to the uniform GCPW as the L2 reference resumes.
+    launch_polygon(metal, (TAPER_ROOT_X, MATCH_START, MATCH_STOP, TRACE_START, GCPW_PORT_STOP),
+                   (TAPER_ROOT_HALF, MATCH_HALF, MATCH_HALF, HALF, HALF), 10)
+    board_box(metal, z[0], z[0], 5)
+    launch_polygon(air, (0., MATCH_START, MATCH_STOP, TRACE_START, BOARD_END),
+                   (MATCH_HALF + GAP, MATCH_HALF + GAP, MATCH_HALF + GAP, SLOT_EDGE, SLOT_EDGE), 6)
+    disk(air, 0., 0., z[0], L1_RELIEF_RADIUS, 6)
     for x in VIA_X:
         for y in (-VIA_Y, VIA_Y):
             # The annular lands are within the coplanar and plane ground sheets.
