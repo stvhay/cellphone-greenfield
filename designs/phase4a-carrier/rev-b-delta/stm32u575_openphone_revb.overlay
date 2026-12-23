@@ -1,5 +1,5 @@
 /* Generated deterministically by fw-hil-mcp */
-/* board-id: openphone-v1-phase4a-carrier-revb | source-sha256: 2404f37488262860970a5da859828b45ff788ad5541a4c5ae67c84036684fed5 */
+/* board-id: openphone-v1-phase4a-carrier-revb | source-sha256: 342d137e36ee84ee280f41f218330239145336134025ef84a3d60bf6986bb8d6 */
 
 / {
 	openphone_ec_killswitches {
@@ -383,7 +383,7 @@
 
 	openphone_ec_telemetry {
 		compatible = "openphone,ec-telemetry";
-		openphone,source-sha256 = "2404f37488262860970a5da859828b45ff788ad5541a4c5ae67c84036684fed5";
+		openphone,source-sha256 = "342d137e36ee84ee280f41f218330239145336134025ef84a3d60bf6986bb8d6";
 		openphone,rot-measured-boot = <1>;
 	};
 };
