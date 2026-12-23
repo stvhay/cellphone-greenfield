@@ -14,12 +14,12 @@
       "r_shunt_mohm": 2.0,
       "leg_pre": {
         "net": "VSYS_NVDC_PRE",
-        "r_mohm": 2.883,
+        "r_mohm": 3.099,
         "span_mm": 9.938,
         "zone_layers": [
           "B.Cu"
         ],
-        "mesh_cells": 1333,
+        "mesh_cells": 1447,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 10,
           "F.Cu<->In1.Cu": 2,
@@ -29,12 +29,12 @@
       },
       "leg_post": {
         "net": "VSYS_NVDC",
-        "r_mohm": 2.886,
+        "r_mohm": 4.528,
         "span_mm": 44.983,
         "zone_layers": [
           "In5.Cu"
         ],
-        "mesh_cells": 3661,
+        "mesh_cells": 8600,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 4,
           "F.Cu<->In1.Cu": 22,
@@ -42,10 +42,10 @@
         }
       },
       "r_gnd_return_mohm": 0.667,
-      "r_pcb_total_mohm": 6.436,
-      "r_total_incl_shunt_mohm": 8.436,
-      "v_drop_mv": 60.74,
-      "v_drop_pct": 1.598,
+      "r_pcb_total_mohm": 8.294,
+      "r_total_incl_shunt_mohm": 10.294,
+      "v_drop_mv": 74.12,
+      "v_drop_pct": 1.95,
       "pass": true
     },
     {
@@ -73,12 +73,12 @@
       },
       "leg_post": {
         "net": "VCC_BB_3V7",
-        "r_mohm": 1.631,
+        "r_mohm": 1.97,
         "span_mm": 19.117,
         "zone_layers": [
           "In5.Cu"
         ],
-        "mesh_cells": 2514,
+        "mesh_cells": 3388,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 4,
           "F.Cu<->In1.Cu": 19,
@@ -86,10 +86,10 @@
         }
       },
       "r_gnd_return_mohm": 0.278,
-      "r_pcb_total_mohm": 3.599,
-      "r_total_incl_shunt_mohm": 5.599,
-      "v_drop_mv": 22.4,
-      "v_drop_pct": 0.591,
+      "r_pcb_total_mohm": 3.938,
+      "r_total_incl_shunt_mohm": 5.938,
+      "v_drop_mv": 23.75,
+      "v_drop_pct": 0.627,
       "pass": true
     },
     {
@@ -102,12 +102,12 @@
       "r_shunt_mohm": 2.0,
       "leg_pre": {
         "net": "VDD_CPU_BIG_0V85_PRE",
-        "r_mohm": 1.872,
+        "r_mohm": 1.994,
         "span_mm": 12.263,
         "zone_layers": [
           "B.Cu"
         ],
-        "mesh_cells": 1176,
+        "mesh_cells": 1155,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 16,
           "F.Cu<->In1.Cu": 2
@@ -115,13 +115,13 @@
       },
       "leg_post": {
         "net": "VDD_CPU_BIG_0V85",
-        "r_mohm": 1.068,
+        "r_mohm": 1.478,
         "span_mm": 20.102,
         "zone_layers": [
           "B.Cu",
           "In5.Cu"
         ],
-        "mesh_cells": 2638,
+        "mesh_cells": 4138,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 8,
           "F.Cu<->In1.Cu": 6,
@@ -130,10 +130,10 @@
         }
       },
       "r_gnd_return_mohm": 0.393,
-      "r_pcb_total_mohm": 3.333,
-      "r_total_incl_shunt_mohm": 5.333,
-      "v_drop_mv": 16.0,
-      "v_drop_pct": 1.882,
+      "r_pcb_total_mohm": 3.865,
+      "r_total_incl_shunt_mohm": 5.865,
+      "v_drop_mv": 17.59,
+      "v_drop_pct": 2.07,
       "pass": true
     },
     {
@@ -146,13 +146,13 @@
       "r_shunt_mohm": 2.0,
       "leg_pre": {
         "net": "VDD_LOGIC_0V75_PRE",
-        "r_mohm": 1.158,
+        "r_mohm": 1.308,
         "span_mm": 5.81,
         "zone_layers": [
           "B.Cu",
           "In5.Cu"
         ],
-        "mesh_cells": 473,
+        "mesh_cells": 458,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 15,
           "F.Cu<->In1.Cu": 2
@@ -160,13 +160,13 @@
       },
       "leg_post": {
         "net": "VDD_LOGIC_0V75",
-        "r_mohm": 1.362,
+        "r_mohm": 2.002,
         "span_mm": 18.363,
         "zone_layers": [
           "B.Cu",
           "In5.Cu"
         ],
-        "mesh_cells": 2204,
+        "mesh_cells": 2347,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 6,
           "F.Cu<->In1.Cu": 7,
@@ -175,10 +175,10 @@
         }
       },
       "r_gnd_return_mohm": 0.294,
-      "r_pcb_total_mohm": 2.814,
-      "r_total_incl_shunt_mohm": 4.814,
-      "v_drop_mv": 14.44,
-      "v_drop_pct": 1.926,
+      "r_pcb_total_mohm": 3.604,
+      "r_total_incl_shunt_mohm": 5.604,
+      "v_drop_mv": 16.81,
+      "v_drop_pct": 2.242,
       "pass": true
     }
   ],
@@ -297,7 +297,7 @@
     }
   ],
   "all_pass": true,
-  "zone_geometry": "Offline estimate from unfilled zone outlines. Excludes antipads and fill clearances.",
+  "zone_geometry": "KiCad filled polygons",
   "project": "openphone-v1-phase4a-revb",
-  "source_pcb_sha256": "fd30c1dbcd74a259d864732ea0421989dff1212111f422932e0fc74a8a3dfb9c"
+  "source_pcb_sha256": "0e2a4cea1aa506ac09e67144793992768f95a7cbabf7f2c60a786e7b3bb892fb"
 }
