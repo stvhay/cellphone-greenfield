@@ -2,7 +2,7 @@
 
 Open-hardware Linux smartphone designed with AI agents and deterministic engineering verifiers — five physical kill switches, a repairable chassis, and a published firmware blob list. Every schematic, PCB drawing, BOM, and brief below can be reviewed right in your browser with **no software installed**.
 
-> **Current Stage: Gate 1 — Rev B Pre-Order Campaign (`M1` Done, `M2` Active, `ADR 0009` + `ADR 0010` 5G M.2 Key-B USB 3.0).** Milestone **`M1` is complete** (`cellphone-sw-builder:v0.1.0`, Rev B silicon/BSDL & 5G M.2 Key-B USB 3.0 locks, and live `dtc`/`west build`/`Renode`/`veritysetup`/QEMU runtime proofs merged to `main`). **`M2` is now active** (verifier hardening, Rev B Stage A/BOM, KiCad 9 `8L 1+N+1` HDI copper, live `openEMS` GCPW, and `rev-b-release/`); `M3`–`M6` queued. The frozen **`Rev A.2`** `8L 1+N+1` HDI Gate 1 review pack stays browsable below; blind human EE sign-off (`#1–#5, #9`) and Leadership Go/No-Go remain **OPEN**. **Zero hardware purchase orders have been placed.**
+> **Current Stage: Gate 1 — Rev B Pre-Order Campaign (`M1` & `M2` Done, Paused Before `M3`, `ADR 0009` + `ADR 0010` 5G M.2 Key-B USB 3.0).** Milestones **`M1` and `M2` are complete**: `cellphone-sw-builder:v0.1.0`, Rev B silicon/BSDL & 5G M.2 Key-B USB 3.0 locks, live `dtc`/`west build`/`Renode`/`veritysetup`/QEMU runtime proofs, hardened Rust verifiers, pinned `uv` scientific environment, Rev B Stage A/BOM, `8L 1+N+1` HDI KiCad `9.0.9` (`0/0/0/0` ERC/DRC/unconnected/parity) with datasheet-exact 69-pin `RK806S-5` PMIC and `U57` `1.2 V` LDO, `22/22` rails, `32/32` 2D field-solved diff pairs, live `ngspice 42` (`3/3`) + `openEMS 0.37.0` (`-20.45 dB S11` / `48.41–48.46 Ω Z0`), independent `numpy`/`scipy` copper physics auditor (`88/88` self-tests), and bound `rev-b-release/` (`$542.50/board` @ qty-5). **Paused before `M3`** (Rev B Gate 1 review pack) awaiting go-ahead; `M4`–`M6` remain queued. **Rev B remains blocked for fabrication** pending `M3`, `FU-023` live quoting, thermal/bench qualification, blind human EE sign-off (`#1–#5, #9`), and Leadership Go/No-Go. The frozen **`Rev A.2`** archive below is **do-not-order** reference only. **Zero hardware purchase orders have been placed.**
 
 <table>
   <tr>
@@ -21,9 +21,9 @@ Open-hardware Linux smartphone designed with AI agents and deterministic enginee
 
 - **Five physical kill switches (`SW1`–`SW5`):** Hardware slide switches cut power and isolate data lines for cellular, Wi-Fi/BT, microphone, camera, and GNSS (engineered for `<= 50 µA` off-state leakage; bench-verified in Phase 5).
 - **Open silicon & mainline software targets:** `RK3588S` AP (`8 GB` `2× 4 GB` LPDDR4X on the Phase 4a bench carrier; `16 GB` EVT1 target), `STM32U575` Zephyr EC, **Rev B `M.2 Key-B 3052` + zero-DMA `USB 3.0` (`5 Gbps`)** supporting `RM520N-GL` Sub-6 5G / `RM255C-GL` 5G RedCap and future 2027–2028 Rel-19 Sub-6 modules ([ADR 0010](docs/adr/0010-5g-m2-key-b-usb3-and-rel19-upgrade-path.md); frozen Rev A.2 archive uses `EG25-G` LTE), and staged `MIKROE-6559` → bare `TROPIC01` / OpenTitan RoT — targeting mainline Linux, U-Boot, open TF-A, Mesa `panthor`, and `rocket` (first boot in Phase 5).
-- **Published 4-blob disclosure:** One boot-only `B1` DDR init blob and three isolated `B2` peripheral/GPU blobs (`rk3588_ddr_*`, `mali_csffw.bin`, `eg25g_mdm9207_modem_fw`, `brcmfmac43455-sdio.bin`), policy-checked by `sec-arch-mcp`.
+- **Published 4-blob disclosure:** One boot-only `B1` DDR init blob and three isolated `B2` peripheral/GPU blobs (`rk3588_ddr_*`, `mali_csffw.bin`, `RM520N-GL` factory modem firmware on Rev B `ADR 0010` / `eg25g_mdm9207_modem_fw` in the frozen Rev A.2 archive, and `brcmfmac43455-sdio.bin`), all four persisted and policy-checked by `sec-arch-mcp`/`phone-orch`.
 - **Repairable chassis:** Four captive Torx screws open the removable rear cover to expose a user-replaceable `>= 4,500 mAh` battery bay; schemas, designs, and verifiers are `Apache-2.0`.
-- **Pre-fab digital proof:** KiCad 9 ERC/DRC `0/0`, 2D finite-difference DC-IR drop solver (`2.34%` max `<= 3.0%`), layer-aware copper BFS ESD check (`9/9`), `6/6` native Rust verifiers, and remote `ngspice` / `ElmerSolver` / `QEMU`+`Renode` smoke proofs.
+- **Pre-fab digital proof:** Rev B `M2` KiCad `9.0.9` ERC/DRC/unconnected/parity `0/0/0/0`, filled-plane DC-IR (`RS1–RS4` `5.23 / 4.07 / 4.15 / 3.40 mΩ`), `22/22` power rails & `32/32` 2D Laplace field-solved diff pairs (`0` copper audit findings, `88/88` self-tests), `57` ICs / `941` connected pins audited, layer-aware copper BFS ESD check (`9/9`), `6/6` native Rust verifiers (`0` L1 errors), live `ngspice 42` (`3/3`), `openEMS 0.37.0` (`-20.45 dB S11`, `48.41–48.46 Ω Z0`), `ElmerSolver`, and `dtc`/`west build`/`Renode`/`veritysetup`/`QEMU` runtime proofs.
 
 ## Review the Work (No Software Required)
 
@@ -45,7 +45,7 @@ Open-hardware Linux smartphone designed with AI agents and deterministic enginee
 
 ![OpenPhone v1 Program Sequence and Approval Gates](designs/phase4a-carrier/gate1-review-pack/leadership-pack/charts/program-phase-gate-timeline.svg)
 
-**Pre-Order Campaign Status (`M1`–`M6`):** `M1` **Done** ([Silicon/BSDL Audit](designs/phase4a-carrier/rev-b-delta/SILICON-BSDL-AUDIT.md), [Runtime Proofs](designs/phase4a-carrier/rev-b-delta/m1-runtime-proofs.json), [ADR 0010](docs/adr/0010-5g-m2-key-b-usb3-and-rel19-upgrade-path.md)) · **`M2` Active** (verifiers, Stage A/BOM, Rev B HDI KiCad & `openEMS`) · `M3`–`M6` Queued — see [Campaign Plan](docs/plans/2026-12-22-revb-preorder-hw-sw-campaign-plan.md). Full milestones, Gate 1/2 exit criteria, and effort estimates live in [ROADMAP.md](ROADMAP.md).
+**Pre-Order Campaign Status (`M1`–`M6`):** `M1` **Done** ([Silicon/BSDL Audit](designs/phase4a-carrier/rev-b-delta/SILICON-BSDL-AUDIT.md), [Runtime Proofs](designs/phase4a-carrier/rev-b-delta/m1-runtime-proofs.json), [ADR 0010](docs/adr/0010-5g-m2-key-b-usb3-and-rel19-upgrade-path.md)) · `M2` **Done** ([Rev B M2 Release Report](designs/phase4a-carrier/rev-b-release/SLICE-M2-REVB-REPORT.md), [Copper Physics Auditor](scripts/audit_revb_copper_physics.py), [Rev B BOM](designs/phase4a-carrier/rev-b-release/bom-revb.yaml)) · **`M3` Queued (Paused)** · `M4`–`M6` Queued — see [Campaign Plan](docs/plans/2026-12-22-revb-preorder-hw-sw-campaign-plan.md). Full milestones, Gate 1/2 exit criteria, and effort estimates live in [ROADMAP.md](ROADMAP.md).
 
 ---
 
@@ -77,15 +77,18 @@ Open-hardware Linux smartphone designed with AI agents and deterministic enginee
 <details>
 <summary><strong>Developers &amp; Local Verification (CLI, Make Targets &amp; Rust Verifiers)</strong></summary>
 
-No third-party Python packages are required to run the schema and Gate 1 checks (`pdftotext` is used for PDF text verification):
+No third-party Python packages are required to run the schema and Gate 1 checks (`pdftotext` is used for PDF text verification). Rev B copper physics and release verification use the pinned `uv` environment (`make venv`):
 
 ```sh
-make check                # Draft 2020-12 schemas, fixtures, parity & repo hygiene
-make phase4a-gate1-check  # Verify Gate 1 SHA-256 manifest, parity, sign-offs & deep hygiene
-make test-tools           # cargo fmt/clippy/test over 8 Rust crates + 7 Python oracles
+make venv                      # uv sync --frozen (scientific/EDA venv for Rev B physics checks)
+make check                     # Draft 2020-12 schemas, fixtures, parity & repo hygiene
+make phase4a-revb-check        # Rev B Stage A, KiCad offline, 88 copper self-tests & solver dry-run
+make phase4a-revb-release-check # Verify bound Rev B release manifests, BOM/CPL, copper & verifiers
+make phase4a-gate1-check       # Verify Gate 1 SHA-256 manifest, parity, sign-offs & deep hygiene
+make test-tools                # cargo fmt/clippy/test over 8 Rust crates + 7 Python oracles
 ```
 
-Full sibling ecosystem status, all 29 `Makefile` targets, scripts, schemas, Rust workspace crates, and ADR summaries live in **[docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md)** and [AGENTS.md](AGENTS.md).
+Full sibling ecosystem status, all `Makefile` targets, scripts, schemas, Rust workspace crates, and ADR summaries live in **[docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md)** and [AGENTS.md](AGENTS.md).
 
 </details>
 
