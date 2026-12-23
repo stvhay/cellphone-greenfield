@@ -1,6 +1,9 @@
-.PHONY: check validate hygiene hygiene-self-test cad test-tools phase3-dry-run phase4a-check phase4a-bom-check phase4a-plates phase4a-plates-offline phase4a-plates-self-test phase4a-stage-a-check phase4a-kicad-check phase4a-kicad-self-test phase4a-kicad-remote phase4a-release-check phase4a-release-self-test phase4a-gate1-check phase4a-gate1-self-test prefab-sw-check phase4a-smoke-remote audit audit-remote audit-json smoke-remote rf-smoke-remote thermal-smoke-remote ee-smoke-remote fw-smoke-remote
+.PHONY: venv check validate hygiene hygiene-self-test cad test-tools phase3-dry-run phase4a-check phase4a-bom-check phase4a-plates phase4a-plates-offline phase4a-plates-self-test phase4a-stage-a-check phase4a-kicad-check phase4a-kicad-self-test phase4a-kicad-remote phase4a-release-check phase4a-release-self-test phase4a-gate1-check phase4a-gate1-self-test prefab-sw-check phase4a-smoke-remote audit audit-remote audit-json smoke-remote rf-smoke-remote thermal-smoke-remote ee-smoke-remote fw-smoke-remote
 
 CARGO_RUN := $(shell if command -v rustc >/dev/null 2>&1; then echo "cargo"; else echo "nix develop --command cargo"; fi)
+
+venv:
+	uv sync --frozen
 
 check: validate hygiene
 	python3 scripts/audit_tooling.py --summary
