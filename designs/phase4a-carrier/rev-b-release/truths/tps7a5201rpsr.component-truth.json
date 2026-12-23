@@ -1,0 +1,239 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TPS7A5201RPSR",
+  "manufacturer": "Texas Instruments",
+  "role": "pmic",
+  "package": "VQFN-12 RPS",
+  "part_record_sha256": "8b1c78e313c55a9e134a532371bc540619a35d9e313d0290d1be70b92141eb85",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "notes": "IN on 1V8_AON. EN tie requires controlled shutdown redesign. Thermal pad to ground. BIAS open. NR/SS and CFF DNP. Kelvin FB at J36. OUT <= min(instantaneous VIN+0.30 V, 7 V)."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "IN",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 7,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c175a1861cb8e09cc46b01fa9dd3e307052ccd55d5fef9584fbbc920de12a3e4",
+        "page": 3,
+        "table_ref": "TI SBVS295A §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "IN",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 7,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c175a1861cb8e09cc46b01fa9dd3e307052ccd55d5fef9584fbbc920de12a3e4",
+        "page": 3,
+        "table_ref": "TI SBVS295A §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "EN",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 7,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c175a1861cb8e09cc46b01fa9dd3e307052ccd55d5fef9584fbbc920de12a3e4",
+        "page": 3,
+        "table_ref": "TI SBVS295A §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "NR/SS",
+      "direction": "passive",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c175a1861cb8e09cc46b01fa9dd3e307052ccd55d5fef9584fbbc920de12a3e4",
+        "page": 3,
+        "table_ref": "TI SBVS295A §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "BIAS",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 7,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c175a1861cb8e09cc46b01fa9dd3e307052ccd55d5fef9584fbbc920de12a3e4",
+        "page": 3,
+        "table_ref": "TI SBVS295A §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c175a1861cb8e09cc46b01fa9dd3e307052ccd55d5fef9584fbbc920de12a3e4",
+        "page": 3,
+        "table_ref": "TI SBVS295A §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c175a1861cb8e09cc46b01fa9dd3e307052ccd55d5fef9584fbbc920de12a3e4",
+        "page": 3,
+        "table_ref": "TI SBVS295A §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "8",
+      "name": "PG",
+      "direction": "open_drain",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 7,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c175a1861cb8e09cc46b01fa9dd3e307052ccd55d5fef9584fbbc920de12a3e4",
+        "page": 3,
+        "table_ref": "TI SBVS295A §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "9",
+      "name": "FB",
+      "direction": "input",
+      "power_domain": "VDD_USB3_PHY_0V85",
+      "abs_max_v": 3.6,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c175a1861cb8e09cc46b01fa9dd3e307052ccd55d5fef9584fbbc920de12a3e4",
+        "page": 3,
+        "table_ref": "TI SBVS295A §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "10",
+      "name": "OUT",
+      "direction": "power_out",
+      "power_domain": "VDD_USB3_PHY_0V85",
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c175a1861cb8e09cc46b01fa9dd3e307052ccd55d5fef9584fbbc920de12a3e4",
+        "page": 3,
+        "table_ref": "TI SBVS295A §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "11",
+      "name": "OUT",
+      "direction": "power_out",
+      "power_domain": "VDD_USB3_PHY_0V85",
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c175a1861cb8e09cc46b01fa9dd3e307052ccd55d5fef9584fbbc920de12a3e4",
+        "page": 3,
+        "table_ref": "TI SBVS295A §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "12",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c175a1861cb8e09cc46b01fa9dd3e307052ccd55d5fef9584fbbc920de12a3e4",
+        "page": 3,
+        "table_ref": "TI SBVS295A §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.4,
+      "v_max_v": 6.5,
+      "i_max_ma": 165
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 3.2,
+    "courtyard_y_mm": 3.5,
+    "max_height_mm": 1.5
+  },
+  "provenance": {
+    "source_tool": "phase4a-revb-stage-a",
+    "datasheet_sha256": "c175a1861cb8e09cc46b01fa9dd3e307052ccd55d5fef9584fbbc920de12a3e4",
+    "revision": "TI SBVS295A",
+    "extracted_at_utc": "2026-12-22T00:00:00Z"
+  }
+}

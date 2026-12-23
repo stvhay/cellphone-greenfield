@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "RC0402FR-0749K9L",
+  "manufacturer": "yageo",
+  "category": "Resistors",
+  "package": {
+    "name": "0402"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "585b4c9197ecfcb6b5bb1417c5b015c2d52cd2f265f5f9045313ee092dacbd77",
+    "fetched_at_utc": "2026-10-16T08:34:20Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C137969",
+      "in_stock_qty": 1385339,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0022
+        }
+      ]
+    }
+  ]
+}

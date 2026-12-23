@@ -1,0 +1,49 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "RK3588S",
+  "manufacturer": "Rockchip",
+  "category": "Application Processors / SoCs",
+  "package": {
+    "name": "FCCSP-1253L(17x17)",
+    "mounting": "bga",
+    "pin_count": 1253
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C7422743",
+      "in_stock_qty": 36,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 54.7131
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "961cdd5c8a7933818b65623438de3dd713f05e8048d57ed57c9f3a205ce3b75f",
+    "fetched_at_utc": "2026-09-21T17:25:53Z"
+  },
+  "description": "FCCSP-1253L(17x17) Microcontrollers (MCU/MPU/SOC) ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8590903245009203200"
+  }
+}

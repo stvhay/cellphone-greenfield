@@ -1,0 +1,763 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "RM520N-GL",
+  "manufacturer": "Quectel",
+  "role": "cellular_baseband",
+  "package": "M.2 Key-B 3052 (-AA)",
+  "part_record_sha256": "a41b20849aa79ce724294675054c80c9f3af47f7353bbae54e861559a588f9e6",
+  "openness": {
+    "tier": "O2",
+    "nda_required": false,
+    "blobs": [
+      {
+        "name": "RM520N-GL factory modem firmware",
+        "redistributable": false,
+        "signed": false,
+        "purpose": "Isolated radio, signature unverified",
+        "severity": "B2",
+        "execution_stage": "runtime_isolated_coprocessor",
+        "target_unit": "RM520N-GL",
+        "dma_capable": false
+      }
+    ]
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "partial"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "notes": "-AA USB/PCIe variant. USB only behind SW1, U10/U47. Leave PCIe NC. See u4-pinout.json for all 75 positions including analog lanes. Table 43 only rates VCC and digital pins. Use 1.8 V logic, confirm USIM and interface exceptions before layout. 4 A is board budget."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "CONFIG_3",
+      "direction": "output",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 19,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "VCC",
+      "direction": "power_in",
+      "power_domain": "VCC_BB_3V7",
+      "abs_max_v": 4.7,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 19,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 19,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "VCC",
+      "direction": "power_in",
+      "power_domain": "VCC_BB_3V7",
+      "abs_max_v": 4.7,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 19,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 19,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "FULL_CARD_POWER_OFF#",
+      "direction": "input",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 20,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "8",
+      "name": "W_DISABLE1#",
+      "direction": "input",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 20,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "10",
+      "name": "LED_WWAN#",
+      "direction": "open_drain",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 20,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "11",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 20,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "21",
+      "name": "CONFIG_0",
+      "direction": "output",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 20,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "23",
+      "name": "WAKE_ON_WAN#",
+      "direction": "open_drain",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 20,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "25",
+      "name": "DPR*",
+      "direction": "input",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 20,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "26",
+      "name": "W_DISABLE2#*",
+      "direction": "input",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 20,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "27",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 20,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "30",
+      "name": "USIM1_RST",
+      "direction": "output",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 21,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "32",
+      "name": "USIM1_CLK",
+      "direction": "output",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 21,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "33",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 21,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "34",
+      "name": "USIM1_DATA",
+      "direction": "bidir",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 21,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "38",
+      "name": "WLAN_TX_EN*",
+      "direction": "input",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 21,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "39",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 21,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "40",
+      "name": "USIM2_DET",
+      "direction": "input",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 21,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "42",
+      "name": "USIM2_DATA",
+      "direction": "bidir",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 21,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "44",
+      "name": "USIM2_CLK",
+      "direction": "output",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 21,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "45",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 21,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "46",
+      "name": "USIM2_RST",
+      "direction": "output",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 21,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "50",
+      "name": "PCIE_RST_N",
+      "direction": "input",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 22,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "51",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 22,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "52",
+      "name": "PCIE_CLKREQ_N",
+      "direction": "open_drain",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 22,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "54",
+      "name": "PCIE_WAKE_N",
+      "direction": "open_drain",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 22,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "56",
+      "name": "RFFE_CLK*",
+      "direction": "output",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 22,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "57",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 22,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "58",
+      "name": "RFFE_DATA*",
+      "direction": "bidir",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 22,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "60",
+      "name": "N79_TX_EN*",
+      "direction": "output",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 22,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "62",
+      "name": "COEX_RXD*",
+      "direction": "input",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 22,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "64",
+      "name": "COEX_TXD*",
+      "direction": "output",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 22,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "66",
+      "name": "USIM1_DET",
+      "direction": "input",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 22,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "67",
+      "name": "RESET#",
+      "direction": "input",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 22,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "69",
+      "name": "CONFIG_1",
+      "direction": "output",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 23,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "70",
+      "name": "VCC",
+      "direction": "power_in",
+      "power_domain": "VCC_BB_3V7",
+      "abs_max_v": 4.7,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 23,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "71",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 23,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "72",
+      "name": "VCC",
+      "direction": "power_in",
+      "power_domain": "VCC_BB_3V7",
+      "abs_max_v": 4.7,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 23,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "73",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 23,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "74",
+      "name": "VCC",
+      "direction": "power_in",
+      "power_domain": "VCC_BB_3V7",
+      "abs_max_v": 4.7,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 23,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "75",
+      "name": "CONFIG_2",
+      "direction": "output",
+      "power_domain": "U4_DIGITAL",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+        "page": 23,
+        "table_ref": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15 Table 5 pp.19-24, Table 43 p.70",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VCC_BB_3V7",
+      "v_nom_v": 3.7,
+      "v_min_v": 3.135,
+      "v_max_v": 4.4,
+      "i_max_ma": 4000,
+      "max_ripple_mvpp": 100
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 32,
+    "courtyard_y_mm": 55,
+    "max_height_mm": 6
+  },
+  "provenance": {
+    "source_tool": "phase4a-revb-stage-a",
+    "datasheet_sha256": "139583b38ce1fd47be76d73d47e44902bfd152510dd486956fc54022be0ec179",
+    "revision": "Quectel RM520N-GL Hardware Design V1.0 2022-07-15",
+    "extracted_at_utc": "2026-12-22T00:00:00Z"
+  }
+}

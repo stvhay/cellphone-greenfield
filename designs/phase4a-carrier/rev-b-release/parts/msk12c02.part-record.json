@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "MSK12C02",
+  "manufacturer": "shou_han",
+  "category": "Other",
+  "package": {
+    "name": "SMD,8x2.8mm"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "d639b37a1884edc35788b4453401fac64b11dbd3f939d8c55726bf4c062d0fd3",
+    "fetched_at_utc": "2026-10-18T14:38:42Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C431540",
+      "in_stock_qty": 206716,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0618
+        }
+      ]
+    }
+  ]
+}

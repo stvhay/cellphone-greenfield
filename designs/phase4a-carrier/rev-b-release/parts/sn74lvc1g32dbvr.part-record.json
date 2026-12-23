@@ -1,0 +1,32 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "SN74LVC1G32DBVR",
+  "manufacturer": "Texas Instruments",
+  "category": "Logic",
+  "package": {
+    "name": "SOT-23-5 DBV",
+    "pin_count": 5
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "be7fe4d335aceedd26fe415162548bfc8f40c2e9d8dfba110272a0ac5969938b",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-SN74LVC1G32DBVR",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.2
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. OR with Ioff. U46 gates wake, U55 gates FSPI trap. Driven output <= VCC+0.5 V."
+}

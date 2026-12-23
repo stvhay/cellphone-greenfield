@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "FRC0402F3012TS",
+  "manufacturer": "fojan",
+  "category": "Resistors",
+  "package": {
+    "name": "0402"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "d8887a8ceda5c6e87fca1de02132596c0d61c2a8fc86f5a5f57c74aed6d77c5c",
+    "fetched_at_utc": "2026-11-20T01:37:24Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C2998131",
+      "in_stock_qty": 161757,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0011
+        }
+      ]
+    }
+  ]
+}

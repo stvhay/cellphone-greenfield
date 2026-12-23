@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "CL05B104KB54PNC",
+  "manufacturer": "samsung_electro_mechanics",
+  "category": "Capacitors",
+  "package": {
+    "name": "0402"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "70f1fb9bb404f65c33498314177fd4c79ed4a6d9a78c563ed387e9541d957607",
+    "fetched_at_utc": "2026-10-17T14:30:04Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C307331",
+      "in_stock_qty": 24005815,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0099
+        }
+      ]
+    }
+  ]
+}

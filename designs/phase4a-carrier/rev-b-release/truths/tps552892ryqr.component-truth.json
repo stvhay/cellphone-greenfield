@@ -1,0 +1,383 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TPS552892RYQR",
+  "manufacturer": "Texas Instruments",
+  "role": "pmic",
+  "package": "VQFN-HR-21 RYQ",
+  "part_record_sha256": "5f333f7375d9387d0d9271dfc0e5211834a4a81b3a10a9328bc3204ebcbb7af2",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "notes": "MODE low, ISP=ISN=VOUT, EXTVCC and CDC open. PG pulled up from VCC only. Control maximum is min(6 V,VCC+0.3 V) except EN. BOOT values relative to matching SW. Confirm loop compensation, low-VIN ILIM and bootstrap refresh before release."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "EN/UVLO",
+      "direction": "input",
+      "power_domain": "VSYS_NVDC",
+      "abs_max_v": 20,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 3,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "MODE",
+      "direction": "input",
+      "power_domain": "U9.VCC",
+      "abs_max_v": 6,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 3,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "PG",
+      "direction": "open_drain",
+      "power_domain": "U9.VCC",
+      "abs_max_v": 6,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 3,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "CC",
+      "direction": "open_drain",
+      "power_domain": "U9.VCC",
+      "abs_max_v": 6,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 3,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "DITH/SYNC",
+      "direction": "input",
+      "power_domain": "U9.VCC",
+      "abs_max_v": 6,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 3,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "FSW",
+      "direction": "input",
+      "power_domain": "U9.VCC",
+      "abs_max_v": 6,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 3,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "VIN",
+      "direction": "power_in",
+      "power_domain": "VSYS_NVDC",
+      "abs_max_v": 42,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 3,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "8",
+      "name": "SW1",
+      "direction": "bidir",
+      "power_domain": "SW1",
+      "abs_max_v": 42,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 3,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "9",
+      "name": "PGND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 3,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "10",
+      "name": "SW2",
+      "direction": "bidir",
+      "power_domain": "SW2",
+      "abs_max_v": 25,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 3,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "11",
+      "name": "VOUT",
+      "direction": "power_out",
+      "power_domain": "VCC_BB_3V7",
+      "abs_max_v": 25,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 3,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "12",
+      "name": "ISP",
+      "direction": "input",
+      "power_domain": "VCC_BB_3V7",
+      "abs_max_v": 25,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 4,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "13",
+      "name": "ISN",
+      "direction": "input",
+      "power_domain": "VCC_BB_3V7",
+      "abs_max_v": 25,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 4,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "14",
+      "name": "FB",
+      "direction": "input",
+      "power_domain": "U9.VCC",
+      "abs_max_v": 6,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 4,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "15",
+      "name": "COMP",
+      "direction": "output",
+      "power_domain": "U9.VCC",
+      "abs_max_v": 6,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 4,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "16",
+      "name": "CDC",
+      "direction": "output",
+      "power_domain": "U9.VCC",
+      "abs_max_v": 6,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 4,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "17",
+      "name": "AGND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 4,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "18",
+      "name": "VCC",
+      "direction": "power_out",
+      "power_domain": "U9.VCC",
+      "abs_max_v": 6,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 4,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "19",
+      "name": "BOOT2",
+      "direction": "power_out",
+      "power_domain": "SW2",
+      "abs_max_v": 6,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 4,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "20",
+      "name": "BOOT1",
+      "direction": "power_out",
+      "power_domain": "SW1",
+      "abs_max_v": 6,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 4,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "21",
+      "name": "EXTVCC",
+      "direction": "input",
+      "power_domain": "U9.VCC",
+      "abs_max_v": 6,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "page": 4,
+        "table_ref": "TI SLVSH28A Table 5-1 pp.3-4 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "VSYS_NVDC",
+      "v_nom_v": 3.9,
+      "v_min_v": 3,
+      "v_max_v": 36,
+      "i_max_ma": 5600
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 4,
+    "courtyard_y_mm": 6,
+    "max_height_mm": 1.5
+  },
+  "provenance": {
+    "source_tool": "phase4a-revb-stage-a",
+    "datasheet_sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+    "revision": "TI SLVSH28A",
+    "extracted_at_utc": "2026-12-22T00:00:00Z"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "Q13FC13500004",
+  "manufacturer": "seiko_epson",
+  "category": "Oscillators",
+  "package": {
+    "name": "SMD3215-2P"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "a268775bcd3b24286fd4d62033a26875703535d884f67c3edd4f625a504f3bd8",
+    "fetched_at_utc": "2026-10-15T08:23:56Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C32346",
+      "in_stock_qty": 380576,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.1731
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "B3P-VH(LF)(SN)",
+  "manufacturer": "jst",
+  "category": "Connectors",
+  "package": {
+    "name": "Through-Hole,P=3.96mm"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "5d2f3ecb1722718917146c0c95ecd7d3a6e405f55703bfeb45bc3a17bec01495",
+    "fetched_at_utc": "2026-10-16T15:49:50Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C160316",
+      "in_stock_qty": 119856,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0886
+        }
+      ]
+    }
+  ]
+}

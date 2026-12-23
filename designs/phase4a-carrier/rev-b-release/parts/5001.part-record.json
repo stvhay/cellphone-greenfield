@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "5001",
+  "manufacturer": "keystone",
+  "category": "Other",
+  "package": {
+    "name": "Through-Board"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "236e25c3c2d7f37720dbb99f5893a97e10aea1508d027ca2516acbf74e53b15e",
+    "fetched_at_utc": "2026-10-17T07:51:43Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C238122",
+      "in_stock_qty": 15213,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.2628
+        }
+      ]
+    }
+  ]
+}

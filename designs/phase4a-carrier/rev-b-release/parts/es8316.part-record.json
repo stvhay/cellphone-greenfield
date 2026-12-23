@@ -1,0 +1,49 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "ES8316",
+  "manufacturer": "Everest Semiconductor",
+  "category": "Audio Codecs",
+  "package": {
+    "name": "QFN-32-EP(4x4)",
+    "mounting": "qfn",
+    "pin_count": 32
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C365735",
+      "in_stock_qty": 5078,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.9147
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "f86e558c979d588348475d6fb7c8b845e3f97c063479b437b9bae4163f96778e",
+    "fetched_at_utc": "2026-10-17T21:52:15Z"
+  },
+  "description": "-40℃~+85℃ 1.8V~3.3V 2 24 26MHz 96000Hz Audio Analog-to-Digital Converter、Audio Decoder I2S QFN-32-EP(4x4) ADCs/DACs - Special Purpose ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588883895215394816"
+  }
+}

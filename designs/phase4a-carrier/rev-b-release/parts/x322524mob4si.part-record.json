@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "X322524MOB4SI",
+  "manufacturer": "yxc_crystal_oscillators",
+  "category": "Oscillators",
+  "package": {
+    "name": "SMD3225-4P"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "58ccba0854bb2d558061453aaa1bea31fb264b4cadbb0edc1057e9a57bb697df",
+    "fetched_at_utc": "2026-10-15T08:35:09Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C70590",
+      "in_stock_qty": 50728,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0948
+        }
+      ]
+    }
+  ]
+}

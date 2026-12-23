@@ -1,0 +1,49 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TS3USB221ARSER",
+  "manufacturer": "Texas Instruments",
+  "category": "USB Switches / Bus Isolators",
+  "package": {
+    "name": "UQFN-10(1.5x2)",
+    "mounting": "qfn",
+    "pin_count": 10
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C128396",
+      "in_stock_qty": 85873,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.2423
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "e83846bc6947ab9adf94f782e4702e91e9979b04cb4d0e68c65e2d45c8da84e0",
+    "fetched_at_utc": "2026-10-16T08:07:40Z"
+  },
+  "description": "-40℃~+85℃ 12ns 2.3V~3.6V 250ps 2:1 30ns 6pF 6Ω 900MHz USB UQFN-10(1.5x2) Analog Switches - Special Purpose ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://www.ti.com/cn/lit/gpn/ts3usb221a"
+  }
+}

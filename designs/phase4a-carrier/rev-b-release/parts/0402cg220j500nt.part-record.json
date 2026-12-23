@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "0402CG220J500NT",
+  "manufacturer": "fenghua",
+  "category": "Capacitors",
+  "package": {
+    "name": "0402"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "cc15961e67a9aa06339969fc22ce373e8a1d4a7c96db814f284275f4936967b1",
+    "fetched_at_utc": "2026-10-15T08:03:27Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C1555",
+      "in_stock_qty": 1979984,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0026
+        }
+      ]
+    }
+  ]
+}

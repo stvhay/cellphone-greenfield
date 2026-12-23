@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "RT0402BRD07130KL",
+  "manufacturer": "yageo",
+  "category": "Resistors",
+  "package": {
+    "name": "0402"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "4046d33d42dd57175e22604aca6824fb754b3e2c62af64a482b9718944ce6ec3",
+    "fetched_at_utc": "2026-10-22T16:01:13Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C852515",
+      "in_stock_qty": 7648,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0297
+        }
+      ]
+    }
+  ]
+}

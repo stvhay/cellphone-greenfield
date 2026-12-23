@@ -1,0 +1,49 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "FUSB302BMPX",
+  "manufacturer": "onsemi",
+  "category": "USB-C PD Controllers",
+  "package": {
+    "name": "WFQFN-14(2.5x2.5)",
+    "mounting": "qfn",
+    "pin_count": 14
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C132291",
+      "in_stock_qty": 6809,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.9016
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "e74fd31bb89e7ebbf9b316f2126be721319fc6838a86280e4c45507b0073429e",
+    "fetched_at_utc": "2026-10-16T08:15:10Z"
+  },
+  "description": "-40℃~+125℃ 2.8V~5.5V 25uA Controller USB 3.1 WFQFN-14(2.5x2.5) USB Converters ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://jlcpcb.com/api/file/downloadByFileSystemAccessId/8588884167978831872"
+  }
+}

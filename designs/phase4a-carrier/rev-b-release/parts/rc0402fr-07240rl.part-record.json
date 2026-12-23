@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "RC0402FR-07240RL",
+  "manufacturer": "yageo",
+  "category": "Resistors",
+  "package": {
+    "name": "0402"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "1c00c1d5bb56425955dd5ffb202806971b373af9754aa4676bf3c49b7093f1fd",
+    "fetched_at_utc": "2026-10-15T22:32:02Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C114755",
+      "in_stock_qty": 1414624,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0024
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "SN74LVC1G08DBVR",
+  "manufacturer": "Texas Instruments",
+  "category": "Logic Gates (Single AND)",
+  "package": {
+    "name": "SOT-23-5",
+    "mounting": "smd",
+    "pin_count": 5
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C7666",
+      "in_stock_qty": 72536,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0451
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "df502c8d917092a99728a37a4bb9ddb1eccf46af8d9346bd83cf4f1fb573fe3a",
+    "fetched_at_utc": "2026-10-15T08:09:36Z"
+  },
+  "description": "-40℃~+125℃ 1 1.2V、1.9V、2.3V、3.8V 1.65V~5.5V 1.7V、2V 10uA 2 300mV、450mV、550mV 32mA 32mA 4ns@5V,50pF 700mV、800mV 74LVC Series AND Gate Overvoltage-tolerant input、Rear drive protection、Level shifting、Local shutdown mode、Live insertion protection SOT-23-5 Logic Gates ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://www.ti.com/cn/lit/gpn/sn74lvc1g08"
+  }
+}

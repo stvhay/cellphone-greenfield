@@ -1,0 +1,32 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TMUXHS4212IRKSR",
+  "manufacturer": "Texas Instruments",
+  "category": "USB Switches",
+  "package": {
+    "name": "VQFN-20 RKS",
+    "pin_count": 20
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "a0f3f6f601a99ae3842ef36dd35ea265fbadf44cdad691ebad5f897507363b05",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-TMUXHS4212IRKSR",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 3.0
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. EP to GND per §9.2.1.2. RSVD1/2 to VCC. SEL low selects B. OEn high isolates. Control limit VCC+0.4 V."
+}

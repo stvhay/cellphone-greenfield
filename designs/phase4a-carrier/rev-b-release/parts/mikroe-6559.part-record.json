@@ -1,0 +1,72 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "MIKROE-6559",
+  "manufacturer": "MikroElektronika",
+  "category": "Development Boards, Kits, Programmers",
+  "package": {
+    "name": "Unspecified",
+    "mounting": "other"
+  },
+  "lifecycle": "active",
+  "offers": [
+    {
+      "distributor": "digikey",
+      "sku": "1471-MIKROE-6559-ND",
+      "in_stock_qty": 49,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 19.0
+        }
+      ]
+    }
+  ],
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "384cd238c75a500ce0dceedc78d02852b6370239402762202755a4c9daf46cae",
+    "fetched_at_utc": "2026-12-21T19:30:28Z"
+  },
+  "description": "TROPIC01 Security Interface mikroBUS™ Click™ Platform Evaluation Expansion Board",
+  "compliance": {
+    "reach": "unaffected"
+  },
+  "parametric_specs": [
+    {
+      "key": "Contents",
+      "value": "Board(s)"
+    },
+    {
+      "key": "Function",
+      "value": "Security"
+    },
+    {
+      "key": "Platform",
+      "value": "mikroBUS™ Click™"
+    },
+    {
+      "key": "Type",
+      "value": "Interface"
+    },
+    {
+      "key": "Utilized IC / Part",
+      "value": "TROPIC01"
+    },
+    {
+      "key": "manufacturer_lead_weeks_raw",
+      "value": "4"
+    },
+    {
+      "key": "normally_stocking",
+      "value": true
+    },
+    {
+      "key": "ncnr",
+      "value": false
+    }
+  ],
+  "assets": {
+    "datasheet_url": "https://www.mikroe.com/brochure?ref=MIKROE-6559"
+  }
+}

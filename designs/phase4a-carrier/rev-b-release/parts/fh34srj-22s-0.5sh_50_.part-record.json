@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "FH34SRJ-22S-0.5SH(50)",
+  "manufacturer": "hrs_hirose",
+  "category": "Connectors",
+  "package": {
+    "name": "SMD,P=0.5mm"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "29b7330a0835d350530b0b919ca5b28b7eb9d30d680c1a3b80cdd2e954dfd3b6",
+    "fetched_at_utc": "2026-11-19T01:12:17Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C2889325",
+      "in_stock_qty": 16954,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.5508
+        }
+      ]
+    }
+  ]
+}

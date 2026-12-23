@@ -1,0 +1,4173 @@
+{
+  "schema_version": "revb.offline.bom.lock.v1",
+  "project_name": "openphone-v1-phase4a-carrier",
+  "revision": "rev-b-stage-a",
+  "currency": "USD",
+  "build_quantities": [
+    5
+  ],
+  "bom_sha256": "a9e96674624c2076b5a7803be12b9b4771c3819d6b4ea59d0a7b1174f3fc5b11",
+  "source_lock_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1",
+  "tier_totals_amortized": {
+    "5": "533.57505"
+  },
+  "lines": [
+    {
+      "line_id": "C1",
+      "refdes": [
+        "C1"
+      ],
+      "mpn": "CL10B474KA8NNNC",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C1623",
+          "stock_qty": 817738,
+          "fetched_at": "2026-10-15T08:03:27Z",
+          "is_stale": true,
+          "unit_price": "0.0299",
+          "required_qty": 5,
+          "parts_cost": "0.1495"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0299"
+      }
+    },
+    {
+      "line_id": "C12,C13",
+      "refdes": [
+        "C12",
+        "C13"
+      ],
+      "mpn": "0402CG180J500NT",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C1549",
+          "stock_qty": 914422,
+          "fetched_at": "2026-10-15T08:03:27Z",
+          "is_stale": true,
+          "unit_price": "0.0027",
+          "required_qty": 10,
+          "parts_cost": "0.0270"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0054"
+      }
+    },
+    {
+      "line_id": "C14,C15",
+      "refdes": [
+        "C14",
+        "C15"
+      ],
+      "mpn": "0402CG220J500NT",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C1555",
+          "stock_qty": 1979984,
+          "fetched_at": "2026-10-15T08:03:27Z",
+          "is_stale": true,
+          "unit_price": "0.0026",
+          "required_qty": 10,
+          "parts_cost": "0.0260"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0052"
+      }
+    },
+    {
+      "line_id": "C16,C17,C18,C19,C20,C21,C22,C23,C24,C25,C26,C27,C28,C29,C30,C31,C32,C33,C34,C35,C36,C37,C38,C39,C40,C41,C42,C43,C44,C45,C46,C47,C48,C49,C50,C51,C52,C53,C54,C55,C56,C57,C58,C59,C60,C61,C62,C63",
+      "refdes": [
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25",
+        "C26",
+        "C27",
+        "C28",
+        "C29",
+        "C30",
+        "C31",
+        "C32",
+        "C33",
+        "C34",
+        "C35",
+        "C36",
+        "C37",
+        "C38",
+        "C39",
+        "C40",
+        "C41",
+        "C42",
+        "C43",
+        "C44",
+        "C45",
+        "C46",
+        "C47",
+        "C48",
+        "C49",
+        "C50",
+        "C51",
+        "C52",
+        "C53",
+        "C54",
+        "C55",
+        "C56",
+        "C57",
+        "C58",
+        "C59",
+        "C60",
+        "C61",
+        "C62",
+        "C63"
+      ],
+      "mpn": "CL05B104KB54PNC",
+      "dnp": false,
+      "qty_per_board": 48,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C307331",
+          "stock_qty": 24005815,
+          "fetched_at": "2026-10-17T14:30:04Z",
+          "is_stale": true,
+          "unit_price": "0.0099",
+          "required_qty": 240,
+          "parts_cost": "2.3760"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.4752"
+      }
+    },
+    {
+      "line_id": "C2,C3",
+      "refdes": [
+        "C2",
+        "C3"
+      ],
+      "mpn": "CL21A226MAQNNNE",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C45783",
+          "stock_qty": 3360923,
+          "fetched_at": "2026-10-15T08:27:06Z",
+          "is_stale": true,
+          "unit_price": "0.2384",
+          "required_qty": 10,
+          "parts_cost": "2.3840"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.4768"
+      }
+    },
+    {
+      "line_id": "C4,C68,C69",
+      "refdes": [
+        "C4",
+        "C68",
+        "C69"
+      ],
+      "mpn": "CL10A106KP8NNNC",
+      "dnp": false,
+      "qty_per_board": 3,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C19702",
+          "stock_qty": 10061272,
+          "fetched_at": "2026-10-15T08:17:35Z",
+          "is_stale": true,
+          "unit_price": "0.0297",
+          "required_qty": 15,
+          "parts_cost": "0.4455"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0891"
+      }
+    },
+    {
+      "line_id": "C5,C6",
+      "refdes": [
+        "C5",
+        "C6"
+      ],
+      "mpn": "GRM1555C1H102JA01D",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C76947",
+          "stock_qty": 968789,
+          "fetched_at": "2026-10-15T08:40:23Z",
+          "is_stale": true,
+          "unit_price": "0.0098",
+          "required_qty": 10,
+          "parts_cost": "0.0980"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0196"
+      }
+    },
+    {
+      "line_id": "C64,C65,C67",
+      "refdes": [
+        "C64",
+        "C65",
+        "C67"
+      ],
+      "mpn": "CL05A105KA5NQNC",
+      "dnp": false,
+      "qty_per_board": 3,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C52923",
+          "stock_qty": 7514754,
+          "fetched_at": "2026-10-15T08:29:59Z",
+          "is_stale": true,
+          "unit_price": "0.0081",
+          "required_qty": 15,
+          "parts_cost": "0.1215"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0243"
+      }
+    },
+    {
+      "line_id": "C7",
+      "refdes": [
+        "C7"
+      ],
+      "mpn": "CL10A225KO8NNNC",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C23630",
+          "stock_qty": 3527026,
+          "fetched_at": "2026-10-15T08:20:58Z",
+          "is_stale": true,
+          "unit_price": "0.0182",
+          "required_qty": 5,
+          "parts_cost": "0.0910"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0182"
+      }
+    },
+    {
+      "line_id": "C70",
+      "refdes": [
+        "C70"
+      ],
+      "mpn": "CL10A475KO8NNNC",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C19666",
+          "stock_qty": 2948420,
+          "fetched_at": "2026-10-15T08:17:35Z",
+          "is_stale": true,
+          "unit_price": "0.0297",
+          "required_qty": 5,
+          "parts_cost": "0.1485"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0297"
+      }
+    },
+    {
+      "line_id": "C71",
+      "refdes": [
+        "C71"
+      ],
+      "mpn": "CC0402KRX7R9BB473",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C272875",
+          "stock_qty": 976848,
+          "fetched_at": "2026-10-17T14:12:18Z",
+          "is_stale": true,
+          "unit_price": "0.004",
+          "required_qty": 5,
+          "parts_cost": "0.020"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.004"
+      }
+    },
+    {
+      "line_id": "C72",
+      "refdes": [
+        "C72"
+      ],
+      "mpn": "CL10A106MA8NRNC",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C96446",
+          "stock_qty": 4819523,
+          "fetched_at": "2026-10-15T22:08:13Z",
+          "is_stale": true,
+          "unit_price": "0.0484",
+          "required_qty": 5,
+          "parts_cost": "0.2420"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0484"
+      }
+    },
+    {
+      "line_id": "D1,D2,D3,D4",
+      "refdes": [
+        "D1",
+        "D2",
+        "D3",
+        "D4"
+      ],
+      "mpn": "TPD4E05U06DQAR",
+      "dnp": false,
+      "qty_per_board": 4,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C138714",
+          "stock_qty": 228786,
+          "fetched_at": "2026-10-16T08:37:10Z",
+          "is_stale": true,
+          "unit_price": "0.0836",
+          "required_qty": 20,
+          "parts_cost": "1.6720"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.3344"
+      }
+    },
+    {
+      "line_id": "J1",
+      "refdes": [
+        "J1"
+      ],
+      "mpn": "1054500101",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C134092",
+          "stock_qty": 177345,
+          "fetched_at": "2026-10-16T08:23:04Z",
+          "is_stale": true,
+          "unit_price": "0.8442",
+          "required_qty": 5,
+          "parts_cost": "4.2210"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.8442"
+      }
+    },
+    {
+      "line_id": "J10,J11,J9",
+      "refdes": [
+        "J10",
+        "J11",
+        "J9"
+      ],
+      "mpn": "BWSMA-KE-Z001",
+      "dnp": false,
+      "qty_per_board": 3,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C496549",
+          "stock_qty": 139590,
+          "fetched_at": "2026-10-18T21:39:26Z",
+          "is_stale": true,
+          "unit_price": "0.3131",
+          "required_qty": 15,
+          "parts_cost": "4.6965"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.9393"
+      }
+    },
+    {
+      "line_id": "J12",
+      "refdes": [
+        "J12"
+      ],
+      "mpn": "B3P-VH(LF)(SN)",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C160316",
+          "stock_qty": 119856,
+          "fetched_at": "2026-10-16T15:49:50Z",
+          "is_stale": true,
+          "unit_price": "0.0886",
+          "required_qty": 5,
+          "parts_cost": "0.4430"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0886"
+      }
+    },
+    {
+      "line_id": "J2",
+      "refdes": [
+        "J2"
+      ],
+      "mpn": "SMN-303",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C266888",
+          "stock_qty": 86025,
+          "fetched_at": "2026-10-17T08:14:19Z",
+          "is_stale": true,
+          "unit_price": "0.4328",
+          "required_qty": 5,
+          "parts_cost": "2.1640"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.4328"
+      }
+    },
+    {
+      "line_id": "J3",
+      "refdes": [
+        "J3"
+      ],
+      "mpn": "XF2M-3015-1A",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C231418",
+          "stock_qty": 16409,
+          "fetched_at": "2026-10-17T07:45:31Z",
+          "is_stale": true,
+          "unit_price": "1.1064",
+          "required_qty": 5,
+          "parts_cost": "5.5320"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "1.1064"
+      }
+    },
+    {
+      "line_id": "J4",
+      "refdes": [
+        "J4"
+      ],
+      "mpn": "FH34SRJ-22S-0.5SH(50)",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C2889325",
+          "stock_qty": 16954,
+          "fetched_at": "2026-11-19T01:12:17Z",
+          "is_stale": true,
+          "unit_price": "0.5508",
+          "required_qty": 5,
+          "parts_cost": "2.7540"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.5508"
+      }
+    },
+    {
+      "line_id": "J8",
+      "refdes": [
+        "J8"
+      ],
+      "mpn": "PJ-320D",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C431535",
+          "stock_qty": 80698,
+          "fetched_at": "2026-10-18T14:38:42Z",
+          "is_stale": true,
+          "unit_price": "0.0535",
+          "required_qty": 5,
+          "parts_cost": "0.2675"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0535"
+      }
+    },
+    {
+      "line_id": "L2",
+      "refdes": [
+        "L2"
+      ],
+      "mpn": "MWTC201610SR47MT",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C6807737",
+          "stock_qty": 9569,
+          "fetched_at": "2026-09-17T08:47:40Z",
+          "is_stale": true,
+          "unit_price": "0.0763",
+          "required_qty": 5,
+          "parts_cost": "0.3815"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0763"
+      }
+    },
+    {
+      "line_id": "L3",
+      "refdes": [
+        "L3"
+      ],
+      "mpn": "DFE201612E-2R2M=P2",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C337893",
+          "stock_qty": 35609,
+          "fetched_at": "2026-10-17T21:26:13Z",
+          "is_stale": true,
+          "unit_price": "0.1561",
+          "required_qty": 5,
+          "parts_cost": "0.7805"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.1561"
+      }
+    },
+    {
+      "line_id": "L4",
+      "refdes": [
+        "L4"
+      ],
+      "mpn": "FXL0420-1R0-M",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C167203",
+          "stock_qty": 96903,
+          "fetched_at": "2026-10-16T15:58:35Z",
+          "is_stale": true,
+          "unit_price": "0.1207",
+          "required_qty": 5,
+          "parts_cost": "0.6035"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.1207"
+      }
+    },
+    {
+      "line_id": "R1",
+      "refdes": [
+        "R1"
+      ],
+      "mpn": "RE0402BRE07301KL",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C2936623",
+          "stock_qty": 15436,
+          "fetched_at": "2026-11-19T11:47:46Z",
+          "is_stale": true,
+          "unit_price": "0.0568",
+          "required_qty": 5,
+          "parts_cost": "0.2840"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0568"
+      }
+    },
+    {
+      "line_id": "R10,R11,R12,R13,R14,R15,R16,R17,R18,R19,R20,R21,R22,R23,R24,R25,R26,R27,R28,R29,R30,R4,R5,R52,R53",
+      "refdes": [
+        "R10",
+        "R11",
+        "R12",
+        "R13",
+        "R14",
+        "R15",
+        "R16",
+        "R17",
+        "R18",
+        "R19",
+        "R20",
+        "R21",
+        "R22",
+        "R23",
+        "R24",
+        "R25",
+        "R26",
+        "R27",
+        "R28",
+        "R29",
+        "R30",
+        "R4",
+        "R5",
+        "R52",
+        "R53"
+      ],
+      "mpn": "0402WGF1002TCE",
+      "dnp": false,
+      "qty_per_board": 25,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C25744",
+          "stock_qty": 21489602,
+          "fetched_at": "2026-10-15T08:22:17Z",
+          "is_stale": true,
+          "unit_price": "0.0033",
+          "required_qty": 125,
+          "parts_cost": "0.4125"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0825"
+      }
+    },
+    {
+      "line_id": "R2",
+      "refdes": [
+        "R2"
+      ],
+      "mpn": "RT0402BRD0747KL",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C728561",
+          "stock_qty": 105418,
+          "fetched_at": "2026-10-21T16:05:30Z",
+          "is_stale": true,
+          "unit_price": "0.041",
+          "required_qty": 5,
+          "parts_cost": "0.205"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.041"
+      }
+    },
+    {
+      "line_id": "R3",
+      "refdes": [
+        "R3"
+      ],
+      "mpn": "RC0402FR-0749K9L",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C137969",
+          "stock_qty": 1385339,
+          "fetched_at": "2026-10-16T08:34:20Z",
+          "is_stale": true,
+          "unit_price": "0.0022",
+          "required_qty": 5,
+          "parts_cost": "0.0110"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0022"
+      }
+    },
+    {
+      "line_id": "R31",
+      "refdes": [
+        "R31"
+      ],
+      "mpn": "0402WGF4643TCE",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C25789",
+          "stock_qty": 25534,
+          "fetched_at": "2026-10-15T08:22:17Z",
+          "is_stale": true,
+          "unit_price": "0.0024",
+          "required_qty": 5,
+          "parts_cost": "0.0120"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0024"
+      }
+    },
+    {
+      "line_id": "R32,R34",
+      "refdes": [
+        "R32",
+        "R34"
+      ],
+      "mpn": "0402WGF1003TCE",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C25741",
+          "stock_qty": 9721665,
+          "fetched_at": "2026-10-15T08:22:17Z",
+          "is_stale": true,
+          "unit_price": "0.0015",
+          "required_qty": 10,
+          "parts_cost": "0.0150"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0030"
+      }
+    },
+    {
+      "line_id": "R33",
+      "refdes": [
+        "R33"
+      ],
+      "mpn": "RC0402FR-07140KL",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C114151",
+          "stock_qty": 184189,
+          "fetched_at": "2026-10-15T22:32:02Z",
+          "is_stale": true,
+          "unit_price": "0.0031",
+          "required_qty": 5,
+          "parts_cost": "0.0155"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0031"
+      }
+    },
+    {
+      "line_id": "R35",
+      "refdes": [
+        "R35"
+      ],
+      "mpn": "FRC0402F5231TS",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C2933105",
+          "stock_qty": 157190,
+          "fetched_at": "2026-11-19T11:43:00Z",
+          "is_stale": true,
+          "unit_price": "0.0013",
+          "required_qty": 5,
+          "parts_cost": "0.0065"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0013"
+      }
+    },
+    {
+      "line_id": "R36",
+      "refdes": [
+        "R36"
+      ],
+      "mpn": "FRC0402F3012TS",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C2998131",
+          "stock_qty": 161757,
+          "fetched_at": "2026-11-20T01:37:24Z",
+          "is_stale": true,
+          "unit_price": "0.0011",
+          "required_qty": 5,
+          "parts_cost": "0.0055"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0011"
+      }
+    },
+    {
+      "line_id": "R37",
+      "refdes": [
+        "R37"
+      ],
+      "mpn": "0402WGF1200TCE",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C25079",
+          "stock_qty": 653462,
+          "fetched_at": "2026-10-15T08:20:58Z",
+          "is_stale": true,
+          "unit_price": "0.0034",
+          "required_qty": 5,
+          "parts_cost": "0.0170"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0034"
+      }
+    },
+    {
+      "line_id": "R38,R39,R40,R41",
+      "refdes": [
+        "R38",
+        "R39",
+        "R40",
+        "R41"
+      ],
+      "mpn": "RC0402FR-07240RL",
+      "dnp": false,
+      "qty_per_board": 4,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C114755",
+          "stock_qty": 1414624,
+          "fetched_at": "2026-10-15T22:32:02Z",
+          "is_stale": true,
+          "unit_price": "0.0024",
+          "required_qty": 20,
+          "parts_cost": "0.0480"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0096"
+      }
+    },
+    {
+      "line_id": "R42,R43,R44,R45,R46,R47",
+      "refdes": [
+        "R42",
+        "R43",
+        "R44",
+        "R45",
+        "R46",
+        "R47"
+      ],
+      "mpn": "0402WGF2201TCE",
+      "dnp": false,
+      "qty_per_board": 6,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C25879",
+          "stock_qty": 2038473,
+          "fetched_at": "2026-10-15T08:22:17Z",
+          "is_stale": true,
+          "unit_price": "0.0011",
+          "required_qty": 30,
+          "parts_cost": "0.0330"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0066"
+      }
+    },
+    {
+      "line_id": "R48,R49",
+      "refdes": [
+        "R48",
+        "R49"
+      ],
+      "mpn": "0402WGF4701TCE",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C25900",
+          "stock_qty": 16063321,
+          "fetched_at": "2026-10-15T08:22:17Z",
+          "is_stale": true,
+          "unit_price": "0.0023",
+          "required_qty": 10,
+          "parts_cost": "0.0230"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0046"
+      }
+    },
+    {
+      "line_id": "R6,R9",
+      "refdes": [
+        "R6",
+        "R9"
+      ],
+      "mpn": "0402WGF2002TCE",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C25765",
+          "stock_qty": 2427830,
+          "fetched_at": "2026-10-15T08:22:17Z",
+          "is_stale": true,
+          "unit_price": "0.0013",
+          "required_qty": 10,
+          "parts_cost": "0.0130"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0026"
+      }
+    },
+    {
+      "line_id": "R7",
+      "refdes": [
+        "R7"
+      ],
+      "mpn": "RT0402BRD07130KL",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C852515",
+          "stock_qty": 7648,
+          "fetched_at": "2026-10-22T16:01:13Z",
+          "is_stale": true,
+          "unit_price": "0.0297",
+          "required_qty": 5,
+          "parts_cost": "0.1485"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0297"
+      }
+    },
+    {
+      "line_id": "R8",
+      "refdes": [
+        "R8"
+      ],
+      "mpn": "RT0402BRD0718KL",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C852579",
+          "stock_qty": 61569,
+          "fetched_at": "2026-10-22T16:04:12Z",
+          "is_stale": true,
+          "unit_price": "0.0307",
+          "required_qty": 5,
+          "parts_cost": "0.1535"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0307"
+      }
+    },
+    {
+      "line_id": "RS1,RS2,RS3,RS4",
+      "refdes": [
+        "RS1",
+        "RS2",
+        "RS3",
+        "RS4"
+      ],
+      "mpn": "RLM12FTCMR002",
+      "dnp": false,
+      "qty_per_board": 4,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C710257",
+          "stock_qty": 146319,
+          "fetched_at": "2026-10-21T08:50:52Z",
+          "is_stale": true,
+          "unit_price": "0.0476",
+          "required_qty": 20,
+          "parts_cost": "0.9520"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.1904"
+      }
+    },
+    {
+      "line_id": "SW1,SW2,SW3,SW4,SW5",
+      "refdes": [
+        "SW1",
+        "SW2",
+        "SW3",
+        "SW4",
+        "SW5"
+      ],
+      "mpn": "MSK12C02",
+      "dnp": false,
+      "qty_per_board": 5,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C431540",
+          "stock_qty": 206716,
+          "fetched_at": "2026-10-18T14:38:42Z",
+          "is_stale": true,
+          "unit_price": "0.0618",
+          "required_qty": 25,
+          "parts_cost": "1.5450"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.3090"
+      }
+    },
+    {
+      "line_id": "SW6,SW7",
+      "refdes": [
+        "SW6",
+        "SW7"
+      ],
+      "mpn": "B3U-3000P",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C963349",
+          "stock_qty": 15805,
+          "fetched_at": "2026-10-23T08:53:38Z",
+          "is_stale": true,
+          "unit_price": "0.4628",
+          "required_qty": 10,
+          "parts_cost": "4.6280"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.9256"
+      }
+    },
+    {
+      "line_id": "TP1,TP10,TP11,TP12,TP13,TP14,TP15,TP16,TP2,TP3,TP4,TP5,TP6,TP7,TP8,TP9",
+      "refdes": [
+        "TP1",
+        "TP10",
+        "TP11",
+        "TP12",
+        "TP13",
+        "TP14",
+        "TP15",
+        "TP16",
+        "TP2",
+        "TP3",
+        "TP4",
+        "TP5",
+        "TP6",
+        "TP7",
+        "TP8",
+        "TP9"
+      ],
+      "mpn": "5001",
+      "dnp": false,
+      "qty_per_board": 16,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C238122",
+          "stock_qty": 15213,
+          "fetched_at": "2026-10-17T07:51:43Z",
+          "is_stale": true,
+          "unit_price": "0.2628",
+          "required_qty": 80,
+          "parts_cost": "21.0240"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "4.2048"
+      }
+    },
+    {
+      "line_id": "U1",
+      "refdes": [
+        "U1"
+      ],
+      "mpn": "RK3588S",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C7422743",
+          "stock_qty": 36,
+          "fetched_at": "2026-09-21T17:25:53Z",
+          "is_stale": true,
+          "unit_price": "54.7131",
+          "required_qty": 5,
+          "parts_cost": "273.5655"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "54.7131"
+      }
+    },
+    {
+      "line_id": "U10",
+      "refdes": [
+        "U10"
+      ],
+      "mpn": "TS3USB221ARSER",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C128396",
+          "stock_qty": 85873,
+          "fetched_at": "2026-10-16T08:07:40Z",
+          "is_stale": true,
+          "unit_price": "0.2423",
+          "required_qty": 5,
+          "parts_cost": "1.2115"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.2423"
+      }
+    },
+    {
+      "line_id": "U11,U20",
+      "refdes": [
+        "U11",
+        "U20"
+      ],
+      "mpn": "TXU0304PWR",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C4364118",
+          "stock_qty": 6124,
+          "fetched_at": "2026-12-10T17:50:49Z",
+          "is_stale": true,
+          "unit_price": "0.6573",
+          "required_qty": 10,
+          "parts_cost": "6.5730"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "1.3146"
+      }
+    },
+    {
+      "line_id": "U12,U19",
+      "refdes": [
+        "U12",
+        "U19"
+      ],
+      "mpn": "TS5A3159ADBVR",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C128405",
+          "stock_qty": 14939,
+          "fetched_at": "2026-10-16T08:07:40Z",
+          "is_stale": true,
+          "unit_price": "0.5688",
+          "required_qty": 10,
+          "parts_cost": "5.6880"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "1.1376"
+      }
+    },
+    {
+      "line_id": "U13,U14,U15,U17,U41",
+      "refdes": [
+        "U13",
+        "U14",
+        "U15",
+        "U17",
+        "U41"
+      ],
+      "mpn": "TPS22918DBVR",
+      "dnp": false,
+      "qty_per_board": 5,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C131941",
+          "stock_qty": 61234,
+          "fetched_at": "2026-10-16T08:12:21Z",
+          "is_stale": true,
+          "unit_price": "0.3511",
+          "required_qty": 25,
+          "parts_cost": "8.7775"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "1.7555"
+      }
+    },
+    {
+      "line_id": "U16",
+      "refdes": [
+        "U16"
+      ],
+      "mpn": "TPS22975DSGR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C524777",
+          "stock_qty": 14011,
+          "fetched_at": "2026-10-19T08:47:18Z",
+          "is_stale": true,
+          "unit_price": "0.2412",
+          "required_qty": 5,
+          "parts_cost": "1.2060"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.2412"
+      }
+    },
+    {
+      "line_id": "U18,U42",
+      "refdes": [
+        "U18",
+        "U42"
+      ],
+      "mpn": "SN74LVC1G08DBVR",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C7666",
+          "stock_qty": 72536,
+          "fetched_at": "2026-10-15T08:09:36Z",
+          "is_stale": true,
+          "unit_price": "0.0451",
+          "required_qty": 10,
+          "parts_cost": "0.4510"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0902"
+      }
+    },
+    {
+      "line_id": "U2",
+      "refdes": [
+        "U2"
+      ],
+      "mpn": "MIKROE-6559",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "digikey",
+          "distributor_sku": "1471-MIKROE-6559-ND",
+          "stock_qty": 49,
+          "fetched_at": "2026-12-21T19:30:28.232298Z",
+          "is_stale": true,
+          "unit_price": "19.0",
+          "required_qty": 5,
+          "parts_cost": "95.0"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "19.0"
+      }
+    },
+    {
+      "line_id": "U21,U22",
+      "refdes": [
+        "U21",
+        "U22"
+      ],
+      "mpn": "H9HCNNNCPMMLXR-NEE",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C19192462",
+          "stock_qty": 47,
+          "fetched_at": "2026-09-29T23:27:29Z",
+          "is_stale": true,
+          "unit_price": "80.0487",
+          "required_qty": 10,
+          "parts_cost": "800.4870"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "160.0974"
+      }
+    },
+    {
+      "line_id": "U23",
+      "refdes": [
+        "U23"
+      ],
+      "mpn": "FEMDNN064G-C9A61",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C49284704",
+          "stock_qty": 245,
+          "fetched_at": "2026-10-11T10:09:04Z",
+          "is_stale": true,
+          "unit_price": "38.0419",
+          "required_qty": 5,
+          "parts_cost": "190.2095"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "38.0419"
+      }
+    },
+    {
+      "line_id": "U25",
+      "refdes": [
+        "U25"
+      ],
+      "mpn": "LBEE5HY1MW-230",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "digikey",
+          "distributor_sku": "490-18383-1-ND",
+          "stock_qty": 9282,
+          "fetched_at": "2026-12-21T19:30:15.995676Z",
+          "is_stale": true,
+          "unit_price": "18.93",
+          "required_qty": 5,
+          "parts_cost": "94.65"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "18.93"
+      }
+    },
+    {
+      "line_id": "U26",
+      "refdes": [
+        "U26"
+      ],
+      "mpn": "MAX-M10S-00B",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "digikey",
+          "distributor_sku": "672-MAX-M10S-00BCT-ND",
+          "stock_qty": 16776,
+          "fetched_at": "2026-12-21T19:30:22.238483Z",
+          "is_stale": true,
+          "unit_price": "11.15",
+          "required_qty": 5,
+          "parts_cost": "55.75"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "11.15"
+      }
+    },
+    {
+      "line_id": "U27",
+      "refdes": [
+        "U27"
+      ],
+      "mpn": "INA232BIDDFR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C19189918",
+          "stock_qty": 2848,
+          "fetched_at": "2026-09-29T23:25:02Z",
+          "is_stale": true,
+          "unit_price": "1.5441",
+          "required_qty": 5,
+          "parts_cost": "7.7205"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "1.5441"
+      }
+    },
+    {
+      "line_id": "U28",
+      "refdes": [
+        "U28"
+      ],
+      "mpn": "INA232BIDDFR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C19189918",
+          "stock_qty": 2848,
+          "fetched_at": "2026-09-29T23:25:02Z",
+          "is_stale": true,
+          "unit_price": "1.5441",
+          "required_qty": 5,
+          "parts_cost": "7.7205"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "1.5441"
+      }
+    },
+    {
+      "line_id": "U29",
+      "refdes": [
+        "U29"
+      ],
+      "mpn": "TPS63802DLAR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C2845237",
+          "stock_qty": 17618,
+          "fetched_at": "2026-11-18T11:42:19Z",
+          "is_stale": true,
+          "unit_price": "0.9245",
+          "required_qty": 5,
+          "parts_cost": "4.6225"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.9245"
+      }
+    },
+    {
+      "line_id": "U3",
+      "refdes": [
+        "U3"
+      ],
+      "mpn": "STM32U575RIT6",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "digikey",
+          "distributor_sku": "497-STM32U575RIT6-ND",
+          "stock_qty": 3737,
+          "fetched_at": "2026-12-21T19:33:41.691162Z",
+          "is_stale": true,
+          "unit_price": "7.64875",
+          "required_qty": 5,
+          "parts_cost": "38.24375"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "7.64875"
+      }
+    },
+    {
+      "line_id": "U30",
+      "refdes": [
+        "U30"
+      ],
+      "mpn": "INA232BIDDFR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C19189918",
+          "stock_qty": 2848,
+          "fetched_at": "2026-09-29T23:25:02Z",
+          "is_stale": true,
+          "unit_price": "1.5441",
+          "required_qty": 5,
+          "parts_cost": "7.7205"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "1.5441"
+      }
+    },
+    {
+      "line_id": "U31",
+      "refdes": [
+        "U31"
+      ],
+      "mpn": "INA232BIDDFR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C19189918",
+          "stock_qty": 2848,
+          "fetched_at": "2026-09-29T23:25:02Z",
+          "is_stale": true,
+          "unit_price": "1.5441",
+          "required_qty": 5,
+          "parts_cost": "7.7205"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "1.5441"
+      }
+    },
+    {
+      "line_id": "U32,U35",
+      "refdes": [
+        "U32",
+        "U35"
+      ],
+      "mpn": "TXU0204PWR",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C4363888",
+          "stock_qty": 1474,
+          "fetched_at": "2026-12-10T17:50:49Z",
+          "is_stale": true,
+          "unit_price": "0.8704",
+          "required_qty": 10,
+          "parts_cost": "8.7040"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "1.7408"
+      }
+    },
+    {
+      "line_id": "U33,U34",
+      "refdes": [
+        "U33",
+        "U34"
+      ],
+      "mpn": "TMUX1574PWR",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C2673443",
+          "stock_qty": 981,
+          "fetched_at": "2026-11-16T21:11:54Z",
+          "is_stale": true,
+          "unit_price": "0.4508",
+          "required_qty": 10,
+          "parts_cost": "4.5080"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.9016"
+      }
+    },
+    {
+      "line_id": "U36",
+      "refdes": [
+        "U36"
+      ],
+      "mpn": "TPS3808G01DBVR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C19653",
+          "stock_qty": 14904,
+          "fetched_at": "2026-10-15T08:17:35Z",
+          "is_stale": true,
+          "unit_price": "0.417",
+          "required_qty": 5,
+          "parts_cost": "2.085"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.417"
+      }
+    },
+    {
+      "line_id": "U37",
+      "refdes": [
+        "U37"
+      ],
+      "mpn": "TPS3808G18DBVR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C129330",
+          "stock_qty": 10578,
+          "fetched_at": "2026-10-16T08:10:02Z",
+          "is_stale": true,
+          "unit_price": "0.5196",
+          "required_qty": 5,
+          "parts_cost": "2.5980"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.5196"
+      }
+    },
+    {
+      "line_id": "U38,U39",
+      "refdes": [
+        "U38",
+        "U39"
+      ],
+      "mpn": "SN74AUP2G14DCKR",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C139318",
+          "stock_qty": 5107,
+          "fetched_at": "2026-10-16T08:37:10Z",
+          "is_stale": true,
+          "unit_price": "0.2695",
+          "required_qty": 10,
+          "parts_cost": "2.6950"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.5390"
+      }
+    },
+    {
+      "line_id": "U40",
+      "refdes": [
+        "U40"
+      ],
+      "mpn": "TS3DV642A0RUAR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C157482",
+          "stock_qty": 3616,
+          "fetched_at": "2026-10-16T15:45:48Z",
+          "is_stale": true,
+          "unit_price": "1.4031",
+          "required_qty": 5,
+          "parts_cost": "7.0155"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "1.4031"
+      }
+    },
+    {
+      "line_id": "U5",
+      "refdes": [
+        "U5"
+      ],
+      "mpn": "RK806S-5",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C49174044",
+          "stock_qty": 1125,
+          "fetched_at": "2026-10-11T09:52:14Z",
+          "is_stale": true,
+          "unit_price": "2.5538",
+          "required_qty": 5,
+          "parts_cost": "12.7690"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "2.5538"
+      }
+    },
+    {
+      "line_id": "U6",
+      "refdes": [
+        "U6"
+      ],
+      "mpn": "BQ25890RTWR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C130451",
+          "stock_qty": 7868,
+          "fetched_at": "2026-10-16T08:10:02Z",
+          "is_stale": true,
+          "unit_price": "2.2341",
+          "required_qty": 5,
+          "parts_cost": "11.1705"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "2.2341"
+      }
+    },
+    {
+      "line_id": "U7",
+      "refdes": [
+        "U7"
+      ],
+      "mpn": "FUSB302BMPX",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C132291",
+          "stock_qty": 6809,
+          "fetched_at": "2026-10-16T08:15:10Z",
+          "is_stale": true,
+          "unit_price": "0.9016",
+          "required_qty": 5,
+          "parts_cost": "4.5080"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.9016"
+      }
+    },
+    {
+      "line_id": "U8",
+      "refdes": [
+        "U8"
+      ],
+      "mpn": "ES8316",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C365735",
+          "stock_qty": 5078,
+          "fetched_at": "2026-10-17T21:52:15Z",
+          "is_stale": true,
+          "unit_price": "0.9147",
+          "required_qty": 5,
+          "parts_cost": "4.5735"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.9147"
+      }
+    },
+    {
+      "line_id": "Y1",
+      "refdes": [
+        "Y1"
+      ],
+      "mpn": "X322524MOB4SI",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C70590",
+          "stock_qty": 50728,
+          "fetched_at": "2026-10-15T08:35:09Z",
+          "is_stale": true,
+          "unit_price": "0.0948",
+          "required_qty": 5,
+          "parts_cost": "0.4740"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0948"
+      }
+    },
+    {
+      "line_id": "Y2",
+      "refdes": [
+        "Y2"
+      ],
+      "mpn": "Q13FC13500004",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C32346",
+          "stock_qty": 380576,
+          "fetched_at": "2026-10-15T08:23:56Z",
+          "is_stale": true,
+          "unit_price": "0.1731",
+          "required_qty": 5,
+          "parts_cost": "0.8655"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.1731"
+      }
+    },
+    {
+      "line_id": "U4",
+      "refdes": [
+        "U4"
+      ],
+      "mpn": "RM520N-GL",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-RM520N-GL",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "150",
+          "required_qty": 5,
+          "parts_cost": "750"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "150"
+      }
+    },
+    {
+      "line_id": "U9",
+      "refdes": [
+        "U9"
+      ],
+      "mpn": "TPS552892RYQR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-TPS552892RYQR",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "5",
+          "required_qty": 5,
+          "parts_cost": "25"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "5"
+      }
+    },
+    {
+      "line_id": "U24",
+      "refdes": [
+        "U24"
+      ],
+      "mpn": "W25Q256JWEIM",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-W25Q256JWEIM",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "7",
+          "required_qty": 5,
+          "parts_cost": "35"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "7"
+      }
+    },
+    {
+      "line_id": "U46,U55",
+      "refdes": [
+        "U46",
+        "U55"
+      ],
+      "mpn": "SN74LVC1G32DBVR",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-SN74LVC1G32DBVR",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.2",
+          "required_qty": 10,
+          "parts_cost": "2.0"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.4"
+      }
+    },
+    {
+      "line_id": "U47",
+      "refdes": [
+        "U47"
+      ],
+      "mpn": "TMUXHS4212IRKSR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-TMUXHS4212IRKSR",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "3",
+          "required_qty": 5,
+          "parts_cost": "15"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "3"
+      }
+    },
+    {
+      "line_id": "U49,U52",
+      "refdes": [
+        "U49",
+        "U52"
+      ],
+      "mpn": "SN74LVC1G97DBVR",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-SN74LVC1G97DBVR",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.3",
+          "required_qty": 10,
+          "parts_cost": "3.0"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.6"
+      }
+    },
+    {
+      "line_id": "U50",
+      "refdes": [
+        "U50"
+      ],
+      "mpn": "SN74LVC1G98DBVR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-SN74LVC1G98DBVR",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.3",
+          "required_qty": 5,
+          "parts_cost": "1.5"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.3"
+      }
+    },
+    {
+      "line_id": "U51",
+      "refdes": [
+        "U51"
+      ],
+      "mpn": "TPS7A5201RPSR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-TPS7A5201RPSR",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "3",
+          "required_qty": 5,
+          "parts_cost": "15"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "3"
+      }
+    },
+    {
+      "line_id": "U53",
+      "refdes": [
+        "U53"
+      ],
+      "mpn": "SN74LVC1G74DCUR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-SN74LVC1G74DCUR",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.5",
+          "required_qty": 5,
+          "parts_cost": "2.5"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.5"
+      }
+    },
+    {
+      "line_id": "U54",
+      "refdes": [
+        "U54"
+      ],
+      "mpn": "TPS3808G15DBVR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-TPS3808G15DBVR",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "1",
+          "required_qty": 5,
+          "parts_cost": "5"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "1"
+      }
+    },
+    {
+      "line_id": "U43",
+      "refdes": [
+        "U43"
+      ],
+      "mpn": "TMUX1574PWR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C2673443",
+          "stock_qty": 981,
+          "fetched_at": "2026-11-16T21:11:54Z",
+          "is_stale": true,
+          "unit_price": "0.4508",
+          "required_qty": 5,
+          "parts_cost": "2.2540"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.4508"
+      }
+    },
+    {
+      "line_id": "U44",
+      "refdes": [
+        "U44"
+      ],
+      "mpn": "TXU0304PWR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C4364118",
+          "stock_qty": 6124,
+          "fetched_at": "2026-12-10T17:50:49Z",
+          "is_stale": true,
+          "unit_price": "0.6573",
+          "required_qty": 5,
+          "parts_cost": "3.2865"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.6573"
+      }
+    },
+    {
+      "line_id": "U45",
+      "refdes": [
+        "U45"
+      ],
+      "mpn": "TMUX1574PWR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C2673443",
+          "stock_qty": 981,
+          "fetched_at": "2026-11-16T21:11:54Z",
+          "is_stale": true,
+          "unit_price": "0.4508",
+          "required_qty": 5,
+          "parts_cost": "2.2540"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.4508"
+      }
+    },
+    {
+      "line_id": "U48",
+      "refdes": [
+        "U48"
+      ],
+      "mpn": "TPS22918DBVR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C131941",
+          "stock_qty": 61234,
+          "fetched_at": "2026-10-16T08:12:21Z",
+          "is_stale": true,
+          "unit_price": "0.3511",
+          "required_qty": 5,
+          "parts_cost": "1.7555"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.3511"
+      }
+    },
+    {
+      "line_id": "U56",
+      "refdes": [
+        "U56"
+      ],
+      "mpn": "SN74LVC1G08DBVR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C7666",
+          "stock_qty": 72536,
+          "fetched_at": "2026-10-15T08:09:36Z",
+          "is_stale": true,
+          "unit_price": "0.0451",
+          "required_qty": 5,
+          "parts_cost": "0.2255"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0451"
+      }
+    },
+    {
+      "line_id": "D5",
+      "refdes": [
+        "D5"
+      ],
+      "mpn": "TPD4E05U06DQAR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C138714",
+          "stock_qty": 228786,
+          "fetched_at": "2026-10-16T08:37:10Z",
+          "is_stale": true,
+          "unit_price": "0.0836",
+          "required_qty": 5,
+          "parts_cost": "0.4180"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0836"
+      }
+    },
+    {
+      "line_id": "J13",
+      "refdes": [
+        "J13"
+      ],
+      "mpn": "REQ-USB2-OTG0",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-USB2-OTG0",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "1",
+          "required_qty": 5,
+          "parts_cost": "5"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "1"
+      }
+    },
+    {
+      "line_id": "J14",
+      "refdes": [
+        "J14"
+      ],
+      "mpn": "REQ-UART2-M0",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-UART2-M0",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.5",
+          "required_qty": 5,
+          "parts_cost": "2.5"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.5"
+      }
+    },
+    {
+      "line_id": "J_M2",
+      "refdes": [
+        "J_M2"
+      ],
+      "mpn": "REQ-M2-KEY-B-3052",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-M2-KEY-B-3052",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "3",
+          "required_qty": 5,
+          "parts_cost": "15"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "3"
+      }
+    },
+    {
+      "line_id": "Y3",
+      "refdes": [
+        "Y3"
+      ],
+      "mpn": "OSC-12.288MHZ-1V8",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-OSC-12.288MHZ-1V8",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "2",
+          "required_qty": 5,
+          "parts_cost": "10"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "2"
+      }
+    },
+    {
+      "line_id": "D6",
+      "refdes": [
+        "D6"
+      ],
+      "mpn": "SCHOTTKY_CLAMP_TBD_M2_QUAL",
+      "dnp": true,
+      "qty_per_board": 0,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-SCHOTTKY_CLAMP_TBD_M2_QUAL",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0",
+          "required_qty": 0,
+          "parts_cost": "0"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0"
+      }
+    },
+    {
+      "line_id": "R_PCM_CLK,R_PCM_DIN,R_PCM_DOUT,R_PCM_SYNC",
+      "refdes": [
+        "R_PCM_CLK",
+        "R_PCM_DIN",
+        "R_PCM_DOUT",
+        "R_PCM_SYNC"
+      ],
+      "mpn": "REQ-0R",
+      "dnp": true,
+      "qty_per_board": 0,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-0R",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.01",
+          "required_qty": 0,
+          "parts_cost": "0.00"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.00"
+      }
+    },
+    {
+      "line_id": "R_BB_SS_RX_P,R_BB_SS_RX_N",
+      "refdes": [
+        "R_BB_SS_RX_P",
+        "R_BB_SS_RX_N"
+      ],
+      "mpn": "REQ-0R-0201",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-0R-0201",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.01",
+          "required_qty": 10,
+          "parts_cost": "0.10"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.02"
+      }
+    },
+    {
+      "line_id": "C_BB_SS_TX_P,C_BB_SS_TX_N",
+      "refdes": [
+        "C_BB_SS_TX_P",
+        "C_BB_SS_TX_N"
+      ],
+      "mpn": "REQ-100NF-0201",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-100NF-0201",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.03",
+          "required_qty": 10,
+          "parts_cost": "0.30"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.06"
+      }
+    },
+    {
+      "line_id": "Q_UV_P",
+      "refdes": [
+        "Q_UV_P"
+      ],
+      "mpn": "DMG2301L",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-DMG2301L",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.2",
+          "required_qty": 5,
+          "parts_cost": "1.0"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.2"
+      }
+    },
+    {
+      "line_id": "Q_UV_N,Q_BB_DISCHG,Q_BB_RESET,Q_BB_WDIS",
+      "refdes": [
+        "Q_UV_N",
+        "Q_BB_DISCHG",
+        "Q_BB_RESET",
+        "Q_BB_WDIS"
+      ],
+      "mpn": "DMN2058U",
+      "dnp": false,
+      "qty_per_board": 4,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-DMN2058U",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.2",
+          "required_qty": 20,
+          "parts_cost": "4.0"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.8"
+      }
+    },
+    {
+      "line_id": "R_BB_DISCHG",
+      "refdes": [
+        "R_BB_DISCHG"
+      ],
+      "mpn": "REQ-100R-250MW",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-100R-250MW",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.05",
+          "required_qty": 5,
+          "parts_cost": "0.25"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.05"
+      }
+    },
+    {
+      "line_id": "R_FB_UP",
+      "refdes": [
+        "R_FB_UP"
+      ],
+      "mpn": "REQ-100K-0P1",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-100K-0P1",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.05",
+          "required_qty": 5,
+          "parts_cost": "0.25"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.05"
+      }
+    },
+    {
+      "line_id": "R_FB_BT",
+      "refdes": [
+        "R_FB_BT"
+      ],
+      "mpn": "REQ-46K4-0P1",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-46K4-0P1",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.05",
+          "required_qty": 5,
+          "parts_cost": "0.25"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.05"
+      }
+    },
+    {
+      "line_id": "R_UV1",
+      "refdes": [
+        "R_UV1"
+      ],
+      "mpn": "REQ-24K9-0P1",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-24K9-0P1",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.05",
+          "required_qty": 5,
+          "parts_cost": "0.25"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.05"
+      }
+    },
+    {
+      "line_id": "R_UV2,R_U51_FB_BT",
+      "refdes": [
+        "R_UV2",
+        "R_U51_FB_BT"
+      ],
+      "mpn": "REQ-15K-0P1",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-15K-0P1",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.05",
+          "required_qty": 10,
+          "parts_cost": "0.50"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.10"
+      }
+    },
+    {
+      "line_id": "R_U51_FB_UP",
+      "refdes": [
+        "R_U51_FB_UP"
+      ],
+      "mpn": "REQ-1K-0P1",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-1K-0P1",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.05",
+          "required_qty": 5,
+          "parts_cost": "0.25"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.05"
+      }
+    },
+    {
+      "line_id": "R_PRELOAD",
+      "refdes": [
+        "R_PRELOAD"
+      ],
+      "mpn": "REQ-160R-1",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-160R-1",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.01",
+          "required_qty": 5,
+          "parts_cost": "0.05"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.01"
+      }
+    },
+    {
+      "line_id": "R_PG_PU",
+      "refdes": [
+        "R_PG_PU"
+      ],
+      "mpn": "REQ-47K",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-47K",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.01",
+          "required_qty": 5,
+          "parts_cost": "0.05"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.01"
+      }
+    },
+    {
+      "line_id": "R_UV_P_GS,R_PG_PD,R_U54_CT,R_U54_RESET,R_PA1_PD,R_PB10_PD,R_PB15_PD,R_AW15_UP",
+      "refdes": [
+        "R_UV_P_GS",
+        "R_PG_PD",
+        "R_U54_CT",
+        "R_U54_RESET",
+        "R_PA1_PD",
+        "R_PB10_PD",
+        "R_PB15_PD",
+        "R_AW15_UP"
+      ],
+      "mpn": "REQ-100K",
+      "dnp": false,
+      "qty_per_board": 8,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-100K",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.01",
+          "required_qty": 40,
+          "parts_cost": "0.40"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.08"
+      }
+    },
+    {
+      "line_id": "R_AW15_DN",
+      "refdes": [
+        "R_AW15_DN"
+      ],
+      "mpn": "REQ-499K",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-499K",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.01",
+          "required_qty": 5,
+          "parts_cost": "0.05"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.01"
+      }
+    },
+    {
+      "line_id": "R_FSW",
+      "refdes": [
+        "R_FSW"
+      ],
+      "mpn": "REQ-49K9",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-49K9",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.01",
+          "required_qty": 5,
+          "parts_cost": "0.05"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.01"
+      }
+    },
+    {
+      "line_id": "R_AU7",
+      "refdes": [
+        "R_AU7"
+      ],
+      "mpn": "REQ-200R",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-200R",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.01",
+          "required_qty": 5,
+          "parts_cost": "0.05"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.01"
+      }
+    },
+    {
+      "line_id": "R_ODT_21A,R_ODT_21B,R_ODT_22A,R_ODT_22B",
+      "refdes": [
+        "R_ODT_21A",
+        "R_ODT_21B",
+        "R_ODT_22A",
+        "R_ODT_22B"
+      ],
+      "mpn": "0402WGF1002TCE",
+      "dnp": false,
+      "qty_per_board": 4,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C25744",
+          "stock_qty": 21489602,
+          "fetched_at": "2026-10-15T08:22:17Z",
+          "is_stale": true,
+          "unit_price": "0.0033",
+          "required_qty": 20,
+          "parts_cost": "0.0660"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0132"
+      }
+    },
+    {
+      "line_id": "R_PC2_PD,R_PC4_PD,R_PB3_PD,R_PB4_PU,R_PB5_PD,R_PB8_PD,R_PB9_PD,R_U44_OE_PD,R_WAKE_PU,R_WDIS_PU",
+      "refdes": [
+        "R_PC2_PD",
+        "R_PC4_PD",
+        "R_PB3_PD",
+        "R_PB4_PU",
+        "R_PB5_PD",
+        "R_PB8_PD",
+        "R_PB9_PD",
+        "R_U44_OE_PD",
+        "R_WAKE_PU",
+        "R_WDIS_PU"
+      ],
+      "mpn": "0402WGF1002TCE",
+      "dnp": false,
+      "qty_per_board": 10,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C25744",
+          "stock_qty": 21489602,
+          "fetched_at": "2026-10-15T08:22:17Z",
+          "is_stale": true,
+          "unit_price": "0.0033",
+          "required_qty": 50,
+          "parts_cost": "0.1650"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0330"
+      }
+    },
+    {
+      "line_id": "L1",
+      "refdes": [
+        "L1"
+      ],
+      "mpn": "REQ-2U2-12A",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-2U2-12A",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "2",
+          "required_qty": 5,
+          "parts_cost": "10"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "2"
+      }
+    },
+    {
+      "line_id": "C_U9_IN1,C_U9_IN2",
+      "refdes": [
+        "C_U9_IN1",
+        "C_U9_IN2"
+      ],
+      "mpn": "CL21A226MAQNNNE",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C45783",
+          "stock_qty": 3360923,
+          "fetched_at": "2026-10-15T08:27:06Z",
+          "is_stale": true,
+          "unit_price": "0.2384",
+          "required_qty": 10,
+          "parts_cost": "2.3840"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.4768"
+      }
+    },
+    {
+      "line_id": "C_U9_IN_HF,C_U4_PMU_HF,C_U4_APT_HF",
+      "refdes": [
+        "C_U9_IN_HF",
+        "C_U4_PMU_HF",
+        "C_U4_APT_HF"
+      ],
+      "mpn": "CL05B104KB54PNC",
+      "dnp": false,
+      "qty_per_board": 3,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C307331",
+          "stock_qty": 24005815,
+          "fetched_at": "2026-10-17T14:30:04Z",
+          "is_stale": true,
+          "unit_price": "0.0099",
+          "required_qty": 15,
+          "parts_cost": "0.1485"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0297"
+      }
+    },
+    {
+      "line_id": "C_U4_PMU_6N8",
+      "refdes": [
+        "C_U4_PMU_6N8"
+      ],
+      "mpn": "REQ-6N8",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-6N8",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.02",
+          "required_qty": 5,
+          "parts_cost": "0.10"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.02"
+      }
+    },
+    {
+      "line_id": "C_U4_PMU_220P,C_U4_APT_220P",
+      "refdes": [
+        "C_U4_PMU_220P",
+        "C_U4_APT_220P"
+      ],
+      "mpn": "REQ-220PF",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-220PF",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.02",
+          "required_qty": 10,
+          "parts_cost": "0.20"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.04"
+      }
+    },
+    {
+      "line_id": "C_U4_PMU_68P,C_U4_APT_68P",
+      "refdes": [
+        "C_U4_PMU_68P",
+        "C_U4_APT_68P"
+      ],
+      "mpn": "REQ-68PF",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-68PF",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.02",
+          "required_qty": 10,
+          "parts_cost": "0.20"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.04"
+      }
+    },
+    {
+      "line_id": "C_U4_APT_15P",
+      "refdes": [
+        "C_U4_APT_15P"
+      ],
+      "mpn": "REQ-15PF",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-15PF",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.02",
+          "required_qty": 5,
+          "parts_cost": "0.10"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.02"
+      }
+    },
+    {
+      "line_id": "C_U4_APT_9P1",
+      "refdes": [
+        "C_U4_APT_9P1"
+      ],
+      "mpn": "REQ-9P1",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-9P1",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.02",
+          "required_qty": 5,
+          "parts_cost": "0.10"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.02"
+      }
+    },
+    {
+      "line_id": "C_U4_APT_4P7",
+      "refdes": [
+        "C_U4_APT_4P7"
+      ],
+      "mpn": "REQ-4P7",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-4P7",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.02",
+          "required_qty": 5,
+          "parts_cost": "0.10"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.02"
+      }
+    },
+    {
+      "line_id": "R_U9_COMP",
+      "refdes": [
+        "R_U9_COMP"
+      ],
+      "mpn": "REQ-COMP-RC",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-COMP-RC",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.05",
+          "required_qty": 5,
+          "parts_cost": "0.25"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.05"
+      }
+    },
+    {
+      "line_id": "C_U9_COMP",
+      "refdes": [
+        "C_U9_COMP"
+      ],
+      "mpn": "REQ-COMP-CC",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-COMP-CC",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.05",
+          "required_qty": 5,
+          "parts_cost": "0.25"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.05"
+      }
+    },
+    {
+      "line_id": "C_U9_POLE",
+      "refdes": [
+        "C_U9_POLE"
+      ],
+      "mpn": "REQ-COMP-CP",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-COMP-CP",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.05",
+          "required_qty": 5,
+          "parts_cost": "0.25"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.05"
+      }
+    },
+    {
+      "line_id": "C_BB_BULK1,C_BB_BULK2",
+      "refdes": [
+        "C_BB_BULK1",
+        "C_BB_BULK2"
+      ],
+      "mpn": "REQ-220UF-POLY",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-220UF-POLY",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "1",
+          "required_qty": 10,
+          "parts_cost": "10"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "2"
+      }
+    },
+    {
+      "line_id": "C_BB_OUT1,C_BB_OUT2,C_BB_OUT3,C_U51_IN",
+      "refdes": [
+        "C_BB_OUT1",
+        "C_BB_OUT2",
+        "C_BB_OUT3",
+        "C_U51_IN"
+      ],
+      "mpn": "CL21A226MAQNNNE",
+      "dnp": false,
+      "qty_per_board": 4,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C45783",
+          "stock_qty": 3360923,
+          "fetched_at": "2026-10-15T08:27:06Z",
+          "is_stale": true,
+          "unit_price": "0.2384",
+          "required_qty": 20,
+          "parts_cost": "4.7680"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.9536"
+      }
+    },
+    {
+      "line_id": "D_BB_TVS",
+      "refdes": [
+        "D_BB_TVS"
+      ],
+      "mpn": "REQ-5V-TVS",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-5V-TVS",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.3",
+          "required_qty": 5,
+          "parts_cost": "1.5"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.3"
+      }
+    },
+    {
+      "line_id": "C_U9_VCC1,C_U9_VCC2",
+      "refdes": [
+        "C_U9_VCC1",
+        "C_U9_VCC2"
+      ],
+      "mpn": "CL10A106KP8NNNC",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C19702",
+          "stock_qty": 10061272,
+          "fetched_at": "2026-10-15T08:17:35Z",
+          "is_stale": true,
+          "unit_price": "0.0297",
+          "required_qty": 10,
+          "parts_cost": "0.2970"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0594"
+      }
+    },
+    {
+      "line_id": "C_U9_BOOT1,C_U9_BOOT2",
+      "refdes": [
+        "C_U9_BOOT1",
+        "C_U9_BOOT2"
+      ],
+      "mpn": "CL05B104KB54PNC",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C307331",
+          "stock_qty": 24005815,
+          "fetched_at": "2026-10-17T14:30:04Z",
+          "is_stale": true,
+          "unit_price": "0.0099",
+          "required_qty": 10,
+          "parts_cost": "0.0990"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0198"
+      }
+    },
+    {
+      "line_id": "C_U51_OUT",
+      "refdes": [
+        "C_U51_OUT"
+      ],
+      "mpn": "CL21A476MQYNNNE",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C16780",
+          "stock_qty": 1616702,
+          "fetched_at": "2026-10-15T08:16:00Z",
+          "is_stale": true,
+          "unit_price": "0.0933",
+          "required_qty": 5,
+          "parts_cost": "0.4665"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0933"
+      }
+    },
+    {
+      "line_id": "C_U51_NR,C_U51_FF",
+      "refdes": [
+        "C_U51_NR",
+        "C_U51_FF"
+      ],
+      "mpn": "REQ-10NF",
+      "dnp": true,
+      "qty_per_board": 0,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-10NF",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.01",
+          "required_qty": 0,
+          "parts_cost": "0.00"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.00"
+      }
+    },
+    {
+      "line_id": "FB_H34,FB_J36",
+      "refdes": [
+        "FB_H34",
+        "FB_J36"
+      ],
+      "mpn": "REQ-120R-FERRITE",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-120R-FERRITE",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.1",
+          "required_qty": 10,
+          "parts_cost": "1.0"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.2"
+      }
+    },
+    {
+      "line_id": "C_H34_4U7",
+      "refdes": [
+        "C_H34_4U7"
+      ],
+      "mpn": "CL10A475KO8NNNC",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C19666",
+          "stock_qty": 2948420,
+          "fetched_at": "2026-10-15T08:17:35Z",
+          "is_stale": true,
+          "unit_price": "0.0297",
+          "required_qty": 5,
+          "parts_cost": "0.1485"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0297"
+      }
+    },
+    {
+      "line_id": "C_H34_1U,C_U48_IN,C_U48_OUT",
+      "refdes": [
+        "C_H34_1U",
+        "C_U48_IN",
+        "C_U48_OUT"
+      ],
+      "mpn": "CL05A105KA5NQNC",
+      "dnp": false,
+      "qty_per_board": 3,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C52923",
+          "stock_qty": 7514754,
+          "fetched_at": "2026-10-15T08:29:59Z",
+          "is_stale": true,
+          "unit_price": "0.0081",
+          "required_qty": 15,
+          "parts_cost": "0.1215"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0243"
+      }
+    },
+    {
+      "line_id": "C_H34_100N,C_J36_100N,C_Y3,C_U43_BYP,C_U44_BYP,C_U45_BYP,C_U46_BYP,C_U47_BYP,C_U49_BYP,C_U50_BYP,C_U52_BYP,C_U53_BYP,C_U54_BYP,C_U55_BYP,C_U56_BYP",
+      "refdes": [
+        "C_H34_100N",
+        "C_J36_100N",
+        "C_Y3",
+        "C_U43_BYP",
+        "C_U44_BYP",
+        "C_U45_BYP",
+        "C_U46_BYP",
+        "C_U47_BYP",
+        "C_U49_BYP",
+        "C_U50_BYP",
+        "C_U52_BYP",
+        "C_U53_BYP",
+        "C_U54_BYP",
+        "C_U55_BYP",
+        "C_U56_BYP"
+      ],
+      "mpn": "CL05B104KB54PNC",
+      "dnp": false,
+      "qty_per_board": 15,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C307331",
+          "stock_qty": 24005815,
+          "fetched_at": "2026-10-17T14:30:04Z",
+          "is_stale": true,
+          "unit_price": "0.0099",
+          "required_qty": 75,
+          "parts_cost": "0.7425"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.1485"
+      }
+    },
+    {
+      "line_id": "C_U3_VCAP",
+      "refdes": [
+        "C_U3_VCAP"
+      ],
+      "mpn": "REQ-4U7-10V-LOWESR",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-4U7-10V-LOWESR",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.1",
+          "required_qty": 5,
+          "parts_cost": "0.5"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.1"
+      }
+    },
+    {
+      "line_id": "C_U6_BAT",
+      "refdes": [
+        "C_U6_BAT"
+      ],
+      "mpn": "CL10A106KP8NNNC",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C19702",
+          "stock_qty": 10061272,
+          "fetched_at": "2026-10-15T08:17:35Z",
+          "is_stale": true,
+          "unit_price": "0.0297",
+          "required_qty": 5,
+          "parts_cost": "0.1485"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0297"
+      }
+    },
+    {
+      "line_id": "C_U6_SYS1,C_U6_SYS2",
+      "refdes": [
+        "C_U6_SYS1",
+        "C_U6_SYS2"
+      ],
+      "mpn": "CL10A106KP8NNNC",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C19702",
+          "stock_qty": 10061272,
+          "fetched_at": "2026-10-15T08:17:35Z",
+          "is_stale": true,
+          "unit_price": "0.0297",
+          "required_qty": 10,
+          "parts_cost": "0.2970"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0594"
+      }
+    },
+    {
+      "line_id": "C_U6_REGN",
+      "refdes": [
+        "C_U6_REGN"
+      ],
+      "mpn": "REQ-4U7-10V",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-4U7-10V",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.1",
+          "required_qty": 5,
+          "parts_cost": "0.5"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.1"
+      }
+    }
+  ]
+}

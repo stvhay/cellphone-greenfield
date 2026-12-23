@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "CC0402KRX7R9BB473",
+  "manufacturer": "yageo",
+  "category": "Capacitors",
+  "package": {
+    "name": "0402"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "77af99f31f209c5455e3658a41883b86a95edcdcf8bdb883d0dfebf825c0c71e",
+    "fetched_at_utc": "2026-10-17T14:12:18Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C272875",
+      "in_stock_qty": 976848,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.004
+        }
+      ]
+    }
+  ]
+}

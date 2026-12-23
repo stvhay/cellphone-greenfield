@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "SCHOTTKY_CLAMP_TBD_M2_QUAL",
+  "manufacturer": "TBD",
+  "category": "Diodes",
+  "package": {
+    "name": "TBD"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "0ab36155d85accbe550252c8c58d699cee3b15c0f8c4dc71738d7f2a228caeb6",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-SCHOTTKY_CLAMP_TBD_M2_QUAL",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. DNP, release blocked pending controlled shutdown"
+}
