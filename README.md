@@ -2,7 +2,7 @@
 
 Open-hardware Linux smartphone designed with AI agents and deterministic engineering verifiers — five physical kill switches, a repairable chassis, and a published firmware blob list. Every schematic, PCB drawing, BOM, and brief below can be reviewed right in your browser with **no software installed**.
 
-> **Current Stage: Gate 1 — Rev B Pre-Order Campaign (`M1`–`M6`, `ADR 0009` + `ADR 0010` 5G M.2 Key-B USB 3.0).** The [campaign plan](docs/plans/2026-12-22-revb-preorder-hw-sw-campaign-plan.md) is **in progress** (`M1` active; `M2`–`M6` queued). The frozen **`Rev A.2`** `8L 1+N+1` HDI Gate 1 review pack stays browsable below; blind human EE sign-off (`#1–#5, #9`) and Leadership Go/No-Go remain **OPEN**. **Zero hardware purchase orders have been placed.**
+> **Current Stage: Gate 1 — Rev B Pre-Order Campaign (`M1` Done, `M2` Active, `ADR 0009` + `ADR 0010` 5G M.2 Key-B USB 3.0).** Milestone **`M1` is complete** (`cellphone-sw-builder:v0.1.0`, Rev B silicon/BSDL & 5G M.2 Key-B USB 3.0 locks, and live `dtc`/`west build`/`Renode`/`veritysetup`/QEMU runtime proofs merged to `main`). **`M2` is now active** (verifier hardening, Rev B Stage A/BOM, KiCad 9 `8L 1+N+1` HDI copper, live `openEMS` GCPW, and `rev-b-release/`); `M3`–`M6` queued. The frozen **`Rev A.2`** `8L 1+N+1` HDI Gate 1 review pack stays browsable below; blind human EE sign-off (`#1–#5, #9`) and Leadership Go/No-Go remain **OPEN**. **Zero hardware purchase orders have been placed.**
 
 <table>
   <tr>
@@ -45,7 +45,7 @@ Open-hardware Linux smartphone designed with AI agents and deterministic enginee
 
 ![OpenPhone v1 Program Sequence and Approval Gates](designs/phase4a-carrier/gate1-review-pack/leadership-pack/charts/program-phase-gate-timeline.svg)
 
-**Pre-Order Campaign Status (`M1`–`M6`):** `M1` In Progress (SW builder container, silicon/BSDL + M.2 5G lock, runtime proofs) · `M2`–`M6` Queued — see [Campaign Plan](docs/plans/2026-12-22-revb-preorder-hw-sw-campaign-plan.md). Full milestones, Gate 1/2 exit criteria, and effort estimates live in [ROADMAP.md](ROADMAP.md).
+**Pre-Order Campaign Status (`M1`–`M6`):** `M1` **Done** ([Silicon/BSDL Audit](designs/phase4a-carrier/rev-b-delta/SILICON-BSDL-AUDIT.md), [Runtime Proofs](designs/phase4a-carrier/rev-b-delta/m1-runtime-proofs.json), [ADR 0010](docs/adr/0010-5g-m2-key-b-usb3-and-rel19-upgrade-path.md)) · **`M2` Active** (verifiers, Stage A/BOM, Rev B HDI KiCad & `openEMS`) · `M3`–`M6` Queued — see [Campaign Plan](docs/plans/2026-12-22-revb-preorder-hw-sw-campaign-plan.md). Full milestones, Gate 1/2 exit criteria, and effort estimates live in [ROADMAP.md](ROADMAP.md).
 
 ---
 
