@@ -4,7 +4,7 @@
   "manufacturer": "Texas Instruments",
   "role": "pmic",
   "package": "VQFN-12 RPS",
-  "part_record_sha256": "8b1c78e313c55a9e134a532371bc540619a35d9e313d0290d1be70b92141eb85",
+  "part_record_sha256": "bf14b627f2b6e0a2bd3d9e1dbcde22f86345736c4eb50d820461b83a11cdab1e",
   "openness": {
     "tier": "O1",
     "nda_required": false,
@@ -20,7 +20,7 @@
     "zephyr_mainline": {
       "status": "not_applicable"
     },
-    "notes": "IN on 1V8_AON. EN tie requires controlled shutdown redesign. Thermal pad to ground. BIAS open. NR/SS and CFF DNP. Kelvin FB at J36. OUT <= min(instantaneous VIN+0.30 V, 7 V)."
+    "notes": "IN on 1V8_AON. EN pulled up to IN and pulled low by Q_U51_DIS at orderly shutdown. Thermal pad to ground. BIAS open. NR/SS and CFF DNP. Kelvin FB at J36. OUT <= min(instantaneous VIN+0.30 V, 7 V)."
   },
   "pins": [
     {

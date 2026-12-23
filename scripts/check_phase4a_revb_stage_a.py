@@ -99,7 +99,12 @@ def check_bom(data):
                     gen.ESTIMATE in row["risk_flags"] and "FU-023" in row["risk_flags"], "estimate " + mpn)
     require(total == Decimal(lock["tier_totals_amortized"]["5"]), "extended total")
     require(set(refs.values()) == set(parts), "orphan part")
-    require(all(refs.get(e["refdes"]) == e["mpn"] for e in data["intent"]["instances"]), "intent coverage")
+    # The frozen M1 intent reserves D6 with a placeholder. The Stage A
+    # BOM and qualification bind its replacement until Rev B capture lands.
+    expected = {e["refdes"]: e["mpn"] for e in data["intent"]["instances"]}
+    if expected["D6"] == "SCHOTTKY_CLAMP_TBD_M2_QUAL":
+        expected["D6"] = "PMEG2020AEA"
+    require(all(refs.get(ref) == mpn for ref, mpn in expected.items()), "intent coverage")
     require(not {"W25Q256JWEIQ", "EG25GGB-MINIPCIE", "TPS62A06DRLR"}.intersection(parts), "retired SKU")
     for net, (uf, names) in gen.BYPASS.items():
         actual = sum({"CL10A106KP8NNNC": 10, "REQ-4U7-10V": 4.7}.get(refs.get(n), 0) for n in names)
@@ -109,21 +114,30 @@ def check_bom(data):
         require(refs.get(ref) == ("REQ-100NF-0201" if ref.startswith("C") else "REQ-0R-0201"), ref)
     require(all(refs.get(r) == "REQ-0R" for r in ("R_PCM_DIN", "R_PCM_DOUT", "R_PCM_SYNC", "R_PCM_CLK")),
             "PCM straps")
+    for mpn in gen.D17_ESTIMATES:
+        require(parts[mpn]["offers"][0]["distributor"] == "OFFLINE", "D17.2 estimate " + mpn)
     return refs
 
 
 DECKS = {
-    "d6_u51_powerdown_clamp": ("C25 out25 0 25u", "C47 out47 0 47u", "R47 out47 0 160",
-                               "v(out47,vin)-0.30", "controlled_max", "clamp25_peak", "clamp47_peak"),
+    "d6_u51_powerdown_clamp": ("B_Q_U51_DIS en 0", "R_PD2_PD pd2 0 10k", "R_U51_EN_PU hold en 100k",
+                              "12.052m 1.746", "Chold heldout 0 47u", "Rhold heldout 0 161.6",
+                              "B_U51_source 0 heldout I=ternary_fcn(time<52u",
+                              "Vslow bounded_in 0 PWL(0 1.854 4m 0)", "Vfast fault_in 0 PWL(0 1.854 10u 0)",
+                              "B_D6_slow d6_slow bounded_in", "B_D6_fast d6_fast fault_in",
+                              "orderly_out_v", "bounded_delta_max", "hard_short_clamp_peak"),
     "u51_cnr_ss_dnp_startup": ("400u 1.8", "1.39", "1.92m-settle-1m", "2m-settle", "slow_settle"),
     "u9_low_vin_and_vcc_decay": ("Cvcc1 vcc 0 10u", "Cvcc2 vcc 0 10u", "Rpu vcc pg 47k",
-                                "Rpd pg 0 100k", "506u", "Rbleed bb 0 100", "ilim_margin", "sys_cap_margin"),
+                                "Rpd pg 0 100k", "506u", "Rbleed bb 0 100", "L_BB sw1 0 4.7u",
+                                "L_BB_eff sw1 0 3.5u", "R_COMP_U9 comp comp_series 10k",
+                                "C_COMP_U9 comp_series 0 4.7n", "C_HF_U9 comp 0 100p",
+                                "comp_step_v", "ilim_margin", "sys_cap_margin"),
 }
 
 
 def static_deck(name, text):
-    lines = [s.strip() for s in text.splitlines()[1:] if s.strip() and not s.startswith("*")]
-    require(lines[-1] == ".end" and lines.count(".end") == 1, name + " terminator")
+    lines = [s.strip() for s in text.splitlines()[1:] if s.strip() and not s.lstrip().startswith("*")]
+    require(lines and lines[-1] == ".end" and lines.count(".end") == 1, name + " terminator")
     require(sum(s.startswith(".tran ") for s in lines) == 1, name + " transient")
     require(sum(s.startswith(".meas tran ") for s in lines) >= 4, name + " measurements")
     names = set()
@@ -131,9 +145,9 @@ def static_deck(name, text):
         words = s.split()
         tag = words[0].lower()
         if tag.startswith("."):
-            require(tag in {".param", ".tran", ".meas", ".end"}, name + " external directive")
+            require(tag in {".param", ".func", ".tran", ".meas", ".end"}, name + " external directive")
         else:
-            require(tag[0] in "rcvb" and tag not in names and len(words) >= 4, name + " element " + s)
+            require(tag[0] in "rcvbli" and tag not in names and len(words) >= 4, name + " element " + s)
             names.add(tag)
         require(s.count("(") == s.count(")") and s.count("{") == s.count("}") and s.count("'") % 2 == 0,
                 name + " delimiter")
@@ -148,16 +162,23 @@ def check(data):
             "inventory")
     refs = check_bom(data)
     loop = audit["u9_loop_stability"]
-    require(loop["status"] == "BLOCKED_RESELECT_L1_AND_DESIGN_COMP" and
-            loop["proposed_uh"] == 2.2 < loop["effective_inductance_exclusive_min_uh"] ==
-            1200 / loop["fsw_khz"] == 3.0, "U9 stability")
+    require(loop["status"] == gen.LOOP and loop["fsw_khz"] == 400 and
+            loop["nominal_inductance_uh"] == 4.7 and loop["isat_min_a"] >= 12 and
+            loop["effective_inductance_min_uh"] == 3.5 > loop["effective_inductance_exclusive_min_uh"] ==
+            1200 / loop["fsw_khz"] == 3.0 and refs.get(loop["inductor"]) == "REQ-4U7-12A", "U9 stability")
+    comp = loop["compensation"]
+    require((comp["comp_pin"], comp["agnd_pin"], comp["r_ohm"], comp["c_nf"], comp["c_hf_pf"]) ==
+            (15, 17, 10000, 4.7, 100) and
+            [(comp[k], refs.get(comp[k])) for k in ("series_resistor", "series_capacitor", "shunt_capacitor")] ==
+            [("R_COMP_U9", "REQ-10K-COMP"), ("C_COMP_U9", "REQ-4N7"), ("C_HF_U9", "REQ-100PF-C0G")],
+            "U9 COMP")
     require(len(data["module"]["positions"]) == 75, "U4 position count")
     module = {p["pin"]: p for p in data["module"]["positions"]}
     require(set(module) == set(range(1, 76)) and module[24]["name"] == "VDDIO_1V8" and
             module[24]["direction"] == "power_out", "U4 power output")
     for n in (29, 31, 35, 37):
         require("RESERVED" in module[n]["redcap"], "RedCap SS")
-    for ref, num, name in (("U9", 18, "VCC"), ("U24", 3, "WP_N_IO2"), ("U46", 4, "Y"),
+    for ref, num, name in (("U9", 15, "COMP"), ("U9", 17, "AGND"), ("U9", 18, "VCC"), ("U24", 3, "WP_N_IO2"), ("U46", 4, "Y"),
                            ("U47", 2, "OEn"), ("U48", 5, "QOD"), ("U49", 1, "B"), ("U50", 1, "B"),
                            ("U51", 9, "FB"), ("U52", 6, "C"), ("U53", 6, "CLR_N"),
                            ("U54", 3, "MR_N"), ("U55", 2, "B"), ("U56", 4, "Y")):
@@ -165,19 +186,43 @@ def check(data):
         require(pins.get(str(num)) == name, f"{ref}.{num}")
     require(clamp["status"] == audit["d6_qualification_status"] == gen.CLAMP and
             clamp["unbounded_fault_current"] and clamp["limit_v"] == .30 and
-            clamp["anode"] == "U51.OUT" and clamp["cathode"] == "U51.IN", "D6 release guard")
-    require(clamp["bat54_vf_max_mv_at_25c"] == {"1mA": 320, "10mA": 400, "30mA": 500}, "BAT54")
-    require(clamp["fault_start_v"] == 1.854 and clamp["fault_fall_us"] == 10 and
+            clamp["mpn"] == refs.get("D6") == "PMEG2020AEA" and
+            clamp["anode"] == "VDD_USB3_PHY_0V85" and clamp["cathode"] == "1V8_AON", "D6 release guard")
+    require(clamp["ratings"] == {"forward_a": 2, "reverse_v": 20} and
+            clamp["diode_vf_max_mv_at_25c"] == {"10mA": 220, "100mA": 290, "2A": 525}, "PMEG2020AEA")
+    require(clamp["fault_start_v"] == 1.854 and clamp["bounded_slew_us"] == 4000 and
+            clamp["fault_fall_us"] == 10 and clamp["fault_status"] == "PHASE_5_BENCH_DIRECT_1V8_AON_HARD_SHORT" and
             clamp["tracking_current_a"] == [4.635, 8.7138] and clamp["preload_ma_at_0v86"] == 5.375, "D6 current")
+    shutdown = clamp["shutdown"]
+    require((shutdown["ec_pin"], shutdown["ec_pin_number"], shutdown["assert_level"]) == ("U3.PD2", 54, 1) and
+            shutdown["fet"] == "Q_U51_DIS" and shutdown["fet_mpn"] == refs.get("Q_U51_DIS") == "DMN2058U" and
+            (shutdown["gate_pulldown"], shutdown["gate_pulldown_ohm"], refs.get("R_PD2_PD")) ==
+            ("R_PD2_PD", 10000, "0402WGF1002TCE") and
+            (shutdown["en_pullup"], shutdown["en_pullup_ohm"], refs.get("R_U51_EN_PU")) ==
+            ("R_U51_EN_PU", 100000, "REQ-100K") and
+            (shutdown["en"], shutdown["en_pullup_rail"], shutdown["subsequent_rail"]) ==
+            ("U51.EN", "1V8_AON", "BUCK8"), "U51 shutdown")
     residual = .86 * math.exp(-clamp["hold_ms"] / (161.6 * .047))
-    require(math.isclose(clamp["residual_v"], residual, abs_tol=1e-6) and
-            residual < clamp["release_threshold_v"] == .20, "D6 residual")
+    require(clamp["hold_ms"] >= 12 and math.isclose(clamp["residual_v"], residual, abs_tol=1e-6) and
+            residual <= clamp["orderly_target_v"] == .18 < clamp["release_threshold_v"] == .20, "D6 residual")
     require(si["fu009_dram_ball_status"] == audit["fu009_dram_ball_status"] == gen.DRAM and
-            [(r["ball"], r["old_endpoint"]) for r in si["dram"]] ==
-            [("AM2", "U21.G2"), ("H1", "U21.T2"), ("B7", "U22.G2"), ("A33", "U22.T2")] and
+            si["a6_disposition"] == "no_connect" and si["odt_rail"] == "VDD_DDR_VDD2_1V1" and si["pullup_ohm"] == 10000 and
+            [(r["ball"], r["old_endpoint"], r["pullup"]) for r in si["dram"]] ==
+            [("AM2", "U21.G2", "R_ODT_21A"), ("H1", "U21.T2", "R_ODT_21B"),
+             ("B7", "U22.G2", "R_ODT_22A"), ("A33", "U22.T2", "R_ODT_22B")] and
             all(refs.get(r["pullup"]) == "0402WGF1002TCE" for r in si["dram"]), "FU-009")
-    require(si["ac39"]["hw_tshut_mode"] == 0 and not si["ac39"]["connected"], "AC39")
-    require(len(si["strap_table"]) == 7 and si["strap_table"][5]["rdown_ohm"] == 499000, "AW15")
+    require(si["ac39"]["hw_tshut_mode"] == 0 and not si["ac39"]["connected"] and
+            si["ac39"]["alternate_ball"] == "W41" and not si["ac39"]["alternate_connected"], "AC39/W41")
+    require(len(si["strap_table"]) == 7 and si["selected_level"] == 6 and si["strap"] == "SARADC_IN0_BOOT" and
+            si["strap_table"][5] == dict(level=6, rup_ohm=100000, rdown_ohm=499000, adc=3412,
+                                         boot_order="FSPI_M2 → USB") and
+            si["boot_divider"] == dict(up_ref="R_BOOT_UP", up_net="1V8_AON", down_ref="R_BOOT_DN",
+                                       down_net="GND", maskrom_test_pad="TP_BOOT_MASKROM") and
+            (refs.get("R_BOOT_UP"), refs.get("R_BOOT_DN"), refs.get("TP_BOOT_MASKROM")) ==
+            ("REQ-100K", "REQ-499K", "REQ-TEST-PAD"), "AW15")
+    require(audit["d17_2"] == dict(u9_loop=gen.LOOP, u51_d6_shutdown=gen.CLAMP, aw15="LEVEL_6_LOCKED",
+                                   odt_ca="FOUR_PULLUPS_LOCKED_A6_QUARANTINED", tshut="CRU_UNWIRED"),
+            "D17.2 closure inventory")
     require(data["decks"].keys() == DECKS.keys(), "deck inventory")
     for name, deck in data["decks"].items():
         static_deck(name, deck)
@@ -203,8 +248,13 @@ def negatives(data):
         (("truths", "SN74LVC1G74DCUR", "pins", 5, "name"), "Q", "U53.6"),
         (("clamp", "status"), "QUALIFIED", "D6 release"),
         (("clamp", "limit_v"), .4, "D6 release"),
-        (("clamp", "anode"), "U51.IN", "D6 release"),
-        (("clamp", "bat54_vf_max_mv_at_25c", "1mA"), 250, "BAT54"),
+        (("clamp", "anode"), "1V8_AON", "D6 release"),
+        (("clamp", "diode_vf_max_mv_at_25c", "10mA"), 250, "PMEG2020AEA"),
+        (("clamp", "shutdown", "ec_pin_number"), 53, "U51 shutdown"),
+        (("audit", "u9_loop_stability", "effective_inductance_min_uh"), 2.2, "U9 stability"),
+        (("audit", "u9_loop_stability", "compensation", "comp_pin"), 17, "U9 COMP"),
+        (("silicon", "ac39", "alternate_connected"), True, "AC39/W41"),
+        (("silicon", "dram", 0, "pullup"), "R_ODT_22A", "FU-009"),
         (("clamp", "tracking_current_a", 1), .01, "D6 current"),
         (("clamp", "hold_ms"), 5, "D6 residual"),
         (("silicon", "dram", 0, "old_endpoint"), "U21.T2", "FU-009"),
@@ -296,8 +346,8 @@ def main():
     n = negatives(data)
     verify_mcp(data)
     print(f"PASS Stage A: {len(data['truths'])} truths, {len(data['parts'])} PartRecords, "
-          f"{len(data['lock']['lines'])} BOM lines, 3 static decks, {n+1} negative tests, 0 POs.")
-    print("OPEN: U9 L1 and compensation, D6 hardware and fault qualification, four A6 dispositions, Wave 2b live simulation.")
+          f"{len(data['lock']['lines'])} BOM lines, {len(data['audit']['d17_2'])} D17.2 dispositions, 3 static decks, {n+1} negative tests, 0 POs.")
+    print("OPEN: live U9/U51 and RF screening, U9 loop and D6 bench qualification, four A6 vendor dispositions.")
 
 
 if __name__ == "__main__":

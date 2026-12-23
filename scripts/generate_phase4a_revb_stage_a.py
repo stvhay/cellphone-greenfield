@@ -18,7 +18,11 @@ PINMUX = DELTA / "rev-b-pinmux-delta.json"
 STAMP = "2026-12-22T00:00:00Z"  # revision epoch for engineering extractions
 UNKNOWN = "1970-01-01T00:00:00Z"  # required PartRecord timestamp, no fetch
 ESTIMATE = "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE"
-CLAMP = "OPEN_CONTROLLED_DISCHARGE_REQUIRED_NO_DIODE_QUALIFIED"
+CLAMP = "CONTROLLED_SHUTDOWN_DESIGNED_SECONDARY_CLAMP_PENDING_VERIFICATION"
+LOOP = "DESIGNED_PENDING_LIVE_NGSPICE_VERIFICATION"
+D17_ESTIMATES = {"REQ-4U7-12A", "REQ-10K-COMP", "REQ-4N7", "REQ-100PF-C0G",
+                 "DMN2058U", "0402WGF1002TCE", "REQ-100K", "PMEG2020AEA",
+                 "REQ-499K", "REQ-TEST-PAD"}
 DRAM = "ODT_CA_PULLUPS_REQUIRED_A6_NC_PENDING_VENDOR_CONFIRMATION"
 TI = "Texas Instruments"
 AON = "1V8_AON"
@@ -72,7 +76,7 @@ NOTES = {
           "Use 1.8 V logic, confirm USIM and interface exceptions before layout. 4 A is board budget.",
     "U9": "MODE low, ISP=ISN=VOUT, EXTVCC and CDC open. PG pulled up from VCC only. "
           "Control maximum is min(6 V,VCC+0.3 V) except EN. BOOT values relative to matching SW. "
-          "Confirm loop compensation, low-VIN ILIM and bootstrap refresh before release.",
+          "Type-II from COMP pin 15 to AGND pin 17. Verify buck/boost loop margins, low-VIN ILIM and bootstrap refresh.",
     "U24": "§3.2, §8.1.1 p.25, §§10.6–10.7 pp.94–96. EP to GND per §10.2. IM factory QE=0, EFh 80h 19h. "
            "PC2 controls /WP. Read back QE on each boot. IO ceiling tracks VCC+0.4 V.",
     "U46": "OR with Ioff. U46 gates wake, U55 gates FSPI trap. Driven output <= VCC+0.5 V.",
@@ -80,7 +84,7 @@ NOTES = {
     "U49": "Schmitt AND with B=GND. U49 on 1V8_AON, U52 on VDD_BB_1V8_SW. "
            "A is input per function table despite type G typo. Driven Y <= VCC+0.5 V.",
     "U50": "Schmitt NAND with B=GND. Driven Y <= VCC+0.5 V.",
-    "U51": "IN on 1V8_AON. EN tie requires controlled shutdown redesign. Thermal pad to ground. "
+    "U51": "IN on 1V8_AON. EN pulled up to IN and pulled low by Q_U51_DIS at orderly shutdown. Thermal pad to ground. "
            "BIAS open. NR/SS and CFF DNP. Kelvin FB at J36. OUT <= min(instantaneous VIN+0.30 V, 7 V).",
     "U53": "D and PRE_N high, CLK from PB9, CLR_N from U56. Driven outputs <= VCC+0.5 V.",
     "U54": "DBV MR_N from U49.Y, SENSE on U48 output. CT via 100k to VDD, CT <= VDD+0.3 V. "
@@ -229,12 +233,15 @@ ADDITIONS = [
     ("J14", "REQ-UART2-M0", "TBD", .5, "1.8 V AP console header"),
     ("J_M2", "REQ-M2-KEY-B-3052", "M.2", 3, "Socket for U4, verify key, height and retention"),
     ("Y3", "OSC-12.288MHZ-1V8", "TBD", 2, "12.288 MHz 1.8 V OE from PB8"),
-    ("D6", "SCHOTTKY_CLAMP_TBD_M2_QUAL", "TBD", 0, "DNP, release blocked pending controlled shutdown"),
+    ("D6", "PMEG2020AEA", "SOD323", .15, "Secondary bounded-slew clamp. Pin 2 anode to VDD_USB3_PHY_0V85, pin 1 cathode to 1V8_AON"),
     ("R_PCM_CLK R_PCM_DIN R_PCM_DOUT R_PCM_SYNC", "REQ-0R", "0402", .01, "DNP on both default SKUs"),
     ("R_BB_SS_RX_P R_BB_SS_RX_N", "REQ-0R-0201", "0201", .01, "0 ohm, DNP only on RedCap"),
     ("C_BB_SS_TX_P C_BB_SS_TX_N", "REQ-100NF-0201", "0201", .03, "100 nF, DNP only on RedCap"),
     ("Q_UV_P", "DMG2301L", "SOT-23", .2, "SW1 gated VSYS source"),
     ("Q_UV_N Q_BB_DISCHG Q_BB_RESET Q_BB_WDIS", "DMN2058U", "SOT-23", .2, "Verify drive at 1.746 V"),
+    ("Q_U51_DIS", "DMN2058U", "SOT-23", .2, "U3.PD2 pin 54 drives gate, drain to U51.EN, source to GND"),
+    ("R_PD2_PD", "0402WGF1002TCE", "0402", .01, "10k PD2 to GND"),
+    ("R_U51_EN_PU", "REQ-100K", "0402", .01, "100k U51.EN to 1V8_AON"),
     ("R_BB_DISCHG", "REQ-100R-250MW", "1206", .05, "100 ohm 0.25 W, check hot derating"),
     ("R_FB_UP", "REQ-100K-0P1", "0402", .05, "100k 0.1% U9"),
     ("R_FB_BT", "REQ-46K4-0P1", "0402", .05, "46.4k 0.1% U9"),
@@ -243,16 +250,18 @@ ADDITIONS = [
     ("R_U51_FB_UP", "REQ-1K-0P1", "0402", .05, "1.00k 0.1% Kelvin sense at J36"),
     ("R_PRELOAD", "REQ-160R-1", "0402", .01, "160 ohm 1% U51 OUT to GND"),
     ("R_PG_PU", "REQ-47K", "0402", .01, "47k to U9.VCC only"),
-    ("R_UV_P_GS R_PG_PD R_U54_CT R_U54_RESET R_PA1_PD R_PB10_PD R_PB15_PD R_AW15_UP",
+    ("R_UV_P_GS R_PG_PD R_U54_CT R_U54_RESET R_PA1_PD R_PB10_PD R_PB15_PD",
      "REQ-100K", "0402", .01, "100k 1%, U54 CT to AON, RESET to switched rail"),
-    ("R_AW15_DN", "REQ-499K", "0402", .01, "499k 1% LEVEL6"),
+    ("R_BOOT_UP", "REQ-100K", "0402", .01, "100k 1% AW15 to 1V8_AON, Level 6"),
+    ("R_BOOT_DN", "REQ-499K", "0402", .01, "499k 1% AW15 to GND, Level 6"),
+    ("TP_BOOT_MASKROM", "REQ-TEST-PAD", "PCB test pad", 0, "Integral PCB copper, short AW15 to GND for service"),
     ("R_FSW", "REQ-49K9", "0402", .01, "49.9k 1% U9"),
     ("R_AU7", "REQ-200R", "0402", .01, "200 ohm 1% USB REXT"),
     ("R_ODT_21A R_ODT_21B R_ODT_22A R_ODT_22B", "0402WGF1002TCE", "0402", .01,
      "10k to VDD_DDR_VDD2_1V1 separately per ODT_CA, 5% or better"),
     ("R_PC2_PD R_PC4_PD R_PB3_PD R_PB4_PU R_PB5_PD R_PB8_PD R_PB9_PD R_U44_OE_PD R_WAKE_PU R_WDIS_PU",
      "0402WGF1002TCE", "0402", .01, "10k, WAKE and WDIS pull up to VDD_BB_1V8_SW only"),
-    ("L1", "REQ-2U2-12A", "TBD", 2, "2.2 uH Isat >=12 A DCR <=15 milliohm U9 SW1 to SW2. BLOCKED by TI SLVSH28A §8.2.2.7 at 400 kHz"),
+    ("L_BB", "REQ-4U7-12A", "TBD", 2, "4.7 uH shielded, Isat >=12 A, L_eff >=3.5 uH at worst DC bias, DCR <=15 milliohm, U9 SW1 to SW2"),
     ("C_U9_IN1 C_U9_IN2", "CL21A226MAQNNNE", "0805", .1, "22 uF each, target >=20 uF effective combined"),
     ("C_U9_IN_HF C_U4_PMU_HF C_U4_APT_HF", "CL05B104KB54PNC", "0402", .01, "100 nF close to supply pins"),
     ("C_U4_PMU_6N8", "REQ-6N8", "0402", .02, "6.8 nF RM520N-GL Fig 6"),
@@ -261,9 +270,9 @@ ADDITIONS = [
     ("C_U4_APT_15P", "REQ-15PF", "0402", .02, "15 pF RM520N-GL Fig 6"),
     ("C_U4_APT_9P1", "REQ-9P1", "0402", .02, "9.1 pF RM520N-GL Fig 6"),
     ("C_U4_APT_4P7", "REQ-4P7", "0402", .02, "4.7 pF RM520N-GL Fig 6"),
-    ("R_U9_COMP", "REQ-COMP-RC", "0402", .05, "Value pending SLVSH28A Eq 24"),
-    ("C_U9_COMP", "REQ-COMP-CC", "0402", .05, "Value pending SLVSH28A Eq 25"),
-    ("C_U9_POLE", "REQ-COMP-CP", "0402", .05, "Value and stuffing pending SLVSH28A Eq 26"),
+    ("R_COMP_U9", "REQ-10K-COMP", "0402", .05, "10k in series with C_COMP_U9 from COMP to AGND"),
+    ("C_COMP_U9", "REQ-4N7", "0402", .05, "4.7 nF X7R in series with R_COMP_U9"),
+    ("C_HF_U9", "REQ-100PF-C0G", "0402", .05, "100 pF C0G directly from COMP to AGND"),
     ("C_BB_BULK1 C_BB_BULK2", "REQ-220UF-POLY", "TBD", 1, "220 uF low ESR polymer"),
     ("C_BB_OUT1 C_BB_OUT2 C_BB_OUT3 C_U51_IN", "CL21A226MAQNNNE", "0805", .1, "22 uF X5R"),
     ("D_BB_TVS", "REQ-5V-TVS", "TBD", .3, "5 V TVS, check clamping and leakage"),
@@ -281,7 +290,7 @@ ADDITIONS = [
     ("C_U6_SYS1 C_U6_SYS2", "CL10A106KP8NNNC", "0603", .05, "2x 10 uF SYS pins 15/16 to PGND before shunt"),
     ("C_U6_REGN", "REQ-4U7-10V", "0603", .1, "4.7 uF 10 V REGN pin 22 to analog GND"),
 ]
-DNP = {"D6", "C_U51_NR", "C_U51_FF", "R_PCM_CLK", "R_PCM_SYNC", "R_PCM_DIN", "R_PCM_DOUT"}
+DNP = {"C_U51_NR", "C_U51_FF", "R_PCM_CLK", "R_PCM_SYNC", "R_PCM_DIN", "R_PCM_DOUT"}
 REMOVE = set("U4 U9 U24 L1 C8 C9 C10 C11 C66 R50 R51".split())
 BYPASS = {"BAT": (10, ["C_U6_BAT"]), "SYS": (20, ["C_U6_SYS1", "C_U6_SYS2"]),
           "REGN": (4.7, ["C_U6_REGN"])}
@@ -311,9 +320,18 @@ def make_bom(instances):
     total = Decimal(0)
     for refs, mpn, package, allowance, note in groups:
         cached = legacy.get(mpn)
+        if mpn in D17_ESTIMATES and cached is None:
+            allowance, = {fields[2] for _, *fields in ADDITIONS if fields[0] == mpn}
         manufacturer = {"U4": "Quectel", "U24": "Winbond Electronics"}.get(refs[0], TI if refs[0] in DEVICES else "TBD")
         if mpn.startswith("DM"):
             manufacturer = "Diodes Incorporated"
+        if cached and mpn in D17_ESTIMATES:
+            # Requote this MPN across the full build, including carryover placements.
+            allowance = float(cached["unit_price"])
+            manufacturer = meta[mpn]["manufacturer"]
+            cached = None
+        if mpn == "PMEG2020AEA":
+            manufacturer = "Nexperia"
         if cached:
             manufacturer = meta[mpn]["manufacturer"]
             price = Decimal(cached["unit_price"])
@@ -397,10 +415,13 @@ def silicon():
                 guide_sha256="e4e9fb1f140b855a56135b0e9e1bd10bd57dd12ec7cb2d0c48fd9adec2f09170",
                 guide_url="https://dl.xkwy2018.com/downloads/RK3588S/01_Common%20Document/RK3588S%C2%A0Hardware%C2%A0Design%C2%A0Guide-V1.1-20221103.pdf",
                 fu009_dram_ball_status=DRAM, dram=rows, odt_rail="VDD_DDR_VDD2_1V1", pullup_ohm=10000,
-                strap=balls["AW15"], selected_level=6, strap_table=[
+                strap=balls["AW15"], selected_level=6,
+                boot_divider=dict(up_ref="R_BOOT_UP", up_net=AON, down_ref="R_BOOT_DN",
+                                  down_net="GND", maskrom_test_pad="TP_BOOT_MASKROM"),
+                a6_disposition="no_connect", strap_table=[
                     dict(level=i, rup_ohm=u, rdown_ohm=d, adc=a, boot_order=o)
                     for i, (u, d, a, o) in enumerate(straps, 1)],
-                ac39=dict(signal=balls["AC39"], connected=False, hw_tshut_mode=0, bom_delta=0))
+                ac39=dict(signal=balls["AC39"], connected=False, alternate_ball="W41", alternate_connected=False, hw_tshut_mode=0, bom_delta=0))
     md = """# Rev B silicon closure addendum
 
 ## FU-009
@@ -425,7 +446,7 @@ Guide §2.3.2 p.63 and Fig. 2-6 p.9. ADC values are printed nominal codes, not a
     for r in info["strap_table"]:
         md += "| " + " | ".join("DNP" if v is None else str(v) for v in r.values()) + " |\n"
     md += """
-Propose level 6 for FSPI_M2 with a service short to GND for MaskROM. Confirm reference rail, leakage, divider tolerance, reset sampling and USB fallback policy on hardware. Keep AW15 dedicated. Level 7 would introduce additional boot sources outside the NOR path.
+Level 6 selects FSPI_M2 then USB without eMMC or SD fallback. R_BOOT_UP (100 kΩ) connects AW15 to 1V8_AON. R_BOOT_DN (499 kΩ) connects it to ground. Short TP_BOOT_MASKROM to ground for Level 1 service recovery. Confirm divider leakage, reset sampling and USB recovery on hardware.
 
 ## AC39 thermal shutdown
 
@@ -437,17 +458,24 @@ Keep AC39 and W41 unwired and hw-tshut-mode = <0> (CRU), with no BOM change. An 
 def qualification():
     slew = 1.854 / 10e-6
     tau = 47e-6 * 160 * 1.01
-    return dict(status=CLAMP, anode="U51.OUT", cathode="U51.IN", limit_v=.30, temp_c=[-40, 85],
-                source="TI SBVS295A §6.1 and §8.1.12 Fig.33, M1 SILICON-BSDL-AUDIT §5.2",
-                bat54_vf_max_mv_at_25c={"1mA": 320, "10mA": 400, "30mA": 500},
+    return dict(status=CLAMP, mpn="PMEG2020AEA", anode="VDD_USB3_PHY_0V85", cathode=AON,
+                limit_v=.30, ratings=dict(forward_a=2, reverse_v=20),
+                source="TI SBVS295A §6.1 and §8.1.12 Fig.33, Nexperia PMEG2020AEA Table 7",
+                diode_vf_max_mv_at_25c={"10mA": 220, "100mA": 290, "2A": 525},
+                shutdown=dict(ec_pin="U3.PD2", ec_pin_number=54, assert_level=1, fet="Q_U51_DIS",
+                              fet_mpn="DMN2058U", gate_pulldown="R_PD2_PD", gate_pulldown_ohm=10000,
+                              en_pullup="R_U51_EN_PU", en_pullup_ohm=100000, en_pullup_rail=AON,
+                              en="U51.EN", subsequent_rail="BUCK8"),
+                bounded_slew_us=4000,
+                fault_status="PHASE_5_BENCH_DIRECT_1V8_AON_HARD_SHORT",
                 fault_fall_us=10, fault_start_v=1.854, imposed_slew_v_per_s=slew,
                 tracking_current_a=[round(c*1e-6*slew, 6) for c in (25, 47)],
                 preload_ma_at_0v86=1000*.86/160, worst_rc_ms=round(tau*1000, 6),
                 hold_ms=12, residual_v=round(.86*math.exp(-.012/tau), 6),
-                release_threshold_v=.20, unbounded_fault_current=True,
+                orderly_target_v=.18, release_threshold_v=.20, unbounded_fault_current=True,
                 method="C*dV/dt before subtracting VOUT/R. No finite bound without a slew limit. "
-                       "Keep EN low and VIN regulated until OUT <=0.20 V and 12 ms elapsed after "
-                       "sourcing stops. See spice/README.md for hardware interlock and fault requirements.")
+                       "Assert PD2 and keep BUCK8 in regulation for at least 12 ms after U51 stops "
+                       "sourcing. The RC estimate assumes no load backfeed. Verify on hardware.")
 
 
 def generate():
@@ -481,11 +509,16 @@ def generate():
         links[mpn] = dict(path="rev-b-release/" + path, sha256=sha(data))
     for mpn, link in links.items():
         link["refs"] = [r for r, m in instances.items() if m == mpn]
-    ind = read(PINMUX)["vcc_bb_3v7_power_path"]["pin_configuration"]["inductor"]
-    loop = dict(source="TI SLVSH28A §8.2.2.7", status="BLOCKED_RESELECT_L1_AND_DESIGN_COMP",
-                fsw_khz=ind["fsw_khz"], proposed_uh=ind["inductance_uh"],
-                effective_inductance_exclusive_min_uh=1200/ind["fsw_khz"])
-    audit = dict(u9_loop_stability=loop, supply_refresh_mode="OFFLINE_CACHED_NO_LIVE_API", po_count=0, live_api_calls=0,
+    loop = dict(source="TI SLVSH28A §8.2.2.7 and Table 5-1", status=LOOP,
+                fsw_khz=400, inductor="L_BB", nominal_inductance_uh=4.7,
+                isat_min_a=12, effective_inductance_min_uh=3.5,
+                effective_inductance_exclusive_min_uh=3.0,
+                compensation=dict(comp_pin=15, agnd_pin=17, series_resistor="R_COMP_U9",
+                                  r_ohm=10000, series_capacitor="C_COMP_U9", c_nf=4.7,
+                                  shunt_capacitor="C_HF_U9", c_hf_pf=100))
+    audit = dict(d17_2=dict(u9_loop=LOOP, u51_d6_shutdown=CLAMP, aw15="LEVEL_6_LOCKED",
+                            odt_ca="FOUR_PULLUPS_LOCKED_A6_QUARANTINED", tshut="CRU_UNWIRED"),
+                 u9_loop_stability=loop, supply_refresh_mode="OFFLINE_CACHED_NO_LIVE_API", po_count=0, live_api_calls=0,
                  intent_sha256=sha(INTENT.read_bytes()), source_sha256=intent["source_sha256"],
                  pinmux_sha256=sha(PINMUX.read_bytes()), truth_count=len(links), new_truth_count=len(DEVICES),
                  part_record_count=len(parts), bom_line_count=len(lock["lines"]), truths=links,
@@ -500,6 +533,8 @@ def generate():
     for path in sorted((B / "spice").glob("*")):
         if path.suffix == ".sp" or path.name == "README.md":
             audit["artifacts"][str(path.relative_to(B))] = sha(path.read_bytes())
+    rf = B / "rf/openems_gcpw_sma_launch.py"
+    audit["artifacts"][str(rf.relative_to(B))] = sha(rf.read_bytes())
     files["stage-a-revb-audit.json"] = encode(audit)
     return files
 
@@ -510,4 +545,8 @@ if __name__ == "__main__":
         dest = B / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(content)
+    for folder, kind in (("parts", "part-record"), ("truths", "component-truth")):
+        for path in (B / folder).glob(f"*.{kind}.json"):
+            if path.relative_to(B).as_posix() not in outputs:
+                path.unlink()
     print(f"Generated {len(outputs)} Rev B Stage A files. Offline estimates only, 0 POs.")

@@ -27,7 +27,7 @@ Guide §2.3.2 p.63 and Fig. 2-6 p.9. ADC values are printed nominal codes, not a
 | 6 | 100000 | 499000 | 3412 | FSPI_M2 → USB |
 | 7 | 100000 | DNP | 4095 | FSPI_M2 → FSPI_M1 → FSPI_M0 → EMMC_SD Card → USB |
 
-Propose level 6 for FSPI_M2 with a service short to GND for MaskROM. Confirm reference rail, leakage, divider tolerance, reset sampling and USB fallback policy on hardware. Keep AW15 dedicated. Level 7 would introduce additional boot sources outside the NOR path.
+Level 6 selects FSPI_M2 then USB without eMMC or SD fallback. R_BOOT_UP (100 kΩ) connects AW15 to 1V8_AON. R_BOOT_DN (499 kΩ) connects it to ground. Short TP_BOOT_MASKROM to ground for Level 1 service recovery. Confirm divider leakage, reset sampling and USB recovery on hardware.
 
 ## AC39 thermal shutdown
 

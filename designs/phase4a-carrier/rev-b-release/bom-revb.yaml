@@ -1034,7 +1034,7 @@
       "category": "Buck-Boost Converters",
       "group": "revb",
       "dnp": false,
-      "notes": "MODE low, ISP=ISN=VOUT, EXTVCC and CDC open. PG pulled up from VCC only. Control maximum is min(6 V,VCC+0.3 V) except EN. BOOT values relative to matching SW. Confirm loop compensation, low-VIN ILIM and bootstrap refresh before release."
+      "notes": "MODE low, ISP=ISN=VOUT, EXTVCC and CDC open. PG pulled up from VCC only. Control maximum is min(6 V,VCC+0.3 V) except EN. BOOT values relative to matching SW. Type-II from COMP pin 15 to AGND pin 17. Verify buck/boost loop margins, low-VIN ILIM and bootstrap refresh."
     },
     {
       "refdes": [
@@ -1108,7 +1108,7 @@
       "category": "LDO Regulators",
       "group": "revb",
       "dnp": false,
-      "notes": "IN on 1V8_AON. EN tie requires controlled shutdown redesign. Thermal pad to ground. BIAS open. NR/SS and CFF DNP. Kelvin FB at J36. OUT <= min(instantaneous VIN+0.30 V, 7 V)."
+      "notes": "IN on 1V8_AON. EN pulled up to IN and pulled low by Q_U51_DIS at orderly shutdown. Thermal pad to ground. BIAS open. NR/SS and CFF DNP. Kelvin FB at J36. OUT <= min(instantaneous VIN+0.30 V, 7 V)."
     },
     {
       "refdes": [
@@ -1258,13 +1258,13 @@
       "refdes": [
         "D6"
       ],
-      "mpn": "SCHOTTKY_CLAMP_TBD_M2_QUAL",
-      "manufacturer": "TBD",
-      "package_code": "TBD",
+      "mpn": "PMEG2020AEA",
+      "manufacturer": "Nexperia",
+      "package_code": "SOD323",
       "category": "Diodes",
       "group": "revb",
-      "dnp": true,
-      "notes": "DNP, release blocked pending controlled shutdown"
+      "dnp": false,
+      "notes": "Secondary bounded-slew clamp. Pin 2 anode to VDD_USB3_PHY_0V85, pin 1 cathode to 1V8_AON"
     },
     {
       "refdes": [
@@ -1333,6 +1333,42 @@
       "group": "revb",
       "dnp": false,
       "notes": "Verify drive at 1.746 V"
+    },
+    {
+      "refdes": [
+        "Q_U51_DIS"
+      ],
+      "mpn": "DMN2058U",
+      "manufacturer": "Diodes Incorporated",
+      "package_code": "SOT-23",
+      "category": "Transistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "U3.PD2 pin 54 drives gate, drain to U51.EN, source to GND"
+    },
+    {
+      "refdes": [
+        "R_PD2_PD"
+      ],
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "10k PD2 to GND"
+    },
+    {
+      "refdes": [
+        "R_U51_EN_PU"
+      ],
+      "mpn": "REQ-100K",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "100k U51.EN to 1V8_AON"
     },
     {
       "refdes": [
@@ -1439,8 +1475,7 @@
         "R_U54_RESET",
         "R_PA1_PD",
         "R_PB10_PD",
-        "R_PB15_PD",
-        "R_AW15_UP"
+        "R_PB15_PD"
       ],
       "mpn": "REQ-100K",
       "manufacturer": "TBD",
@@ -1452,7 +1487,19 @@
     },
     {
       "refdes": [
-        "R_AW15_DN"
+        "R_BOOT_UP"
+      ],
+      "mpn": "REQ-100K",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "100k 1% AW15 to 1V8_AON, Level 6"
+    },
+    {
+      "refdes": [
+        "R_BOOT_DN"
       ],
       "mpn": "REQ-499K",
       "manufacturer": "TBD",
@@ -1460,7 +1507,19 @@
       "category": "Resistors",
       "group": "revb",
       "dnp": false,
-      "notes": "499k 1% LEVEL6"
+      "notes": "499k 1% AW15 to GND, Level 6"
+    },
+    {
+      "refdes": [
+        "TP_BOOT_MASKROM"
+      ],
+      "mpn": "REQ-TEST-PAD",
+      "manufacturer": "TBD",
+      "package_code": "PCB test pad",
+      "category": "Other",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Integral PCB copper, short AW15 to GND for service"
     },
     {
       "refdes": [
@@ -1524,15 +1583,15 @@
     },
     {
       "refdes": [
-        "L1"
+        "L_BB"
       ],
-      "mpn": "REQ-2U2-12A",
+      "mpn": "REQ-4U7-12A",
       "manufacturer": "TBD",
       "package_code": "TBD",
       "category": "Inductors",
       "group": "revb",
       "dnp": false,
-      "notes": "2.2 uH Isat >=12 A DCR <=15 milliohm U9 SW1 to SW2. BLOCKED by TI SLVSH28A §8.2.2.7 at 400 kHz"
+      "notes": "4.7 uH shielded, Isat >=12 A, L_eff >=3.5 uH at worst DC bias, DCR <=15 milliohm, U9 SW1 to SW2"
     },
     {
       "refdes": [
@@ -1637,39 +1696,39 @@
     },
     {
       "refdes": [
-        "R_U9_COMP"
+        "R_COMP_U9"
       ],
-      "mpn": "REQ-COMP-RC",
+      "mpn": "REQ-10K-COMP",
       "manufacturer": "TBD",
       "package_code": "0402",
       "category": "Resistors",
       "group": "revb",
       "dnp": false,
-      "notes": "Value pending SLVSH28A Eq 24"
+      "notes": "10k in series with C_COMP_U9 from COMP to AGND"
     },
     {
       "refdes": [
-        "C_U9_COMP"
+        "C_COMP_U9"
       ],
-      "mpn": "REQ-COMP-CC",
+      "mpn": "REQ-4N7",
       "manufacturer": "TBD",
       "package_code": "0402",
       "category": "Capacitors",
       "group": "revb",
       "dnp": false,
-      "notes": "Value pending SLVSH28A Eq 25"
+      "notes": "4.7 nF X7R in series with R_COMP_U9"
     },
     {
       "refdes": [
-        "C_U9_POLE"
+        "C_HF_U9"
       ],
-      "mpn": "REQ-COMP-CP",
+      "mpn": "REQ-100PF-C0G",
       "manufacturer": "TBD",
       "package_code": "0402",
       "category": "Capacitors",
       "group": "revb",
       "dnp": false,
-      "notes": "Value and stuffing pending SLVSH28A Eq 26"
+      "notes": "100 pF C0G directly from COMP to AGND"
     },
     {
       "refdes": [

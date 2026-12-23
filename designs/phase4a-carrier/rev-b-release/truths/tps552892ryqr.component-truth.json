@@ -4,7 +4,7 @@
   "manufacturer": "Texas Instruments",
   "role": "pmic",
   "package": "VQFN-HR-21 RYQ",
-  "part_record_sha256": "5f333f7375d9387d0d9271dfc0e5211834a4a81b3a10a9328bc3204ebcbb7af2",
+  "part_record_sha256": "77ec6d0ac04b5344e2497d15bee06ee7cc8ab0e98e3ab5f66f4e10ac35aea3d8",
   "openness": {
     "tier": "O1",
     "nda_required": false,
@@ -20,7 +20,7 @@
     "zephyr_mainline": {
       "status": "not_applicable"
     },
-    "notes": "MODE low, ISP=ISN=VOUT, EXTVCC and CDC open. PG pulled up from VCC only. Control maximum is min(6 V,VCC+0.3 V) except EN. BOOT values relative to matching SW. Confirm loop compensation, low-VIN ILIM and bootstrap refresh before release."
+    "notes": "MODE low, ISP=ISN=VOUT, EXTVCC and CDC open. PG pulled up from VCC only. Control maximum is min(6 V,VCC+0.3 V) except EN. BOOT values relative to matching SW. Type-II from COMP pin 15 to AGND pin 17. Verify buck/boost loop margins, low-VIN ILIM and bootstrap refresh."
   },
   "pins": [
     {

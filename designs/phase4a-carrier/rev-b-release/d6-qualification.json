@@ -1,18 +1,35 @@
 {
-  "status": "OPEN_CONTROLLED_DISCHARGE_REQUIRED_NO_DIODE_QUALIFIED",
-  "anode": "U51.OUT",
-  "cathode": "U51.IN",
+  "status": "CONTROLLED_SHUTDOWN_DESIGNED_SECONDARY_CLAMP_PENDING_VERIFICATION",
+  "mpn": "PMEG2020AEA",
+  "anode": "VDD_USB3_PHY_0V85",
+  "cathode": "1V8_AON",
   "limit_v": 0.3,
-  "temp_c": [
-    -40,
-    85
-  ],
-  "source": "TI SBVS295A §6.1 and §8.1.12 Fig.33, M1 SILICON-BSDL-AUDIT §5.2",
-  "bat54_vf_max_mv_at_25c": {
-    "1mA": 320,
-    "10mA": 400,
-    "30mA": 500
+  "ratings": {
+    "forward_a": 2,
+    "reverse_v": 20
   },
+  "source": "TI SBVS295A §6.1 and §8.1.12 Fig.33, Nexperia PMEG2020AEA Table 7",
+  "diode_vf_max_mv_at_25c": {
+    "10mA": 220,
+    "100mA": 290,
+    "2A": 525
+  },
+  "shutdown": {
+    "ec_pin": "U3.PD2",
+    "ec_pin_number": 54,
+    "assert_level": 1,
+    "fet": "Q_U51_DIS",
+    "fet_mpn": "DMN2058U",
+    "gate_pulldown": "R_PD2_PD",
+    "gate_pulldown_ohm": 10000,
+    "en_pullup": "R_U51_EN_PU",
+    "en_pullup_ohm": 100000,
+    "en_pullup_rail": "1V8_AON",
+    "en": "U51.EN",
+    "subsequent_rail": "BUCK8"
+  },
+  "bounded_slew_us": 4000,
+  "fault_status": "PHASE_5_BENCH_DIRECT_1V8_AON_HARD_SHORT",
   "fault_fall_us": 10,
   "fault_start_v": 1.854,
   "imposed_slew_v_per_s": 185400.0,
@@ -24,7 +41,8 @@
   "worst_rc_ms": 7.5952,
   "hold_ms": 12,
   "residual_v": 0.177148,
+  "orderly_target_v": 0.18,
   "release_threshold_v": 0.2,
   "unbounded_fault_current": true,
-  "method": "C*dV/dt before subtracting VOUT/R. No finite bound without a slew limit. Keep EN low and VIN regulated until OUT <=0.20 V and 12 ms elapsed after sourcing stops. See spice/README.md for hardware interlock and fault requirements."
+  "method": "C*dV/dt before subtracting VOUT/R. No finite bound without a slew limit. Assert PD2 and keep BUCK8 in regulation for at least 12 ms after U51 stops sourcing. The RC estimate assumes no load backfeed. Verify on hardware."
 }

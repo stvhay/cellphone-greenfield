@@ -39,6 +39,14 @@
   "pullup_ohm": 10000,
   "strap": "SARADC_IN0_BOOT",
   "selected_level": 6,
+  "boot_divider": {
+    "up_ref": "R_BOOT_UP",
+    "up_net": "1V8_AON",
+    "down_ref": "R_BOOT_DN",
+    "down_net": "GND",
+    "maskrom_test_pad": "TP_BOOT_MASKROM"
+  },
+  "a6_disposition": "no_connect",
   "strap_table": [
     {
       "level": 1,
@@ -93,6 +101,8 @@
   "ac39": {
     "signal": "TSADC_SHUT_ORG/TSADC_SHUT/GPIO0_A1_z",
     "connected": false,
+    "alternate_ball": "W41",
+    "alternate_connected": false,
     "hw_tshut_mode": 0,
     "bom_delta": 0
   }
