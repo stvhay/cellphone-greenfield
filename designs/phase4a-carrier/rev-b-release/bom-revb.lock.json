@@ -3,13 +3,14 @@
   "project_name": "openphone-v1-phase4a-carrier",
   "revision": "rev-b-stage-a",
   "currency": "USD",
+  "assembly_note": "J_M2 solders onto U4 M2_KeyB_3052 lands. U4 (RM520N-GL -AA) mates into J_M2 at final assembly.",
   "build_quantities": [
     5
   ],
-  "bom_sha256": "ceac28ca3ce9302bd2f37177e67541fcc7bb8b9586531c4a4f813c3ab8500369",
+  "bom_sha256": "fe4b40065ffb4482bcd77b9e313cf45f01ab993497460019057c3f7e55e5b4cf",
   "source_lock_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1",
   "tier_totals_amortized": {
-    "5": "533.93835"
+    "5": "534.00405"
   },
   "lines": [
     {
@@ -4314,6 +4315,126 @@
       },
       "tier_amortized_per_board": {
         "5": "0.1"
+      }
+    },
+    {
+      "line_id": "C_PLD02",
+      "refdes": [
+        "C_PLD02"
+      ],
+      "mpn": "REQ-2U2-0402",
+      "dnp": false,
+      "qty_per_board": 1,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-REQ-2U2-0402",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.0182",
+          "required_qty": 5,
+          "parts_cost": "0.0910"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0182"
+      }
+    },
+    {
+      "line_id": "C_U3_USB,C_U3_VBAT,C_U44_VCCB",
+      "refdes": [
+        "C_U3_USB",
+        "C_U3_VBAT",
+        "C_U44_VCCB"
+      ],
+      "mpn": "CL05B104KB54PNC",
+      "dnp": false,
+      "qty_per_board": 3,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C307331",
+          "stock_qty": 24005815,
+          "fetched_at": "2026-10-17T14:30:04Z",
+          "is_stale": true,
+          "unit_price": "0.0099",
+          "required_qty": 15,
+          "parts_cost": "0.1485"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0297"
+      }
+    },
+    {
+      "line_id": "R_AU34_PU,R_BOOT0_PD,R_EC_INT_PU,R_HOLD_PU",
+      "refdes": [
+        "R_AU34_PU",
+        "R_BOOT0_PD",
+        "R_EC_INT_PU",
+        "R_HOLD_PU"
+      ],
+      "mpn": "0402WGF1002TCE",
+      "dnp": false,
+      "qty_per_board": 4,
+      "risk_flags": [
+        "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE",
+        "FU-023"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "OFFLINE",
+          "distributor_sku": "UNQUOTED-0402WGF1002TCE",
+          "stock_qty": 0,
+          "fetched_at": null,
+          "is_stale": true,
+          "unit_price": "0.0033",
+          "required_qty": 20,
+          "parts_cost": "0.0660"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0132"
+      }
+    },
+    {
+      "line_id": "R_EC_SCL_PU,R_EC_SDA_PU",
+      "refdes": [
+        "R_EC_SCL_PU",
+        "R_EC_SDA_PU"
+      ],
+      "mpn": "0402WGF4701TCE",
+      "dnp": false,
+      "qty_per_board": 2,
+      "risk_flags": [
+        "STALE_COMMERCIAL_DATA"
+      ],
+      "tier_allocations": {
+        "5": {
+          "currency": "USD",
+          "provider": "lcsc",
+          "distributor_sku": "C25900",
+          "stock_qty": 16063321,
+          "fetched_at": "2026-10-15T08:22:17Z",
+          "is_stale": true,
+          "unit_price": "0.0023",
+          "required_qty": 10,
+          "parts_cost": "0.0230"
+        }
+      },
+      "tier_amortized_per_board": {
+        "5": "0.0046"
       }
     }
   ]

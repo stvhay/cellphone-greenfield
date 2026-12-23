@@ -98,6 +98,10 @@ def check_bom(data):
                     parts[mpn]["provenance"]["fetched_at_utc"] == gen.UNKNOWN and
                     gen.ESTIMATE in row["risk_flags"] and "FU-023" in row["risk_flags"], "estimate " + mpn)
     require(total == Decimal(lock["tier_totals_amortized"]["5"]), "extended total")
+    placed = {p["refdes"] for p in read(BASE / "kicad-revb/netlist-revb.json")["components"] if p["in_bom"]}
+    require(len(lock["lines"]) == data["audit"]["bom_line_count"] == 149 and
+            len(placed) == 342 and len(refs) == 343 and set(refs) == placed | {"J_M2"} and
+            refs["J_M2"] == "REQ-M2-KEY-B-3052" and refs["U4"] == "RM520N-GL", "BOM/PCB coverage")
     require(set(refs.values()) == set(parts), "orphan part")
     # The frozen M1 intent reserves D6 with a placeholder. The Stage A
     # BOM and qualification bind its replacement until Rev B capture lands.
@@ -346,8 +350,8 @@ def main():
     n = negatives(data)
     verify_mcp(data)
     print(f"PASS Stage A: {len(data['truths'])} truths, {len(data['parts'])} PartRecords, "
-          f"{len(data['lock']['lines'])} BOM lines, {len(data['audit']['d17_2'])} D17.2 dispositions, 3 static decks, {n+1} negative tests, 0 POs.")
-    print("OPEN: live U9/U51 and RF screening, U9 loop and D6 bench qualification, four A6 vendor dispositions.")
+          f"{len(data['lock']['lines'])} BOM lines / 343 refdes, {len(data['audit']['d17_2'])} D17.2 dispositions, 3 static decks, {n+1} negative tests, 0 POs.")
+    print("OPEN: U9 loop and D6 bench qualification, four A6 vendor dispositions.")
 
 
 if __name__ == "__main__":

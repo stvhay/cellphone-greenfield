@@ -34,8 +34,8 @@
   "pinmux_sha256": "b8ca3a1d1bdf5b94d3c55ad184852774bdb53b1b8f782216a359ccda867976a8",
   "truth_count": 35,
   "new_truth_count": 10,
-  "part_record_count": 120,
-  "bom_line_count": 145,
+  "part_record_count": 121,
+  "bom_line_count": 149,
   "truths": {
     "BQ25890RTWR": {
       "path": "truths/bq25890rtwr.component-truth.json",
@@ -334,8 +334,8 @@
   "stage": "ENGINEERING_ONLY_BLOCKED_FOR_FAB",
   "artifacts": {
     "security-policy-revb.json": "bd99e87a8f4262f4a8bad03b1551666956a2ba0cbbdd8d1f5a149e0f6f1b575c",
-    "bom-revb.yaml": "ceac28ca3ce9302bd2f37177e67541fcc7bb8b9586531c4a4f813c3ab8500369",
-    "bom-revb.lock.json": "04bd6f5559cc233d6bfbea3899cc24740b4ce7a393925c45cb5120c7e26cd372",
+    "bom-revb.yaml": "fe4b40065ffb4482bcd77b9e313cf45f01ab993497460019057c3f7e55e5b4cf",
+    "bom-revb.lock.json": "50b2b26a1da516279ca217498e8a1ef24e38ccf0e4fb25204c91649ed14f4ec8",
     "u4-pinout.json": "b9b666baf5b8d5ee8020adacb4efd5ec113b23fed40cfc859052b2a881789151",
     "silicon-closure-addendum.json": "92f5a2c360a31b9daa62077390682291d3caa1590824f42f3fdfcd6260241dcd",
     "silicon-closure-addendum.md": "01aaae63879ce9550fc71b79671484724779f414e864af9fd077c8ffe6ac14bd",
@@ -422,7 +422,7 @@
     "parts/tps3808g15dbvr.part-record.json": "f1b8802affcfac3fe1fb51f593bc2fd3e907e13449a4c2a7877f756ed97612a1",
     "parts/req-usb2-otg0.part-record.json": "7d2ce5a8b1bc0ffccb1b201f46ffa242f0880c3039e6221728af7536c2d94749",
     "parts/req-uart2-m0.part-record.json": "48b69df7e0ac4a97518e59180745a52593b32d0cb473adba493b6d4f47298703",
-    "parts/req-m2-key-b-3052.part-record.json": "8ceafd4dc609cf54c1684062aed33cce2d1e39177a8efdd76a85f7eab5dbf73c",
+    "parts/req-m2-key-b-3052.part-record.json": "1eefdfe38308f3b19fd6d689c2498b114e83115269ac23c71f9c43e018c6764d",
     "parts/osc-12.288mhz-1v8.part-record.json": "04983760faa53e818b4338001d17e1f8553beb8b93b8c6bbb9b2b083d244ba22",
     "parts/pmeg2020aea.part-record.json": "e37048060bbbdc9a1a69572ecaed4d1e6d1adefe25be8390e8d2a5af2074b1fa",
     "parts/req-0r.part-record.json": "7fd744cac6a50b473b1dc4022d6ac8a86ea31bf2ee506b61299732eecc943a5f",
@@ -460,6 +460,7 @@
     "parts/req-120r-ferrite.part-record.json": "cb2623fadee82bfd2f07564dbd0ae433964bf9ca7785680b4e74d3953d484adb",
     "parts/req-4u7-10v-lowesr.part-record.json": "e5fb87993fa85cd4fe25ea1a148895b18a473698215b805dba45bcdcf276d214",
     "parts/req-4u7-10v.part-record.json": "dd845573aeea8840adb2a6e6a00ad14fcae1d70aef0a99aad9953aed7c867047",
+    "parts/req-2u2-0402.part-record.json": "148f32409d31cfe9ca64936bedc20b4ea2683d6c1d5472a74f654c7f2c6859d5",
     "truths/rm520n-gl.component-truth.json": "35c24e62150adac02e2839ca8bc5198617a4ce82d27e649baad69d962d45162e",
     "truths/tps552892ryqr.component-truth.json": "691953f4a219ca2560b32c9fa358905cbc05654da15dc1afb595e77ee2940c3b",
     "truths/w25q256jweim.component-truth.json": "daf64563386bb8993d7895c72cedbcccd2d5174af12d482e18b0b8b5f87f1d6f",

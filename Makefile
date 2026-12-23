@@ -134,3 +134,24 @@ fw-smoke-remote:
 
 audit-json:
 	python3 scripts/audit_tooling.py --json
+
+.PHONY: phase4a-revb-stage-a-check phase4a-revb-kicad-check phase4a-revb-kicad-self-test phase4a-revb-check phase4a-revb-release-check phase4a-revb-release-self-test
+
+phase4a-revb-stage-a-check:
+	python3 -O scripts/check_phase4a_revb_stage_a.py
+
+phase4a-revb-kicad-check:
+	python3 -O scripts/check_phase4a_revb_kicad.py --offline
+
+phase4a-revb-kicad-self-test:
+	python3 -O scripts/check_phase4a_revb_kicad.py --offline --self-test
+
+phase4a-revb-check: phase4a-revb-stage-a-check phase4a-revb-kicad-check
+	python3 -O scripts/run_phase4a_revb_solvers.py --dry-run
+	python3 -O scripts/run_phase4a_revb_solvers.py --self-test
+
+phase4a-revb-release-check:
+	python3 -O scripts/check_phase4a_revb_release.py
+
+phase4a-revb-release-self-test:
+	python3 -O scripts/check_phase4a_revb_release.py --self-test
