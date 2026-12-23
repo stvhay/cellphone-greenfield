@@ -7,10 +7,10 @@
   "build_quantities": [
     5
   ],
-  "bom_sha256": "fe4b40065ffb4482bcd77b9e313cf45f01ab993497460019057c3f7e55e5b4cf",
+  "bom_sha256": "7202d926bf67eadee368e97aaea6789dc30561086ecfca8dca9483b60c81d94f",
   "source_lock_sha256": "627fca29c601ab53947e463de59b223834323b5c0f43643a4125f2363b4d71d1",
   "tier_totals_amortized": {
-    "5": "534.00405"
+    "5": "534.61445"
   },
   "lines": [
     {
@@ -634,13 +634,21 @@
       }
     },
     {
-      "line_id": "L2",
+      "line_id": "L2,L_BUCK1,L_BUCK2,L_BUCK4,L_BUCK5,L_BUCK6,L_BUCK7,L_BUCK8,L_BUCK9",
       "refdes": [
-        "L2"
+        "L2",
+        "L_BUCK1",
+        "L_BUCK2",
+        "L_BUCK4",
+        "L_BUCK5",
+        "L_BUCK6",
+        "L_BUCK7",
+        "L_BUCK8",
+        "L_BUCK9"
       ],
       "mpn": "MWTC201610SR47MT",
       "dnp": false,
-      "qty_per_board": 1,
+      "qty_per_board": 9,
       "risk_flags": [
         "STALE_COMMERCIAL_DATA"
       ],
@@ -653,12 +661,12 @@
           "fetched_at": "2026-09-17T08:47:40Z",
           "is_stale": true,
           "unit_price": "0.0763",
-          "required_qty": 5,
-          "parts_cost": "0.3815"
+          "required_qty": 45,
+          "parts_cost": "3.4335"
         }
       },
       "tier_amortized_per_board": {
-        "5": "0.0763"
+        "5": "0.6867"
       }
     },
     {

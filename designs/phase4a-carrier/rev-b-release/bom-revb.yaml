@@ -310,7 +310,15 @@
     },
     {
       "refdes": [
-        "L2"
+        "L2",
+        "L_BUCK1",
+        "L_BUCK2",
+        "L_BUCK4",
+        "L_BUCK5",
+        "L_BUCK6",
+        "L_BUCK7",
+        "L_BUCK8",
+        "L_BUCK9"
       ],
       "mpn": "MWTC201610SR47MT",
       "manufacturer": "sunlord",
@@ -318,7 +326,7 @@
       "category": "Inductors",
       "group": "revb",
       "dnp": false,
-      "notes": "Rev A.2 carryover"
+      "notes": "L2 and eight 0.47 uH RK806S-5 bucks, Isat >=4 A"
     },
     {
       "refdes": [

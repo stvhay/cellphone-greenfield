@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 import copy
 import json
+import math
 import os
 import re
 import shutil
@@ -197,28 +198,65 @@ def check_esd(tree):
     require(len(result["esd_ports"]) == 9 and result == read(B / "compliance.json"), "PCB ESD parity")
 
 
+def pdn_peak(r_eff_mohm, rated_ma):
+    """Mirror resolve_rail_model and analytic_pdn_peak in ee-verify-mcp."""
+    if rated_ma >= 4000:
+        caps = ((220, 3, 0.5), (44, 2, 0.1))
+    elif rated_ma >= 1500:
+        caps = ((100, 4, 0.6), (22, 2.5, 0.25))
+    else:
+        caps = ((47, 5, 0.6), (10, 3, 0.3))
+    supply = 1 / max(r_eff_mohm * 1e-3, 1e-6)
+    peak, khz = 0.0, 10.0
+    for i in range(241):
+        freq = 10 ** (4 + 3 * (i / 240))
+        w = 2 * math.pi * freq
+        shunt = sum(1 / complex(r * 1e-3, w * (l * 1e-9) - 1 / (w * (c * 1e-6)))
+                    for c, r, l in caps)
+        z = abs(1 / (supply + shunt)) * 1000
+        if z > peak:
+            peak, khz = z, freq / 1000
+    return peak, khz
+
+
+def evaluate_measured(intent, rows):
+    require(len(rows) == 22 and set(rows) == {r["rail_id"] for r in intent["power_rails"]}
+            and all("r_eff_mohm" in row and not row["missing_sinks"] for row in rows.values()),
+            "incomplete measured PDN, refusing default paths")
+    # These are DC and passive impedance measurements only. No control-loop
+    # phase margin is available without a compensated AC sweep.
+    sim = dict(solver="audit_revb_copper_physics", rails=[])
+    failures = set()
+    for rail in intent["power_rails"]:
+        name = rail["rail_id"]
+        row = rows[name]
+        pk, khz = pdn_peak(row["r_eff_mohm"], rail["i_rated_ma"])
+        sim["rails"].append(dict(rail_id=name, ir_drop_pct=row["max_pad_drop_pct"],
+                                 z_peak_mohm=pk, z_peak_khz=khz))
+        target = rail["v_nom_v"] * rail.get("v_tol_pct", 3.0) * 1e4 / rail["load_ma_burst"]
+        if pk > target + 1e-6:
+            failures.add(name)
+    proc = subprocess.run([BIN / "ee-verify-mcp", "eval", "-", "--budget", B / "phone-budget.json",
+                           *truth_args(), "--json"], cwd=ROOT, text=True, timeout=90, capture_output=True,
+                          input=json.dumps(dict(intent=intent, sim_results=sim), allow_nan=False))
+    require(proc.returncode in (0, 3), "measured EE evaluation failed to run")
+    report = json.loads(proc.stdout)
+    validate("verifier-report", report)
+    require(report["metrics"]["rails_checked"] == len(sim["rails"]) and report["metrics"]["truths_matched"] == 35
+            and (proc.returncode == 0) == report["ok"], "measured EE coverage or exit code")
+    actual = {e["target"] for e in report.get("errors", []) if e.get("subcode") == "IR_DROP_EXCEEDED"}
+    expected = {name for name, r in rows.items() if r["max_pad_drop_pct"] > r["max_ir_drop_pct"] + 1e-6}
+    require(actual == expected, "EE and distributed copper disagree on failing IR rails")
+    actual = {e["target"] for e in report.get("errors", []) if e.get("subcode") == "PDN_IMPEDANCE_EXCEEDED"}
+    require(actual == failures, "EE and measured impedance disagree on failing rails")
+    return report
+
+
 def evaluate_copper():
     """Run the measured EE case even when another copper check already failed."""
     intent = read(B / "electrical-intent.json")
     audit = physics.audit(PCB.read_text(), intent)
-    rows = audit["rails"]
-    require(len(rows) == 22 and set(rows) == {r["rail_id"] for r in intent["power_rails"]}
-            and all("r_eff_mohm" in row and not row["missing_sinks"] for row in rows.values()),
-            "incomplete measured PDN, refusing default paths")
-    # Diagnostic replay stays in memory. A failed audit cannot export PDN models.
-    models = physics.pdn_models(audit) if audit["passed"] else physics.measured_paths(audit)
-    proc = subprocess.run([BIN / "ee-verify-mcp", "eval", "-", "--budget", B / "phone-budget.json",
-                           *truth_args(), "--json"], cwd=ROOT, text=True, timeout=90, capture_output=True,
-                          input=json.dumps(dict(intent=intent, pdn_models=models), allow_nan=False))
-    require(proc.returncode in (0, 3), "measured EE evaluation failed to run")
-    report = json.loads(proc.stdout)
-    validate("verifier-report", report)
-    require(report["metrics"]["rails_checked"] == len(models) and report["metrics"]["truths_matched"] == 35
-            and (proc.returncode == 0) == report["ok"], "measured EE coverage or exit code")
-    actual = {e["target"] for e in report["errors"] if e.get("subcode") == "IR_DROP_EXCEEDED"}
-    expected = {name for name, r in rows.items() if r["max_pad_drop_pct"] > r["max_ir_drop_pct"] + 1e-6}
-    require(actual == expected, "EE and distributed copper disagree on failing IR rails")
-    return audit, report
+    return audit, evaluate_measured(intent, audit["rails"])
 
 
 def measurement_tables(audit, ee, proof):
@@ -227,10 +265,10 @@ def measurement_tables(audit, ee, proof):
              f"PCB SHA-256 `{audit['source_pcb_sha256']}`. "
              f"Maximum KCL residual {audit['worst_kcl_a']:.3g} A. "
              f"The independent audit recorded {len(audit['errors'])} findings.", ""]
-    counts = Counter(e.get("subcode", e["code"]) for e in ee["errors"])
+    counts = Counter(e.get("subcode", e["code"]) for e in ee.get("errors", []))
     lines.extend([f"Measured `ee-verify-mcp eval` checked {ee['metrics']['rails_checked']}/22 rails "
-                  f"and returned {ee['summary']['errors']} errors. "
-                  + ", ".join(f"{k} × {v}" for k, v in sorted(counts.items())), ""])
+                  f"and returned {ee['summary']['errors']} errors."
+                  + (" " + ", ".join(f"{k} × {v}" for k, v in sorted(counts.items())) if counts else ""), ""])
 
     def table(title, columns, rows):
         lines.extend(["### " + title, "", "| " + " | ".join(columns) + " |", "|" + " --- |" * len(columns)])
@@ -246,6 +284,13 @@ def measurement_tables(audit, ee, proof):
     lines.extend([f"U51.1 and U51.2 drop {drops['U51.1']:.3f} and {drops['U51.2']:.3f} mV "
                   f"against 35 mV. U1.J36 post-sense resistance is {sense['post_sense_mohm']:.3f} mΩ "
                   f"against 25 mΩ, or {sense['drop_mv']:.3f} mV at 150 mA.", ""])
+    impedance = []
+    for rail in read(B / "electrical-intent.json")["power_rails"]:
+        name = rail["rail_id"]
+        peak, khz = pdn_peak(audit["rails"][name]["r_eff_mohm"], rail["i_rated_ma"])
+        limit = rail["v_nom_v"] * rail.get("v_tol_pct", 3.0) * 1e4 / rail["load_ma_burst"]
+        impedance.append((name, f"{peak:.3f}", f"{khz:.3f}", f"{limit:.3f}"))
+    table("Passive PDN screen", ["Rail", "Peak mΩ", "Frequency kHz", "Target mΩ"], impedance)
     table("High-current paths", ["Feed", "Worst mΩ", "Overloaded sections"],
           [(net, f"{r['worst_mohm']:.3f}", len(r["overloads"])) for net, r in audit["feeds"].items()])
     screen = read(B / "silicon-closure-addendum.json")["u5_buck_screen"]
@@ -277,14 +322,25 @@ def measurement_tables(audit, ee, proof):
             f"{r['front_mohm']:.3f}" if "front_mohm" in r else "—") for n, r in audit["passives"].items()])
     geom = audit["switch_geometry"]
     lines.extend([f"U9 to L_BB courtyard gap {geom['courtyard_gap_mm']:.3f} mm, permitted 0–1 mm. "
-                  "The switch legs require an uninterrupted F.Cu pour with zero vias, "
-                  "≤5 mm land separation, ≤5 mΩ and ≥5.14 A at 20 °C rise.", ""])
-    table("L_BB switch pours", ["Net", "Edge gap mm", "Vias", "Pour mΩ", "Pour rating A", "Two-end bound A"],
-          [(n, f"{geom[n]['pad_edge_mm']:.3f}", geom[n]["vias"],
-            f"{geom[n]['front_mohm']:.3f}" if "front_mohm" in geom[n] else "absent",
-            f"{geom[n]['ampacity_a']:.3f}" if "ampacity_a" in geom[n] else "absent",
-            f"{geom[n]['two_end_screen_a']:.3f}" if "two_end_screen_a" in geom[n] else "—")
-           for n in ("BB_SW1", "BB_SW2")])
+                  "Limits are 5 mm pad separation, 5 mΩ per leg and 5 °C axial rise in the first 1 mm. "
+                  "The F.Cu flare must span ≥3 mm and the parallel inner pour ≥2 mm. "
+                  "Each pour and stitching bank must carry 5.14 A at 20 °C rise.", ""])
+
+    def switch_row(net):
+        r = geom[net]
+
+        def number(k):
+            return f"{r[k]:.3f}" if k in r else "—"
+
+        return [net, number("pad_edge_mm"), number("front_mohm"), number("neck_mm"),
+                number("neck_width_mm"), number("delta_t_neck_c"), number("flare_mm"),
+                number("ampacity_a"), r.get("inner_layer", "—"), number("inner_cut_mm"),
+                number("inner_ampacity_a"), "/".join(map(str, r.get("bank_vias", []))) or "—",
+                "/".join(f"{v:.3f}" for v in r.get("bank_ampacity_a", [])) or "—"]
+
+    table("L_BB switch pours", ["Net", "Edge gap mm", "F.Cu mΩ", "Neck mm", "Neck width mm", "Rise °C",
+                                "Flare mm", "F.Cu A", "Inner", "Inner mm", "Inner A", "Vias per bank", "Bank A"],
+          [switch_row(n) for n in ("BB_SW1", "BB_SW2")])
     return "\n".join([*lines, "<!-- copper-end -->"])
 
 
@@ -297,8 +353,21 @@ def check_disclosures(text, tables):
         require(term in text, "missing disclosure " + term)
 
 
-def self_test(folder, tree, proof, text, tables):
+def self_test(folder, tree, proof, text, tables, audit):
     passed = []
+    intent = read(B / "electrical-intent.json")
+    broken = copy.deepcopy(audit["rails"])
+    # Replay a 44.3 mm x 80 um 35 um-thick DDR feeder at declared burst.
+    name = "VDD_DDR_VDD2_1V1"
+    rail = next(r for r in intent["power_rails"] if r["rail_id"] == name)
+    r_path = physics.SHEET * 44.3 / 0.080
+    broken[name].update(r_eff_mohm=r_path,
+                        max_pad_drop_pct=r_path * rail["load_ma_burst"] / (1e4 * rail["v_nom_v"]))
+    result = evaluate_measured(intent, broken)
+    for code in ("IR_DROP_EXCEEDED", "PDN_IMPEDANCE_EXCEEDED"):
+        require(not result["ok"] and any(e.get("subcode") == code and e["target"] == name
+                for e in result["errors"]), "measured EE negative " + code)
+        passed.append(code)
 
     def rejected(label, token, action):
         try:
@@ -407,9 +476,9 @@ def main():
         text = (B / "SLICE-M2-REVB-REPORT.md").read_text()
         check_disclosures(text, tables)
         if args.self_test:
-            self_test(folder, tree, proof, text, tables)
+            self_test(folder, tree, proof, text, tables, audit)
         print("Measured copper", dict(Counter(e.split()[0] for e in audit["errors"])))
-        print("Measured EE", dict(Counter(e.get("subcode") for e in ee["errors"])))
+        print("Measured EE", dict(Counter(e.get("subcode") for e in ee.get("errors", []))))
         require(audit["passed"] and ee["ok"] and ee["summary"]["errors"] == 0,
                 "measured copper or EE failures, fabrication blocked")
 

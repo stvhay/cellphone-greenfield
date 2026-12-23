@@ -80,7 +80,13 @@ JUSTIFIED_PWR_FLAGS: dict[str, str] = {
     "VSYS_NVDC": "Passive-isolated downstream of U6.SYS (VSYS_NVDC_PRE) via 2 mOhm shunt RS1",
     "VCC_BB_3V7": "Passive-isolated downstream of U9.VOUT (VCC_BB_3V7_PRE) via 2 mOhm shunt RS2",
     "VDD_CPU_BIG_0V85": "Passive-isolated downstream of U5.BUCK1 (VDD_CPU_BIG_0V85_PRE) via 2 mOhm shunt RS3",
-    "VDD_LOGIC_0V75": "Passive-isolated downstream of U5.BUCK3 (VDD_LOGIC_0V75_PRE) via 2 mOhm shunt RS4",
+    "VDD_LOGIC_0V75": "Passive-isolated downstream of U5.BUCK2 (VDD_LOGIC_0V75_PRE) via 2 mOhm shunt RS4",
+    "VDD_3V3_IO": "Passive-isolated downstream of U5.SW4 via L_BUCK4",
+    "VDD_DDR_VDD2_1V1": "Passive-isolated downstream of U5.SW5 via L_BUCK5",
+    "VDD_CAM_2V8_PRE": "Passive-isolated downstream of U5.SW6 via L_BUCK6",
+    "VDD_DDR_VDDQ_0V6": "Passive-isolated downstream of U5.SW7 via L_BUCK7",
+    "1V8_AON": "Passive-isolated downstream of U5.SW8 via L_BUCK8",
+    "VDD_CAM_1V2_PRE": "Passive-isolated downstream of U5.SW9 via L_BUCK9",
     "WIFI_VIN_LDO": "Passive-isolated downstream of U25.SR_VLX (WIFI_SR_VLX) via 2.2 uH CBUCK inductor L3",
 }
 
@@ -112,14 +118,14 @@ IN5_POWER_ZONES: list[tuple[str, tuple[float, float, float, float]]] = [
     # Main NVDC system bus (RS1 / U6 -> U5 [y=-15.3] & U9 [x=-33.7,y=-23.5]):
     ("VSYS_NVDC", (-35.5, -39.0, 44.5, -14.0)),
     # Battery pack input (J12 -> U6)
-    ("VBAT_PACK", (45.5, -42.5, 66.5, -27.5)),
+    ("VBAT_PACK", (44.3, -42.5, 66.5, -27.5)),
     # Cellular modem 3.79V burst supply (RS2.2 [-26.04,-23.00] -> U4 [-45,10]):
     ("VCC_BB_3V7", (-58.0, -24.5, -24.5, 16.5)),
     # Wi-Fi 3.7V buck-boost supply (U29 -> U25)
     ("VDD_WIFI_VBAT_3V7", (-18.0, 28.0, 6.0, 40.5)),
     # LPDDR4X 1.1V VDD2 & 0.6V VDDQ
     ("VDD_DDR_VDD2_1V1", (-11.5, 14.0, 21.5, 27.0)),
-    ("VDD_DDR_VDDQ_0V6", (10.8, -1.0, 21.5, 13.2)),
+
 ]
 
 # Non-overlapping poured copper power islands on B.Cu (L8) for high-current shunt feeds & parallel AP core rails
@@ -130,7 +136,7 @@ BCU_POWER_ZONES: list[tuple[str, tuple[float, float, float, float]]] = [
     ("VDD_LOGIC_0V75_PRE", (0.8, -16.5, 5.2, -7.8)),
     ("VDD_LOGIC_0V75", (2.3, -11.0, 9.5, 9.0)),
     ("VSYS_NVDC_PRE", (33.5, -40.0, 53.0, -28.0)),
-    ("VCC_BB_3V7_PRE", (-33.5, -29.5, -27.5, -21.5)),
+    ("VCC_BB_3V7_PRE", (-40.45, -29.5, -27.5, -21.5)),
 ]
 
 # High-current monitored power nets (wide escape stubs + multi-via shunt arrays, zero 0.075mm series necks!)
@@ -656,7 +662,7 @@ def build_routing_and_zones(
                         if d < hdrl + 0.05 + 0.26:
                             return False
                     else:
-                        if d < max(hr + 0.10 + 0.085, hdrl + 0.05 + 0.26):
+                        if d < max(hr + 0.10 + 0.085, hdrl + 0.05 + 0.25 - 1e-7):
                             return False
         return True
 
@@ -669,8 +675,30 @@ def build_routing_and_zones(
             for p in sense_pads
         )
 
+    def pt_seg_dist(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> float:
+        dx, dy = x2 - x1, y2 - y1
+        l2 = dx * dx + dy * dy
+        if l2 < 1e-12:
+            return math.hypot(px - x1, py - y1)
+        t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / l2))
+        return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
+
+    # Physical trace corridors predate the general signal fanout.
+    pair_segments = defaultdict(list)
+
+    def reserve_inner(layer, a, b, width, net):
+        for x in range(int(min(a[0],b[0]))-1, int(max(a[0],b[0]))+2):
+            for y in range(int(min(a[1],b[1]))-1, int(max(a[1],b[1]))+2):
+                if pt_seg_dist(x+0.5, y+0.5, *a, *b) < 1.35:
+                    pair_segments[x, y].append((a,b,width,net,layer))
+
     # Helper: check if a candidate buried core via (0.20/0.40mm, In1.Cu..In6.Cu) at (kx, ky) clears all holes_core & holes_l1_l2
     def core_via_clear(kx: float, ky: float, net: str, allow_close_same_uv: bool = False) -> bool:
+        for a,b,w,owner,layer in pair_segments.get((int(kx), int(ky)), ()):
+            if net != owner and pt_seg_dist(kx,ky,*a,*b) < 0.293 + w/2:
+                return False
+        if 52.94 < kx < 64.96 and 102.0 < ky < 109.75:
+            return False
         if on_sense_pad(kx, ky, net):
             return False
         if kx < 25.6 or kx > 174.4 or ky < 25.6 or ky > 124.4:
@@ -697,6 +725,9 @@ def build_routing_and_zones(
         return True
 
     # -----------------------------------------------------------------------
+    has_tht_pad.update(("U4", n) for n in ("5", "11", "27", "33"))
+    has_tht_pad.add(("J4","1"))
+    has_tht_pad.update([("D1","3"),("D1","8"),("D5","8"),("J1","B12")])
     # Step 4a: GND SMD pads -> 0.10/0.20mm laser VIPPO microvias straight to L2 (In1.Cu) GND plane!
     # -----------------------------------------------------------------------
     # Also track all microvias placed for In1.Cu fine-grid obstacle map
@@ -822,6 +853,39 @@ def build_routing_and_zones(
                 }
             )
 
+    # The launch axes run directly into the rotated receiving modules.
+    # Keep the aperture free of traces and drills even before KiCad refill.
+    rf_zones = []
+    for ref, device, pin in [("J10", "U25", "50"), ("J11", "U26", "11")]:
+        land, = [p for p in all_pads if p["ref"] == ref and p["pad_num"] == "1"]
+        tip, = [p for p in all_pads if p["ref"] == device and p["pad_num"] == pin]
+        x, y, net = land["kx"], land["ky"], land["net"]
+        if abs(tip["kx"] - x) > 1e-6 or tip["net"] != net:
+            raise ValueError("unaligned launch " + ref)
+        toe = tip["ky"] - tip["sx"] / 2
+        skip_uv_pads.update([(ref, "1"), (device, pin)])
+        reg_core_hole(x, y, 2.42, 0.7, net)
+        for sign in (-1, 1):
+            for j in range(6):
+                add_through_via(x + sign * 0.53, y + 3.5 + j * 0.75, "GND", ref, "2", False)
+        # The uniform line ends at the land relief. A 120 um extension
+        # of the same solid polygon enters the pad without a width step.
+        segments.append(dict(layer="F.Cu", net=net, w=0.120, p1=(x, y + 2.65), p2=(x, toe - 0.22)))
+        half = [(0.45, 0.75), (0.42, 0.82), (0.27, 1.17), (0.27, 2.15), (0.06, 2.65), (0.06, tip["ky"] - y)]
+        signal = [(x + sign * w, y + t) for sign in (1, -1) for w, t in (half if sign > 0 else half[::-1])]
+        rf_zones.append(dict(layer="F.Cu", net=net, pts=signal, clearance=0.075, priority=5, min_thickness=0.075))
+        # Transverse slot tracks the taper. The throat opens into a 1.5 mm
+        # radius relief and two coplanar rails connected to all twelve vias.
+        for sign in (-1, 1):
+            boundary = [(0.21, toe - y - 0.15), (0.21, 2.65), (0.42, 2.15), (0.42, 1.44)]
+            start = math.asin(0.42 / 1.50)
+            boundary.extend((1.50 * math.sin(a), 1.50 * math.cos(a))
+                            for a in (start + (math.pi - start) * j / 64 for j in range(1, 65)))
+            boundary.extend([(0, -4), (3.8, -4), (3.8, 4.0), (1.15, 4.0), (1.15, toe - y - 0.15)])
+            rf_zones.append(dict(layer="F.Cu", net="GND", pts=[(x + sign * w, y + t) for w, t in boundary],
+                                 clearance=0.075, priority=3 + sign, min_thickness=0.075,
+                                 key=f"{ref}:{sign}"))
+
     # 1) R2-6: AP_GNSS_UART_RX -> direct 0.20/0.40mm through-via straight on each SMD pad (0 In1.Cu segments!)
     for pad in all_pads:
         if pad["net"] in STRICT_INNER_ONLY_NETS and pad["type"] != "thru_hole":
@@ -913,30 +977,21 @@ def build_routing_and_zones(
         for vy in (85.80, 86.45):
             add_through_via(vx, vy, "VDD_CPU_BIG_0V85", "RS3", "2", register_core_term=False, size=0.5, drill=0.3)
 
-    # Parallel F.Cu copper busbars on VDD_CPU_BIG_0V85_PRE from RS3.1 east pad edge through RS3.1/RS3.2 gap (kx=90.45)
-    # to U5.50/51 via bar (102.65, 83.25): south bar along ky=82.87 (w=0.85, clears C26 by 0.135mm & U5 by 0.130mm)
-    # + north bar along ky=81.25 (w=0.60, clears C16/C18/C20 & C26 by 0.140mm)!
-    segments.append(
-        {"layer": "F.Cu", "net": "VDD_CPU_BIG_0V85_PRE", "w": 0.80, "p1": (89.34, 84.50), "p2": (90.45, 84.50)}
-    )
-    segments.append(
-        {"layer": "F.Cu", "net": "VDD_CPU_BIG_0V85_PRE", "w": 0.80, "p1": (90.45, 84.50), "p2": (90.45, 82.87)}
-    )
-    segments.append(
-        {"layer": "F.Cu", "net": "VDD_CPU_BIG_0V85_PRE", "w": 0.85, "p1": (90.45, 82.87), "p2": (102.65, 82.87)}
-    )
-    segments.append(
-        {"layer": "F.Cu", "net": "VDD_CPU_BIG_0V85_PRE", "w": 0.55, "p1": (90.45, 82.87), "p2": (91.50, 81.25)}
-    )
-    segments.append(
-        {"layer": "F.Cu", "net": "VDD_CPU_BIG_0V85_PRE", "w": 0.60, "p1": (91.50, 81.25), "p2": (101.80, 81.25)}
-    )
-    segments.append(
-        {"layer": "F.Cu", "net": "VDD_CPU_BIG_0V85_PRE", "w": 0.55, "p1": (101.80, 81.25), "p2": (102.65, 82.87)}
-    )
-    segments.append(
-        {"layer": "F.Cu", "net": "VDD_CPU_BIG_0V85_PRE", "w": 0.65, "p1": (102.65, 82.87), "p2": (102.65, 83.25)}
-    )
+    def pin_xy(ref, num):
+        p = pad_lookup[ref, str(num)]
+        return p["kx"], p["ky"]
+
+    def front(net, width, *pts):
+        for a, b in zip(pts, pts[1:]):
+            if a != b:
+                segments.append(dict(layer="F.Cu", net=net, w=width, p1=a, p2=b))
+
+    # Regulated CPU output reaches RS3 from the outside of L_BUCK1.
+    cpu_pre = "VDD_CPU_BIG_0V85_PRE"
+    front(cpu_pre, 0.8, (89.34, 84.5), (90.45, 84.5), (90.45, 82.3), (91.51, 81.24))
+    front(cpu_pre, 1.0, (91.51, 81.24), (101.95, 81.24), (102.65, 81.94),
+          (102.65, 83.15))
+    front(cpu_pre, 0.6, (102.65, 83.15), pin_xy("L_BUCK1", 2), (102.65, 85.15))
 
     # Parallel F.Cu bridges between adjacent same-net U1 core power balls (0.20mm width <= 0.22mm BGA pad diameter -> zero clearance impact!)
     for pnet, p_a, p_b in [
@@ -983,132 +1038,673 @@ def build_routing_and_zones(
             first = False
         skip_uv_pads.add((lref, lpnum))
 
-    # U5.50/51 (VDD_CPU_BIG_0V85_PRE, 8x 0.30/0.50mm through-vias + parallel VIPPO In1.Cu strap!)
-    # & U5.35/36 (VDD_LOGIC_0V75_PRE, 7x 0.30/0.50mm through-vias + parallel VIPPO In1.Cu strap + F.Cu busbar to RS4.1!)
-    u5_in1_straps: list[tuple[str, float, tuple[float, float], tuple[float, float]]] = []
-    u5_50, u5_51 = pad_lookup[("U5", "50")], pad_lookup[("U5", "51")]
-    mid_y_50 = round((u5_50["ky"] + u5_51["ky"]) / 2.0, 4)
-    segments.append(
-        {
-            "layer": "F.Cu",
-            "net": "VDD_CPU_BIG_0V85_PRE",
-            "w": 0.25,
-            "p1": (u5_50["kx"], u5_50["ky"]),
-            "p2": (u5_51["kx"], u5_51["ky"]),
-        }
-    )
-    segments.append(
-        {
-            "layer": "F.Cu",
-            "net": "VDD_CPU_BIG_0V85_PRE",
-            "w": 0.60,
-            "p1": (u5_50["kx"], mid_y_50),
-            "p2": (102.05, mid_y_50),
-        }
-    )
-    segments.append(
-        {"layer": "F.Cu", "net": "VDD_CPU_BIG_0V85_PRE", "w": 0.60, "p1": (102.05, 84.45), "p2": (102.65, 84.45)}
-    )
-    segments.append(
-        {"layer": "F.Cu", "net": "VDD_CPU_BIG_0V85_PRE", "w": 0.55, "p1": (102.05, 83.85), "p2": (102.05, 85.05)}
-    )
-    segments.append(
-        {"layer": "F.Cu", "net": "VDD_CPU_BIG_0V85_PRE", "w": 0.65, "p1": (102.65, 83.25), "p2": (102.65, 85.65)}
-    )
-    for iy_v, vy in enumerate((83.85, 84.45, 85.05)):
-        add_through_via(
-            102.05, vy, "VDD_CPU_BIG_0V85_PRE", "U5", "50", register_core_term=(iy_v == 1), size=0.5, drill=0.3
-        )
-    for vy in (83.25, 83.85, 84.45, 85.05, 85.65):
-        add_through_via(102.65, vy, "VDD_CPU_BIG_0V85_PRE", "U5", "50", register_core_term=False, size=0.5, drill=0.3)
-    # Parallel VIPPO laser microvias right on U5.50/51 pads -> exact-node-connected 0.70mm In1.Cu strap + via busbars!
-    for mvx, mvy in ((101.18, 84.55), (101.42, 84.20)):
-        vias.append(
-            {
-                "kind": "micro",
-                "kx": mvx,
-                "ky": mvy,
-                "size": 0.2,
-                "drill": 0.1,
-                "l1": "F.Cu",
-                "l2": "In1.Cu",
-                "net": "VDD_CPU_BIG_0V85_PRE",
-            }
-        )
-        reg_l1l2_hole(mvx, mvy, 0.10, 0.05, "VDD_CPU_BIG_0V85_PRE")
-        in1_microvias.append((mvx, mvy, "VDD_CPU_BIG_0V85_PRE"))
-    u5_in1_straps.append(("VDD_CPU_BIG_0V85_PRE", 0.55, (101.18, 84.55), (101.42, 84.55)))
-    u5_in1_straps.append(("VDD_CPU_BIG_0V85_PRE", 0.55, (101.42, 84.20), (101.42, 84.55)))
-    u5_in1_straps.append(("VDD_CPU_BIG_0V85_PRE", 0.70, (101.42, 84.45), (102.05, 84.45)))
-    u5_in1_straps.append(("VDD_CPU_BIG_0V85_PRE", 0.70, (102.05, 84.45), (102.65, 84.45)))
-    u5_in1_straps.append(("VDD_CPU_BIG_0V85_PRE", 0.60, (102.05, 83.85), (102.05, 85.05)))
-    u5_in1_straps.append(("VDD_CPU_BIG_0V85_PRE", 0.65, (102.65, 83.25), (102.65, 85.65)))
-    skip_uv_pads.add(("U5", "50"))
-    skip_uv_pads.add(("U5", "51"))
+    # Carry burst current through parallel plated barrels at both ends.
+    # Solid tabs spread current across the via field before the layer change.
+    power_zones = []
 
-    u5_35, u5_36 = pad_lookup[("U5", "35")], pad_lookup[("U5", "36")]
-    mid_y_35 = round((u5_35["ky"] + u5_36["ky"]) / 2.0, 4)
-    segments.append(
-        {
-            "layer": "F.Cu",
-            "net": "VDD_LOGIC_0V75_PRE",
-            "w": 0.25,
-            "p1": (u5_35["kx"], u5_35["ky"]),
-            "p2": (u5_36["kx"], u5_36["ky"]),
-        }
-    )
-    segments.append(
-        {
-            "layer": "F.Cu",
-            "net": "VDD_LOGIC_0V75_PRE",
-            "w": 0.60,
-            "p1": (u5_35["kx"], mid_y_35),
-            "p2": (102.05, mid_y_35),
-        }
-    )
-    segments.append(
-        {"layer": "F.Cu", "net": "VDD_LOGIC_0V75_PRE", "w": 0.55, "p1": (102.05, 88.65), "p2": (102.05, 90.60)}
-    )
-    segments.append(
-        {"layer": "F.Cu", "net": "VDD_LOGIC_0V75_PRE", "w": 0.60, "p1": (102.05, 89.30), "p2": (102.65, 89.30)}
-    )
-    segments.append(
-        {"layer": "F.Cu", "net": "VDD_LOGIC_0V75_PRE", "w": 0.55, "p1": (102.65, 88.00), "p2": (102.65, 89.30)}
-    )
-    # Direct parallel 0.80mm F.Cu busbar from U5.35/36 via bar straight to RS4.1 south via (3 parallel Cu layers: F.Cu+In5+B.Cu!)
-    segments.append(
-        {"layer": "F.Cu", "net": "VDD_LOGIC_0V75_PRE", "w": 0.80, "p1": (102.65, 88.00), "p2": (103.74, 86.50)}
-    )
-    for iy_v, vy in enumerate((88.65, 89.30, 89.95, 90.60)):
-        add_through_via(
-            102.05, vy, "VDD_LOGIC_0V75_PRE", "U5", "35", register_core_term=(iy_v == 1), size=0.5, drill=0.3
+    def power_rect(net, layer, x0, y0, x1, y1, priority=1):
+        power_zones.append(dict(net=net, layer=layer, clearance=0.09, priority=priority,
+                                min_thickness=0.10, pts=[(x0, y0), (x1, y0), (x1, y1), (x0, y1)]))
+
+    def via_bank(ref, num, points, size=0.4, drill=0.2):
+        key = (ref, str(num))
+        skip_uv_pads.add(key)
+        for j, (vx, vy) in enumerate(points):
+            add_through_via(round(vx, 4), round(vy, 4), pad_lookup[key]["net"],
+                            *key, register_core_term=j == 0, size=size, drill=drill)
+
+    for num in ("A4", "A9", "B4", "B9"):
+        via_bank("J1", num, [pin_xy("J1", num)])
+    via_bank("U6", 1, [(x, 110.75) for x in (141.12, 140.62, 140.12, 139.62)])
+    power_rect("VBUS_USB_C", "F.Cu", 139.30, 110.15, 141.40, 111.00)
+    power_rect("VBUS_USB_C", "In4.Cu", 95, 109.0, 144, 123.8)
+    via_bank("U6", 13, [(x, y) for x in (144.85, 145.35, 145.83)
+                        for y in (113.40, 112.9, 113.90, 114.40)])
+    skip_uv_pads.add(("U6", "14"))
+    power_rect("VBAT_PACK", "F.Cu", 144.58, 112.55, 146.02, 114.55)
+    # Share the RS1 pad's centre row with the two existing outer rows.
+    for x in (137.7425, 138.2425):
+        add_through_via(x, 112.0, "VSYS_NVDC", "RS1", "2", False)
+    x, y = pin_xy("U9", "7")
+    via_bank("U9", 7, [(x, y + 0.49 * j) for j in range(-3, 4)])
+    via_bank("U29", 10, [pin_xy("U29", "10")])
+    # Supplement the In5 system bus with a west-side branch to the Wi-Fi supply.
+    power_zones.append(dict(layer="B.Cu", net="VSYS_NVDC", clearance=0.09, priority=1, min_thickness=0.1,
+                            pts=[(39, 33), (95, 33), (95, 50), (74, 50), (74, 94),
+                                 (59.20, 94), (59.20, 107), (39, 107)]))
+    for number in (1, 2):
+        via_bank("U16", number, [pin_xy("U16", number)])
+    for i in (5, 7, 8, 9):
+        ref = f"L_BUCK{i}"
+        x, y = pin_xy(ref, "2")
+        if i == 9:
+            x = 92.91
+        via_bank(ref, 2, [(x, y + d) for d in (0, -0.55, 0.55)])
+    power_rect("VDD_DDR_VDD2_1V1", "In4.Cu", 53, 46, 155, 101)
+    power_rect("VDD_DDR_VDDQ_0V6", "In3.Cu", 74, 48.5, 110, 91, 2)
+    power_rect("1V8_AON", "In2.Cu", 30, 32, 170, 122)
+    power_rect("VDD_3V3_IO", "In3.Cu", 30, 32, 170, 122)
+    power_zones.append(dict(layer="B.Cu", net="VDD_CAM_1V2_PRE", clearance=0.09, priority=3,
+                            min_thickness=0.1, pts=[(92.55, 81.97), (93.84, 81.97), (93.84, 85.25), (97.9, 89.6),
+                                                   (116, 112), (116, 117), (110, 117),
+                                                   (93.4, 95), (93.4, 87.1), (92.55, 86.4)]))
+
+    # FB_J36.2, diode anode and feed-forward capacitor share the local
+    # output copper. The divider has its own trace back from the ball via.
+    phy = "VDD_USB3_PHY_0V85"
+    for ref, num in [("U51", 10), ("U51", 11), ("FB_J36", 1), ("C_U51_OUT", 1),
+                     ("D6", 2), ("C_J36_100N", 1), ("C_U51_FF", 1), ("U51", 9), ("C_U51_FF", 2)]:
+        skip_uv_pads.add((ref, str(num)))
+    front("U51_OUT", 0.415, pin_xy("U51", 11), pin_xy("U51", 10), pin_xy("FB_J36", 1))
+    front("U51_OUT", 0.55, pin_xy("FB_J36", 1), pin_xy("C_U51_OUT", 1))
+    front("U51_FB", 0.13, pin_xy("U51", 9), (113.67, 53.5), pin_xy("C_U51_FF", 2))
+    # Keep one local terminal on FB for the divider connection.
+    skip_uv_pads.remove(("U51", "9"))
+    skip_uv_pads.remove(("C_U51_OUT", "1"))
+    via_bank("FB_J36", 2, [(116.075, 53.0), (116.6, 53.0)])
+    # Bridge the inner-plane slot by the clamp pad.
+    add_through_via(116.60, 56.33, phy, "D6", "2", False)
+    front(phy, 0.55, pin_xy("D6", 2), (116.6, 56.33))
+    front(phy, 0.55, (116.60,56.33), (116.6,58.6))
+    add_through_via(116.60,58.6,phy,"D6","2",False)
+    power_rect(phy, "F.Cu", 115.10, 52.72, 117.40, 54.80)
+    front(phy, 0.26, pin_xy("C_U51_FF", 1), (114.75, 55.10), (114.75, 54.63),
+          pin_xy("C_J36_100N", 1))
+    power_zones.append(dict(layer="In2.Cu", net=phy, clearance=0.09, priority=3, min_thickness=0.1,
+                            pts=[(115.3, 52.1), (123.0, 52.1), (123.0, 66.4), (102.7, 66.4),
+                                 (102.7, 57.8), (114.2, 57.8), (114.2, 54.5)]))
+
+    power_rect("VDD_DDR_VDDQ_0V6", "F.Cu", 75, 48.5, 109, 89.8)
+    # U9 two-ended VQFN-HR switch fan-outs and local front-side loops.
+    # The south exits face L_BB. Leave both north exits intact so the
+    # copper under the bootstrap capacitors can carry current in parallel.
+    ux, uy = pin_xy("U9", 9)
+
+    def local(dx, dy):
+        return round(ux + dx, 4), round(uy + dy, 4)
+
+    def bridge(ref, n, part, k, *via, width=0.08):
+        a, b = (ref, str(n)), (part, str(k))
+        net = pad_lookup[a]["net"]
+        if net != pad_lookup[b]["net"]:
+            raise ValueError("U9 local loop net mismatch")
+        front(net, width, pin_xy(*a), *(local(*pt) for pt in via), pin_xy(*b))
+
+    for i, side in [(1, -1), (2, 1)]:
+        leg = f"BB_SW{i}"
+        skip_uv_pads.update([("U9", str(6+2*i)), ("L_BB", str(i)), (f"C_U9_BOOT{i}", "2")])
+        for layer, x0, x1, y0, y1 in [
+            ("F.Cu", 0.05, 9.5, -7.55, 10.70),
+            ("In3.Cu", 0.05, 5.8, 1.87, 9.35),
+        ]:
+            power_zones.append(dict(net=leg, layer=layer, clearance=0.08, priority=7,
+                                    min_thickness=0.08, pts=[local(x*side, y) for x, y in
+                                        [(x0,y0),(x1,y0),(x1,y1),(x0,y1)]]))
+        for xs, ys in [((0.48, 1.11, 1.74), (2.3, 2.93)), ((2.95, 3.85, 4.75), (6.65, 7.55))]:
+            for x in xs:
+                for y in ys:
+                    add_through_via(*local(side*x, y), leg, "L_BB", str(i), False, size=0.50, drill=0.30)
+    for n in (19, 20):
+        ref = f"C_U9_BOOT{21 - n}"
+        bridge("U9", n, ref, 1, width=0.12)
+        skip_uv_pads.update([("U9", str(n)), (ref, "1")])
+    bridge("U9",18,"C_U9_VCC2",1, (2.55,-1.90), (2.625,-2.80))
+    bridge("C_U9_VCC2",1,"C_U9_VCC1",1, (2.65,-2.90))
+    bridge("U9",17,"C_COMP_U9",2, width=0.14)
+    bridge("U9",15,"C_HF_U9",1)
+    bridge("U9",15,"R_COMP_U9",1, (2.525,0.25), (2.95,0.725))
+    bridge("U9",14,"R_FB_BT",1, (3.35,1.75), (4,1.775), (4.175,1.70), (4.275,1.175))
+    bridge("R_FB_BT",1,"R_FB_UP",2, (5.375,-0.075), (6.2,-0.125))
+    bridge("U9",11,"C_BB_OUT1",1, (1.125,-1.55), (1.515,-2.125), (1.515,-2.8),
+           (0.975,-3.55), (0.975,-4.525), (1.05,-4.65), (2.025,-4.7))
+    bridge("C_BB_OUT1",1,"C_BB_OUT2",1, (5.45,-3.525), (5.8,-3.35), (5.85,-2.425))
+    bridge("C_BB_OUT2",1,"C_BB_OUT3",1, (6.425,-0.275), (6.825,-0.175), (7.225,-0.05),
+           (7.275,0.6), (7.175,0.8), (6.525,0.875))
+    bridge("U9",7,"C_U9_IN1",1, (-2.7,0))
+    bridge("C_U9_IN1",1,"C_U9_IN2",1, width=0.55)
+    bridge("C_U9_IN1",1,"C_U9_IN_HF",1, width=0.50)
+    skip_uv_pads.update([(r, str(n)) for r,n in [
+        ("U9",15), ("U9",14), ("C_HF_U9",1), ("R_COMP_U9",1),
+        ("R_FB_UP",2), ("R_FB_BT",1), ("C_U9_VCC1",1), ("C_U9_VCC2",1),
+    ]])
+
+    # Camera LDO branch. Spreading copper over both feedback and
+    # load connections keeps the 2.8 V feeder off the signal grid.
+    for pin in (7,8):
+        via_bank("U16",pin,[pin_xy("U16",pin)])
+    via_bank("J4",17,[pin_xy("J4",17)])
+    power_rect("VDD_CAM_1V2", "B.Cu", 115.1,114.0,134.2,121.5,4)
+    power_rect("VDD_CAM_2V8_PRE", "F.Cu", 97.4, 91.3, 115, 111.55, 2)
+    # U47 faces the AP, with both series pairs facing the modem. Model
+    # the mitred bends as concentric 45-degree corners: each edge keeps
+    # its nominal pitch through both tangent points.
+    def line(layer, net, width, pts):
+        for p, q in zip(pts, pts[1:]):
+            segments.append(dict(layer=layer, net=net, w=width, p1=p, p2=q))
+            if layer.startswith("In"):
+                reserve_inner(layer,p,q,width,net)
+
+    # Deliver VDD2 into the east leg of the In5.Cu memory plane.
+    vdd2 = "VDD_DDR_VDD2_1V1"
+    line("In4.Cu", vdd2, 1.0, [(102.65,88.31), (115.2,88.31)])
+    for x in (114.0,114.6,115.2):
+        add_through_via(x,88.31,vdd2,"L_BUCK5","2",False,0.50,0.30)
+
+    # The last two strobes / clocks have opposing pad ordering.
+    # Route the western byte around the other strobe via pair with
+    # concentric corners, and compensate the inner clock escape locally.
+    for x, y in [(89.4, 64.9), (77.8, 65.45), (99.125, 52.85)]:
+        add_through_via(x, y, "GND", "U1", "", False)
+    for src, dst, pts in [
+        ("K1", "U21.W10", [(89.55,65.4), (89.6486,65.5012), (88.8298,66.32),
+                           (79.2336,66.32), (78.522,65.6084), (78.2,65.125)]),
+        ("K2", "U21.V10", [(90.2,65.4), (89.8183,65.6709), (88.9292,66.56),
+                           (79.1342,66.56), (78.3523,65.7781), (78.2,65.775)]),
+        ("C23", "U22.P8", [(98.6,62.6), (98.1,62.47), (98.1,62.1954),
+                           (98.8813,62.1954), (99.6095,53.2464), (99.475,53.25)]),
+        ("D23", "U22.P9", [(98.825,63.025), (99.12,62.22), (99.8482,53.271), (99.725,52.55)]),
+    ]:
+        net = pad_lookup["U1",src]["net"]
+        for key, via in [(("U1",src), pts[0]), (tuple(dst.split(".")),pts[-1])]:
+            if pad_lookup[key]["net"] != net:
+                raise ValueError(f"DRAM assignment changed on {net}")
+            skip_uv_pads.add(key)
+            front(net, 0.075, pin_xy(*key), via)
+            add_through_via(*via, net, *key, False)
+        line("In2.Cu", net, 0.154, pts)
+
+    # Byte-lane routes follow their own strobe. The two endpoints on the
+    # outer layer use filled plated holes unless the AP needs a laser
+    # breakout into the core. Reserve each 80 um run before general routing.
+    dram_data = [
+        ("U1.AJ2", "U21.B2", True, 3, [(90.2, 73.0), (91.07, 75.025), (90.905, 75.3), (84.6, 76.175)]),
+        ("U1.AF3", "U21.B4", True, 4, [(90.6, 71.8), (83.59, 76.235), (83.0, 76.175)]),
+        ("U1.AE1", "U21.C3", True, 4, [(89.8, 71.4), (83.475, 75.9)]),
+        ("U1.U3", "U21.AA2", True, 4, [(90.6, 68.2), (91.675, 67.325), (91.73, 67.105), (91.73, 66.445), (90.355, 65.07), (89.475, 64.575), (84.6, 63.825)]),
+        ("U1.P5", "U21.AA4", True, 3, [(91.4, 67.1), (83.81, 64.135), (83.0, 63.825)]),
+        ("U1.V5", "U21.Y3", True, 3, [(91.4, 68.6), (90.74, 67.875), (83.8, 64.475)]),
+        ("U1.AK5", "U21.B11", True, 3, [(91.4, 73.4), (91.235, 73.045), (91.07, 72.88), (90.19, 72.66), (79.41, 74.805), (78.365, 75.85), (77.4, 76.175)]),
+        ("U1.AF5", "U21.B9", True, 4, [(91.4, 71.8), (89.475, 73.1), (84.69, 76.51), (79.355, 76.51), (79.0, 76.175)]),
+        ("U1.AK4", "U21.C10", True, 4, [(90.95, 73.225), (84.745, 76.675), (79.025, 76.675), (78.695, 76.345), (78.2, 75.525)]),
+        ("U1.G5", "U21.AA11", True, 3, [(91.4, 64.2), (90.19, 63.86), (84.14, 63.475), (77.705, 63.475), (77.4, 63.825)]),
+        ("U1.N6", "U21.AA9", False, 4, [(91.4, 66.6), (83.7, 64.795), (79.0, 63.825)]),
+        ("U1.G2", "U21.Y10", True, 2, [(90.2, 64.2), (83.865, 66.06), (78.2, 64.475)]),
+        ("U1.B20", "U22.B2", False, 2, [(97.0, 62.2), (92.15, 58.375)]),
+        ("U1.D16", "U22.B4", True, 4, [(95.8, 63.0), (91.815, 56.815), (91.675, 56.375)]),
+        ("U1.E17", "U22.C3", True, 4, [(96.2, 63.4), (96.05, 61.16), (92.475, 57.25)]),
+        ("U1.A24", "U22.AA2", False, 4, [(98.55, 61.8), (104.175, 58.05)]),
+        ("U1.C29", "U22.AA4", True, 4, [(101.0, 62.6), (104.52, 58.135), (104.175, 56.45)]),
+        ("U1.D27", "U22.Y3", True, 3, [(100.2, 63.0), (101.77, 56.65), (101.99, 56.39), (103.2, 56.75), (103.6, 57.25)]),
+        ("U1.D10", "U22.B11", True, 4, [(93.4, 63.0), (93.08, 62.15), (92.475, 58.19), (91.32, 56.43), (91.54, 51.15), (91.825, 50.85)]),
+        ("U1.B16", "U22.B9", True, 3, [(95.8, 62.2), (93.63, 52.635), (93.19, 52.195), (92.695, 51.37), (92.475, 51.315), (92.255, 51.37), (92.145, 51.59), (91.825, 52.45)]),
+        ("U1.D13", "U22.C10", True, 3, [(94.6, 63.0), (94.4, 56.76), (92.475, 51.65)]),
+        ("U1.D34", "U22.AA11", True, 2, [(103.0, 63.0), (103.42, 63.36), (104.3, 63.36), (104.52, 63.14), (104.52, 51.205), (104.175, 50.85)]),
+        ("U1.A32", "U22.AA9", True, 2, [(102.2, 61.8), (101.715, 56.705), (101.715, 51.095), (101.935, 50.93), (102.65, 50.93), (102.925, 51.26), (103.31, 51.92), (104.175, 52.45)]),
+        ("U1.C33", "U22.Y10", True, 4, [(102.6, 62.6), (104.685, 58.19), (104.135, 52.91), (103.86, 52.58), (103.525, 51.65)]),
+    ]
+
+    def buried_link(net, via):
+        vias.append(dict(kind="blind", kx=via[0], ky=via[1], size=0.4, drill=0.2, l1="In1.Cu", l2="In6.Cu", net=net))
+        reg_core_hole(*via, 0.20, 0.10, net)
+
+    def ap_launch(key, via, through=False, *, laser=None, bends=()):
+        """Register the AP terminal, including every drill and escape trace."""
+        nonlocal u1_signal_uv_count
+        net = pad_lookup[key]["net"]
+        skip_uv_pads.add(key)
+        origin = pin_xy(*key)
+        if through:
+            add_through_via(*via, net, *key, False)
+            front(net, 0.075, origin, via)
+            return net
+
+        laser = laser or origin
+        front(net, 0.075, origin, laser)
+        vias.append(dict(kind="micro", kx=laser[0], ky=laser[1], size=0.2, drill=0.1, l1="F.Cu", l2="In1.Cu", net=net))
+        reg_l1l2_hole(*laser, 0.10, 0.05, net)
+        in1_microvias.append((*laser, net))
+        u1_signal_uv_count += 1
+        buried_link(net, via)
+        lead = [laser, *bends, via]
+        for start, end in zip(lead, lead[1:]):
+            segments.append(dict(layer="In1.Cu", net=net, w=0.075, p1=start, p2=end))
+        return net
+
+    for ap, dram, through, level, path in dram_data:
+        k0, k1 = tuple(ap.split(".")), tuple(dram.split("."))
+        net = pad_lookup[k0]["net"]
+        if pad_lookup[k1]["net"] != net:
+            raise ValueError(f"DRAM data assignment changed on {net}")
+        skip_uv_pads.update((k0, k1))
+        add_through_via(*path[-1], net, *k1, False)
+        front(net, 0.075, pin_xy(*k1), path[-1])
+        ap_launch(k0, path[0], through)
+        line(f"In{level}.Cu", net, 0.08, path)
+
+    # AP USB links. Escape the fine-pitch ball field with matched
+    # F-In1 lasers and In1-In6 buried vias, or filled through vias
+    # where the pad field admits direct landings.
+    def usb_pad(net, ref, num, via):
+        key = (ref, num)
+        if net != pad_lookup[key]["net"]:
+            raise ValueError(f"USB pin assignment changed for {net}")
+        skip_uv_pads.add(key)
+        add_through_via(*via, net, *key, False)
+        front(net, 0.075, via, pin_xy(*key))
+
+    buried_link("GND", (92.70, 76.8))
+    add_through_via(75.46, 56.0, "GND", "U10", "", False)
+    for pin, dst, path in [
+        (
+            "AW6",
+            "8",
+            [
+                (91.38, 76.76),
+                (91.63, 77.32),
+                (91.63, 78.4296),
+                (90.1796, 79.88),
+                (78.2504, 79.88),
+                (76.85, 78.4796),
+                (76.85, 56.3096),
+                (76.3704, 55.83),
+                (75.87, 55.75),
+            ],
+        ),
+        (
+            "AV6",
+            "7",
+            [
+                (92.22, 77.28),
+                (91.97, 77.32),
+                (91.97, 78.5704),
+                (90.3204, 80.22),
+                (78.1096, 80.22),
+                (76.51, 78.6204),
+                (76.51, 56.4504),
+                (76.2296, 56.17),
+                (76.12, 56.25),
+            ],
+        ),
+    ]:
+        net = ap_launch(("U1", pin), path[0], bends=[(92.03, 76.79)] if pin == "AV6" else [])
+        usb_pad(net, "U10", dst, path[-1])
+        line("In4.Cu", net, 0.254, path)
+
+    for xy in [(106.61, 63.73), (79.78, 50.0)]:
+        add_through_via(*xy, "GND", "U1", "", False)
+    for pin, dst, path in [
+        (
+            "E41",
+            "7",
+            [
+                (105.45, 63.197),
+                (105.812, 63.197),
+                (105.812, 51.4188),
+                (105.4352, 50.4768),
+                (104.4932, 50.1),
+                (80.354, 50.1),
+                (80.35, 50.238),
+            ],
+        ),
+        (
+            "D41",
+            "8",
+            [
+                (106.147, 63.2),
+                (106.012, 63.197),
+                (106.012, 51.3812),
+                (105.5888, 50.3232),
+                (104.5308, 49.9),
+                (80.354, 49.9),
+                (80.35, 49.762),
+            ],
+        ),
+    ]:
+        net = ap_launch(("U1", pin), path[0])
+        skip_uv_pads.add(("U47", dst))
+        add_through_via(*path[-1], net, "U47", dst, False)
+        line("In2.Cu", net, 0.118, path)
+
+    for xy in [(107.43, 62.78), (79.78, 52.0)]:
+        add_through_via(*xy, "GND", "U1", "", False)
+    for pin, dst, path in [
+        (
+            "D42",
+            "3",
+            [
+                (106.85, 63.08),
+                (106.56, 62.775),
+                (106.56, 50.9563),
+                (105.6537, 50.05),
+                (91.0958, 50.05),
+                (80.4858, 52.172),
+                (80.26, 52.25),
+            ],
+        ),
+        (
+            "C42",
+            "4",
+            [
+                (106.96, 62.6),
+                (106.88, 62.595),
+                (106.88, 50.8237),
+                (105.7863, 49.73),
+                (91.0642, 49.73),
+                (80.4542, 51.852),
+                (80.38, 51.75),
+            ],
+        ),
+    ]:
+        net = pad_lookup["U1", pin]["net"]
+        skip_uv_pads.update([("U1", pin), ("U47", dst)])
+        add_through_via(*path[0], net, "U1", pin, False)
+        add_through_via(*path[-1], net, "U47", dst, False)
+        front(net, 0.10, pin_xy("U1", pin), *([(106.82, 63.0)] if pin == "D42" else []), path[0])
+        line("In4.Cu", net, 0.244, path)
+
+    # The two flow-through channel pairs at D1 follow the pin order at the AP.
+    # Both pairs run on In2, in consecutive lanes of the PMIC via field.
+    # RX then passes under the front USB-C contact row on the back face.
+    # Offset the endpoints within the lands to maintain 0.40 mm F.Cu
+    # pitch across the diode, with staggered RX drill pairs on B.Cu.
+    for xy in [
+        (92.752, 78.558),
+        (94.779, 78.60),
+        (97.0, 113.215),
+        (97.0, 113.885),
+        (88.37, 114.715),
+        (96.9, 118.085),
+        (98.36, 117.44),
+    ]:
+        add_through_via(*xy, "GND", "U1", "", False)
+    for side in (-1, 1):
+        pos = side < 0
+        for tx in (True, False):
+            pin = ("BB11" if pos else "BA11") if tx else ("BB10" if pos else "BA10")
+            net = pad_lookup["U1", pin]["net"]
+            conn = ("A2" if pos else "A3") if tx else ("B11" if pos else "B10")
+            contacts = ("4", "7") if pos else ("5", "6")
+            if not tx:
+                contacts = ("1", "10") if pos else ("2", "9")
+            for key in [("U1", pin), ("J1", conn), *(("D1", p) for p in contacts)]:
+                if pad_lookup[key]["net"] != net:
+                    raise ValueError(f"unexpected USB-C pad assignment at {key}")
+                skip_uv_pads.add(key)
+            if tx:
+                via = (93.861, 78.528) if pos else (94.211, 78.20)
+                path = [
+                    (94.236 + side * 0.154, 78.506 - side * 0.0156),
+                    (97.75 + side * 0.154, 113.112 - side * 0.0156),
+                ]
+                out = (97.75 + side * 0.24, 113.115)
+                front(net, 0.075, pin_xy("U1", pin) if pos else (93.846, 77.844), via)
+                front(net, 0.10, (97.75 + side * 0.20, 113.115), (97.75 + side * 0.20, 116.785 - side * 0.15))
+            else:
+                via = (93.196, 78.378) if pos else (93.4, 77.8)
+                path = [(93.35 + side * 0.16, 78.54), (93.61 + side * 0.16, 90.50), (96.25 + side * 0.16, 113.04)]
+                out = (96.25 + side * 0.24, 113.195 - side * 0.125)
+                front(net, 0.075, pin_xy("U1", pin), via)
+                front(net, 0.10, (96.25 + side * 0.20, 113.115), (96.25 + side * 0.20, 113.885))
+                bottom = (96.25 + side * 0.224, 113.885 - side * 0.084)
+                final = (98 + side * 0.224, 118.085 - side * 0.084)
+                add_through_via(*bottom, net, "D1", contacts[0], False)
+                add_through_via(*final, net, "J1", conn, False)
+                line(
+                    "B.Cu",
+                    net,
+                    0.099,
+                    [
+                        bottom,
+                        (96.25 + side * 0.1842, 113.885 - side * 0.0768),
+                        (98 + side * 0.1842, 118.085 - side * 0.0768),
+                        final,
+                    ],
+                )
+            add_through_via(*via, net, "U1", pin, False)
+            add_through_via(*out, net, "D1", contacts[1], False)
+            line("In2.Cu", net, 0.075, [via, *([(93.516, 78.312)] if not (tx or pos) else []), path[0]])
+            line("In2.Cu", net, 0.141, path)
+            line("In2.Cu", net, 0.075, [path[-1], out])
+
+    # Escape the inverted USB2 polarity around the north side of the
+    # SuperSpeed contacts. The return laser sits in a vacant ball site.
+    vias.append(dict(kind="micro", kx=92.9, ky=78.102, size=0.2, drill=0.1, l1="F.Cu", l2="In1.Cu", net="GND"))
+    reg_l1l2_hole(92.9, 78.102, 0.10, 0.05, "GND")
+    front("GND", 0.10, (92.9, 78.102), (92.752, 78.558))
+    buried_link("GND", (94.29, 77.25))
+    for side, pin, contact, laser, via, target in [
+        (1, "AY11", "1", (93.696, 77.5), (93.78, 77.105), (87.095, 119.40)),
+        (-1, "AY10", "2", (93.34, 77.395), (93.24, 76.97), (88.365, 120.39)),
+    ]:
+        net = pad_lookup["U1", pin]["net"]
+        mate = str(11 - int(contact))
+        for key in [("U1", pin), ("D5", contact), ("D5", mate), ("J13", contact)]:
+            if pad_lookup[key]["net"] != net:
+                raise ValueError(f"unexpected recovery pad assignment at {key}")
+            skip_uv_pads.add(key)
+        ap_launch(("U1", pin), via, laser=laser)
+        diode = (87.62 - side * 0.25, 114.715)
+        add_through_via(*diode, net, "D5", mate, False)
+        r, m = 0.12 * side, 0.0497 * side
+        line(
+            "In2.Cu",
+            net,
+            0.129,
+            [
+                via,
+                (93.52 + r, 76.85),
+                (93.52 + r, 76.46 - m),
+                (93.02 + m, 75.96 - r),
+                (92.87 - m, 75.96 - r),
+                (87.62 - r, 81.21 - m),
+                (87.62 - r, 114.46),
+                diode,
+            ],
         )
-    for vy in (88.00, 88.65, 89.30):
-        add_through_via(102.65, vy, "VDD_LOGIC_0V75_PRE", "U5", "35", register_core_term=False, size=0.5, drill=0.3)
-    # Parallel VIPPO laser microvias right on U5.35/36 pads -> exact-node-connected 0.70mm In1.Cu strap + via busbars!
-    for mvx, mvy in ((101.18, 89.80), (101.42, 89.45)):
-        vias.append(
-            {
-                "kind": "micro",
-                "kx": mvx,
-                "ky": mvy,
-                "size": 0.2,
-                "drill": 0.1,
-                "l1": "F.Cu",
-                "l2": "In1.Cu",
-                "net": "VDD_LOGIC_0V75_PRE",
-            }
-        )
-        reg_l1l2_hole(mvx, mvy, 0.10, 0.05, "VDD_LOGIC_0V75_PRE")
-        in1_microvias.append((mvx, mvy, "VDD_LOGIC_0V75_PRE"))
-    u5_in1_straps.append(("VDD_LOGIC_0V75_PRE", 0.55, (101.18, 89.80), (101.42, 89.80)))
-    u5_in1_straps.append(("VDD_LOGIC_0V75_PRE", 0.55, (101.42, 89.45), (101.42, 89.80)))
-    u5_in1_straps.append(("VDD_LOGIC_0V75_PRE", 0.70, (101.42, 89.625), (102.05, 89.625)))
-    u5_in1_straps.append(("VDD_LOGIC_0V75_PRE", 0.55, (102.05, 88.65), (102.05, 90.60)))
-    u5_in1_straps.append(("VDD_LOGIC_0V75_PRE", 0.60, (102.05, 89.30), (102.65, 89.30)))
-    u5_in1_straps.append(("VDD_LOGIC_0V75_PRE", 0.55, (102.65, 88.00), (102.65, 89.30)))
-    skip_uv_pads.add(("U5", "35"))
-    skip_uv_pads.add(("U5", "36"))
+        front(net, 0.1, (87.62 - side * 0.2, 114.715), (87.62 - side * 0.2, 119.1), target)
+
+    # LPDDR4X and MIPI launches. Each tuple records the two endpoints, common layer,
+    # entry via technology, both sets of via centres, plane returns,
+    # the start and end of the positive trunk, and its normal separation
+    # from the negative trunk. Keep both runs parallel after coordinate
+    # quantization. Allow only matched transitions at either end.
+    coupled_routes = [
+        (('U1.BB41', 'U1.BA41'), ('U40.5', 'U40.6'), 3, False,
+         ((106.2, 77.8), (105.3, 78.2)), ((128.1, 111.4625), (127.6, 111.3125)),
+         ((105.6, 78.6), (128.11, 112.0725)), (106.1239, 77.9347), (127.8731, 110.9783), (0.2502, -0.1656)),
+        (('U1.BA40', 'U1.AY40'), ('U40.10', 'U40.11'), 2, False,
+         ((105.9, 77.4), (104.95, 77.2)), ((125.6, 111.3875), (125.1, 111.2875)),
+         ((105.0, 77.8), (125.093, 112.0725)), (105.6993, 77.6362), (125.3928, 111.1073), (0.2065, -0.1222)),
+        (('U1.BA38', 'U1.BB38'), ('U40.7', 'U40.8'), 3, False,
+         ((104.5, 77.4), (104.05, 77.9)), ((127.1, 111.3125), (126.6, 111.4375)),
+         ((105.0, 77.8), (127.107, 112.0725)), (104.4429, 77.7677), (126.9032, 111.1452), (0.2495, -0.1666)),
+        (('U1.BB31', 'U1.BA31'), ('J3.8', 'J3.9'), 4, False,
+         ((101.15, 78.35), (101.4, 77.9)), ((71.25, 118.225), (71.75, 118.15)),
+         ((101.96, 78.6), (71.5, 119.105)), (101.2536, 78.3325), (71.3834, 118.0022), (-0.3, 0.0)),
+        (('U1.BA32', 'U1.BB32'), ('J3.11', 'J3.12'), 4, False,
+         ((102.55, 78.0), (102.8, 78.55)), ((72.75, 118.15), (73.25, 118.225)),
+         ((101.96, 78.6), (73.0, 119.105)), (102.3597, 78.5531), (72.853, 118.0216), (-0.3, 0.0)),
+        (('U1.BB34', 'U1.BA34'), ('J3.5', 'J3.6'), 3, False,
+         ((103.3, 78.55), (103.55, 78.01)), ((69.75, 118.436), (70.25, 118.15)),
+         ((104.12, 78.7), (70.0, 119.105)), (103.402, 78.5477), (69.855, 118.1146), (-0.3, 0.0)),
+        (('U1.B2', 'U1.B1'), ('U21.W3', 'U21.V3'), 2, False,
+         ((90.2, 61.8), (90.2, 62.6)), ((83.7, 65.125), (83.85, 65.725)),
+         ((89.4, 62.0), (83.4, 65.55)), (89.9838, 62.1599), (83.8507, 65.2823), (-0.1114, -0.2126)),
+        (('U1.AV4', 'U1.AV3'), ('U21.D10', 'U21.E10'), 2, False,
+         ((90.8, 76.95), (90.75, 76.2)), ((78.15, 74.875), (78.25, 74.225)),
+         ((91.4, 76.2), (77.8, 74.45)), (90.6139, 76.7018), (78.3095, 74.693), (-0.0385, 0.2369)),
+        (('U1.AN1', 'U1.AN2'), ('U21.D3', 'U21.E3'), 3, False,
+         ((90.15, 75.0), (90.15, 74.2)), ((83.8, 74.825), (83.8, 74.275)),
+         ((90.7, 75.0), (83.4, 74.55)), (89.9937, 74.8811), (83.952, 74.7396), (-0.0031, 0.39)),
+        (('U1.V2', 'U1.V1'), ('U21.P8', 'U21.P9'), 2, True,
+         ((90.2, 68.6), (89.775, 68.85)), ((79.55, 68.075), (79.4, 68.575)),
+         ((90.6, 69.0), (78.7, 68.075)), (89.7667, 68.4751), (79.6103, 68.2704), (0.0051, -0.2399)),
+        (('U1.C21', 'U1.D21'), ('U22.J8', 'U22.J9'), 2, False,
+         ((98.2, 62.9), (97.45, 62.8)), ((96.525, 53.25), (96.275, 52.55)),
+         ((98.2, 63.4), (96.875, 52.85)), (97.6608, 62.4709), (96.3916, 53.2839), (0.2376, -0.034)),
+        (('U1.B41', 'U1.A41'), ('U22.W3', 'U22.V3'), 3, False,
+         ((104.89, 62.2), (105.22, 61.62)), ((102.46, 57.66), (102.55, 56.96)),
+         ((105.4, 62.6), (102.05, 56.85)), (104.86, 61.99), (102.51, 57.64), (-0.3431, 0.1854)),
+        (('U1.A9', 'U1.B9'), ('U22.D3', 'U22.E3'), 3, False,
+         ((92.5, 62.25), (93.45, 62.2)), ((93.175, 57.15), (94.075, 56.95)),
+         ((92.6, 61.7), (93.45, 56.75)), (93.0263, 62.0421), (93.292, 57.259), (-0.3883, -0.0368)),
+        (('U1.A3', 'U1.A4'), ('U22.D10', 'U22.E10'), 2, False,
+         ((90.8, 62.15), (90.55, 61.4)), ((93.525, 52.05), (93.475, 51.4)),
+         ((91.4, 61.4), (93.95, 51.25)), (90.9874, 61.4978), (93.3982, 52.0027), (0.2322, 0.0606)),
+        (('U1.D36', 'U1.C36'), ('U22.W10', 'U22.V10'), 2, True,
+         ((103.55, 63.025), (103.8, 62.6)), ((102.475, 52.05), (102.575, 51.35)),
+         ((104.2, 63.0), (102.05, 51.25)), (103.3995, 62.6598), (102.6106, 52.0159), (-0.2385, 0.0267)),
+        (('U1.AA2', 'U1.AA1'), ('U21.J8', 'U21.J9'), 2, True,
+         ((90.2, 69.8), (89.55, 69.725)), ((79.65, 71.825), (79.3, 71.475)),
+         ((89.35, 70.55), (78.7, 71.925)), (89.6312, 70.0835), (79.6183, 71.6626), (0.0407, 0.2365)),
+
+    ]
+    # A short ground link in a vacant ball position joins the clock's
+    # pair of blind returns to the front reference at the AP lasers.
+    vias.append(dict(kind="micro", kx=103.8, ky=78.35, size=0.2, drill=0.1,
+                     l1="F.Cu", l2="In1.Cu", net="GND"))
+    reg_l1l2_hole(103.8, 78.35, 0.1, 0.05, "GND")
+    front("GND", 0.12, (103.8, 78.35), (104.12, 78.70))
+    coupled_returns = set()
+    for src, dst, level, through, launch, receive, returns, begin, end, pitch in coupled_routes:
+        for x, y in returns:
+            if (x,y) in coupled_returns:
+                continue
+            coupled_returns.add((x,y))
+            add_through_via(x, y, "GND", "U1", "", False)
+        for i in range(2):
+            k0, k1 = tuple(src[i].split(".")), tuple(dst[i].split("."))
+            net = pad_lookup[k0]["net"]
+            if pad_lookup[k1]["net"] != net:
+                raise ValueError(f"Differential pad assignment changed on {net}")
+            skip_uv_pads.update([k0, k1])
+            a, z = launch[i], receive[i]
+            add_through_via(*z, net, *k1, False)
+            front(net, 0.075, z, pin_xy(*k1))
+            ap_launch(k0, a, through)
+            trunk = [(x - i * pitch[0], y - i * pitch[1]) for x, y in (begin, end)]
+            if net.startswith("DSI0_"):
+                # Concentric 45-degree bends run between diagonals of
+                # the PMIC exposed-pad via field (x+y constant).
+                (x, y), (u, v) = trunk
+                slot = 183.63833 if "D0" not in net else 181.975
+                bend = round(slot - x + (0.5-i)*pitch[0]*math.sqrt(2), 4)
+                trunk.insert(1,(x,bend))
+                trunk.insert(2,(u,bend+x-u))
+            widths = (0.154, 0.314) if net.startswith("DRAM") else (0.104, 0.206)
+            line(f"In{level}.Cu", net, widths[level != 2], [a, *trunk, z])
+
+    for j, (dx, dy) in enumerate([(74.46, 52.38), (75.18, 53.94)]):
+        add_through_via(dx, dy, "GND", "U47", "21", False)
+        pin = str(27+6*j)
+        add_through_via(*pin_xy("U4", pin), "GND", "U4", pin, False)
+
+    for tx, part, yc, xc, toe, launch, layer in [
+        (True, "C_BB_SS_TX_", 51.5, 54.50, 37, 17, "F.Cu"),
+        (False, "R_BB_SS_RX_", 52.5, 53.00, 31, 19, "B.Cu"),
+    ]:
+        for side, suffix in [(1,"P"), (-1,"N")]:
+            ref = part + suffix
+            pin, contact = str(launch - int(side < 0)), str(toe - 2*int(side < 0))
+            skip_uv_pads.update([("U47",pin), ("U4",contact), (ref,"1"), (ref,"2")])
+            first = pad_lookup[ref,"1"]["net"]
+            second = pad_lookup[ref,"2"]["net"]
+            turn = -1 if tx else 1
+            far_y = yc + turn*0.4
+            dogleg = round(turn*side*0.15*(math.sqrt(2)-1),4)
+            front(first, 0.096, pin_xy("U47",pin), (77.77, yc+side*0.15),
+                  (77.11+dogleg, yc+side*0.15), (76.71+dogleg, far_y+side*0.15),
+                  (76.025, far_y+side*0.15), pin_xy(ref,1))
+            h = 0.125
+            offset = round(side*h*(math.sqrt(2)-1),4)
+            z = 12
+            y_end = pin_xy("U4", contact)[1] + 4*offset
+            start, end = (75.18, far_y+side*0.32), (xc+side*0.25, y_end)
+            if not tx:
+                add_through_via(*start, second, ref, "2", False)
+                add_through_via(*end, second, "U4", contact, False)
+            line(layer,second,0.092,[start, (74.94, far_y+side*h),
+                 (xc+z+offset, far_y+side*h), (xc+side*h, far_y+z+offset),
+                 (xc+side*h, y_end-0.23), end])
+
+    for side, num, modem, guard in [(-1,"1","7","5"), (1,"2","9","11")]:
+        key = ("U10", num)
+        net = pad_lookup[key]["net"]
+        skip_uv_pads.update([key, ("U4",modem)])
+        start = pin_xy(*key)
+        x,y = pin_xy("U4",modem)
+        delta = round(side*0.17*(math.sqrt(2)-1),4)
+        end = (x,y+4*delta)
+        add_through_via(*start, net, *key, False)
+        add_through_via(*end, net, "U4", modem, False)
+        add_through_via(74.20, 55.5+side*0.72, "GND", "U10","5",False)
+        add_through_via(*pin_xy("U4",guard), "GND","U4",guard,False)
+        line("In3.Cu", net, 0.256, [start,(74.49,55.5+side*0.17),
+             (62.50+delta,55.5+side*0.17),(47.50+side*0.17,70.50+delta),
+             (47.50+side*0.17,end[1]-0.34),end])
+
+    # Face the camera switch toward J4. The central pair crosses D1 on
+    # the opposite face between matched through-hole launches.
+    add_through_via(*pin_xy("J4", 1), "GND","J4","1",False)
+    add_through_via(129.21,115.46,"GND","U40","43",False)
+    for src, connector, bend in [(38,9,115.52), (34,6,115.46), (36,3,0)]:
+        for side in (1,-1):
+            a, b = ("U40",str(src-int(side<0))), ("J4",str(connector-int(side<0)))
+            net = pad_lookup[a]["net"]
+            skip_uv_pads.update((a,b))
+            start, end = pin_xy(*a), pin_xy(*b)
+            x0 = start[0]-side*0.25
+            x1 = end[0]-side*0.25
+            h = side*0.15
+            m = round(h*(math.sqrt(2)-1),4)
+            if bend:
+                path = [(x0+h,bend+m),(x1+h,bend+x0-x1+m)]
+            else:
+                for pt,key in [(start,a),(end,b)]:
+                    add_through_via(*pt, net,*key,False)
+                path = [(x0+h,115.14+m), (127.94+m,116.05+h),
+                        (126.25+m,116.05+h), (x1+h,117.20+m)]
+            line("F.Cu" if bend else "B.Cu",net,0.079,
+                 [start, (x0+h,115.0), *path, (x1+h,117.80), end])
+
+    # One short, direct switch connection per inductor. At the two
+    # corner pairs the bus is offset away from adjacent QFN contacts.
+    for i, pins, width, bends in [
+        (1, (50, 51), 0.8, [(100.39, 84.95), (100.65, 84.95)]),
+        (2, (35, 36), 0.91, [(100.40, 90.41)]),
+        (4, (23,), 0.25, []),
+        (5, (44,), 0.30, [(100.65, 87.30), (100.65, 87.88)]),
+        (6, (29,), 0.25, []),
+        (7, (47,), 0.25, [(100.53, 86.25)]),
+        (8, (6,), 0.20, [(93.045, 86.60), (93.045, 87.16)]),
+        (9, (68,), 0.25, [(94.02, 83.81)]),
+    ]:
+        ref = f"L_BUCK{i}"
+        net = f"U5_SW{i}"
+        pads = [("U5", str(k)) for k in pins] + [(ref, "1")]
+        skip_uv_pads.update(pads)
+        start = [] if len(pins) == 2 else [pin_xy("U5", pins[0])]
+        front(net, width, *start, *bends, pin_xy(ref, 1))
+    for i, ys in [(1, (82.15, 82.75, 83.35, 83.95, 84.55, 85.15)),
+                  (2, (90.50, 91.10, 91.70))]:
+        ref = f"L_BUCK{i}"
+        key = ref, "2"
+        net = pad_lookup[key]["net"]
+        skip_uv_pads.add(key)
+        x, y = pin_xy(*key)
+        if i == 2:
+            front(net, 0.60, (x, ys[0]), (x, y), (x, ys[-1]))
+            front(net, 0.95, (x, y), (103.87, y), (103.87, 87.0), (104.34, 86.5))
+        for j, vy in enumerate(ys):
+            add_through_via(x, vy, net, *key, register_core_term=j == 0, size=0.50, drill=0.30)
+
+    for r, k, part, width in [("U3", 30, "C_U3_VCAP", 0.30), ("U6", 23, "C72", 0.25)]:
+        net = pad_lookup[r, str(k)]["net"]
+        front(net, width, pin_xy(r, k), pin_xy(part, 1))
+        skip_uv_pads.update([(r, str(k)), (part, "1")])
+    front("U6_SW", 0.75, (144, 109.90), (144, 108.8), pin_xy("L4", 1))
+    front("U6_SW", 0.22, pin_xy("L4", 1), (144.7, 108.6), (147.48, 108.6), pin_xy("C71", 2))
+    skip_uv_pads.update([("U6", "19"), ("U6", "20"), ("L4", "1"), ("C71", "2")])
 
     # U6.15/16 (VSYS_NVDC_PRE): wide 0.22mm F.Cu stubs -> 0.60mm F.Cu bar + 2 parallel through-vias into B.Cu zone!
     u6_15, u6_16 = pad_lookup[("U6", "15")], pad_lookup[("U6", "16")]
@@ -1219,14 +1815,6 @@ def build_routing_and_zones(
     # Use a fine 0.05mm local obstacle check for In1.Cu escape segments so ZERO In1.Cu clearances occur!
     in1_segments: list[tuple[float, float, float, float, str, float]] = []  # (x1, y1, x2, y2, net, w)
 
-    def pt_seg_dist(px: float, py: float, x1: float, y1: float, x2: float, y2: float) -> float:
-        dx, dy = x2 - x1, y2 - y1
-        l2 = dx * dx + dy * dy
-        if l2 < 1e-12:
-            return math.hypot(px - x1, py - y1)
-        t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / l2))
-        return math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
-
     def seg_seg_dist(
         a1: tuple[float, float], a2: tuple[float, float], b1: tuple[float, float], b2: tuple[float, float]
     ) -> float:
@@ -1263,15 +1851,17 @@ def build_routing_and_zones(
     for hx, hy, hr, hdrl, hnet in holes_l1_l2:
         add_in1_hole(hx, hy, hr, hnet, hdrl)
 
+    for via in vias:
+        if via["kind"] == "blind":
+            add_in1_hole(via["kx"], via["ky"], via["size"]/2, via["net"], via["drill"]/2)
+    for seg in segments:
+        if seg["layer"] == "In1.Cu":
+            add_in1_seg(*seg["p1"], *seg["p2"], seg["net"], seg["w"])
+
     # Emit wide 0.20mm In1.Cu copper bridges connecting all parallel VIPPO microvias inside RS1..RS4 1206 shunt pads!
     for bnet, bp1, bp2 in shunt_uv_bridges:
         add_in1_seg(bp1[0], bp1[1], bp2[0], bp2[1], bnet, 0.20)
         segments.append({"layer": "In1.Cu", "net": bnet, "w": 0.20, "p1": bp1, "p2": bp2})
-    # Emit parallel In1.Cu VIPPO straps on U5.50/51 & U5.35/36 BEFORE In1.Cu signal escapes so signals steer cleanly around them!
-    for snet, sw, sp1, sp2 in u5_in1_straps:
-        add_in1_seg(sp1[0], sp1[1], sp2[0], sp2[1], snet, sw)
-        segments.append({"layer": "In1.Cu", "net": snet, "w": sw, "p1": sp1, "p2": sp2})
-
     def in1_seg_clear(x1: float, y1: float, x2: float, y2: float, net: str, w: float = 0.075) -> bool:
         hw = w / 2.0
         bx0, bx1 = int(min(x1, x2) // 2.0) - 1, int(max(x1, x2) // 2.0) + 1
@@ -1341,7 +1931,9 @@ def build_routing_and_zones(
     for net in non_gnd_nets:
         for term in net_uv_terminals[net]:
             if term["kind"] == "uv":
-                if net in HIGH_CURRENT_POWER_NETS:
+                if net == "AP_GNSS_UART_TX" and term["ref"] == "U32":
+                    prio = -2
+                elif net in HIGH_CURRENT_POWER_NETS:
                     prio = -1
                 else:
                     prio = (
@@ -1355,7 +1947,7 @@ def build_routing_and_zones(
                     nbrs = sum(
                         1 for ox_, oy_ in u1_uv_pts if 0.05 < math.hypot(term["kx"] - ox_, term["ky"] - oy_) <= 0.50
                     )
-                    priority = ["AB41", "AD40", "AC40", "T41", "P39", "R38", "W39", "Y39"]
+                    priority = ["AR2", "AB41", "AD40", "AC40", "T41", "P39", "R38", "W39", "Y39"]
                     sort_r = (
                         -10000 + priority.index(term["pad_num"])
                         if term["pad_num"] in priority
@@ -1483,7 +2075,7 @@ def build_routing_and_zones(
         ux, uy = term["kx"], term["ky"]
         unescaped_u1_uvs.discard((ux, uy))
         base_gx, base_gy = k2g(ux, uy)
-        esc_w = 0.20 if net in HIGH_CURRENT_POWER_NETS else 0.075
+        esc_w = 0.20 if net in HIGH_CURRENT_POWER_NETS or (net == phy and term["ref"] == "U1") else 0.075
         chosen = None
 
         # Keep a 0.65mm soft doorway clearance around remaining unescaped U1 microvias on Pass 1 & 2!
@@ -1502,6 +2094,8 @@ def build_routing_and_zones(
             cand_pockets = sorted(pocket_offsets, key=lambda o: -(o[0] * rx + o[1] * ry))
         else:
             cand_pockets = pocket_offsets
+        if net == "AP_GNSS_UART_TX" and term["ref"] == "U32":
+            cand_pockets = [(-0.4, 0), (0.4, 0)] + cand_pockets
         # Pass 1: exact 0.20mm-grid-aligned diagonal pockets (ideal for 0.40mm/0.80mm BGAs!)
         for ox, oy in cand_pockets:
             gx, gy = k2g(ux + ox, uy + oy)
@@ -1622,7 +2216,7 @@ def build_routing_and_zones(
     high_curr_targets = [
         ("VDD_CPU_BIG_0V85", ["U1"]),
         ("VDD_LOGIC_0V75", ["U1"]),
-        ("VSYS_NVDC", ["RS1", "U5", "U9"]),
+        ("VSYS_NVDC", ["U5"]),
         ("VCC_BB_3V7", ["RS2", "U4"]),
     ]
     for net, target_refs in high_curr_targets:
@@ -1793,12 +2387,24 @@ def build_routing_and_zones(
     def idx_of(gx: int, gy: int) -> int:
         return gy * NX + gx
 
+    for (x,y),edges in pair_segments.items():
+        for gy in range(k2g(x,y)[1], k2g(x,y+1)[1]+1):
+            for gx in range(k2g(x,y)[0], k2g(x+1,y)[0]+1):
+                for a,b,w,owner,layer in edges:
+                    if pt_seg_dist(*g2k(gx,gy),*a,*b) < 0.16+w/2:
+                        occ[layer][idx_of(gx,gy)] = -1
+    # Keep through-routing off the parallel switch sheets.
+    ax, ay = k2g(52.9, 101.8)
+    zx, zy = k2g(65.0, 109.8)
+    for gy in range(ay, zy + 1):
+        for gx in range(ax, zx + 1):
+            occ["In3.Cu"][idx_of(gx, gy)] = -1
     # Mark all core holes (vias, THT pads, NPTH) as occupied by their owning net_id (-1 for NPTH)
     # Clearance radius = pad_r + trace_half(0.04) + min_clr(0.078) = pad_r + 0.118
     for hx, hy, hr, hdrl, hnet in holes_core:
         nid = -1 if hnet == NPTH_NET else net_ids.get(hnet, -1)
         # Leave 0.01 mm for the gap between a grid edge and its end points.
-        clr_r = hdrl + NPTH_CLEARANCE_MM + 0.04 + 0.01 if hnet == NPTH_NET else hr + 0.118
+        clr_r = hdrl + NPTH_CLEARANCE_MM + 0.04 + 0.01 if hnet == NPTH_NET else hr + (0.135 if hnet.startswith("AP_CSI0_") else 0.118)
         cells = int(math.ceil(clr_r / STEP))
         cgx, cgy = k2g(hx, hy)
         for dy in range(-cells, cells + 1):
@@ -1906,7 +2512,7 @@ def build_routing_and_zones(
                 continue
             # Snap B.Cu microvia to the signal grid so 3x3 halo is centered!
             ux, uy = g2k(gx, gy)
-            if on_sense_pad(ux, uy, net_name) or math.hypot(ux - vx, uy - vy) < 0.36:
+            if on_sense_pad(ux, uy, net_name) or math.hypot(ux - vx, uy - vy) < 0.41:
                 continue
             ok = True
             if extra_holes:
@@ -1930,7 +2536,7 @@ def build_routing_and_zones(
                         ok = False
                         break
                 else:
-                    if d < max(hr + 0.10 + 0.09, hdrl + 0.05 + 0.26):
+                    if d < max(hr + 0.10 + 0.09, hdrl + 0.05 + 0.25 - 1e-7):
                         ok = False
                         break
                     if pt_seg_dist(hx, hy, vx, vy, ux, uy) < max(hr + hw_in6 + 0.09, hdrl + hw_in6 + 0.152):
@@ -2012,6 +2618,15 @@ def build_routing_and_zones(
             for dx in (-1, 0, 1):
                 ci = idx_of(gx + dx, gy + dy)
                 occ_bcu[ci] = nid if occ_bcu[ci] in (0, nid) else -1
+
+    # Pin the RS3 strap to a real north-side laser before any discretionary
+    # back escapes. The checker cuts this specific route to test continuity.
+    north = (98.64, 66.16)
+    cpu_big = "VDD_CPU_BIG_0V85"
+    if not any(v["net"] == cpu_big and v["kind"] == "blind" and
+               (v["kx"],v["ky"]) == (98.6,66.6) for v in vias):
+        raise ValueError("missing U1 north barrel")
+    commit_bcu_escape(98.6,66.6,(*k2g(*north),*north),cpu_big,net_ids[cpu_big],w_in6=0.20)
 
     def place_bcu_escape(
         vx: float, vy: float, net_name: str, nid: int, w_in6: float = 0.08
@@ -2184,6 +2799,37 @@ def build_routing_and_zones(
                 if arr[ci] == 0:
                     arr[ci] = core_reserved
 
+    # Keep a continuous return-side corridor for L_BUCK9 to U16.
+    ax, ay = k2g(93, 91)
+    zx, zy = k2g(116, 117.2)
+    for gy in range(ay, zy + 1):
+        for gx in range(ax, zx + 1):
+            x, y = g2k(gx, gy)
+            if abs(x - 95.6 - 0.765*(y-91)) <= 1.4 and not occ_bcu[idx_of(gx, gy)]:
+                occ_bcu[idx_of(gx, gy)] = core_reserved
+
+    # Leave the Wi-Fi branch and the camera switch output uninterrupted
+    # by B.Cu overflow routes even where their plane outlines are broad.
+    for x0,y0,x1,y1 in [(53,38,55,101), (53,38,92,40), (53,99,59,101),
+                        (114.9,113.9,117.0,120.5), (115.0,118,133.5,120.5)]:
+        ax, ay = k2g(x0,y0)
+        zx, zy = k2g(x1,y1)
+        for gy in range(ay,zy+1):
+            for gx in range(ax,zx+1):
+                if not occ_bcu[idx_of(gx,gy)]:
+                    occ_bcu[idx_of(gx,gy)] = core_reserved
+
+    # Keep grid arrivals off the coupled B.Cu channel.
+    for t in segments:
+        if t["layer"] != "B.Cu" or not t["net"].startswith(("M2_SS_RX", "CSI0_", "USBC_RX")):
+            continue
+        (x0,y0), (x1,y1) = t["p1"],t["p2"]
+        for j in range(math.ceil(20*math.dist((x0,y0),(x1,y1)))+1):
+            s = j / math.ceil(20*math.dist((x0,y0),(x1,y1)))
+            gx, gy = k2g(x0+s*(x1-x0), y0+s*(y1-y0))
+            for dx in (-1,0,1):
+                for dy in (-1,0,1):
+                    occ_bcu[idx_of(gx+dx,gy+dy)] = -1
     # Multi-layer HVH A* router with dynamic buried core via insertion (O(1) spatial bucket via check!)
     def astar_multilayer(
         layers_dir: list[tuple[str, str]],  # [(layer_name, "H"|"V"), ...]
@@ -2354,6 +3000,13 @@ def build_routing_and_zones(
         width: float = 0.10,
     ) -> None:
         arr = occ[layer]
+        if net_name == phy and layer == "In2.Cu":
+            for gx,gy in pts:
+                for dx in range(-2,3):
+                    for dy in range(-2,3):
+                        ci = idx_of(gx+dx,gy+dy)
+                        if arr[ci] == 0:
+                            arr[ci] = nid
         for gx, gy in pts:
             ci = idx_of(gx, gy)
             if arr[ci] == 0:
@@ -2403,23 +3056,31 @@ def build_routing_and_zones(
         xs = [t["kx"] for t in terms]
         ys = [t["ky"] for t in terms]
         span = (max(xs) - min(xs)) + (max(ys) - min(ys))
+        if net_name == phy:
+            return (0, 80, net_name)
         if net_name in SHIELDED_INNER_NETS:
             return (0, span, net_name)
         if net_name.startswith(("DRAM_CH0_CK", "DRAM_CH0_DQS", "DRAM_CH1_CK", "DRAM_CH1_DQS")):
             return (0, 250 + span, net_name)
-        # Route the long Wi-Fi kill line before the DRAM channels close.
+        # Reserve long cross-board controls before the DRAM channels close.
+        if net_name in ("VDD_CAM_1V2_PRE","NOR_HOLD_N","KILL_SW_CAM"):
+            return (0, 105, net_name)
+        if net_name.startswith(("XTAL_24M_", "U21_ZQ", "U22_ZQ")):
+            return (0, 79, net_name)
+        if net_name in ("EC_I2C1_SDA", "BB_CARD_ON", "EC_LSCO_32K"):
+            return (0, 800, net_name)
         if net_name == "KILL_SW_WIFI":
             return (0, 200, net_name)
         # Reserve signal channels for the U1 escapes that otherwise spill
         # into the AP power planes. Clock and strobe pairs go first above.
         if net_name in {
-            "AP_BB_USB_DM",
             "AP_BT_REG_ON",
             "AP_BT_UART_CTS_N",
             "AP_BT_UART_RTS_N",
             "AP_BT_UART_TX",
             "AP_CAM_I2C_SDA",
             "AP_NPOR",
+            "AP_WIFI_SDIO_CMD",
             "AP_WIFI_SDIO_D0",
             "AP_WIFI_SDIO_D1",
             "AP_WIFI_SDIO_D2",
@@ -2429,6 +3090,7 @@ def build_routing_and_zones(
             "DRAM_CH1_CA2_B",
             "DRAM_CH1_CA5_A",
             "DRAM_CH1_DMI0_B",
+            "DRAM_CH1_DMI0_A",
             "DRAM_CH1_DMI1_A",
             "DRAM_CH1_DMI1_B",
             "DRAM_CH1_DQ0_B",
@@ -2440,8 +3102,6 @@ def build_routing_and_zones(
             "EC_AP_INT_N",
             "EMMC_DAT7",
             "TYPEC0_USB20_OTG0_REXT",
-            "USBC_TX_N",
-            "USBC_TX_P",
             "VDD_DDR_VDD2_1V1",
             "VDD_DDR_VDDQ_0V6",
         }:
@@ -2457,6 +3117,7 @@ def build_routing_and_zones(
             "AP_BT_UART_RX",
             "VDD_USB3_PHY_0V85",
             "VDD_USB3_PHY_1V8",
+            "PLDO2",
             "U51_EN",
             "I2S0_SCLK_TX",
             "I2S0_SDI0",
@@ -2467,7 +3128,6 @@ def build_routing_and_zones(
             "FSPI_D1_M2",
             "AP_GNSS_RESET_N",
             "AP_GNSS_1PPS",
-            "TYPEC0_USB20_OTG_DP",
         } or net_name.startswith(("USB30_", "BB_USB3_", "M2_SS_")):
             return (0, 500 + span, net_name)
         if (
@@ -2513,6 +3173,11 @@ def build_routing_and_zones(
             in_tree.append(best_pair[1])
             remaining.remove(best_pair[1])
 
+        if net_name == phy:
+            by_ref = {t["ref"]: i for i, t in enumerate(terms)}
+            if set(by_ref) != {"FB_J36", "U1", "R_U51_FB_UP"}:
+                raise ValueError("remote-sense terminal set")
+            edges = [(by_ref["U1"], by_ref[r]) for r in ("R_U51_FB_UP", "FB_J36")]
         grid_w = 0.08
 
         for u, v in edges:
@@ -2542,7 +3207,9 @@ def build_routing_and_zones(
             end_k = (tv["kx"], tv["ky"])
 
             # Go directly to disciplined HVH multi-layer A* so single-layer jogs never wall off bus channels!
-            if net_name in SHIELDED_INNER_NETS:
+            if net_name == phy:
+                ml_layers = [("In4.Cu", "H")] if tv["ref"] == "R_U51_FB_UP" else [("In2.Cu", "H")]
+            elif net_name in SHIELDED_INNER_NETS:
                 ml_layers = [("In3.Cu", "V"), ("In4.Cu", "H")]
             elif net_name in zone_by_net:
                 ml_layers = [("In5.Cu", "H"), ("In3.Cu", "V"), ("In4.Cu", "H"), ("In2.Cu", "H")]
@@ -2622,6 +3289,11 @@ def build_routing_and_zones(
                 # In6 to return to signal layers as soon as a clear core via fits.
                 rescue = [("In2.Cu", "H"), ("In3.Cu", "V"), ("In4.Cu", "H"), ("In5.Cu", "V"), ("In6.Cu", "V")]
                 path2 = astar_multilayer(rescue, start_g, end_g, nid, net_name, max_expansions=200000, h_weight=16)
+                if path2 is None:
+                    # The exact-endpoint escape may have only one open side.
+                    reverse_path = astar_multilayer(rescue, end_g, start_g, nid, net_name, max_expansions=250000, h_weight=16)
+                    if reverse_path:
+                        path2 = reverse_path[::-1]
             if path2 is None:
                 raise RuntimeError(
                     f"Routing failed for net {net_name}: {tu['ref']}.{tu['pad_num']} -> {tv['ref']}.{tv['pad_num']}"
@@ -2751,15 +3423,15 @@ def build_routing_and_zones(
     for b_net, x_cands, y_cands, max_br in [
         (
             "VDD_CPU_BIG_0V85",
-            [round(-3.2 - 1.2 * i, 2) for i in range(8)] + [round(-13.8 - 1.2 * i, 2) for i in range(7)],
-            [round(8.6 - 1.4 * i, 2) for i in range(16)],
-            16,
+            [round(-3.2 - 0.64 * i, 2) for i in range(28)],
+            [round(8.6 - 0.64 * i, 2) for i in range(35)],
+            24,
         ),
         (
             "VDD_LOGIC_0V75",
-            [round(2.8 + 0.32 * i, 2) for i in range(20)],
-            [round(8.4 - 0.48 * i, 2) for i in range(39)],
-            16,
+            [round(2.8 + 0.16 * i, 2) for i in range(45)],
+            [round(8.4 - 0.16 * i, 2) for i in range(120)],
+            22,
         ),
     ]:
         bnid = net_ids[b_net]
@@ -2800,6 +3472,8 @@ def build_routing_and_zones(
                     for dy_ in (-1, 0, 1)
                 ):
                     continue
+                if any(math.hypot(vx - x, vy - y) < 0.41 for x, y, _ in bcu_uv_holes):
+                    continue
                 cand_b = find_bcu_escape(vx, vy, b_net, bnid, w_in6=0.20)
                 if cand_b is None:
                     continue
@@ -2822,6 +3496,11 @@ def build_routing_and_zones(
                         "net": b_net,
                     }
                 )
+                # The late power stitches also obstruct subsequent tuning loops.
+                for layer in ("In2.Cu", "In3.Cu", "In4.Cu", "In5.Cu"):
+                    for dx in (-1, 0, 1):
+                        for dy in (-1, 0, 1):
+                            occ[layer][idx_of(gx_c + dx, gy_c + dy)] = bnid
                 reg_core_hole(vx, vy, 0.20, 0.10, b_net)
                 add_in1_hole(vx, vy, 0.20, b_net)
                 commit_bcu_escape(vx, vy, cand_b, b_net, bnid, w_in6=0.20)
@@ -2852,7 +3531,12 @@ def build_routing_and_zones(
             vbx, vby = k2b(bv["kx"], bv["ky"])
             if not in_final_bcu_zone(bznet, vbx, vby, margin=0.05):
                 continue
-            if any(math.hypot(bv["kx"] - bx_, bv["ky"] - by_) < 0.6 for bx_, by_, bn_ in bcu_uv_holes if bn_ == bznet):
+            # In dense banks fan a buried barrel out to parallel lasers
+            # before preferring a different barrel for additional stitches.
+            target = 23 if bznet == "VDD_CPU_BIG_0V85" else 17
+            if bcu_power_stitch[bznet] >= target and any(
+                math.hypot(bv["kx"] - bx_, bv["ky"] - by_) < 0.6 for bx_, by_, bn_ in bcu_uv_holes if bn_ == bznet
+            ):
                 continue
             cand_u = find_bcu_escape(bv["kx"], bv["ky"], bznet, bznid, w_in6=0.20)
             used_w = 0.20
@@ -2901,21 +3585,6 @@ def build_routing_and_zones(
                         break
 
     # -----------------------------------------------------------------------
-    # Wide F.Cu feeds from the long RYQ lands to the shielded L_BB.
-    # The VIPPO paths remain connected for the bootstrap capacitors.
-    for number, pin, elbow in [("1", "8", 65.96), ("2", "10", 67.04)]:
-        land = pad_lookup[("U9", pin)]
-        terminal = pad_lookup[("L_BB", number)]
-        xt, yt = terminal["kx"], terminal["ky"]
-        start = (land["kx"], land["ky"])
-        bend = (elbow, 102.05)
-        route = [start, bend, (elbow, 102.6), (xt, 102.6 + abs(xt - elbow)), (xt, yt)]
-        # End the 45 degree approach inside the land if it reaches the pad first.
-        if route[-2][1] >= yt:
-            route.pop()
-        for j, (a, b) in enumerate(zip(route, route[1:])):
-            segments.append(dict(layer="F.Cu", net=land["net"], w=0.25 if j == 0 else 0.92, p1=a, p2=b))
-
     # Step 4g: Undirected segment deduplication (0 duplicate or reversed segments!)
     # -----------------------------------------------------------------------
     dedup_segments: list[dict[str, Any]] = []
@@ -2942,12 +3611,16 @@ def build_routing_and_zones(
         for p in (seg["p1"], seg["p2"]):
             vertices[seg["layer"], p] += 1
     holes = {k2g(v["kx"], v["ky"]) for v in vias}
-    extra = {}
+    extra, trim = {}, {}
     for bus in length_report(lengths)["buses"]:
         for pair in bus["sections"]:
             delta = pair["length_p_mm"] - pair["length_n_mm"]
             net = pair["net_p"] if delta < 0 else pair["net_n"]
-            extra[net] = round(abs(delta) / (2 * STEP))
+            # Round the reservation outward and trim the last jog to
+            # the measured imbalance, including off-grid pad fanout.
+            steps = math.ceil((abs(delta) - 0.125) / (2 * STEP))
+            trim[net] = max(0.0, steps - abs(delta) / (2 * STEP))
+            extra[net] = steps if abs(delta) > 0.15 else 0
 
     def tune(seg):
         net, layer = seg["net"], seg["layer"]
@@ -2997,7 +3670,10 @@ def build_routing_and_zones(
             for h in range(1, abs(best) + 1):
                 for k in range(pitch + 1):
                     arr[idx_of(*grid(i + k, h if best > 0 else -h))] = net_ids[net]
-            path.extend(g2k(*grid(i + k, h)) for k, h in [(0, 0), (0, best), (pitch, best), (pitch, 0)])
+            top = best
+            if abs(best) == extra[net]:
+                top = math.copysign(max(0.80, abs(best) - trim[net]), best)
+            path.extend(g2k(*grid(i + k, h)) for k, h in [(0, 0), (0, top), (pitch, top), (pitch, 0)])
             extra[net] -= abs(best)
             i += pitch + 2
         path.append(b)
@@ -3046,7 +3722,10 @@ def build_routing_and_zones(
 
     # Poured copper power islands on In5.Cu (L6) — strictly non-overlapping (>= 0.45mm gap)
     for znet, (x1, y1, x2, y2) in IN5_POWER_ZONES:
-        if znet == "VDD_CPU_BIG_0V85":
+        if znet == "VDD_DDR_VDD2_1V1":
+            pts_k = [(88.5, 48), (121.5, 48), (121.5, 91.2),
+                     (110.8, 91.2), (110.8, 61), (88.5, 61)]
+        elif znet == "VDD_CPU_BIG_0V85":
             pts_k = [
                 b2k(px, py)
                 for px, py in [
@@ -3078,9 +3757,9 @@ def build_routing_and_zones(
             # Stepped polygon: covers RS1.2 (37.96,-37), U9.7 (-34.54,-24.5), and U5 south VIN pins (x in [-6,0], y=-15.3)
             # cleanly clearing VCC_BB_3V7 (-28.0..-24.5, -24.5..-20.8) and VDD_LOGIC_0V75_PRE (0.5..5.2, -16.2..-8.0)!
             poly_vsys = [
-                (-35.5, -39.0),
-                (44.5, -39.0),
-                (44.5, -16.8),
+                (-45.0, -39.0),
+                (44.0, -39.0),
+                (44.0, -16.8),
                 (5.7, -16.8),
                 (5.7, -25.2),
                 (0.0, -25.2),
@@ -3089,7 +3768,7 @@ def build_routing_and_zones(
                 (-24.0, -25.2),
                 (-28.6, -25.2),
                 (-28.6, -21.5),
-                (-35.5, -21.5),
+                (-45.0, -21.5),
             ]
             pts_k = [b2k(px, py) for px, py in poly_vsys]
         elif znet == "VCC_BB_3V7":
@@ -3197,6 +3876,8 @@ def build_routing_and_zones(
             }
         )
 
+    zones.extend(rf_zones)
+    zones.extend(power_zones)
     stats = {
         "u1_signal_microvias": u1_signal_uv_count,
         "u1_gnd_microvias": u1_gnd_uv_count,
@@ -3394,6 +4075,8 @@ def render_pcb(
     for idx, z in enumerate(zones):
         nid = net_ids[z["net"]]
         zuid = det_uuid(f"pcb:zone:{z['layer']}:{z['net']}")
+        if "key" in z:
+            zuid = det_uuid(f"pcb:zone:{z['layer']}:{z['net']}:{z['key']}")
         pts_s = " ".join(f"(xy {fmt(px)} {fmt(py)})" for px, py in z["pts"])
         lines.extend(
             [
@@ -3983,6 +4666,7 @@ def compute_connected_dc_ir(
         dy = sum(node_coords[i][2] for i in dst_nodes) / max(len(dst_nodes), 1)
         return {
             "net": net_name,
+            "sources": [f"{src_spec[0]}.{p}" for p in src_spec[1]],
             "r_mohm": round(r_eq, 3) if math.isfinite(r_eq) else None,
             "span_mm": round(math.hypot(dx - sx, dy - sy), 3),
             "zone_layers": sorted(zone_layers_used),
@@ -4081,7 +4765,7 @@ def compute_connected_dc_ir(
             0.85,
             3.0,
             4.50,
-            ("VDD_CPU_BIG_0V85_PRE", ("U5", ["50", "51"]), ("RS3", ["1"])),
+            ("VDD_CPU_BIG_0V85_PRE", ("L_BUCK1", ["2"]), ("RS3", ["1"])),
             ("VDD_CPU_BIG_0V85", ("RS3", ["2"]), ("U1", ["M24", "M25", "M28", "M29", "M30"])),
         ),
         (
@@ -4091,7 +4775,7 @@ def compute_connected_dc_ir(
             0.75,
             3.0,
             4.50,
-            ("VDD_LOGIC_0V75_PRE", ("U5", ["35", "36"]), ("RS4", ["1"])),
+            ("VDD_LOGIC_0V75_PRE", ("L_BUCK2", ["2"]), ("RS4", ["1"])),
             ("VDD_LOGIC_0V75", ("RS4", ["2"]), ("U1", ["H27", "J27", "W33", "Y33"])),
         ),
     ]
@@ -4272,6 +4956,30 @@ def custom_patterns():
             [(j + 1, (j - (k - 1) / 2) * 1.27, 0, 0.8, 2) for j in range(k)],
             "1.27 mm service header contact row, provisional",
         )
+    # Preserve the pinned connector body, mask, drill pattern and datums.
+    # Only the RF padstack and plane relief differ from the library part.
+    original = "SMA_BAT_Wireless_BWSMA-KWE-Z001"
+    body = (BASE / "official_kicad9.pretty" / (original + ".kicad_mod")).read_text()
+    body = body.replace(f'(footprint "{original}"', '(footprint "SMA_GCPW"')
+    a, b = body.index('(pad "1"'), body.index('(pad "2"')
+    edge = 2.42 / math.cos(math.pi / 128) + 0.0001
+    angles = [math.tau * j / 128 for j in range(128)]
+    pts = " ".join(f"(xy {fmt(edge * math.cos(q))} {fmt(edge * math.sin(q))})" for q in angles)
+    pad = f'''(pad "1" thru_hole circle (at 0 0) (size 1.9 1.9) (drill 1.4)
+        (layers "*.Cu" "*.Mask") (remove_unused_layers yes) (keep_end_layers yes)
+        (uuid "{det_uuid("rf:sma:pad")}")
+        (padstack (mode front_inner_back)
+          (layer "Inner" (shape circle) (size 1.8 1.8) (zone_connect -1))
+          (layer "B.Cu" (shape circle) (size 1.8 1.8) (zone_connect -1))))
+    (zone (net 0) (net_name "") (layers "In1.Cu" "In4.Cu" "In5.Cu" "In6.Cu" "B.Cu")
+        (uuid "{det_uuid("rf:sma:antipad")}") (hatch edge 0.5)
+        (connect_pads (clearance 0)) (min_thickness 0.075) (filled_areas_thickness no)
+        (keepout (tracks not_allowed) (vias not_allowed) (pads allowed)
+                 (copperpour not_allowed) (footprints allowed))
+        (fill (thermal_gap 0.25) (thermal_bridge_width 0.3))
+        (polygon (pts {pts})))
+    '''
+    patterns["SMA_GCPW"] = ((8.3, 16.15), original + ", FU-011 Rev B launch", body[:a] + pad + body[b:])
     return patterns
 
 
@@ -4320,6 +5028,8 @@ def parts():
     for r, v in values.items():
         bom[r] = (v, "0402", False)
     for r in bom:
+        if r.startswith("L_BUCK"):
+            values[r] = "0.47uH Isat>=4A"
         if r.startswith("R_ODT_"):
             values[r] = "10k"
     values.update(
@@ -4423,6 +5133,9 @@ def circuit(bom):
     connect("J13", "TYPEC0_USB20_OTG_DP", "TYPEC0_USB20_OTG_DM", "TYPEC0_USB20_VBUSDET", g)
     connect("J14", aon, g, "UART2_TX_M0", "UART2_RX_M0", "SWDIO", "SWCLK", "EC_NRST", "USART1_TX", "USART1_RX")
     dp, dm = (pins["J13"][k][0] for k in ["1", "2"])
+    # Exchange the two identical flow-through TVS channel pairs.
+    connect("D1","USBC_RX_P","USBC_RX_N",g,"USBC_TX_P","USBC_TX_N",
+            "USBC_TX_N","USBC_TX_P",g,"USBC_RX_N","USBC_RX_P")
     connect("D5", dp, dm, g, "-", "-", "-", "-", g, dm, dp)
     connect("TP_BOOT_MASKROM", "SARADC_IN0_BOOT")
     connect(
@@ -4589,6 +5302,17 @@ def circuit(bom):
     connect("D6", aon, phy)
     setpin("D6", 1, aon, "K")
     setpin("D6", 2, phy, "A")
+    # Split only switching pins. VOUT6/9 and the upper divider taps remain
+    # on the regulated outputs. PLDO6 supplies the internal I/O domain.
+    setpin("U5", 20, "PMIC_VCCIO_1V8", "VCCIO", "power_out")
+    connect("C26", "PMIC_VCCIO_1V8", g)
+    for number, switches in {1: (50, 51), 2: (35, 36), 4: (23,), 5: (44,), 6: (29,),
+                             7: (47,), 8: (6,), 9: (68,)}.items():
+        net = f"U5_SW{number}"
+        rail, = {pins["U5"][str(k)][0] for k in switches}
+        for k in switches:
+            setpin("U5", k, net, pins["U5"][str(k)][1], "power_out")
+        connect(f"L_BUCK{number}", net, rail)
     setpin("U5", 58, "PLDO2", "PLDO2", "power_out")
     setpin("U5", 59, "VSYS_NVDC", "VCC11", "power_in")
     connect("FB_H34", "PLDO2", high)
@@ -4707,6 +5431,8 @@ def build_design(out, install=False):
 
     def footprint(r, package):
         custom = {
+            "J10": "SMA_GCPW",
+            "J11": "SMA_GCPW",
             "U4": "M2_KeyB_3052",
             "U9": "TI_RYQ0021A",
             "U47": "TI_RKS0020A",
@@ -4746,6 +5472,8 @@ def build_design(out, install=False):
         }.get(r)
         if other:
             return lib(other), old[other]["courtyard_mm"]
+        if r.startswith("L_BUCK"):
+            return lib("L2"), old["L2"]["courtyard_mm"]
         if r.startswith("FB_"):
             return lib("C1"), (2.8, 1.6)
         if r.startswith("C"):
@@ -4794,12 +5522,90 @@ def build_design(out, install=False):
             raise ValueError(e["local_path"])
     occupied = []
     location = {}
+    # Local power cells use KiCad coordinates and absolute footprint
+    # rotations so that the generator and the routed landings share datums.
+    fixed = {
+        "D1": (97,113.50,90), "D5": (88.37,115.10,90),
+        "J10": (100, 29.5, 0), "J11": (145, 29.5, 0),
+        "U25": (98.8, 42.3, 270), "U26": (141.7, 43.95, 90),
+        "C48": (104.25, 44.2, 0), "C7": (96.05, 47.64, 0),
+        "C34": (93.90, 45.95, 90), "C49": (148.3, 40, 0),
+        "C67": (145, 50.65, 0), "U32": (132.35, 42, 0),
+        # Orient the DQ byte groups toward the corresponding AP edge.
+        "U21": (81,70,180), "U22": (98,54.45,90),
+        "U33": (115,62,0), "U34": (115,70,0),
+        "C55": (115,65.4,0), "C56": (115,73.4,0),
+        "R18": (120.0,62,90), "R19": (120.0,70,90),
+        "C17": (87.75, 63,90), "C19": (87.75,65,90), "C21": (108.25,64,90),
+        "C42": (89.05,55,90), "C43": (89.05,57,90),
+        "C5": (89.11,50.1,90), "C6": (89.11,52.1,90),
+        "R13": (98.6,47.86,0), "R14": (100.6,47.86,0),
+        "R15": (102.6,47.86,0), "R16": (104.6,47.86,0), "R17": (107.35,48.25,0),
+        "FB_H34": (108.05,58.2,0),
+        "C_H34_100N": (107.4,59.5,0), "C_H34_4U7": (109.15,60.82,0),
+        "R_PRELOAD": (113.3,57.8,0),
+        "U5": (96.82, 87.65, 0),
+        "L_BUCK1": (101.925, 84.24, 0), "L_BUCK7": (101.925, 86.55, 0),
+        "L_BUCK5": (101.925, 88.86, 0), "L_BUCK2": (101.925, 91.17, 0),
+        "L_BUCK4": (95.68, 92.95, 270), "L_BUCK6": (97.99, 92.95, 270),
+        "L_BUCK8": (91.58, 87.90, 180), "L_BUCK9": (94.08, 82.64, 180),
+        "R31": (100.25, 93.25, 0), "R32": (100.25, 94.23, 180),
+        "R33": (96.43, 82.15, 0), "R34": (96.43, 83.23, 180),
+        "C16": (98, 80.10, 0), "C18": (96, 80.10, 0), "C20": (100, 80.10, 0),
+        "C23": (102.6, 93.95, 0), "C25": (93.53, 92.07, 180),
+        "C26": (93.53, 93.22, 180), "C_U3_VCAP": (101.525, 109.16, 0),
+        "L4": (146.55, 106.90, 0), "C72": (141.475, 108.4, 180),
+        "C68": (141.475, 106.65, 0),
+        "U15": (114.1,111.5,0), "U40": (126.1,113.0,270), "C62": (132.3,116.0,0),
+        "J4": (129.6,120.0,0), "U41": (140.45,119.04,0), "C63": (140.2,122.05,0),
+        "TP7": (77.0,109.7,0), "TP11": (143.15,122.45,0), "TP13": (110.50,91.0,0), "C32": (117.0,88.6,0),
+        "C59": (81.5, 47.58, 0), "U47": (79.2, 51.0, 180), "R20": (73.3, 48.9, 0),
+        "C_BB_SS_TX_P": (75.5, 51.52, 180), "C_BB_SS_TX_N": (75.5, 50.68, 180),
+        "R_BB_SS_RX_P": (75.5, 53.32, 180), "R_BB_SS_RX_N": (75.5, 52.48, 180),
+        "U51": (112, 53.5, 0), "FB_J36": (115.3, 53, 0),
+        "C_U51_OUT": (115.48, 51.20, 0), "C_U51_FF": (114.24, 54.77, 90),
+        "C_J36_100N": (115.35, 54.77, 270), "D6": (117.95, 54.77, 180),
+        "R_U51_FB_UP": (112.43, 55.82, 180), "R_U51_FB_BT": (110.38, 55.82, 180),
+        "R38": (83.22,79.1,0), "R39": (77,79.05,0),
+        "R40": (87.4,55.15,90), "R41": (86.25,55.15,90),
+        "C71": (147, 109.86, 0),
+    }
+    fixed.update(U14=(50.82, 107.8, 0), TP12=(50.55, 100.10, 0), U9=(58.95, 100.18, 0), L_BB=(58.95, 108.52, 0), C30=(68.10, 95.75, 0))
+    for ref, (dx, dy), angle in [
+        ('C_U9_VCC1', [5.202, -3.603], 90),
+        ('C_U9_BOOT1', [-1.65, -3.07], 0),
+        ('C_U9_VCC2', [1.584, -4.842], 90),
+        ('C_U9_BOOT2', [1.515, -2.509], 180),
+        ('C_U9_IN1', [-4.7, -0.188], 180),
+        ('C_U9_IN2', [-4.7, -2.922], 180),
+        ('C_U9_IN_HF', [-4.368, 1.642], 180),
+        ('C_BB_OUT1', [3.44, -4.48], 90),
+        ('C_BB_OUT2', [6.032, -1.117], 0),
+        ('C_BB_OUT3', [5.935, 1.829], 0),
+        ('R_COMP_U9', [3.735, 1.858], 270),
+        ('C_HF_U9', [3.488, -0.005], 270),
+        ('C_COMP_U9', [3.476, -1.848], 270),
+        ('R_FB_UP', [7.341, 0.356], 180),
+        ('R_FB_BT', [5.429, 0.356], 0)
+    ]:
+        fixed[ref] = (round(58.95 + dx, 3), round(100.18 + dy, 3), angle)
+    for r, (kx, ky, angle) in fixed.items():
+        w, h = footprints[r][1] or old[r]["courtyard_mm"]
+        if angle % 180:
+            w, h = h, w
+        x, y = k2b(kx, ky)
+        location[r] = (x, y, angle)
+        occupied.append((x - w / 2, y - h / 2, x + w / 2, y + h / 2))
     for r, (_, size) in footprints.items():
+        if r in fixed:
+            continue
         if size is None:
             x = old[r]
             a, b = x["x_mm"], x["y_mm"]
             location[r] = (a, b, x.get("rotation_deg", 0))
             occupied.append(x.get("courtyard_bbox_2d_mm", [a - 3, b - 3, a + 3, b + 3]))
+    occupied.append((-10.15, -8.2, 3.1, -5.65))
+    occupied.append((-50.6, -36.0, -31.55, -17.6))
     # Preserve the shunt Kelvin corridors, PMIC busbars and U6 copper arrays.
     occupied.extend([(-30, -28, -25, -21), (-16, -12, 12, -7), (34, -39, 46, -32)])
     anchors = {

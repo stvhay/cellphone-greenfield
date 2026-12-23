@@ -334,8 +334,8 @@
   "stage": "ENGINEERING_ONLY_BLOCKED_FOR_FAB",
   "artifacts": {
     "security-policy-revb.json": "bd99e87a8f4262f4a8bad03b1551666956a2ba0cbbdd8d1f5a149e0f6f1b575c",
-    "bom-revb.yaml": "fe4b40065ffb4482bcd77b9e313cf45f01ab993497460019057c3f7e55e5b4cf",
-    "bom-revb.lock.json": "50b2b26a1da516279ca217498e8a1ef24e38ccf0e4fb25204c91649ed14f4ec8",
+    "bom-revb.yaml": "7202d926bf67eadee368e97aaea6789dc30561086ecfca8dca9483b60c81d94f",
+    "bom-revb.lock.json": "e0511fe916f985c2f0968a721eced7cbfdb911517b112e48254efed391b8c601",
     "u4-pinout.json": "b9b666baf5b8d5ee8020adacb4efd5ec113b23fed40cfc859052b2a881789151",
     "silicon-closure-addendum.json": "e8ea3deb89965b1ab02bf74cc0852be5e8b5ad6e77a748f4a68818ce9fde2d22",
     "silicon-closure-addendum.md": "01aaae63879ce9550fc71b79671484724779f414e864af9fd077c8ffe6ac14bd",

@@ -1,7 +1,7 @@
 {
   "schema_version": "revb.solver-proofs.v1",
   "scope": "STAGE_A_SIMULATION_SCREEN",
-  "simulated_at_utc": "2026-12-23T05:10:15+00:00",
+  "simulated_at_utc": "2026-12-23T07:25:17+00:00",
   "solver_image": "cellphone-solvers:v0.1.0",
   "versions": {
     "ngspice": "42",
@@ -9,15 +9,15 @@
     "csxcad": "0.8.0",
     "scikit_rf": "2.3.0"
   },
-  "stage_a_manifest_sha256": "0ef09c9061e80bb9aa7ac491bf6d3b63e0da5016e9f26ced09d0734ef2cfb188",
+  "stage_a_manifest_sha256": "0f5afaecef799ebc5bba376d9fb165fd54b781b565d9ee8ae6dbdb056dbdcf66",
   "inputs_sha256": {
     "openems_gcpw_sma_launch.py": "f39c78b55f2065dc23fdaff0bb94093d60891a7d6b43cda82d4da772b41d42b7",
-    "stackup.kicad_pcb": "0e2a4cea1aa506ac09e67144793992768f95a7cbabf7f2c60a786e7b3bb892fb",
+    "stackup.kicad_pcb": "30fb968b79dba49daaa91e4901af500461fec8a1534b20313d93f621cab89e9b",
     "d6_u51_powerdown_clamp.sp": "7897f4390ce454e9fe763d0064671c40c9bd6103b9fb0bdd41dba23b63ff4456",
     "u51_cnr_ss_dnp_startup.sp": "5f49c30ea1b6004c6437f3812be46274e0fe0aa2dbbabb7890123946b831bcb1",
     "u9_low_vin_and_vcc_decay.sp": "7c5f5a14c73841f484c5119151456d2484a860a68eb9cfd4673730109058247e"
   },
-  "rf_mcp_sha256": "5192680186ad903cf2c0cb09cf1b7282762c88f78b25f37c6a1fea318b06f1bf",
+  "rf_mcp_sha256": "3764f30df2cb60715b37417608ccc346193e03d532efdefc2a94cf92b28aa61a",
   "spice": {
     "d6_u51_powerdown_clamp": {
       "en_before_v": 1.746,
@@ -69,7 +69,7 @@
     "z0_nom_ohm": 48.445250680412016,
     "provenance": {
       "model_sha256": "f39c78b55f2065dc23fdaff0bb94093d60891a7d6b43cda82d4da772b41d42b7",
-      "stackup_pcb_sha256": "0e2a4cea1aa506ac09e67144793992768f95a7cbabf7f2c60a786e7b3bb892fb",
+      "stackup_pcb_sha256": "30fb968b79dba49daaa91e4901af500461fec8a1534b20313d93f621cab89e9b",
       "sma_launch_sha256": "9e052769cda3a4bcb001ae277ba0a58a3266435818f7aa77097b19711188d8eb"
     }
   },

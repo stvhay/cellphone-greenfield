@@ -87,13 +87,31 @@ def check_design(components):
     for net, contacts in {
         "": "U1.AM2 U1.H1 U1.B7 U1.A33 U1.AC39 U1.W41 U4.41 U4.43 U4.47 U4.49",
         "GND": "U9.17 R_PD2_PD.2 Q_U51_DIS.2 R_BOOT_DN.2 U47.9",
-        "1V8_AON": "D6.1 R_U51_EN_PU.1 R_BOOT_UP.1 U51.1 U51.2",
+        "1V8_AON": "L_BUCK8.2 D6.1 R_U51_EN_PU.1 R_BOOT_UP.1 U51.1 U51.2",
         "VDD_USB3_PHY_0V85": "D6.2 U1.J36 FB_J36.2 R_U51_FB_UP.1",
         "SARADC_IN0_BOOT": "U1.AW15 R_BOOT_UP.2 R_BOOT_DN.1 TP_BOOT_MASKROM.1",
         "U51_DISABLE": "U3.54 R_PD2_PD.1 Q_U51_DIS.1",
         "U51_EN": "U51.3 Q_U51_DIS.3 R_U51_EN_PU.2",
         "U9_COMP": "U9.15 R_COMP_U9.1 C_HF_U9.1",
         "COMP_RC": "R_COMP_U9.2 C_COMP_U9.1",
+        "PMIC_VCCIO_1V8": "U5.20 C26.1",
+        "U5_SW1": "U5.50 U5.51 L_BUCK1.1",
+        "U5_SW2": "U5.35 U5.36 L_BUCK2.1",
+        "U5_SW4": "U5.23 L_BUCK4.1",
+        "U5_SW5": "U5.44 L_BUCK5.1",
+        "U5_SW6": "U5.29 L_BUCK6.1",
+        "U5_SW7": "U5.47 L_BUCK7.1",
+        "U5_SW8": "U5.6 L_BUCK8.1",
+        "U5_SW9": "U5.68 L_BUCK9.1",
+        "VDD_CPU_BIG_0V85_PRE": "L_BUCK1.2 RS3.1",
+        "VDD_LOGIC_0V75_PRE": "L_BUCK2.2 RS4.1",
+        "VDD_3V3_IO": "L_BUCK4.2",
+        "VDD_DDR_VDD2_1V1": "L_BUCK5.2",
+        "VDD_CAM_2V8_PRE": "L_BUCK6.2 U5.30 R31.1",
+        "PMIC_FB6": "U5.31 R31.2 R32.1",
+        "VDD_DDR_VDDQ_0V6": "L_BUCK7.2",
+        "VDD_CAM_1V2_PRE": "L_BUCK9.2 U5.67 R33.1",
+        "PMIC_FB9": "U5.66 R33.2 R34.1",
         "BB_SW1": "U9.8 L_BB.1",
         "BB_SW2": "U9.10 L_BB.2",
         "BB_PWR_GOOD_SW": "U49.4 U54.3 U3.44 U48.3 U50.3",
@@ -115,6 +133,9 @@ def check_design(components):
                 pull,
             )
     for r, c in parts.items():
+        if r.startswith("L_BUCK"):
+            require(c["mpn"] == "MWTC201610SR47MT" and c["footprint"] == "Inductor_SMD:L_Murata_DFE201610P"
+                    and c["value"] == "0.47uH Isat>=4A" and not c["dnp"], r)
         if r.startswith("R_PCM_") or r == "C_U51_NR":
             require(c["dnp"], r)
         if r.startswith(("C_BB_SS_TX_", "R_BB_SS_RX_")):
@@ -267,6 +288,7 @@ def connectivity(tree, ids):
     buckets = defaultdict(list)
     vias = defaultdict(list)
     items = []
+    item_layers = []
     conflicts = set()
     ends = {}
 
@@ -283,6 +305,7 @@ def connectivity(tree, ids):
         i = len(parent)
         parent.append(i)
         items.append((net, a, b, r, label))
+        item_layers.append(layers)
         if not net.startswith("unconnected-("):
             owners[net].append(i)
         if label == "track":
@@ -355,6 +378,19 @@ def connectivity(tree, ids):
         for contour in children(zone, "filled_polygon") or children(zone, "polygon"):
             poly = [(float(a), float(b)) for _, a, b in children(children(contour, "pts")[0], "xy")]
             members = [i for i, ls, xy in vias[net] if layer in ls and gen._point_in_poly(*xy, poly)]
+            if layer == "F.Cu" and net != "GND":
+                for i in owners[net]:
+                    _, a, b, radius, label = items[i]
+                    if label.startswith("pad ") and (
+                        gen._point_in_poly((a[0]+b[0])/2, (a[1]+b[1])/2, poly)
+                        or any(distance(a, b, c, d) < radius for c, d in zip(poly, poly[1:] + poly[:1]))
+                    ):
+                        members.append(i)
+                    if i in ends and item_layers[i] == [layer]:
+                        hits = {xy for xy in (a, b) if gen._point_in_poly(*xy, poly)}
+                        if hits:
+                            members.append(i)
+                            ends[i] -= hits
             for i in members[1:]:
                 join(i, members[0])
     opens = {}
@@ -377,6 +413,10 @@ def verify_reports(reports):
         dc["all_pass"] and len(dc["paths"]) == 4 and all(p["pass"] and 0 < p["v_drop_pct"] <= 3 for p in dc["paths"]),
         "DC limit or Kelvin failure",
     )
+    for path in dc["paths"]:
+        if path["shunt"] in ("RS3", "RS4"):
+            number = int(path["shunt"][-1]) - 2
+            require(path["leg_pre"]["sources"] == [f"L_BUCK{number}.2"], "regulated shunt source")
     pcb_limits = {p["shunt"]: p["r_pcb_total_mohm"] for p in dc["paths"] if p["shunt"] in ("RS3", "RS4")}
     require(pcb_limits.keys() == {"RS3", "RS4"} and all(0 < r <= 4.50 for r in pcb_limits.values()), "RS3/RS4 PCB resistance")
     hs = reports["hs-timing-report.json"]
@@ -609,7 +649,7 @@ def offline():
     for c in components:
         block, _ = gen.embed_footprint(c, uuids[c["refdes"]], {n: int(i) for i, n in ids.items()}, ROOT)
         require(block in pcb, c["refdes"] + " footprint placement, pin, or pad geometry drift")
-    require(len(children(tree, "zone")) == 17, "zone count")
+    require(len(children(tree, "zone")) == 40, "zone count")
     layers = [s_val(n[1]) for n in children(tree, "layers")[0][1:] if isinstance(n, list)]
     require(tuple(layers[:8]) == gen.CU_LAYER_ORDER, "8L stack")
     require(
@@ -817,7 +857,7 @@ def remote():
         out = ROOT / "out"
         out.mkdir(exist_ok=True)
         export = Path(tempfile.mkdtemp(dir=out, prefix="live-"))
-        print("KiCad diagnostics and exports", export)
+        print("KiCad diagnostics and exports", export.name)
         remote_sh = """
 set -euo pipefail
 mkdir -p /work/out/gerbers /work/out/drill /work/out/ipc2581 /work/out/cpl

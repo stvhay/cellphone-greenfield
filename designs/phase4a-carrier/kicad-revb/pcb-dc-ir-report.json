@@ -14,12 +14,16 @@
       "r_shunt_mohm": 2.0,
       "leg_pre": {
         "net": "VSYS_NVDC_PRE",
-        "r_mohm": 3.099,
+        "sources": [
+          "U6.15",
+          "U6.16"
+        ],
+        "r_mohm": 3.492,
         "span_mm": 9.938,
         "zone_layers": [
           "B.Cu"
         ],
-        "mesh_cells": 1447,
+        "mesh_cells": 1382,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 10,
           "F.Cu<->In1.Cu": 2,
@@ -29,23 +33,27 @@
       },
       "leg_post": {
         "net": "VSYS_NVDC",
-        "r_mohm": 4.528,
-        "span_mm": 44.983,
+        "sources": [
+          "RS1.2"
+        ],
+        "r_mohm": 4.181,
+        "span_mm": 45.717,
         "zone_layers": [
+          "B.Cu",
           "In5.Cu"
         ],
-        "mesh_cells": 8600,
+        "mesh_cells": 13698,
         "via_layer_pairs": {
-          "F.Cu<->B.Cu": 4,
-          "F.Cu<->In1.Cu": 22,
-          "In1.Cu<->In6.Cu": 46
+          "F.Cu<->B.Cu": 14,
+          "F.Cu<->In1.Cu": 20,
+          "In1.Cu<->In6.Cu": 35
         }
       },
-      "r_gnd_return_mohm": 0.667,
-      "r_pcb_total_mohm": 8.294,
-      "r_total_incl_shunt_mohm": 10.294,
-      "v_drop_mv": 74.12,
-      "v_drop_pct": 1.95,
+      "r_gnd_return_mohm": 0.676,
+      "r_pcb_total_mohm": 8.349,
+      "r_total_incl_shunt_mohm": 10.349,
+      "v_drop_mv": 74.51,
+      "v_drop_pct": 1.961,
       "pass": true
     },
     {
@@ -58,38 +66,44 @@
       "r_shunt_mohm": 2.0,
       "leg_pre": {
         "net": "VCC_BB_3V7_PRE",
-        "r_mohm": 1.69,
-        "span_mm": 3.806,
+        "sources": [
+          "U9.11"
+        ],
+        "r_mohm": 2.107,
+        "span_mm": 11.261,
         "zone_layers": [
           "B.Cu"
         ],
-        "mesh_cells": 391,
+        "mesh_cells": 984,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 8,
           "F.Cu<->In1.Cu": 6,
-          "In1.Cu<->In6.Cu": 17,
-          "In6.Cu<->B.Cu": 10
+          "In1.Cu<->In6.Cu": 28,
+          "In6.Cu<->B.Cu": 28
         }
       },
       "leg_post": {
         "net": "VCC_BB_3V7",
-        "r_mohm": 1.97,
-        "span_mm": 19.117,
+        "sources": [
+          "RS2.2"
+        ],
+        "r_mohm": 1.944,
+        "span_mm": 19.331,
         "zone_layers": [
           "In5.Cu"
         ],
-        "mesh_cells": 3388,
+        "mesh_cells": 3265,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 4,
           "F.Cu<->In1.Cu": 19,
-          "In1.Cu<->In6.Cu": 50
+          "In1.Cu<->In6.Cu": 52
         }
       },
-      "r_gnd_return_mohm": 0.278,
-      "r_pcb_total_mohm": 3.938,
-      "r_total_incl_shunt_mohm": 5.938,
-      "v_drop_mv": 23.75,
-      "v_drop_pct": 0.627,
+      "r_gnd_return_mohm": 0.371,
+      "r_pcb_total_mohm": 4.422,
+      "r_total_incl_shunt_mohm": 6.422,
+      "v_drop_mv": 25.69,
+      "v_drop_pct": 0.678,
       "pass": true
     },
     {
@@ -102,38 +116,43 @@
       "r_shunt_mohm": 2.0,
       "leg_pre": {
         "net": "VDD_CPU_BIG_0V85_PRE",
-        "r_mohm": 1.994,
-        "span_mm": 12.263,
+        "sources": [
+          "L_BUCK1.2"
+        ],
+        "r_mohm": 1.839,
+        "span_mm": 13.615,
         "zone_layers": [
           "B.Cu"
         ],
-        "mesh_cells": 1155,
+        "mesh_cells": 1283,
         "via_layer_pairs": {
-          "F.Cu<->B.Cu": 16,
-          "F.Cu<->In1.Cu": 2
+          "F.Cu<->B.Cu": 14
         }
       },
       "leg_post": {
         "net": "VDD_CPU_BIG_0V85",
-        "r_mohm": 1.478,
+        "sources": [
+          "RS3.2"
+        ],
+        "r_mohm": 1.635,
         "span_mm": 20.102,
         "zone_layers": [
           "B.Cu",
           "In5.Cu"
         ],
-        "mesh_cells": 4138,
+        "mesh_cells": 4151,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 8,
           "F.Cu<->In1.Cu": 6,
-          "In1.Cu<->In6.Cu": 30,
-          "In6.Cu<->B.Cu": 23
+          "In1.Cu<->In6.Cu": 39,
+          "In6.Cu<->B.Cu": 31
         }
       },
-      "r_gnd_return_mohm": 0.393,
-      "r_pcb_total_mohm": 3.865,
-      "r_total_incl_shunt_mohm": 5.865,
-      "v_drop_mv": 17.59,
-      "v_drop_pct": 2.07,
+      "r_gnd_return_mohm": 0.409,
+      "r_pcb_total_mohm": 3.883,
+      "r_total_incl_shunt_mohm": 5.883,
+      "v_drop_mv": 17.65,
+      "v_drop_pct": 2.076,
       "pass": true
     },
     {
@@ -146,39 +165,44 @@
       "r_shunt_mohm": 2.0,
       "leg_pre": {
         "net": "VDD_LOGIC_0V75_PRE",
-        "r_mohm": 1.308,
-        "span_mm": 5.81,
+        "sources": [
+          "L_BUCK2.2"
+        ],
+        "r_mohm": 1.14,
+        "span_mm": 6.813,
         "zone_layers": [
           "B.Cu",
           "In5.Cu"
         ],
-        "mesh_cells": 458,
+        "mesh_cells": 364,
         "via_layer_pairs": {
-          "F.Cu<->B.Cu": 15,
-          "F.Cu<->In1.Cu": 2
+          "F.Cu<->B.Cu": 11
         }
       },
       "leg_post": {
         "net": "VDD_LOGIC_0V75",
-        "r_mohm": 2.002,
+        "sources": [
+          "RS4.2"
+        ],
+        "r_mohm": 2.096,
         "span_mm": 18.363,
         "zone_layers": [
           "B.Cu",
           "In5.Cu"
         ],
-        "mesh_cells": 2347,
+        "mesh_cells": 2355,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 6,
           "F.Cu<->In1.Cu": 7,
-          "In1.Cu<->In6.Cu": 28,
-          "In6.Cu<->B.Cu": 15
+          "In1.Cu<->In6.Cu": 29,
+          "In6.Cu<->B.Cu": 20
         }
       },
-      "r_gnd_return_mohm": 0.294,
-      "r_pcb_total_mohm": 3.604,
-      "r_total_incl_shunt_mohm": 5.604,
-      "v_drop_mv": 16.81,
-      "v_drop_pct": 2.242,
+      "r_gnd_return_mohm": 0.306,
+      "r_pcb_total_mohm": 3.542,
+      "r_total_incl_shunt_mohm": 5.542,
+      "v_drop_mv": 16.63,
+      "v_drop_pct": 2.217,
       "pass": true
     }
   ],
@@ -299,5 +323,5 @@
   "all_pass": true,
   "zone_geometry": "KiCad filled polygons",
   "project": "openphone-v1-phase4a-revb",
-  "source_pcb_sha256": "0e2a4cea1aa506ac09e67144793992768f95a7cbabf7f2c60a786e7b3bb892fb"
+  "source_pcb_sha256": "30fb968b79dba49daaa91e4901af500461fec8a1534b20313d93f621cab89e9b"
 }

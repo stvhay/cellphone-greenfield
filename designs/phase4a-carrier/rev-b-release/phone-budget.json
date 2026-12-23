@@ -65,7 +65,7 @@
     ]
   },
   "bom_budget": {
-    "target_unit_usd": 534.00405,
+    "target_unit_usd": 534.61445,
     "max_unit_usd": 600.0,
     "volume_tier": 5,
     "includes_pcba": true

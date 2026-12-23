@@ -14,7 +14,7 @@
       100.0
     ],
     "rulepack_known": true,
-    "source_sha256": "0b7a7f4575eb6c094128454e3db6078df795e9acee95e41e2f66b0f3a42f7b0b",
+    "source_sha256": "10e01b9f55eb17a055b86a494596bdba1da26c7f4cebb7634e549c0371349214",
     "sourcing_audit": [
       {
         "eol_or_nrnd": false,
@@ -990,7 +990,7 @@
   "report": {
     "facts": {
       "assets_sha256": "867dae3a21bb01c7bbd23f8ee0f6150929631fa6bb8d94e0c0c7f23a53972df8",
-      "source_sha256": "0b7a7f4575eb6c094128454e3db6078df795e9acee95e41e2f66b0f3a42f7b0b",
+      "source_sha256": "10e01b9f55eb17a055b86a494596bdba1da26c7f4cebb7634e549c0371349214",
       "vendor_class": "jlcpcb_pcbway_eurocircuits_hdi"
     },
     "ok": true,

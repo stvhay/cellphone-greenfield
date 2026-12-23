@@ -13,11 +13,11 @@
     "lockfile_status": "none",
     "mass_total_g": 264.0,
     "revision": "rev-b",
-    "source_sha256": "26c4aca90ec80d3ac3697614ca38699d0a104c1c912a7a7c0666858fe53bdab1",
+    "source_sha256": "ee0d784919683ef0b6837302826b30453e5af07aa7c73f42bbc38084504fac79",
     "verifier_details": [
       {
         "cached": false,
-        "elapsed_ms": 0,
+        "elapsed_ms": 1,
         "errors": 0,
         "fingerprint_sha256": "6ebd7295003e35cb703f9bee53613a3b4444fad70aed215121dc296e76c93c4c",
         "status": "ran",
@@ -29,7 +29,7 @@
         "cached": false,
         "elapsed_ms": 0,
         "errors": 0,
-        "fingerprint_sha256": "6f29ae4a3f34f7899cdfb041ee223da94db7fad613cb59e50013255909a9909e",
+        "fingerprint_sha256": "01c14d183167600b447270391ec585a2527d614224449ab2e92b26437440ac1c",
         "status": "ran",
         "tool": "ee-verify-mcp",
         "verifier": "ee_verify",
@@ -49,7 +49,7 @@
         "cached": false,
         "elapsed_ms": 0,
         "errors": 0,
-        "fingerprint_sha256": "e1ef5ea3e279c0888d5529dbbcddb593d5c71f0f83c9a0fcee60a752af374a3e",
+        "fingerprint_sha256": "f39e8f4643a5fd58cecee7b7ccd6d7982bebc1cbe094e00e26bb242e652bf1fc",
         "status": "ran",
         "tool": "rf-mcp",
         "verifier": "rf",
@@ -59,7 +59,7 @@
         "cached": false,
         "elapsed_ms": 0,
         "errors": 0,
-        "fingerprint_sha256": "35c50f3c2f674854c63a5c5c225d79cc4afe9b4c42466ed1ce2ac2ed941bd2c3",
+        "fingerprint_sha256": "04a5391f98821cd93d7a78f220421c8dcc6ee28d6c0357d179165d8bf6803692",
         "status": "ran",
         "tool": "thermal-mec-mcp",
         "verifier": "thermal_mec",
@@ -67,9 +67,9 @@
       },
       {
         "cached": false,
-        "elapsed_ms": 12,
+        "elapsed_ms": 13,
         "errors": 0,
-        "fingerprint_sha256": "98b3ead890cf217796b2697aaf96f9a9e92e8f7c38bf3900e70105bd31adc64b",
+        "fingerprint_sha256": "1e8234e63105088ef497bb22695509d600001785994822e0c5b083d74d1e38e0",
         "status": "ran",
         "tool": "dfm-compliance-mcp",
         "verifier": "dfm_compliance",
@@ -174,7 +174,7 @@
         }
       ],
       "lockfile_status": "none",
-      "source_sha256": "26c4aca90ec80d3ac3697614ca38699d0a104c1c912a7a7c0666858fe53bdab1",
+      "source_sha256": "ee0d784919683ef0b6837302826b30453e5af07aa7c73f42bbc38084504fac79",
       "verifiers_cached": [],
       "verifiers_run": [
         "sec-arch-mcp",
@@ -201,7 +201,7 @@
     "ok": true,
     "strict_failed": false,
     "summary": {
-      "elapsed_ms": 181,
+      "elapsed_ms": 186,
       "errors": 0,
       "warnings": 124
     },

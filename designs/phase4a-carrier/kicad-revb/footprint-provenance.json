@@ -3,7 +3,7 @@
   "kicad_image_digest": "kicad/kicad@sha256:e638b79b0321f29395a5b783e94bb9f3c73303e8da15da27b8f5cb4b67a37729",
   "kicad_cli_version": "9.0.9",
   "official_count": 40,
-  "custom_count": 17,
+  "custom_count": 18,
   "official_footprints": [
     {
       "footprint_id": "Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02",
@@ -485,6 +485,13 @@
       "datasheet_basis": "1.27 mm service header contact row, provisional",
       "sha256": "605f398d5423ba9122b4a48f8b32b9f409c913256c219bb053f55a7638d11368",
       "size_bytes": 1184
+    },
+    {
+      "footprint_id": "Custom_Phase4a:SMA_GCPW",
+      "local_path": "Custom_Phase4a.pretty/SMA_GCPW.kicad_mod",
+      "datasheet_basis": "SMA_BAT_Wireless_BWSMA-KWE-Z001, FU-011 Rev B launch",
+      "sha256": "04a941668c9c35527cb7e222f32f09a32c372468996f0c1773494383266ae17c",
+      "size_bytes": 8891
     }
   ]
 }

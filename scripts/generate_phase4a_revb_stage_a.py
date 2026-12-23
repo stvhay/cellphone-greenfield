@@ -309,7 +309,11 @@ def make_bom(instances):
         legacy[mpn] = line["tier_allocations"]["5"]
         if not refs:
             continue
-        groups.append((refs, mpn, meta[mpn]["package"], None, "Rev A.2 carryover"))
+        if mpn == "MWTC201610SR47MT":
+            refs.extend(f"L_BUCK{i}" for i in (1, 2, 4, 5, 6, 7, 8, 9))
+            groups.append((refs, mpn, meta[mpn]["package"], None, "L2 and eight 0.47 uH RK806S-5 bucks, Isat >=4 A"))
+        else:
+            groups.append((refs, mpn, meta[mpn]["package"], None, "Rev A.2 carryover"))
     for ref, (_, _, _, package, _, price) in DEVICES.items():
         mpn = instances[ref]
         groups.append(([r for r, m in instances.items() if m == mpn], mpn, package, price, NOTES[ref]))
@@ -638,10 +642,20 @@ def release_inputs():
             x1, y1, x2, y2 = p["courtyard_bbox_2d_mm"]
             dx, dy = x - p["x_mm"], y - p["y_mm"]
             box = [x1+dx, y1+dy, 0, x2+dx, y2+dy, p["height_mm"]]
+            if (c["rotation_deg"] - p["rotation_deg"]) % 180:
+                w, h = p["courtyard_mm"]
+                box = [x-h/2, y-w/2, 0, x+h/2, y+w/2, p["height_mm"]]
         else:
-            if ref in equivalents:
+            if ref.startswith("L_BUCK"):
+                w, h = old["L2"]["courtyard_mm"]
+                z = old["L2"]["body_mm"][2]
+                if c["rotation_deg"] % 180:
+                    w, h = h, w
+            elif ref in equivalents:
                 p = old[equivalents[ref]]
                 w, h = p["courtyard_mm"]
+                if (c["rotation_deg"] - p["rotation_deg"]) % 180:
+                    w, h = h, w
                 z = p["height_mm"]
             elif ref in sizes:
                 w, h, z = sizes[ref]

@@ -841,9 +841,17 @@
     "mpn": "MWTC201610SR47MT",
     "manufacturer": "sunlord",
     "refdes_list": [
-      "L2"
+      "L2",
+      "L_BUCK1",
+      "L_BUCK2",
+      "L_BUCK4",
+      "L_BUCK5",
+      "L_BUCK6",
+      "L_BUCK7",
+      "L_BUCK8",
+      "L_BUCK9"
     ],
-    "qty": 1,
+    "qty": 9,
     "package": "0806",
     "lifecycle": "unknown",
     "snapshot_sha256": "693007940fa2a92a6c1e0050d4585a9b1ffbb5c23a7ad754804e684614463c95"

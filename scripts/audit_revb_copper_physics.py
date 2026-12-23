@@ -12,7 +12,7 @@ import argparse
 import ast
 from collections import defaultdict
 from dataclasses import dataclass, field
-from functools import cached_property
+from functools import cached_property, lru_cache
 import hashlib
 import json
 import math
@@ -22,7 +22,7 @@ import sys
 
 import numpy as np
 from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components, laplacian, maximum_flow
+from scipy.sparse.csgraph import connected_components, dijkstra, laplacian, maximum_flow
 from scipy.sparse.linalg import splu
 from scipy.spatial import cKDTree
 
@@ -473,6 +473,8 @@ def check_bucks(b):
         expected = {**dict.fromkeys(targets, net), part + ".2": rail}
         if i in (6, 9):
             expected["U5.30" if i == 6 else "U5.67"] = rail
+        if i == 8:
+            expected.update({"U5.20": "PMIC_VCCIO_1V8", "C26.1": "PMIC_VCCIO_1V8", "C26.2": "GND"})
         actual = {pin: b.pads[pin].net if pin in b.pads else None for pin in expected}
         c = b.nets[net]
         correct = actual == expected and set(p.name for p in c.pads) == set(targets)
@@ -501,8 +503,6 @@ def check_feeds(b):
     feeds = {
         "VBUS_USB_C": (b.nets["VBUS_USB_C"].pins("J1"), ["U6.1"], [2.5]),
         "U6_SW": (["U6.19", "U6.20"], ["L4.1"], [2.5]),
-        "BB_SW1": (["U9.8"], ["L_BB.1"], [5.14]),
-        "BB_SW2": (["U9.10"], ["L_BB.2"], [5.14]),
         "VSYS_NVDC": (["RS1.2"], ["U9.7"], [5.14]),
         "VBAT_PACK": (["J12.1"], ["U6.13", "U6.14"], [3.8, 3.8]),
     }
@@ -573,8 +573,10 @@ def bind_sinks(b, name, targets, row):
             b.check(refs.get(key) == ref, "M2C-2", f"{name} missing declared sink {ref}")
             refs[key] = ref
     if name == "1V8_AON":
-        # The PMIC VCCIO pin also consumes this rail. SW8 is never a sink.
-        refs["U5"] = "power.pmic.U5"
+        # U5.20 is a separate PLDO6 output (RK806S-5 truth §2.7), never
+        # a BUCK8 load. Retain the cross-tied pad in baseline measurements.
+        if "U5.20" in c.pins("U5"):
+            refs["U5"] = "power.pmic.U5"
         refs["J3"] = "J3"  # Check the display breakout at the active IC load.
     bindings = {
         "1V8_AON": ("power.charger.U6", [("R42", "U6.5", "EC_I2C1_SCL"), ("R43", "U6.6", "EC_I2C1_SDA")]),
@@ -747,7 +749,13 @@ def switch_exit_mm(pad, left, right):
     return max(0.0, b[0] - a[1] - 2 * 0.075)
 
 
-def switch_pour(fills, source, sink, pitch=0.025):
+def neck_rise(length_mm, width_mm):
+    """Axial heating between isothermal ends. No long-trace derating inside the escape."""
+    area = width_mm * 1e-3 * 35e-6
+    return 5.14**2 * 1.72e-8 * (length_mm * 1e-3)**2 / (8 * 385 * area**2)
+
+
+def switch_pour(fills, source, sink, pitch=0.025, *, escape=False):
     """Solve the F.Cu pour separately. An ideal polygon would conceal any neck.
 
     Rasterize actual KiCad contours by even/odd scanlines, including holes.
@@ -772,9 +780,27 @@ def switch_pour(fills, source, sink, pitch=0.025):
 
     for vertices in fills:
         copper |= raster(vertices)
-    start, end = raster(source) & copper, raster(sink) & copper
+
+    def terminal(land):
+        if isinstance(land, np.ndarray):
+            return raster(land)
+        # Separate barrel contacts. Never collapse the space between vias.
+        cells = np.zeros_like(copper)
+        for via in land:
+            cells |= (x - via.xy[0])**2 + (y[:, None] - via.xy[1])**2 <= (via.size / 2)**2
+        return cells
+
+    start, end = terminal(source) & copper, terminal(sink) & copper
     if not start.any() or not end.any() or (start & end).any():
         return None
+    result = _solve_sheet(copper.shape, pitch, escape, copper.tobytes(), start.tobytes(), end.tobytes())
+    return result.copy() if result else None
+
+
+@lru_cache(maxsize=32)
+def _solve_sheet(shape, pitch, escape, *masks):
+    """Reuse identical meshes across the two legs and mutation fixtures."""
+    copper, start, end = (np.frombuffer(mask, dtype=bool).reshape(shape) for mask in masks)
     nodes = np.full(copper.shape, -1, dtype=np.int32)
     nodes[start], nodes[end] = 0, 1
     inner = copper & ~(start | end)
@@ -785,7 +811,12 @@ def switch_pour(fills, source, sink, pitch=0.025):
     u, v = u[keep], v[keep]
     graph = coo_matrix((np.ones(len(u), dtype=np.int32), (u, v)), shape=(2 + int(inner.sum()),) * 2).tocsr()
     graph = graph + graph.T
-    width = maximum_flow(graph, 0, 1).flow_value * pitch
+    # These sparse grids have unit edges and short cuts. Edmonds-Karp
+    # avoids building a new blocking-flow graph at each distance level.
+    def cut_width(adjacency):
+        return float(maximum_flow(adjacency, 0, 1, method="edmonds_karp").flow_value * pitch)
+
+    width = cut_width(graph)
     if not width:
         return None
     _, labels = connected_components(graph)
@@ -796,7 +827,72 @@ def switch_pour(fills, source, sink, pitch=0.025):
     potential = splu(mat).solve(rhs)
     if np.max(np.abs(mat @ potential - rhs)) >= 1e-9:
         raise ValueError("switch pour KCL residual")
-    return dict(front_mohm=float(potential[0]) * SHEET, cut_mm=float(width), ampacity_a=float(ipc2152(width)))
+    result = dict(front_mohm=float(potential[0]) * SHEET, cut_mm=float(width))
+    if escape:
+        # Only exempt reachable copper within 1 mm of the QFN contact. Short
+        # those edges for the *width* test only. Retain the entire resistive
+        # mesh above. Graph distance prevents credit across slots and voids.
+        dist = dijkstra(graph, indices=0, unweighted=True, limit=1 / pitch)
+
+        def outside(steps):
+            # Contract the exempt region to the source, retaining separate
+            # unit-capacity edges everywhere else. Never bypass a slot.
+            a, b = np.where(dist[u] <= steps, 0, u), np.where(dist[v] <= steps, 0, v)
+            keep = a != b
+            g = coo_matrix((np.ones(keep.sum(), dtype=np.int32), (a[keep], b[keep])), shape=graph.shape).tocsr()
+            return cut_width(g + g.T)
+
+        lo, hi = 0, round(1 / pitch)
+        flared = outside(hi)
+        # First distance with a full-width path through all remaining
+        # sections. Bound axial rise using the narrowest cut over that run.
+        while flared >= 3.0 - EPS and lo < hi:
+            mid = (lo + hi) // 2
+            if outside(mid) >= 3.0 - EPS:
+                hi = mid
+            else:
+                lo = mid + 1
+        result.update(neck_mm=hi * pitch, neck_width_mm=float(width),
+                      delta_t_neck_c=float(neck_rise(hi * pitch, width)), flare_mm=flared)
+        width = flared
+    result["ampacity_a"] = float(ipc2152(width))
+    return result
+
+
+def switch_stitching(b, net, src, dst, row):
+    """Require two banks joining the *same* connected front and inner pours."""
+    cu = b.nets[net]
+    source, sink = Polygon(0, src), Polygon(0, dst)
+    fronts = [f for f in cu.fills if f.layer == 0 and
+              f.distance(src.mean(axis=0)) <= EPS and f.distance(dst.mean(axis=0)) <= EPS]
+    via_set = {v.xy: v for v in cu.vias}
+    b.check(len(via_set) == len(cu.vias) and all(v.lo == 0 and v.hi >= 2 and not v.micro
+            for v in cu.vias), "M2C-5", f"{net} unpaired or single microvia")
+    for inner in (p for p in cu.fills if p.layer in (2, 3)):
+        for front in fronts:
+            banks = [[], []]
+            for v in via_set.values():
+                if v.lo or v.hi < inner.layer or v.micro or max(
+                        front.distance(v.xy), inner.distance(v.xy)) > EPS:
+                    continue
+                a, z = source.distance(v.xy), sink.distance(v.xy)
+                if min(a, z) <= 2.0 + EPS:
+                    banks[int(z < a)].append(v)
+            if sum(map(len, banks)) != len(cu.vias) or min(map(len, banks)) < 4:
+                continue
+            # Equivalent 35 um foil width of each parallel group at 25 um plating.
+            ratings = [ipc2152(sum(math.pi * v.drill * 0.025 for v in bank) / 0.035) for bank in banks]
+            route = switch_pour([inner.xy], *banks)
+            if route is None:
+                continue
+            row.update(inner_layer=LAYERS[inner.layer], inner_cut_mm=route["cut_mm"],
+                       inner_ampacity_a=route["ampacity_a"], bank_vias=list(map(len, banks)),
+                       bank_ampacity_a=ratings)
+            b.check(min(ratings) >= 5.14 - EPS, "M2C-5", f"{net} via array IPC-2152 {min(ratings):.3f} A")
+            b.check(route["cut_mm"] >= 2 - EPS and route["ampacity_a"] >= 5.14 - EPS,
+                    "M2C-5", f"{net} inner pour {route['cut_mm']:.3f} mm, {route['ampacity_a']:.3f} A")
+            return
+    b.check(False, "M2C-5", f"{net} requires parallel arrays of >=4 vias and a connected In2/In3 pour")
 
 
 def check_switch(b):
@@ -816,27 +912,20 @@ def check_switch(b):
         edge = rect_gap(src, dst)
         c = b.nets[net]
         row = geometry[net] = dict(pad_edge_mm=edge, vias=len(c.vias))
-        width = switch_exit_mm(a, b.pads.get(f"U9.{5 + 2 * i}"), b.pads.get(f"U9.{7 + 2 * i}"))
-        if width is not None:
-            capacity = ipc2152(2 * width)
-            row.update(max_width_per_end_mm=width, two_end_screen_a=capacity)
-            b.check(
-                capacity >= 5.14 - EPS,
-                "M2C-5",
-                f"{net} even two {width:.3f} mm exits screen at {capacity:.3f} A < 5.14",
-            )
         b.check(-EPS <= edge <= 5 + EPS, "M2C-5", f"{net} pad edge gap {edge:.3f} mm outside [0,5]")
-        b.check(
-            not c.vias and all(t.layer == 0 for t in c.traces + c.fills),
-            "M2C-5",
-            f"{net} requires F.Cu only, found {len(c.vias)} vias",
-        )
-        pour = switch_pour([f.xy for f in c.fills if f.layer == 0], src, dst)
+        switch_stitching(b, net, src, dst, row)
+        pour = switch_pour([f.xy for f in c.fills if f.layer == 0], src, dst, escape=True)
         b.check(pour is not None, "M2C-5", f"{net} missing continuous F.Cu pour")
         if pour:
             row.update(pour)
+            # F.Cu alone is a conservative upper bound on the parallel leg R.
             b.check(row["front_mohm"] <= 5 + EPS, "M2C-5", f"{net} {row['front_mohm']:.3f} mOhm > 5")
-            b.check(row["ampacity_a"] >= 5.14 - EPS, "M2C-5", f"{net} IPC-2152 {row['ampacity_a']:.3f} A < 5.14")
+            b.check(row["flare_mm"] >= 3 - EPS and row["ampacity_a"] >= 5.14 - EPS, "M2C-5",
+                    f"{net} F.Cu beyond 1 mm {row['flare_mm']:.3f} mm, IPC-2152 {row['ampacity_a']:.3f} A")
+            b.check(row["delta_t_neck_c"] <= 5 + EPS, "M2C-5", f"{net} neck rise {row['delta_t_neck_c']:.3f} C")
+        elif c.pads:
+            # Retain diagnostics for legacy boards with signal traces only.
+            b.results.setdefault("feeds", {})[net] = feed(b, net, [a.name], [z.name], [5.14])
 
 
 def check_passives(b):
@@ -1489,20 +1578,29 @@ def self_test():
     expect(not vcap(1.0), "nearby VCAP")
     expect(any("mm >" in e for e in vcap(6.0)), "VCAP +5 mm rejected")
 
-    def switch_fixture(y=7.6, width=3.1, via=False, offset=0):
+    def switch_fixture(y=7.6, width=4.2, offset=0, count=5, inner=4.2, neck=0.5, length=0.1, drill=0.30):
         b = fixture()
         b.courtyards = {"U9": rectangle((0, 0), (5.9, 4)), "L_BB": rectangle((offset, y), (11.5, 11))}
         for i, sign in ((1, -1), (2, 1)):
             net = f"BB_SW{i}"
             for key, xy, size in [
-                (f"U9.{6 + 2 * i}", (0.54 * sign, 0), (0.25, 3.4)),
+                (f"U9.{6 + 2 * i}", (2.0 * sign, 0), (0.25, 3.4)),
                 (f"L_BB.{i}", (offset + 4 * sign, y), (2.6, 4.5)),
             ]:
                 b.pads[key] = Pad(key, net, xy, size, "rect", (0,))
-            # Synthetic sheet to test the solver separately from other-net clearances.
-            b.nets[net].fills = [Polygon(0, rectangle((2 * sign, y / 2), (width, y + 4)))]
-            if via:
-                b.nets[net].vias = [Via((0, 1), 0.2, 0.1, 0, 1, True)]
+            # One filled contour including a rectangular throat and flare.
+            center = 2.0
+            left, right = 0.1, 0.1 + width
+            low, high = center - neck / 2, center + neck / 2
+            edge = 1.7 + length
+            xy = np.array([(low, -1.7), (high, -1.7), (high, edge), (right, edge),
+                           (right, y + 1), (left, y + 1), (left, edge), (low, edge)]) * [sign, 1]
+            c = b.nets[net]
+            c.fills = [Polygon(0, xy), Polygon(2, rectangle((2 * sign, 4.5), (inner, 5)))]
+            c.vias = [Via((sign * (0.85 + j * 0.7), h), 0.5, drill, 0, 7)
+                      for h in (2.6, 6.2) for j in range(count)]
+            if count == 1:
+                c.vias = [Via((0.6 * sign, 2.6), 0.2, 0.1, 0, 1, True)]
         check_switch(b)
         return " ".join(b.errors)
 
@@ -1511,8 +1609,13 @@ def self_test():
     expect(not switch_fixture(), "L_BB edge geometry and wide sheet")
     expect("courtyard" in switch_fixture(y=7.4), "L_BB overlap rejected")
     expect("courtyard" in switch_fixture(y=8.6), "L_BB courtyard gap rejected")
-    expect("edge gap" in switch_fixture(offset=2), "L_BB pad gap rejected")
-    expect("vias" in switch_fixture(via=True), "switch via rejected")
+    expect("edge gap" in switch_fixture(offset=4), "L_BB pad gap rejected")
+    expect("microvia" in switch_fixture(count=1), "single microvia rejected")
+    expect("arrays" in switch_fixture(count=3), "three-via bank rejected")
+    expect("via array IPC" in switch_fixture(drill=0.2), "under-rated via arrays rejected")
+    expect("pour" in switch_fixture(inner=1.9), "thin inner pour rejected")
+    expect("beyond 1 mm" in switch_fixture(length=1.1), "long narrow escape rejected")
+    expect("neck rise" in switch_fixture(neck=0.075, length=0.85), "hot short escape rejected")
     expect("IPC-2152" in switch_fixture(width=2.8), "undersized continuous switch pour rejected")
     expect(ipc2152(2.9) < 5.14 < ipc2152(3.0), "20 C IPC-2152 width boundary")
     for angle in (0, 90, 180, 270):
@@ -1555,8 +1658,13 @@ def self_test():
         if i in (6, 9):
             key = "U5.30" if i == 6 else "U5.67"
             b.pads[key] = pad(key, (4.0, 0.0), rail)
+    for k in ("U5.20", "C26.1", "C26.2"):
+        b.pads[k] = pad(k, (0.0, 0.0), "GND" if k == "C26.2" else "PMIC_VCCIO_1V8")
     check_bucks(b)
     expect(not b.errors, "eight switch nodes")
+    b.pads["U5.20"] = replace(b.pads["U5.20"], net="1V8_AON")
+    check_bucks(b)
+    expect(any("L_BUCK8" in e for e in b.errors), "PLDO6 and BUCK8 output short rejected")
     b.pads["U5.44"] = replace(b.pads["U5.44"], net=BUCKS[5][1])
     check_bucks(b)
     expect(any("L_BUCK5" in e for e in b.errors), "direct SW-to-rail rejected")
