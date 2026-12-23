@@ -63,6 +63,8 @@ BOARD_CX = 100.0
 BOARD_CY = 75.0
 BOARD_W = 150.0
 BOARD_H = 100.0
+NPTH_CLEARANCE_MM = 0.20
+NPTH_NET = "__NPTH__"
 
 UUID_NS = uuid.UUID("a4b8c2d6-4a04-4e91-9b73-5521004a0001")
 ROOT_SHEET_UUID = str(uuid.uuid5(UUID_NS, "sheet:root"))
@@ -368,6 +370,20 @@ def build_schematic_and_symlib(
 # ---------------------------------------------------------------------------
 
 
+def npth_drill(pad):
+    """Return the drill's local centerline and radius, including slots and offsets."""
+    drill = next(ch for ch in pad if isinstance(ch, list) and s_val(ch[0]) == "drill")
+    oval = s_val(drill[1]) == "oval"
+    width = float(s_val(drill[2 if oval else 1]))
+    height = float(s_val(drill[3])) if oval else width
+    offset = next(
+        (ch[1:] for ch in drill if isinstance(ch, list) and s_val(ch[0]) == "offset"), (0, 0)
+    )
+    x, y = map(float, offset)
+    dx, dy = max(0, width - height) / 2, max(0, height - width) / 2
+    return (x - dx, y - dy), (x + dx, y + dy), min(width, height) / 2
+
+
 def embed_footprint(
     comp: dict[str, Any],
     sym_uuid: str,
@@ -500,6 +516,9 @@ def embed_footprint(
                     "net": net_name,
                 }
             )
+            if ptype == "np_thru_hole":
+                a, b, radius = npth_drill(node)
+                placed_pads[-1]["npth_radius"] = max(math.hypot(*a), math.hypot(*b)) + radius
             continue
 
         # Replace nested UUID deterministically for fp_line / fp_rect / fp_circle / fp_arc / fp_poly / fp_text / zone
@@ -573,9 +592,7 @@ def build_routing_and_zones(
     vias: list[dict[str, Any]] = []
     segments: list[dict[str, Any]] = []
 
-    # Track all placed holes/vias for strict geometric clearance checks:
-    # Each entry: (kx, ky, pad_r, drill_r, net, kind)
-    #   kind in {"tht", "npth", "uv", "buried", "through"}
+    # Track all placed holes/vias as (kx, ky, pad_r, drill_r, net).
     holes_l1_l2: list[tuple[float, float, float, float, str]] = []  # pads/holes touching F.Cu/In1.Cu
     holes_core: list[tuple[float, float, float, float, str]] = []  # holes touching In1.Cu..In6.Cu
 
@@ -591,7 +608,10 @@ def build_routing_and_zones(
         holes_core.append((kx, ky, hr, hdrl, net))
         core_hole_buckets[(int(kx // 2.0), int(ky // 2.0))].append((kx, ky, hr, hdrl, net))
 
-    # Seed with all THT & NPTH pads from footprints (use circumscribed corner radius for non-circle rect/oval PTH pads!)
+    npth_obstacles = []
+    # Use a conservative circular envelope for routing around mechanical drills.
+    # The clearance tests add at least 0.075 mm to the registered copper radius.
+    npth_extra = NPTH_CLEARANCE_MM - 0.075
     for pad in all_pads:
         if pad["type"] == "thru_hole":
             r_pad = (
@@ -603,9 +623,11 @@ def build_routing_and_zones(
             reg_l1l2_hole(pad["kx"], pad["ky"], r_pad, r_drl, pad["net"])
             reg_core_hole(pad["kx"], pad["ky"], r_pad, r_drl, pad["net"])
         elif pad["type"] == "np_thru_hole":
-            r_drl = max(pad["drill"] / 2.0, max(pad["sx"], pad["sy"]) / 2.0)
-            reg_l1l2_hole(pad["kx"], pad["ky"], r_drl, r_drl, "__NPTH__")
-            reg_core_hole(pad["kx"], pad["ky"], r_drl, r_drl, "__NPTH__")
+            r_drl = pad["npth_radius"]
+            obstacle_r = max(r_drl, max(pad["sx"], pad["sy"]) / 2.0) + npth_extra
+            npth_obstacles.append((pad["kx"], pad["ky"], r_drl))
+            reg_l1l2_hole(pad["kx"], pad["ky"], obstacle_r, r_drl, NPTH_NET)
+            reg_core_hole(pad["kx"], pad["ky"], obstacle_r, r_drl, NPTH_NET)
 
     # Group wired pads by net (skip KiCad unconnected-(...) single-pad NC nets!)
     pads_by_net: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -1757,8 +1779,9 @@ def build_routing_and_zones(
     # Mark all core holes (vias, THT pads, NPTH) as occupied by their owning net_id (-1 for NPTH)
     # Clearance radius = pad_r + trace_half(0.04) + min_clr(0.078) = pad_r + 0.118
     for hx, hy, hr, hdrl, hnet in holes_core:
-        nid = -1 if hnet == "__NPTH__" else net_ids.get(hnet, -1)
-        clr_r = hr + 0.118
+        nid = -1 if hnet == NPTH_NET else net_ids.get(hnet, -1)
+        # Leave 0.01 mm for the gap between a grid edge and its end points.
+        clr_r = hdrl + NPTH_CLEARANCE_MM + 0.04 + 0.01 if hnet == NPTH_NET else hr + 0.118
         cells = int(math.ceil(clr_r / STEP))
         cgx, cgy = k2g(hx, hy)
         for dy in range(-cells, cells + 1):
@@ -1804,7 +1827,7 @@ def build_routing_and_zones(
     # so early nets steer around unrouted BGA via fields instead of entombing inner BGA vias!
     via_prox: list[int] = [0] * (NX * NY)
     for hx, hy, hr, hdrl, hnet in holes_core:
-        if hnet in ("__NPTH__", "GND"):
+        if hnet in (NPTH_NET, "GND"):
             continue
         cgx, cgy = k2g(hx, hy)
         for dy in range(-2, 3):
@@ -1824,11 +1847,14 @@ def build_routing_and_zones(
         touches_bcu = pad["type"] in ("thru_hole", "np_thru_hole") or "B.Cu" in pad["layers"] or "*.Cu" in pad["layers"]
         if not touches_bcu:
             continue
-        nid_p = -1 if pad["type"] == "np_thru_hole" else net_ids.get(pad["net"], -1)
+        is_npth = pad["type"] == "np_thru_hole"
+        nid_p = -1 if is_npth else net_ids.get(pad["net"], -1)
         rad = math.radians(pad["rot"])
         ca, sa = abs(math.cos(rad)), abs(math.sin(rad))
         hx = (pad["sx"] * ca + pad["sy"] * sa) / 2.0 + 0.16
         hy = (pad["sx"] * sa + pad["sy"] * ca) / 2.0 + 0.16
+        if is_npth:
+            hx = hy = pad["npth_radius"] + NPTH_CLEARANCE_MM + 0.04
         bcu_pad_boxes.append((pad["kx"] - hx, pad["ky"] - hy, pad["kx"] + hx, pad["ky"] + hy, pad["net"]))
         gx0, gy0 = k2g(pad["kx"] - hx, pad["ky"] - hy)
         gx1, gy1 = k2g(pad["kx"] + hx, pad["ky"] + hy)
@@ -2608,8 +2634,9 @@ def build_routing_and_zones(
 
     # Stitch VDD_CPU_BIG_0V85 & VDD_LOGIC_0V75 blind core vias into their parallel B.Cu power islands AFTER routing
     # so In6.Cu<->B.Cu laser microvias never interfere with inner-layer or B.Cu overflow routing!
-    # Also drop post-route In5.Cu<->B.Cu bridge vias in open In2..In4 space (north-first near U1 + clear of U30 Kelvin!)
-    # so In5.Cu & B.Cu carry parallel low-impedance shared current all the way from RS3/RS4 to U1!
+    # Add parallel links between the two power planes where both ends can be
+    # tied to existing copper. A pair joined only on In6.Cu can be stranded if
+    # KiCad cuts both plane connections around neighboring tracks and drills.
     def in_final_bcu_zone(net_n: str, bx: float, by: float, margin: float = 0.20) -> bool:
         if net_n == "VDD_CPU_BIG_0V85":
             return (
@@ -2624,6 +2651,48 @@ def build_routing_and_zones(
                 2.30 + margin <= bx <= 9.5 - margin and 2.5 + margin <= by <= 9.0 - margin
             )
         return point_in_bcu_zone(net_n, bx, by, margin=margin)
+
+    plane_segments = {
+        layer: [seg for seg in segments if seg["layer"] == layer] for layer in ("In5.Cu", "B.Cu")
+    }
+
+    def plane_tie(layer, start, net, landings):
+        width = 0.20
+        for end in sorted(landings, key=lambda xy: math.dist(start, xy)):
+            if not 0.4 <= math.dist(start, end) <= 4.0:
+                continue
+            if layer == "In5.Cu":
+                obstacles = holes_core
+            else:
+                obstacles = [(x, y, 0.10, 0.05, n) for x, y, n in bcu_uv_holes]
+                # B-side pad boxes already include the foreign pad/via clearance.
+                blocked = False
+                for x1, y1, x2, y2, other in bcu_pad_boxes:
+                    if other == net:
+                        continue
+                    x1, y1, x2, y2 = x1 - width / 2, y1 - width / 2, x2 + width / 2, y2 + width / 2
+                    corners = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+                    if any(x1 <= x <= x2 and y1 <= y <= y2 for x, y in (start, end)) or any(
+                        seg_seg_dist(start, end, a, b) <= 1e-6 for a, b in zip(corners, corners[1:] + corners[:1])
+                    ):
+                        blocked = True
+                        break
+                if blocked:
+                    continue
+            if any(
+                other != net
+                and pt_seg_dist(x, y, *start, *end) < max(r + 0.12, drill + 0.152) + width / 2
+                for x, y, r, drill, other in obstacles
+            ):
+                continue
+            if any(
+                seg["net"] != net
+                and seg_seg_dist(start, end, seg["p1"], seg["p2"]) < (width + seg["w"]) / 2 + 0.12
+                for seg in plane_segments[layer]
+            ):
+                continue
+            return {"layer": layer, "net": net, "w": width, "p1": start, "p2": end}
+        return None
 
     for b_net, x_cands, y_cands, max_br in [
         (
@@ -2641,6 +2710,12 @@ def build_routing_and_zones(
     ]:
         bnid = net_ids[b_net]
         added_br = 0
+        # Anchor the B-side tie at a through-via tied directly to the shunt.
+        # On In5.Cu also allow existing buried power vias fed by In1.Cu.
+        shunt_vias = [(v["kx"], v["ky"]) for v in vias if v["net"] == b_net and v["kind"] == "through"]
+        in5_landings = shunt_vias + [
+            (v["kx"], v["ky"]) for v in vias if v["net"] == b_net and v["kind"] == "blind"
+        ]
         for my_c in y_cands:
             for mx_c in x_cands:
                 if added_br >= max_br:
@@ -2676,6 +2751,10 @@ def build_routing_and_zones(
                 ubx, uby = k2b(cand_b[2], cand_b[3])
                 if not in_final_bcu_zone(b_net, ubx, uby, margin=0.20):
                     continue
+                tie_in5 = plane_tie("In5.Cu", (vx, vy), b_net, in5_landings)
+                tie_bcu = plane_tie("B.Cu", cand_b[2:], b_net, shunt_vias)
+                if tie_in5 is None or tie_bcu is None:
+                    continue
                 vias.append(
                     {
                         "kind": "blind",
@@ -2691,6 +2770,19 @@ def build_routing_and_zones(
                 reg_core_hole(vx, vy, 0.20, 0.10, b_net)
                 add_in1_hole(vx, vy, 0.20, b_net)
                 commit_bcu_escape(vx, vy, cand_b, b_net, bnid, w_in6=0.20)
+                for tie in (tie_in5, tie_bcu):
+                    segments.append(tie)
+                    plane_segments[tie["layer"]].append(tie)
+                    arr = occ_bcu if tie["layer"] == "B.Cu" else occ_in5_tracks
+                    a, b = tie["p1"], tie["p2"]
+                    radius = 0.28
+                    gx0, gy0 = k2g(min(a[0], b[0]) - radius, min(a[1], b[1]) - radius)
+                    gx1, gy1 = k2g(max(a[0], b[0]) + radius, max(a[1], b[1]) + radius)
+                    for gy in range(gy0, gy1 + 1):
+                        for gx in range(gx0, gx1 + 1):
+                            if pt_seg_dist(*g2k(gx, gy), *a, *b) <= radius:
+                                ci = idx_of(gx, gy)
+                                arr[ci] = bnid if arr[ci] in (0, bnid) else -1
                 bcu_power_stitch[b_net] += 1
                 added_br += 1
 
@@ -2855,6 +2947,16 @@ def build_routing_and_zones(
     dedup_segments = [
         piece for seg in sorted(dedup_segments, key=lambda s: -math.dist(s["p1"], s["p2"])) for piece in tune(seg)
     ]
+    # Fixed straps and off-grid fanouts can bypass the routing grids. Check the
+    # final copper geometry so neither can silently encroach on a mechanical drill.
+    for hx, hy, radius in npth_obstacles:
+        limit = radius + NPTH_CLEARANCE_MM - 1e-6
+        for seg in dedup_segments:
+            if pt_seg_dist(hx, hy, *seg["p1"], *seg["p2"]) - seg["w"] / 2 < limit:
+                raise ValueError(f"{seg['net']} {seg['layer']} track {seg['p1']}–{seg['p2']} too close to NPTH {(hx, hy)}")
+        for via in vias:
+            if math.hypot(hx - via["kx"], hy - via["ky"]) - via["size"] / 2 < limit:
+                raise ValueError(f"{via['net']} via {(via['kx'], via['ky'])} too close to NPTH {(hx, hy)}")
 
     # Step 4h: Build Copper Zones (L2 In1.Cu GND, L7 In6.Cu GND, L6 In5.Cu Power Islands)
     # -----------------------------------------------------------------------
@@ -3238,7 +3340,9 @@ def render_pcb(
 # ---------------------------------------------------------------------------
 
 
-def fill_zones_remote(out_dir: Path, kicad_lib_root: Path, remote_host: str | None = None) -> None:
+def fill_zones_remote(
+    out_dir: Path, kicad_lib_root: Path, remote_host: str | None = None, *, image: str | None = None
+) -> None:
     """Run real KiCad 9 pcbnew.ZONE_FILLER remotely via scripts/run_remote_kicad.sh
     and splice the exact KiCad 9 (filled_polygon ...) blocks deterministically into .kicad_pcb.
     """
@@ -3271,10 +3375,12 @@ print(f"Filled {len(board.Zones())} zones cleanly")
         (td_path / "fill_zones.py").write_text(fill_py, encoding="utf-8")
         pull_dir = td_path / "pulled"
         host_args = ["--host", remote_host] if remote_host else []
+        image_args = ["--image", image] if image else []
         res = subprocess.run(
             [
                 str(RUNNER_SH),
                 *host_args,
+                *image_args,
                 "--workdir",
                 str(td_path),
                 "--pull-dir",
