@@ -1,0 +1,322 @@
+{
+  "schema_version": "1.0",
+  "milestone": "M1 Wave 1b",
+  "campaign": "revb-preorder-campaign",
+  "follow_up_status": {
+    "FU-027": "partial_pending_m5",
+    "FU-029": "partial_pending_m5"
+  },
+  "follow_up_notes": {
+    "FU-027": "Real veritysetup format/verify/data-tamper/hash-tree-tamper parity and exact 4 GiB boundary passed; live kernel dm-verity mapper open remains M5.",
+    "FU-029": "Fixture-backed QEMU switch_root, BusyBox stat, set -eu sourcing/execution, and isolated missing-dmsetup boot-ack checks passed; real OpenRC handoff and production image mount remain M5."
+  },
+  "overall_passed": true,
+  "proofs": {
+    "dtc": {
+      "passed": true,
+      "container_image": "cellphone-sw-builder:v0.1.0",
+      "container_image_id": "sha256:b098e6309d91f4f1ba0cc387d0a3048a0a064a60363596fa2b6c775972b0123c",
+      "container_image_locked": true,
+      "tool_version": "Version: DTC 1.7.0",
+      "command_summary": "dtc -I dts -O dtb rk3588s-openphone-revb.dts & stm32u575_openphone_revb.overlay",
+      "exit_code": 0,
+      "sha256": "afa681bea094f506806ef0b91e8978d54dce477facb0724ae4f9d678063fed99",
+      "metrics": {
+        "rk3588s_dtb_bytes": 18596,
+        "rk3588s_dtb_sha256": "afa681bea094f506806ef0b91e8978d54dce477facb0724ae4f9d678063fed99",
+        "rk3588s_dts_sha256": "414a16f2b756089a43dcc6179d16c348714c0e777a613fcc213e074e3b87060a",
+        "rk3588s_warnings": 0,
+        "rk3588s_errors": 0,
+        "stm32u575_dtbo_bytes": 7684,
+        "stm32u575_dtbo_sha256": "5e95be327967c4ce9272cccf059e7692358f8287f7ce4ddd9b3901eb10cac35a",
+        "stm32u575_overlay_sha256": "4b7ce6e2bfec44072d6700aa99cee570768313fbff25175bb1dac6954c14ccda",
+        "stm32u575_warnings": 0,
+        "stm32u575_errors": 0,
+        "warnings": 0,
+        "errors": 0
+      }
+    },
+    "zephyr_west_build": {
+      "passed": true,
+      "container_image": "cellphone-sw-builder:v0.1.0",
+      "container_image_id": "sha256:b098e6309d91f4f1ba0cc387d0a3048a0a064a60363596fa2b6c775972b0123c",
+      "container_image_locked": true,
+      "tool_version": "Zephyr (VERSION_MAJOR = 4 VERSION_MINOR = 2), West version: v1.5.0, Zephyr SDK 0.17.0, arm-zephyr-eabi-gcc (Zephyr SDK 0.17.0) 12.2.0",
+      "command_summary": "west build -b nucleo_u575zi_q firmware/ec -- -DDTC_OVERLAY_FILE=boards/openphone_ec_revb.overlay",
+      "exit_code": 0,
+      "sha256": "c3f09d12cfefd2eb213072bdb77225972795db1aa38264618bda2f8e98ee3323",
+      "metrics": {
+        "target_board": "nucleo_u575zi_q",
+        "soc_family": "stm32u575",
+        "overlay_file": "firmware/ec/boards/openphone_ec_revb.overlay",
+        "overlay_sha256": "5481651cd0b500b238912f9771257cdf0b6f2e8a611fac21aba76045b4425b7a",
+        "elf_bytes": 1561960,
+        "text_bytes": 57084,
+        "data_bytes": 1356,
+        "bss_bytes": 13479,
+        "flash_used_bytes": 58444,
+        "flash_pct": "2.79%",
+        "ram_used_bytes": 14832,
+        "ram_pct": "1.89%",
+        "config_pm_enabled": true,
+        "config_pm_device_enabled": true,
+        "st_stm32u5_rcc_path_compiled": true,
+        "st_stm32u5_rcc_evidence": [
+          "kconfig:CONFIG_CLOCK_CONTROL_STM32_CUBE=y",
+          "kconfig:CONFIG_SOC_SERIES_STM32U5X=y",
+          "kconfig:CONFIG_SOC_STM32U575XX=y",
+          "elf_sym:stm32_clock_control_api",
+          "elf_sym:stm32_clock_control_configure",
+          "elf_sym:stm32_clock_control_get_status",
+          "elf_sym:stm32_clock_control_get_subsys_rate",
+          "devicetree:st_stm32u5_rcc"
+        ],
+        "verified_symbols": [
+          "openphone_ec_pm_state_exit",
+          "openphone_ec_on_clock_or_resume",
+          "ec_i2c1_select_clock_hz",
+          "ec_boot_gate_release",
+          "main"
+        ],
+        "warnings": 0,
+        "errors": 0
+      }
+    },
+    "renode_1_17_1": {
+      "passed": true,
+      "container_image": "cellphone-solvers:v0.1.0",
+      "container_image_id": "sha256:48c2c21ff336f7d154eaa2895c521b1adfc89bccae6e0ff4b9081f843c30697d",
+      "container_image_locked": true,
+      "tool_version": "Renode, version 1.17.1 (1.17.1+20261123gite91f8232b)",
+      "command_summary": "renode --disable-xwt --console (positive 7-child, LoadELF zephyr.elf, broken-include neg, missing-child neg)",
+      "exit_code": 0,
+      "sha256": "a1d2697e8204937a630f6a32ab9b8be76e0bd3f6922cd139a33014fddae41f46",
+      "metrics": {
+        "positive_7_child_rc": 0,
+        "positive_sentinel_seen": true,
+        "verified_children": [
+          "bq25890",
+          "ina232_rs1",
+          "ina232_rs2",
+          "ina232_rs3",
+          "ina232_rs4",
+          "fusb302b",
+          "u24_nor"
+        ],
+        "load_elf_rc": 0,
+        "load_elf_sentinel_seen": true,
+        "load_elf_sha256": "c3f09d12cfefd2eb213072bdb77225972795db1aa38264618bda2f8e98ee3323",
+        "negative_broken_include_raw_cli_rc": 0,
+        "negative_broken_include_expected_diagnostic_seen": true,
+        "negative_broken_include_sentinel_seen": false,
+        "negative_broken_include_derived_gate_status": "PASS_EXPECTED_ABORT",
+        "negative_missing_child_raw_cli_rc": 0,
+        "negative_missing_child_expected_diagnostic_seen": true,
+        "negative_missing_child_sentinel_seen": false,
+        "negative_missing_child_derived_gate_status": "PASS_EXPECTED_ABORT",
+        "renode_cli_error_note": "Renode CLI returns raw exit 0 on include script errors; harness enforces rc==0 (rejecting timeout/crash/SSH errors), required diagnostic, and absent sentinel, and records derived_gate_status=PASS_EXPECTED_ABORT."
+      }
+    },
+    "veritysetup_parity": {
+      "passed": true,
+      "container_image": "cellphone-sw-builder:v0.1.0",
+      "container_image_id": "sha256:b098e6309d91f4f1ba0cc387d0a3048a0a064a60363596fa2b6c775972b0123c",
+      "container_image_locked": true,
+      "tool_version": "veritysetup 2.7.0 flags: UDEV BLKID KEYRING FIPS KERNEL_CAPI HW_OPAL",
+      "command_summary": "veritysetup format/verify/data-tamper/hash-tree-tamper parity across 1, 2, 128, 129, 16385 4 KiB blocks + exact 4 GiB boundary check",
+      "exit_code": 0,
+      "sha256": "db10c22cf2757cb54328d9b6fb3d03290cae3a68db61137dfab185283d6a9ca7",
+      "metrics": {
+        "fixtures": [
+          {
+            "blocks": 1,
+            "data_bytes": 4096,
+            "verity_bytes": 4096,
+            "levels_bottom_up": [],
+            "root_hash": "89c834e12a571eb592e7be85af941373987ad08f42e2d4ce9295768e1f3ad617",
+            "root_hash_match": true,
+            "exact_hash_tree_bytes_match": true,
+            "exact_appended_bytes_match": true,
+            "verify_py_rc": 0,
+            "verify_tamper_rc": 1,
+            "verify_tamper_diag": "Verification of root hash failed.",
+            "verify_hash_tree_tamper_region": "superblock_salt",
+            "verify_hash_tree_tamper_rc": 1,
+            "verify_hash_tree_tamper_diag": "Verification of root hash failed.",
+            "verity_sha256": "21abb080149eb11b5cff259e58872f588df647644515503407aae268b00a2824"
+          },
+          {
+            "blocks": 2,
+            "data_bytes": 8192,
+            "verity_bytes": 8192,
+            "levels_bottom_up": [
+              1
+            ],
+            "root_hash": "5176063a17703ca05ba4306488eed618010250d5ac51ea3daa3b84a9595c0424",
+            "root_hash_match": true,
+            "exact_hash_tree_bytes_match": true,
+            "exact_appended_bytes_match": true,
+            "verify_py_rc": 0,
+            "verify_tamper_rc": 2,
+            "verify_tamper_diag": "Verification failed at position 4096.",
+            "verify_hash_tree_tamper_region": "merkle_tree",
+            "verify_hash_tree_tamper_rc": 2,
+            "verify_hash_tree_tamper_diag": "Verification failed at position 0.",
+            "verity_sha256": "82099250f92a28ad3e7647523b95a704d98f032253ec892174477711ad76fbf9"
+          },
+          {
+            "blocks": 128,
+            "data_bytes": 524288,
+            "verity_bytes": 8192,
+            "levels_bottom_up": [
+              1
+            ],
+            "root_hash": "c8f081a335caa43c0c60fa20076e6034b18b99756c9e5555705554180c3be750",
+            "root_hash_match": true,
+            "exact_hash_tree_bytes_match": true,
+            "exact_appended_bytes_match": true,
+            "verify_py_rc": 0,
+            "verify_tamper_rc": 2,
+            "verify_tamper_diag": "Verification failed at position 520192.",
+            "verify_hash_tree_tamper_region": "merkle_tree",
+            "verify_hash_tree_tamper_rc": 2,
+            "verify_hash_tree_tamper_diag": "Verification failed at position 0.",
+            "verity_sha256": "3817b3e555950c4e3e98df45b114557d5766f201ddac3112bf2dd4054f90509b"
+          },
+          {
+            "blocks": 129,
+            "data_bytes": 528384,
+            "verity_bytes": 16384,
+            "levels_bottom_up": [
+              2,
+              1
+            ],
+            "root_hash": "a48d5f5c57aa91ed236b69bdc168bf7e43c02b9c06ffe37259a6e8a46c15a537",
+            "root_hash_match": true,
+            "exact_hash_tree_bytes_match": true,
+            "exact_appended_bytes_match": true,
+            "verify_py_rc": 0,
+            "verify_tamper_rc": 2,
+            "verify_tamper_diag": "Verification failed at position 524288.",
+            "verify_hash_tree_tamper_region": "merkle_tree",
+            "verify_hash_tree_tamper_rc": 2,
+            "verify_hash_tree_tamper_diag": "Verification failed at position 536576.",
+            "verity_sha256": "72311ac587cb9f5663a460d889fd677057c81f0d2e3a460b9d3f074aec79a661"
+          },
+          {
+            "blocks": 16385,
+            "data_bytes": 67112960,
+            "verity_bytes": 544768,
+            "levels_bottom_up": [
+              129,
+              2,
+              1
+            ],
+            "root_hash": "5dceb95e0e6f8cc54027deb063c0916021f5fb5a5a0f842a4c737859a5239798",
+            "root_hash_match": true,
+            "exact_hash_tree_bytes_match": true,
+            "exact_appended_bytes_match": true,
+            "verify_py_rc": 0,
+            "verify_tamper_rc": 2,
+            "verify_tamper_diag": "Verification failed at position 67108864.",
+            "verify_hash_tree_tamper_region": "merkle_tree",
+            "verify_hash_tree_tamper_rc": 2,
+            "verify_hash_tree_tamper_diag": "Verification failed at position 67121152.",
+            "verity_sha256": "8f06da2e09ca06a73a6f6c797774730e452f443a50b3f06022367bc7d6f8224e"
+          }
+        ],
+        "bound_check_4gib": {
+          "max_fitting_blocks": 1040382,
+          "accepts_1040382_blocks": true,
+          "rejects_1040383_blocks": true,
+          "rejects_1048576_blocks": true,
+          "analytic_levels": [
+            8128,
+            64,
+            1
+          ],
+          "analytic_superblock_blocks": 1,
+          "analytic_total_blocks_at_1040382": 1048576,
+          "analytic_sum_equals_4gib": true
+        }
+      }
+    },
+    "qemu_switch_root_fu029": {
+      "passed": true,
+      "container_image": "cellphone-sw-builder:v0.1.0",
+      "container_image_id": "sha256:b098e6309d91f4f1ba0cc387d0a3048a0a064a60363596fa2b6c775972b0123c",
+      "container_image_locked": true,
+      "tool_version": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20) + Alpine v3.21 netboot (6.12.115-0-virt) + minirootfs 3.21.3",
+      "command_summary": "qemu-system-aarch64 -M virt -cpu cortex-a57 -m 512M -net none (fixture-backed FU-029 switch_root + BusyBox stat + set -eu)",
+      "exit_code": 0,
+      "sha256": "9e24e2ae4db247fe7f05034b7b2d351a0c8b1e5cb0f174e58789476493fd0b97",
+      "metrics": {
+        "proof_classification": "fixture_backed_switch_root_proof",
+        "fixture_boundaries": {
+          "stubbed_commands": [
+            "veritysetup (stage1)",
+            "dmsetup (stage2)",
+            "i2ctransfer (stage2 canned response)"
+          ],
+          "synthetic_inputs": [
+            "tmpfs new root (not real dm-verity block device)",
+            "/tmp/fake_mountinfo",
+            "/tmp/fake_cmdline",
+            "/etc/openphone/verity-roots.env (populated test fixture; repo placeholder verified fail-closed separately)",
+            "/etc/openphone/fit-slot",
+            "mknod /dev/testblk (259:11) & /dev/mapper/openphone-root (253:0)"
+          ],
+          "deferred_to_m5_m6": [
+            "live kernel dm-verity mapper open (veritysetup open)",
+            "real OpenRC service handoff & production rootfs mount",
+            "hardware AP_EC_I2C ACK_BOOT_OK transaction to STM32U575 EC"
+          ]
+        },
+        "fixture_ack_result": "PASS_FIXTURE_ONLY",
+        "real_hardware_ack_verified": false,
+        "real_openrc_handoff_verified": false,
+        "kernel_source": "alpine-v3.21-netboot",
+        "kernel_release": "6.12.115-0-virt",
+        "vmlinuz_virt_sha256": "9e24e2ae4db247fe7f05034b7b2d351a0c8b1e5cb0f174e58789476493fd0b97",
+        "vmlinuz_upstream_sha256_available": false,
+        "vmlinuz_upstream_sha256_note": "Upstream v3.21/releases/aarch64/netboot/vmlinuz-virt.sha256 returned HTTP 404; measured SHA-256 recorded instead.",
+        "minirootfs_release": "3.21.3",
+        "minirootfs_sha256": "ead8a4b37867bd19e7417dd078748e2312c0aea364403d96758d63ea8ff261ea",
+        "minirootfs_official_sha256_verified": true,
+        "guest_kernel": "Linux (none) 6.12.115-0-virt #1-Alpine SMP PREEMPT_DYNAMIC 2026-11-01 15:08:12 aarch64 Linux",
+        "guest_busybox": "BusyBox v1.37.0 (2025-01-17 18:12:01 UTC) multi-call binary.",
+        "stat_blkdev_hex_to_dec": "103:b -> 259:11",
+        "stat_mapper_hex_to_dec": "fd:0 -> 253:0",
+        "hook_sourced_under_set_eu_ok": true,
+        "placeholder_verity_roots_fail_closed": true,
+        "stage1_veritysetup_invoked": "open --panic-on-corruption --hash-offset=524288 /dev/testblk openphone-root /dev/testblk 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "verified_root_env_survived_switch_root": true,
+        "boot_ack_failclosed_without_dmsetup": true,
+        "dmsetup_negative_error_line": "! dmsetup not found; refusing ACK_BOOT_OK (fail closed)",
+        "boot_ack_fixture_check_and_send_ok": true
+      }
+    },
+    "qemu_baremetal_ab": {
+      "passed": true,
+      "container_image": "cellphone-solvers:v0.1.0",
+      "container_image_id": "sha256:48c2c21ff336f7d154eaa2895c521b1adfc89bccae6e0ff4b9081f843c30697d",
+      "container_image_locked": true,
+      "tool_version": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)",
+      "command_summary": "python3 -O software/ab-image/qemu/run_qemu_ab_proof.py --remote",
+      "exit_code": 0,
+      "sha256": "39d7938b1273304f25a797c1336fe9cae3ccca71176d3ed2af461565943f49a7",
+      "metrics": {
+        "scenarios_passed": 6,
+        "scenarios_total": 6,
+        "scenario_names": [
+          "both_slots_bad_halt",
+          "corrupt_slot_b_rollback_a",
+          "exhausted_slot_b_rollback_a",
+          "invalid_active_slot_9",
+          "ota_slot_b",
+          "slot_a_healthy"
+        ]
+      }
+    }
+  }
+}

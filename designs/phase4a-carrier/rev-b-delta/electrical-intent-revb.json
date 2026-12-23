@@ -1,7 +1,7 @@
 {
   "schema_version": "0.1.0",
   "board_id": "openphone-v1-phase4a-carrier-revb",
-  "source_sha256": "e99ef151f88120019139ed86ec1d626dbe2f24de621242b41d81543245b5729f",
+  "source_sha256": "342d137e36ee84ee280f41f218330239145336134025ef84a3d60bf6986bb8d6",
   "instances": [
     {
       "hierarchical_id": "ap.core.U1",
@@ -37,11 +37,10 @@
       "hierarchical_id": "radio.baseband.U4",
       "refdes": "U4",
       "uuid": "4a100000-0000-5000-8000-000000000004",
-      "mpn": "EG25GGB-MINIPCIE",
+      "mpn": "RM520N-GL",
       "trust_domain": "dom_baseband",
-      "power_mw_sustained": 380.0,
-      "power_mw_burst": 3960.0,
-      "truth_sha256": "a4e18df4a7e73a9ba4a8dd091c1e77ec4d339bf064be24296b20cf1d9ae89de4"
+      "power_mw_sustained": 1500.0,
+      "power_mw_burst": 10000.0
     },
     {
       "hierarchical_id": "power.pmic.U5",
@@ -84,14 +83,13 @@
       "truth_sha256": "2276fe0f408f68383e0f11466461ddbc4fce5834b1a9ac99dbdcf231eb05d1ad"
     },
     {
-      "hierarchical_id": "power.bb_buck.U9",
+      "hierarchical_id": "power.bb_sw.U9",
       "refdes": "U9",
       "uuid": "4a100000-0000-5000-8000-000000000009",
-      "mpn": "TPS62A06DRLR",
+      "mpn": "TPS552892RYQR",
       "trust_domain": "dom_ec",
-      "power_mw_sustained": 90.0,
-      "power_mw_burst": 540.0,
-      "truth_sha256": "a96ae8f47be97bdcf5c3044126d543d9a4543f6af2a0aac74f361875b6b9f384"
+      "power_mw_sustained": 120.0,
+      "power_mw_burst": 1350.0
     },
     {
       "hierarchical_id": "radio.bb_usb_iso.U10",
@@ -237,11 +235,10 @@
       "hierarchical_id": "memory.boot_nor.U24",
       "refdes": "U24",
       "uuid": "4a100000-0000-5000-8000-000000000024",
-      "mpn": "W25Q256JWEIQ",
+      "mpn": "W25Q256JWEIM",
       "trust_domain": "dom_rot",
       "power_mw_sustained": 5.0,
-      "power_mw_burst": 35.0,
-      "truth_sha256": "f9c2493524a1d18b79156fcfbd3bdebc7ad745a6f83d1dec3beca4f6e985a1ab"
+      "power_mw_burst": 35.0
     },
     {
       "hierarchical_id": "radio.wifi_bt.U25",
@@ -592,11 +589,10 @@
       "hierarchical_id": "security.bb_ri_gate.U46",
       "refdes": "U46",
       "uuid": "4a100000-0000-5000-8000-000000000061",
-      "mpn": "SN74LVC1G08DBVR",
+      "mpn": "SN74LVC1G32DBVR",
       "trust_domain": "dom_ec",
       "power_mw_sustained": 0.1,
-      "power_mw_burst": 1.5,
-      "truth_sha256": "e068d2c735bb52bf6940495e44affc3278f89ac149e11fab2ff233dd8e96cfe6"
+      "power_mw_burst": 1.5
     },
     {
       "hierarchical_id": "audio.mclk_osc.Y3",
@@ -615,6 +611,107 @@
       "trust_domain": "dom_io",
       "power_mw_sustained": 0.0,
       "power_mw_burst": 0.0
+    },
+    {
+      "hierarchical_id": "security.usb3_iso.U47",
+      "refdes": "U47",
+      "uuid": "4a100000-0000-5000-8000-000000000064",
+      "mpn": "TMUXHS4212IRKSR",
+      "trust_domain": "dom_ec",
+      "power_mw_sustained": 0.6,
+      "power_mw_burst": 1.0
+    },
+    {
+      "hierarchical_id": "power.sw_bb1v8.U48",
+      "refdes": "U48",
+      "uuid": "4a100000-0000-5000-8000-000000000065",
+      "mpn": "TPS22918DBVR",
+      "trust_domain": "dom_ec",
+      "power_mw_sustained": 0.5,
+      "power_mw_burst": 4.0,
+      "truth_sha256": "970e3bf3a97bfc391b95c17a68169a870f63a9855c1910ca09e435481d1a5e5f"
+    },
+    {
+      "hierarchical_id": "security.bb_pg_gate.U49",
+      "refdes": "U49",
+      "uuid": "4a100000-0000-5000-8000-000000000066",
+      "mpn": "SN74LVC1G97DBVR",
+      "trust_domain": "dom_ec",
+      "power_mw_sustained": 0.1,
+      "power_mw_burst": 1.5
+    },
+    {
+      "hierarchical_id": "security.bb_pg_inv.U50",
+      "refdes": "U50",
+      "uuid": "4a100000-0000-5000-8000-000000000067",
+      "mpn": "SN74LVC1G98DBVR",
+      "trust_domain": "dom_ec",
+      "power_mw_sustained": 0.1,
+      "power_mw_burst": 1.5
+    },
+    {
+      "hierarchical_id": "power.usb3_ldo_0v85.U51",
+      "refdes": "U51",
+      "uuid": "4a100000-0000-5000-8000-000000000068",
+      "mpn": "TPS7A5201RPSR",
+      "trust_domain": "dom_ap",
+      "power_mw_sustained": 45.0,
+      "power_mw_burst": 160.0
+    },
+    {
+      "hierarchical_id": "security.bb_pwr_off_buf.U52",
+      "refdes": "U52",
+      "uuid": "4a100000-0000-5000-8000-000000000069",
+      "mpn": "SN74LVC1G97DBVR",
+      "trust_domain": "dom_ec",
+      "power_mw_sustained": 0.1,
+      "power_mw_burst": 1.5
+    },
+    {
+      "hierarchical_id": "security.rst_latch.U53",
+      "refdes": "U53",
+      "uuid": "4a100000-0000-5000-8000-000000000070",
+      "mpn": "SN74LVC1G74DCUR",
+      "trust_domain": "dom_ec",
+      "power_mw_sustained": 0.1,
+      "power_mw_burst": 1.5
+    },
+    {
+      "hierarchical_id": "security.bb_tpr_sup.U54",
+      "refdes": "U54",
+      "uuid": "4a100000-0000-5000-8000-000000000071",
+      "mpn": "TPS3808G15DBVR",
+      "trust_domain": "dom_ec",
+      "power_mw_sustained": 0.01,
+      "power_mw_burst": 0.05
+    },
+    {
+      "hierarchical_id": "security.fspi_trap_or.U55",
+      "refdes": "U55",
+      "uuid": "4a100000-0000-5000-8000-000000000072",
+      "mpn": "SN74LVC1G32DBVR",
+      "trust_domain": "dom_ec",
+      "power_mw_sustained": 0.1,
+      "power_mw_burst": 1.5
+    },
+    {
+      "hierarchical_id": "security.rst_clr_and.U56",
+      "refdes": "U56",
+      "uuid": "4a100000-0000-5000-8000-000000000073",
+      "mpn": "SN74LVC1G08DBVR",
+      "trust_domain": "dom_ec",
+      "power_mw_sustained": 0.1,
+      "power_mw_burst": 1.5,
+      "truth_sha256": "e068d2c735bb52bf6940495e44affc3278f89ac149e11fab2ff233dd8e96cfe6"
+    },
+    {
+      "hierarchical_id": "power.usb3_clamp.D6",
+      "refdes": "D6",
+      "uuid": "4a100000-0000-5000-8000-000000000074",
+      "mpn": "SCHOTTKY_CLAMP_TBD_M2_QUAL",
+      "trust_domain": "dom_ap",
+      "power_mw_sustained": 0.0,
+      "power_mw_burst": 0.0
     }
   ],
   "power_rails": [
@@ -624,8 +721,8 @@
       "v_nom_v": 3.85,
       "v_tol_pct": 15.0,
       "i_rated_ma": 10000.0,
-      "load_ma_steady": 1500.0,
-      "load_ma_burst": 4800.0,
+      "load_ma_steady": 1800.0,
+      "load_ma_burst": 7350.0,
       "max_ir_drop_pct": 2.0,
       "sinks": [
         "power.charger.U6"
@@ -636,14 +733,14 @@
       "source_ref": "power.charger.U6",
       "v_nom_v": 3.9,
       "v_tol_pct": 15.5,
-      "i_rated_ma": 6000.0,
-      "load_ma_steady": 1550.0,
-      "load_ma_burst": 4800.0,
+      "i_rated_ma": 9000.0,
+      "load_ma_steady": 1800.0,
+      "load_ma_burst": 7200.0,
       "max_ir_drop_pct": 3.0,
       "switching_freq_mhz": 1.5,
       "sinks": [
         "power.pmic.U5",
-        "power.bb_buck.U9",
+        "power.bb_sw.U9",
         "power.wifi_buckboost.U29"
       ]
     },
@@ -653,8 +750,8 @@
       "v_nom_v": 1.8,
       "v_tol_pct": 3.0,
       "i_rated_ma": 1500.0,
-      "load_ma_steady": 245.0,
-      "load_ma_burst": 595.0,
+      "load_ma_steady": 298.0,
+      "load_ma_burst": 772.0,
       "max_ir_drop_pct": 2.0,
       "switching_freq_mhz": 2.3,
       "sinks": [
@@ -687,7 +784,16 @@
         "audio.bb_pcm_iso.U44",
         "audio.pcm_mux.U45",
         "security.bb_ri_gate.U46",
-        "audio.mclk_osc.Y3"
+        "audio.mclk_osc.Y3",
+        "security.usb3_iso.U47",
+        "power.sw_bb1v8.U48",
+        "security.bb_pg_gate.U49",
+        "security.bb_pg_inv.U50",
+        "security.rst_latch.U53",
+        "power.usb3_ldo_0v85.U51",
+        "security.bb_tpr_sup.U54",
+        "security.fspi_trap_or.U55",
+        "security.rst_clr_and.U56"
       ]
     },
     {
@@ -776,18 +882,18 @@
       ]
     },
     {
-      "rail_id": "VCC_3V3_BB",
-      "source_ref": "power.bb_buck.U9",
-      "v_nom_v": 3.3,
+      "rail_id": "VCC_BB_3V7",
+      "source_ref": "power.bb_sw.U9",
+      "v_nom_v": 3.79,
       "v_tol_pct": 5.0,
-      "i_rated_ma": 6000.0,
-      "load_ma_steady": 220.0,
-      "load_ma_burst": 1200.0,
+      "i_rated_ma": 5000.0,
+      "load_ma_steady": 450.0,
+      "load_ma_burst": 4000.0,
       "max_ir_drop_pct": 3.0,
-      "switching_freq_mhz": 2.2,
       "sinks": [
         "radio.baseband.U4"
-      ]
+      ],
+      "switching_freq_mhz": 0.4
     },
     {
       "rail_id": "VDD_WIFI_VBAT_3V7",
@@ -912,6 +1018,46 @@
         "radio.gnss.U26",
         "radio.gnss_iso.U32"
       ]
+    },
+    {
+      "rail_id": "VDD_BB_1V8_SW",
+      "source_ref": "power.sw_bb1v8.U48",
+      "v_nom_v": 1.8,
+      "v_tol_pct": 5.0,
+      "i_rated_ma": 300.0,
+      "load_ma_steady": 2.0,
+      "load_ma_burst": 20.0,
+      "max_ir_drop_pct": 2.0,
+      "sinks": [
+        "radio.baseband.U4",
+        "security.bb_pwr_off_buf.U52"
+      ]
+    },
+    {
+      "rail_id": "VDD_USB3_PHY_1V8",
+      "source_ref": "power.pmic.U5",
+      "v_nom_v": 1.8,
+      "v_tol_pct": 3.0,
+      "i_rated_ma": 300.0,
+      "load_ma_steady": 30.0,
+      "load_ma_burst": 80.0,
+      "max_ir_drop_pct": 2.0,
+      "sinks": [
+        "ap.core.U1"
+      ]
+    },
+    {
+      "rail_id": "VDD_USB3_PHY_0V85",
+      "source_ref": "power.usb3_ldo_0v85.U51",
+      "v_nom_v": 0.85,
+      "v_tol_pct": 2.0,
+      "i_rated_ma": 2000.0,
+      "load_ma_steady": 50.3,
+      "load_ma_burst": 155.3,
+      "max_ir_drop_pct": 0.45,
+      "sinks": [
+        "ap.core.U1"
+      ]
     }
   ],
   "sequencing_edges": [
@@ -971,7 +1117,7 @@
     },
     {
       "from_rail": "VSYS_NVDC",
-      "to_rail": "VCC_3V3_BB",
+      "to_rail": "VCC_BB_3V7",
       "mechanism": "rc_delay",
       "delay_ms": 2.0
     },
@@ -1016,6 +1162,30 @@
       "to_rail": "VDD_GNSS_3V3",
       "mechanism": "rc_delay",
       "delay_ms": 1.0
+    },
+    {
+      "from_rail": "1V8_AON",
+      "to_rail": "VDD_BB_1V8_SW",
+      "mechanism": "rc_delay",
+      "delay_ms": 1.0
+    },
+    {
+      "from_rail": "VCC_BB_3V7",
+      "to_rail": "VDD_BB_1V8_SW",
+      "mechanism": "pgood",
+      "delay_ms": 1.0
+    },
+    {
+      "from_rail": "1V8_AON",
+      "to_rail": "VDD_USB3_PHY_1V8",
+      "mechanism": "pmic_internal",
+      "delay_ms": 1.92
+    },
+    {
+      "from_rail": "1V8_AON",
+      "to_rail": "VDD_USB3_PHY_0V85",
+      "mechanism": "rc_delay",
+      "delay_ms": 0.65
     }
   ],
   "battery_protection": {
@@ -1138,6 +1308,23 @@
         {
           "net_p": "USBC_RX_P",
           "net_n": "USBC_RX_N"
+        }
+      ]
+    },
+    {
+      "bus_id": "bb_usb3",
+      "protocol": "usb3",
+      "z0_ohm": 90.0,
+      "max_skew_ps": 5.0,
+      "max_uncoupled_mm": 1.0,
+      "diff_pairs": [
+        {
+          "net_p": "BB_USB3_TX_P",
+          "net_n": "BB_USB3_TX_N"
+        },
+        {
+          "net_p": "BB_USB3_RX_P",
+          "net_n": "BB_USB3_RX_N"
         }
       ]
     }
@@ -1450,6 +1637,15 @@
       "dma_capable": false,
       "iommu_gated": false,
       "layer_class": "buried_shielded"
+    },
+    {
+      "link_id": "link_ap_baseband_usb3",
+      "from_domain": "dom_ap",
+      "to_domain": "dom_baseband",
+      "bus_type": "usb3",
+      "dma_capable": false,
+      "iommu_gated": false,
+      "layer_class": "inner"
     }
   ],
   "kill_switches": [
@@ -1457,7 +1653,8 @@
       "switch_id": "kill_sw_cell",
       "domain": "cellular",
       "cut_rails": [
-        "VCC_3V3_BB"
+        "VCC_BB_3V7",
+        "VDD_BB_1V8_SW"
       ],
       "isolated_signals": [
         "BB_USB_DP",
@@ -1466,7 +1663,14 @@
         "BB_PCM_SYNC",
         "BB_PCM_DIN",
         "BB_PCM_DOUT",
-        "BB_RI_WAKE"
+        "BB_RI_WAKE",
+        "BB_USB3_TX_P",
+        "BB_USB3_TX_N",
+        "BB_USB3_RX_P",
+        "BB_USB3_RX_N",
+        "BB_FULL_CARD_PWR_OFF_N",
+        "BB_W_DISABLE1_N",
+        "BB_RESET_N"
       ],
       "unisolated_signals": [],
       "ec_telemetry_readonly": true
@@ -2525,6 +2729,314 @@
       "peer_io_v": 1.8,
       "mux_mode": "PCM_1V8",
       "bus_id": "bb_pcm_i2s"
+    },
+    {
+      "pad_id": "EC_PC4_AP_RESET_SENSE",
+      "peripheral": "ap.core.U1",
+      "signal": "AP_NPOR",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "EXTI4_IN"
+    },
+    {
+      "pad_id": "AP_C42_USB30_SSRXN",
+      "peripheral": "security.usb3_iso.U47",
+      "signal": "A0n",
+      "bank_rail": "VDD_USB3_PHY_1V8",
+      "peer_io_v": 1.8,
+      "mux_mode": "USB30_HOST2",
+      "bus_id": "ap_usb3_host2"
+    },
+    {
+      "pad_id": "AP_D42_USB30_SSRXP",
+      "peripheral": "security.usb3_iso.U47",
+      "signal": "A0p",
+      "bank_rail": "VDD_USB3_PHY_1V8",
+      "peer_io_v": 1.8,
+      "mux_mode": "USB30_HOST2",
+      "bus_id": "ap_usb3_host2"
+    },
+    {
+      "pad_id": "AP_D41_USB30_SSTXN",
+      "peripheral": "security.usb3_iso.U47",
+      "signal": "A1n",
+      "bank_rail": "VDD_USB3_PHY_1V8",
+      "peer_io_v": 1.8,
+      "mux_mode": "USB30_HOST2",
+      "bus_id": "ap_usb3_host2"
+    },
+    {
+      "pad_id": "AP_E41_USB30_SSTXP",
+      "peripheral": "security.usb3_iso.U47",
+      "signal": "A1p",
+      "bank_rail": "VDD_USB3_PHY_1V8",
+      "peer_io_v": 1.8,
+      "mux_mode": "USB30_HOST2",
+      "bus_id": "ap_usb3_host2"
+    },
+    {
+      "pad_id": "SW1_BB_USB3_ISO_OEN",
+      "peripheral": "security.usb3_iso.U47",
+      "signal": "OEn",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_PP"
+    },
+    {
+      "pad_id": "U47_B0N_BB_USB3_RX_N",
+      "peripheral": "radio.baseband.U4",
+      "signal": "USB_SS_TX_M",
+      "bank_rail": "VDD_USB3_PHY_1V8",
+      "peer_io_v": 1.8,
+      "mux_mode": "USB3_SS_CML",
+      "bus_id": "bb_usb3_host2"
+    },
+    {
+      "pad_id": "U47_B0P_BB_USB3_RX_P",
+      "peripheral": "radio.baseband.U4",
+      "signal": "USB_SS_TX_P",
+      "bank_rail": "VDD_USB3_PHY_1V8",
+      "peer_io_v": 1.8,
+      "mux_mode": "USB3_SS_CML",
+      "bus_id": "bb_usb3_host2"
+    },
+    {
+      "pad_id": "U47_B1N_BB_USB3_TX_N",
+      "peripheral": "radio.baseband.U4",
+      "signal": "USB_SS_RX_M",
+      "bank_rail": "VDD_USB3_PHY_1V8",
+      "peer_io_v": 1.8,
+      "mux_mode": "USB3_SS_CML",
+      "bus_id": "bb_usb3_host2"
+    },
+    {
+      "pad_id": "U47_B1P_BB_USB3_TX_P",
+      "peripheral": "radio.baseband.U4",
+      "signal": "USB_SS_RX_P",
+      "bank_rail": "VDD_USB3_PHY_1V8",
+      "peer_io_v": 1.8,
+      "mux_mode": "USB3_SS_CML",
+      "bus_id": "bb_usb3_host2"
+    },
+    {
+      "pad_id": "AP_AW6_USB20_HOST0_DP",
+      "peripheral": "radio.bb_usb_iso.U10",
+      "signal": "D+",
+      "bank_rail": "VDD_3V3_IO",
+      "peer_io_v": 3.3,
+      "mux_mode": "USB20_HOST0",
+      "bus_id": "ap_usb2_host0"
+    },
+    {
+      "pad_id": "AP_AV6_USB20_HOST0_DM",
+      "peripheral": "radio.bb_usb_iso.U10",
+      "signal": "D-",
+      "bank_rail": "VDD_3V3_IO",
+      "peer_io_v": 3.3,
+      "mux_mode": "USB20_HOST0",
+      "bus_id": "ap_usb2_host0"
+    },
+    {
+      "pad_id": "SW1_BB_USB2_ISO_OEN",
+      "peripheral": "radio.bb_usb_iso.U10",
+      "signal": "OE",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_PP"
+    },
+    {
+      "pad_id": "U10_1DP_BB_USB_DP",
+      "peripheral": "radio.baseband.U4",
+      "signal": "USB_DP",
+      "bank_rail": "VDD_3V3_IO",
+      "peer_io_v": 3.3,
+      "mux_mode": "USB2_PHY",
+      "bus_id": "bb_usb2_host0"
+    },
+    {
+      "pad_id": "U10_1DN_BB_USB_DM",
+      "peripheral": "radio.baseband.U4",
+      "signal": "USB_DM",
+      "bank_rail": "VDD_3V3_IO",
+      "peer_io_v": 3.3,
+      "mux_mode": "USB2_PHY",
+      "bus_id": "bb_usb2_host0"
+    },
+    {
+      "pad_id": "EC_PC2_U24_WP_N",
+      "peripheral": "memory.boot_nor.U24",
+      "signal": "WP_N_IO2",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_PP"
+    },
+    {
+      "pad_id": "EC_PB15_BB_FULL_CARD_PWR_OFF_N",
+      "peripheral": "security.bb_pwr_off_buf.U52",
+      "signal": "A",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_PP"
+    },
+    {
+      "pad_id": "EC_PB10_BB_W_DISABLE1_N",
+      "peripheral": "radio.baseband.U4",
+      "signal": "W_DISABLE1_N",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_OD_NFET"
+    },
+    {
+      "pad_id": "EC_PA1_BB_RESET_N",
+      "peripheral": "radio.baseband.U4",
+      "signal": "RESET_N",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_OD_NFET"
+    },
+    {
+      "pad_id": "SW1_U49_A_KILL_SW_CELL",
+      "peripheral": "security.bb_pg_gate.U49",
+      "signal": "A",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_IN"
+    },
+    {
+      "pad_id": "U9_PG_U49_C_BB_PGOOD",
+      "peripheral": "security.bb_pg_gate.U49",
+      "signal": "C",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_IN"
+    },
+    {
+      "pad_id": "U49_Y_BB_PWR_GOOD_SW_U48_ON",
+      "peripheral": "power.sw_bb1v8.U48",
+      "signal": "ON",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_PP"
+    },
+    {
+      "pad_id": "U49_Y_U50_A_BB_PWR_GOOD_SW",
+      "peripheral": "security.bb_pg_inv.U50",
+      "signal": "A",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_IN"
+    },
+    {
+      "pad_id": "U50_Y_U46_B_BB_PWR_INACTIVE_H",
+      "peripheral": "security.bb_ri_gate.U46",
+      "signal": "B",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_PP"
+    },
+    {
+      "pad_id": "EC_PA11_BB_PWR_GOOD_SW",
+      "peripheral": "security.bb_pg_gate.U49",
+      "signal": "Y",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "EXTI11_IN"
+    },
+    {
+      "pad_id": "U52_Y_BB_FULL_CARD_PWR_OFF_N",
+      "peripheral": "radio.baseband.U4",
+      "signal": "FULL_CARD_POWER_OFF_N",
+      "bank_rail": "VDD_BB_1V8_SW",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_PP"
+    },
+    {
+      "pad_id": "EC_PB9_AP_RST_LATCH_CLK",
+      "peripheral": "security.rst_latch.U53",
+      "signal": "CLK",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_PP"
+    },
+    {
+      "pad_id": "U53_Q_U18_A_PMIC_RST_LATCHED",
+      "peripheral": "security.rst_gate.U18",
+      "signal": "A",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_PP"
+    },
+    {
+      "pad_id": "VDD_BB_1V8_SW_U54_SENSE",
+      "peripheral": "security.bb_tpr_sup.U54",
+      "signal": "SENSE",
+      "bank_rail": "VDD_BB_1V8_SW",
+      "peer_io_v": 1.8,
+      "mux_mode": "ANALOG_SENSE"
+    },
+    {
+      "pad_id": "U49_Y_U54_MR_N_BB_PWR_GOOD_SW",
+      "peripheral": "security.bb_tpr_sup.U54",
+      "signal": "MR_N",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_IN"
+    },
+    {
+      "pad_id": "U54_RESET_N_U52_C_BB_TPR_ELAPSED_H",
+      "peripheral": "security.bb_pwr_off_buf.U52",
+      "signal": "C",
+      "bank_rail": "VDD_BB_1V8_SW",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_IN"
+    },
+    {
+      "pad_id": "U54_RESET_N_U50_C_BB_TPR_ELAPSED_H",
+      "peripheral": "security.bb_pg_inv.U50",
+      "signal": "C",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_IN"
+    },
+    {
+      "pad_id": "EC_PB3_U55_A_NOR_MUX_SEL",
+      "peripheral": "security.fspi_trap_or.U55",
+      "signal": "A",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_IN"
+    },
+    {
+      "pad_id": "U1_AU34_U55_B_FSPI_CS0N_M2",
+      "peripheral": "security.fspi_trap_or.U55",
+      "signal": "B",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_IN"
+    },
+    {
+      "pad_id": "PMIC_RESETB_U56_A",
+      "peripheral": "security.rst_clr_and.U56",
+      "signal": "A",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_IN"
+    },
+    {
+      "pad_id": "U55_Y_U56_B_FSPI_TRAP_CLR_N",
+      "peripheral": "security.rst_clr_and.U56",
+      "signal": "B",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_IN"
+    },
+    {
+      "pad_id": "U56_Y_U53_CLR_N_AP_RST_LATCH_CLR_N",
+      "peripheral": "security.rst_latch.U53",
+      "signal": "CLR_N",
+      "bank_rail": "1V8_AON",
+      "peer_io_v": 1.8,
+      "mux_mode": "GPIO_IN"
     }
   ]
 }

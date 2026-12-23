@@ -1,0 +1,39 @@
+{
+  "schema_version": "0.1.0",
+  "image_tag": "cellphone-sw-builder:v0.1.0",
+  "image_id_sha256": "sha256:b098e6309d91f4f1ba0cc387d0a3048a0a064a60363596fa2b6c775972b0123c",
+  "size_bytes": 5322440374,
+  "base_image": "ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",
+  "host_env": "CG_SW_BUILDER_HOST",
+  "fallback_host_env": "CG_SOLVER_HOST",
+  "arch": "x86_64",
+  "built_at_utc": "2026-12-22T22:14:14Z",
+  "execution_mode": "ephemeral_ssh_docker_rm",
+  "auto_update": false,
+  "web_ui": false,
+  "zephyr_modules": [
+    "cmsis@512cc7e895e8491696b61f7ba8066b4a182569b8",
+    "cmsis_6@06d952b6713a2ca41c9224a62075e4059402a151",
+    "hal_stm32@1e753266ddfb4b07a8a0b1ec566e9637ea45d5ef"
+  ],
+  "sdk_tarballs_sha256": {
+    "zephyr-sdk-0.17.0_linux-x86_64_minimal.tar.xz": "0514d2c684dfb5f6327374bfed0b3dcf727ff1500195d26b3730f98252fed095",
+    "toolchain_linux-x86_64_arm-zephyr-eabi.tar.xz": "c3992a788a0896ecc87f7fb3a3be3f234ec0509220bd4e9dbd99b22edd55e97f"
+  },
+  "tools": {
+    "zephyr": "4.2.0",
+    "zephyr-sdk": "0.17.0",
+    "west": "1.5.0",
+    "arm-zephyr-eabi-gcc": "12.2.0 (Zephyr SDK 0.17.0)",
+    "veritysetup": "2.7.0",
+    "cryptsetup": "2.7.0",
+    "mkimage": "2025.10 (u-boot-tools; fit_check_sign not packaged in Ubuntu 24.04)",
+    "dtc": "1.7.0",
+    "aarch64-linux-gnu-gcc": "13.3.0 (Ubuntu 13.3.0-6ubuntu2~24.04.2)",
+    "qemu-system-aarch64": "8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)",
+    "alsaucm": "1.2.9",
+    "pytest": "7.4.4",
+    "gtk4": "4.14.5 (PyGObject under xvfb-run)",
+    "libadwaita": "1.5.0 (PyGObject under xvfb-run)"
+  }
+}
