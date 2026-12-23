@@ -6,7 +6,7 @@
 	model = "OpenPhone v1 (openphone-v1-phase4a-carrier-revb)";
 	compatible = "openphone,openphone-v1-phase4a-carrier-revb";
 	openphone,board-id = "openphone-v1-phase4a-carrier-revb";
-	openphone,source-sha256 = "963a3852ca4bd2d8f1a08dc0fd9a5c8fb18a439773d4a231a44f663665d029db";
+	openphone,source-sha256 = "2404f37488262860970a5da859828b45ff788ad5541a4c5ae67c84036684fed5";
 
 	regulators {
 		compatible = "openphone,regulators";
@@ -745,7 +745,7 @@
 		security-bb_pg_gate-u49@9 {
 			reg = <0x9>;
 			openphone,peripheral = "security.bb_pg_gate.U49";
-			openphone,signals = "A", "B", "Y";
+			openphone,signals = "A", "C", "Y";
 			openphone,mux-modes = "EXTI11_IN", "GPIO_IN";
 			openphone,bank-rails = "1V8_AON";
 		};
@@ -753,7 +753,7 @@
 		security-bb_pg_inv-u50@a {
 			reg = <0xa>;
 			openphone,peripheral = "security.bb_pg_inv.U50";
-			openphone,signals = "A", "B";
+			openphone,signals = "A", "C";
 			openphone,mux-modes = "GPIO_IN";
 			openphone,bank-rails = "1V8_AON";
 		};
@@ -761,7 +761,7 @@
 		security-bb_pwr_off_buf-u52@b {
 			reg = <0xb>;
 			openphone,peripheral = "security.bb_pwr_off_buf.U52";
-			openphone,signals = "A", "B";
+			openphone,signals = "A", "C";
 			openphone,mux-modes = "GPIO_IN", "GPIO_PP";
 			openphone,bank-rails = "1V8_AON", "VDD_BB_1V8_SW";
 		};
@@ -777,9 +777,9 @@
 		security-bb_tpr_sup-u54@d {
 			reg = <0xd>;
 			openphone,peripheral = "security.bb_tpr_sup.U54";
-			openphone,signals = "SENSE";
-			openphone,mux-modes = "ANALOG_SENSE";
-			openphone,bank-rails = "VDD_BB_1V8_SW";
+			openphone,signals = "MR_N", "SENSE";
+			openphone,mux-modes = "ANALOG_SENSE", "GPIO_IN";
+			openphone,bank-rails = "1V8_AON", "VDD_BB_1V8_SW";
 		};
 
 		security-fspi_trap_or-u55@e {

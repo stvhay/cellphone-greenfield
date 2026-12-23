@@ -15,14 +15,14 @@
  *   U2 TROPIC01 TXU0304 BBM OEs (ext 10k PD):        PB1 (27 EC_OE), PB2 (28 AP_OE)
  *   U43 TMUX1574PWR NOR mux (physical levels):       PB3 (55 SEL: 0=A/EC SPI3 [reclaimed via 0x09], 1=B/AP FSPI_M2; feeds U55.A),
  *                                                    PB4 (56 EN_N: 1=Hi-Z isolated, 0=enabled)
- *   U24 W25Q256JWEIM hardware write-protect (10k PD): PC2 (10, LOW=WP locked; HIGH only in ec_nor_write_env_meta() while PB3=0 or 240 s recovery Updater Mode; output-only)
- *   AP_RESET_SENSE (post-U18 AP_NPOR, EXTI4):        PC4 (24, ext 10k PD; wakes EC after U55/U56/U53 <= 23 ns hardware latch)
+ *   U24 W25Q256JWEIM hardware write-protect (10k PD): PC2 (10, LOW=WP locked; HIGH only during boot-entry relock, ec_nor_write_env_meta() while PB3=0, or 240 s recovery Updater Mode [0x0A pulls PB0=0 before AP reset]; output-only)
+ *   AP_RESET_SENSE (post-U18 AP_NPOR, EXTI4):        PC4 (24, ext 10k PD; wakes EC after U55/U56/U53/U18 <= 34.5 ns hardware latch)
  *   U53 SN74LVC1G74DCUR latch clock (PMIC+FSPI trap): PB9 (62, ext 10k PD; output-only, never EXTI9)
  *   U45 TMUX1574 audio mux:                          PB5 (57 SEL, 10k PD->U1)
  *   Y3 12.288 MHz osc enable (ext 10k PD):           PB8 (61)
- *   SW1-isolated M.2 WAKE_ON_WAN# (WKUP5, active-L): PC5 (25, via U46 SN74LVC1G32DBVR OR gate: Y = WAKE# OR U50 SN74LVC1G00DBVR NAND)
- *   BB_PWR_GOOD_SW (U49 = SW1 AND U9.PG, EXTI11):    PA11 (44, clears PB15=0 & W_DISABLE1#=LOW on unexpected fall; restarts once VSYS >= 3.51 V)
- *   M.2 Key-B controls:                              PB15 (36 -> U52.A SN74LVC1G08DBVR AND U54 TPS3808G15 >= 180 ms hardware Tpr -> M.2 pin 6, 100k PD),
+ *   SW1-isolated M.2 WAKE_ON_WAN# (WKUP5, active-L): PC5 (25, via U46 SN74LVC1G32DBVR OR gate: Y = WAKE# OR U50 SN74LVC1G98DBVR Schmitt NAND [B=GND, A=U49.Y, C=U54.RESET_N])
+ *   BB_PWR_GOOD_SW (U49 SN74LVC1G97 = SW1 AND U9.PG): PA11 (44, EXTI11; clears PB15=0 & W_DISABLE1#=LOW on unexpected fall; single retry once VSYS >= 3.55 V; U49.Y also drives U54.MR_N pin 3)
+ *   M.2 Key-B controls:                              PB15 (36 -> U52.A SN74LVC1G97DBVR Schmitt AND [B=GND] with U54 TPS3808G15 >= 180 ms hardware Tpr [MR_N <- U49.Y] -> M.2 pin 6, 100k PD),
  *                                                    PB10 (29 OD NFET -> pin 8 W_DISABLE1#), PA1 (15 OD NFET -> pin 67 RESET#)
  *   Buttons / Kill switches:                         BTN_VOLUME_N (14/PA0), BTN_POWER_N (17/PA3),
  *                                                    KILL_SW_CELL..GNSS (37..41); PD2 (54) restored to spare GPIO in D12
@@ -34,10 +34,10 @@
         zephyr,shell-uart = &usart1;
     };
 
-    /* D6-R2 + D12: Board-level EC output control pins (physical GPIO_ACTIVE_HIGH so logical 1 == physical HIGH;
+    /* D6-R2 + D13: Board-level EC output control pins (physical GPIO_ACTIVE_HIGH so logical 1 == physical HIGH;
      * only PB12 EC_AP_INT_N remains active-LOW open-drain) plus two M4 hardware-monitor inputs (PA11 EXTI11, PC4 EXTI4).
-     * PB15 drives U52.A (SN74LVC1G08DBVR, VDD_BB_1V8_SW, Ioff) ANDed with U54.RESET_N (TPS3808G15DBVR, >= 180 ms hardware Tpr)
-     * so M.2 pin 6 stays 0 V through EC reset, SW1=OFF, U9 fault, and >= 180 ms Tpr even if EC is stalled with PB15=HIGH.
+     * PB15 drives U52.A (SN74LVC1G97DBVR Schmitt AND, B=GND, VDD_BB_1V8_SW, Ioff) ANDed with U54.RESET_N (TPS3808G15DBVR, >= 180 ms hardware Tpr, MR_N <- U49.Y)
+     * so M.2 pin 6 stays 0 V through EC reset, SW1=OFF, U9 fault, short PG glitches, and >= 180 ms Tpr even if EC is stalled with PB15=HIGH.
      * PB10 and PA1 drive inverting open-drain NFET gates (logical 1 -> gate HIGH -> M.2 pin LOW). */
     zephyr,user {
         /* EC Output Control Pins */
@@ -51,12 +51,12 @@
         osc-12m288-en-gpios = <&gpiob 8 GPIO_ACTIVE_HIGH>;                     /* pin 61, Y3 12.288 MHz EN */
         ap-int-n-gpios      = <&gpiob 12 (GPIO_OPEN_DRAIN | GPIO_ACTIVE_LOW)>; /* pin 33, EC_AP_INT_N */
         ec-ap-rst-latch-clk-gpios  = <&gpiob 9 GPIO_ACTIVE_HIGH>;              /* pin 62, U53 SN74LVC1G74 CLK, ext 10k PD */
-        bb-full-card-pwr-off-gpios = <&gpiob 15 GPIO_ACTIVE_HIGH>;             /* pin 36, U52.A (1G08 AND U54 >=180ms) -> M.2 pin 6 */
+        bb-full-card-pwr-off-gpios = <&gpiob 15 GPIO_ACTIVE_HIGH>;             /* pin 36, U52.A (1G97 AND U54 >=180ms, MR_N<-U49.Y) -> M.2 pin 6 */
         bb-w-disable1-drv-gpios    = <&gpiob 10 GPIO_ACTIVE_HIGH>;             /* pin 29, OD NFET gate -> M.2 pin 8 W_DISABLE1# */
         bb-reset-drv-gpios         = <&gpioa 1 GPIO_ACTIVE_HIGH>;              /* pin 15, OD NFET gate -> M.2 pin 67 RESET# */
 
         /* M4 Hardware-Monitor Inputs (EXTI11 & EXTI4; PD2 removed in D12) */
-        bb-pwr-good-sw-gpios       = <&gpioa 11 GPIO_ACTIVE_HIGH>;             /* pin 44, EXTI11 <- U49 (SW1 AND U9.PG) */
+        bb-pwr-good-sw-gpios       = <&gpioa 11 GPIO_ACTIVE_HIGH>;             /* pin 44, EXTI11 <- U49 1G97 (SW1 AND U9.PG) */
         ap-reset-sense-gpios       = <&gpioc 4 GPIO_ACTIVE_HIGH>;              /* pin 24, EXTI4 <- post-U18 AP_NPOR */
     };
 
