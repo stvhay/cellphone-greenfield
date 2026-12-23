@@ -1,7 +1,7 @@
 {
   "schema_version": "0.1.0",
   "board_id": "openphone-v1-phase4a-carrier-revb",
-  "source_sha256": "2404f37488262860970a5da859828b45ff788ad5541a4c5ae67c84036684fed5",
+  "source_sha256": "342d137e36ee84ee280f41f218330239145336134025ef84a3d60bf6986bb8d6",
   "instances": [
     {
       "hierarchical_id": "ap.core.U1",
@@ -708,7 +708,7 @@
       "hierarchical_id": "power.usb3_clamp.D6",
       "refdes": "D6",
       "uuid": "4a100000-0000-5000-8000-000000000074",
-      "mpn": "BAT54",
+      "mpn": "SCHOTTKY_CLAMP_TBD_M2_QUAL",
       "trust_domain": "dom_ap",
       "power_mw_sustained": 0.0,
       "power_mw_burst": 0.0

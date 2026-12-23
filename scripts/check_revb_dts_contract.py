@@ -921,6 +921,56 @@ def run_fw_eval_bundle(bundle: dict) -> tuple[int, dict]:
     return proc.returncode, payload
 
 
+def _verify_d6_clamp_contract(clamp_doc: dict, d6_inst: dict | None, label: str) -> None:
+    """Codex R5-2 + Opus P2 / D14: Strict D6 reverse-current clamp polarity & honest
+    qualification-gate validator (called for BOTH delta and silicon-bsdl-audit!)."""
+    require(
+        d6_inst is not None
+        and d6_inst.get("hierarchical_id") == "power.usb3_clamp.D6"
+        and d6_inst.get("refdes") == "D6",
+        f"Codex R5-2 ({label}): missing power.usb3_clamp.D6 instance in electrical-intent-revb.json",
+    )
+    inst_mpn = str(d6_inst.get("mpn", ""))
+    doc_mpn = str(clamp_doc.get("mpn", ""))
+    require(
+        "BAT54" not in inst_mpn.upper() and "BAT54" not in doc_mpn.upper(),
+        f"Codex R5-2 ({label}): generic BAT54 cannot certify U51 VOUT <= VIN + 0.30 V (320 mV @ 1 mA > 300 mV): inst={inst_mpn!r}, doc={doc_mpn!r}",
+    )
+    if "vf_max_v" in clamp_doc and clamp_doc["vf_max_v"] is not None:
+        vf_val = float(clamp_doc["vf_max_v"])
+        require(
+            vf_val <= 0.30 + 1e-9,
+            f"Codex R5-2 ({label}): D6 diode declaring vf_max_v={vf_val:.3f} V > 0.30 V cannot certify U51 VOUT <= VIN + 0.30 V",
+        )
+    qual = str(clamp_doc.get("qualification_status", ""))
+    require(
+        qual == "OPEN_M2_POWERDOWN_CLAMP_QUAL_AND_SPICE_GATE",
+        f"Codex R5-2 ({label}): D6 qualification_status must be OPEN_M2_POWERDOWN_CLAMP_QUAL_AND_SPICE_GATE (never CLOSED / unconditional <= 0.30 V guarantee), got {qual!r}",
+    )
+    require(
+        inst_mpn == "SCHOTTKY_CLAMP_TBD_M2_QUAL"
+        and doc_mpn == "SCHOTTKY_CLAMP_TBD_M2_QUAL"
+        and clamp_doc.get("refdes") == "D6"
+        and clamp_doc.get("hierarchical_id") == "power.usb3_clamp.D6",
+        f"Codex R5-2 ({label}): D6 must declare mpn=SCHOTTKY_CLAMP_TBD_M2_QUAL & refdes=D6: {clamp_doc}",
+    )
+    anode = str(clamp_doc.get("anode", ""))
+    cathode = str(clamp_doc.get("cathode", ""))
+    require(
+        ("J36" in anode or "VDD_USB3_PHY_0V85" in anode)
+        and "VDD_USB3_PHY_0V85" in anode
+        and "J36" in anode
+        and "1V8_AON" not in anode,
+        f"Codex R5-2 ({label}): D6 anode polarity invalid/swapped (must be VDD_USB3_PHY_0V85 / U1.J36, never 1V8_AON): anode={anode!r}, cathode={cathode!r}",
+    )
+    require(
+        "1V8_AON" in cathode
+        and "J36" not in cathode
+        and "VDD_USB3_PHY_0V85" not in cathode,
+        f"Codex R5-2 ({label}): D6 cathode polarity invalid/swapped (must be 1V8_AON, never J36/VDD_USB3_PHY_0V85): anode={anode!r}, cathode={cathode!r}",
+    )
+
+
 def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
     """M1 Round-4 Final Structural Closures (D12):
     - R3-1: U9 = TI TPS552892RYQR; pin 18 VCC cap > 4.7 uF (2x 10 uF); Q_UV_P=DMG2301L + 100k + Q_UV_N=DMN2058U;
@@ -1059,6 +1109,39 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
         and "FSPI" in str(reclaim_doc.get("linux_fspi_unbind_policy", "")),
         f"Codex R4-4 missing 3 U43 ownership windows or Linux FSPI unbind policy: {sorted(windows.keys())}",
     )
+    # Opus R5-1 / D14: Every ownership window MUST carry ap_internal_reset_disposition and au34_trap_armed;
+    # PB3=1 windows MUST have au34_trap_armed=False and ONLY PB3=0 window_3_runtime_userspace has True!
+    for wname in ("window_1_early_boot", "window_2_updater_grant", "window_3_runtime_userspace"):
+        wobj = windows.get(wname, {})
+        disp = str(wobj.get("ap_internal_reset_disposition", "")).strip()
+        require(
+            bool(disp),
+            f"Opus R5-1 violation: U43 ownership window `{wname}` missing ap_internal_reset_disposition",
+        )
+        require(
+            isinstance(wobj.get("au34_trap_armed"), bool),
+            f"Opus R5-1 violation: U43 ownership window `{wname}` missing boolean au34_trap_armed",
+        )
+        pb3_st = wobj.get("pb3_state")
+        if pb3_st == 1:
+            require(
+                wobj["au34_trap_armed"] is False,
+                f"Opus R5-1 violation: PB3=1 window `{wname}` MUST have au34_trap_armed=False (U55.Y=PB3 OR AU34=1)",
+            )
+        elif pb3_st == 0:
+            require(
+                wobj["au34_trap_armed"] is True,
+                f"Opus R5-1 violation: PB3=0 window `{wname}` MUST have au34_trap_armed=True",
+            )
+        else:
+            raise AssertionError(f"Unexpected pb3_state {pb3_st!r} on window `{wname}`")
+    require(
+        "0x0B" in str(windows["window_2_updater_grant"].get("ap_internal_reset_disposition", ""))
+        and "240 s" in str(windows["window_2_updater_grant"].get("ap_internal_reset_disposition", ""))
+        and "panic=-1" in str(windows["window_2_updater_grant"].get("ap_internal_reset_disposition", ""))
+        and "hw-tshut-mode = <1>" in str(windows["window_2_updater_grant"].get("ap_internal_reset_disposition", "")),
+        "Opus R5-1 violation: window_2_updater_grant ap_internal_reset_disposition missing 5-part updater safe reset policy",
+    )
     require(
         reclaim_doc.get("opcode_hex") == "0x09"
         and reclaim_doc.get("opcode_name") == "RELEASE_NOR_TO_EC"
@@ -1109,6 +1192,9 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
     calc_slot_s = round(56 * 2.0 + 14336 * (tpp_ms / 1000.0), 2)
     calc_env_s = round(4 * 2.0 + 1024 * (tpp_ms / 1000.0), 2)
     calc_tot_s = round(calc_slot_s + calc_env_s, 2)
+    safe_pol = upd.get("updater_safe_reset_policy", [])
+    safe_pol_blob = " ".join(str(x) for x in safe_pol) if isinstance(safe_pol, list) else ""
+    mgates = upd.get("milestone_gates", {})
     require(
         upd.get("mode_name") == "EC_ATTESTED_RECOVERY_UPDATER_MODE"
         and int(upd.get("updater_watchdog_s", 0)) >= 240
@@ -1125,6 +1211,28 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
         and "PC2=LOW" in str(upd.get("step_4_ec_relock_and_reverify", ""))
         and "readback" in str(upd.get("step_4_ec_relock_and_reverify", "")).lower(),
         f"EC-attested recovery Updater Mode missing, < 240 s WDT, wrong tPP=5ms math ({calc_tot_s}s), or missing PB0=0 pre-reset ordering: {upd}",
+    )
+    # Codex R5-1 / D14: 0x0A updater entry MUST run common boot_entry_recover_and_relock() before verifying boot_idb + recovery!
+    require(
+        upd.get("updater_entry_sr_recovery_required") is True
+        and upd.get("updater_entry_sr_recovery_failure_code") == "REFUSED_BOOT_ENTRY_SR_RECOVERY_FAILED"
+        and "boot_entry_recover_and_relock" in str(upd.get("step_2_ec_verify_and_grant", ""))
+        and "REFUSED_BOOT_ENTRY_SR_RECOVERY_FAILED" in str(upd.get("step_2_ec_verify_and_grant", ""))
+        and "boot_idb" in str(upd.get("step_2_ec_verify_and_grant", "")),
+        f"Codex R5-1 violation: 0x0A updater entry missing mandatory boot_entry_recover_and_relock() gate: {upd}",
+    )
+    # Opus R5-1 / D14: 5-part updater safe reset policy + M2/M4-M5/M6 gates
+    require(
+        isinstance(safe_pol, list)
+        and len(safe_pol) >= 5
+        and "RAM" in safe_pol_blob
+        and "eMMC" in safe_pol_blob
+        and "0x0B" in safe_pol_blob
+        and "panic=-1" in safe_pol_blob
+        and "watchdog" in safe_pol_blob.lower()
+        and "hw-tshut-mode = <1>" in safe_pol_blob
+        and {"M2", "M4_M5", "M6"}.issubset(mgates.keys()),
+        f"Opus R5-1 violation: updater_safe_reset_policy (5 parts) or M2/M4_M5/M6 milestone_gates incomplete: {upd}",
     )
     require(
         any(
@@ -1157,7 +1265,7 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
         f"ap_reset_sense_wiring missing enumerated 6-vector reset rows: {sorted(required_vectors - vec_names)}",
     )
 
-    # 2. R4-2 + R4-3 + R2-5: U9.PG <= U9.VCC + 0.3V, Schmitt U49(1G97) -> U48(SLVSD76C) & U54.MR_N(pin3) -> Schmitt U52(1G97) & U50(1G98) -> U46(1G32), U51 TPS7A5201RPSR Slot-3 >= 1.0 ms lead + D6 BAT54
+    # 2. R4-2 + R4-3 + R5-2 + R2-5: U9.PG <= U9.VCC + 0.3V, Schmitt U49(1G97) -> U48(SLVSD76C) & U54.MR_N(pin3) -> Schmitt U52(1G97) & U50(1G98) -> U46(1G32), U51 TPS7A5201RPSR Slot-3 >= 1.0 ms lead + D6 SCHOTTKY_CLAMP_TBD_M2_QUAL
     u46 = instances.get("security.bb_ri_gate.U46")
     require(
         u46 is not None and u46.get("mpn") == "SN74LVC1G32DBVR",
@@ -1180,8 +1288,10 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
     )
     d6_clamp = instances.get("power.usb3_clamp.D6")
     require(
-        d6_clamp is not None and d6_clamp.get("mpn") == "BAT54",
-        f"Missing or wrong D6 BAT54 Schottky reverse-current clamp (J36 -> 1V8_AON): {d6_clamp}",
+        d6_clamp is not None
+        and d6_clamp.get("mpn") == "SCHOTTKY_CLAMP_TBD_M2_QUAL"
+        and "BAT54" not in str(d6_clamp.get("mpn", "")).upper(),
+        f"Codex R5-2: power.usb3_clamp.D6 must be SCHOTTKY_CLAMP_TBD_M2_QUAL (generic BAT54 rejected): {d6_clamp}",
     )
     u52 = instances.get("security.bb_pwr_off_buf.U52")
     require(
@@ -1373,12 +1483,7 @@ def verify_m1_adr0010_and_reset_sense(intent: dict, delta: dict) -> None:
     )
     j36_doc = u47_doc.get("phy_power_rails", {}).get("J36_PCIE20_SATA30_USB30_2_AVDD_0V85", {})
     clamp_doc = j36_doc.get("reverse_current_schottky_clamp", {})
-    require(
-        clamp_doc.get("mpn") == "BAT54"
-        and clamp_doc.get("refdes") == "D6"
-        and float(clamp_doc.get("vf_max_v", 9.9)) <= 0.30,
-        f"Codex R4-3 missing D6 BAT54 Schottky clamp (V_F <= 0.30 V) from J36 -> 1V8_AON: {clamp_doc}",
-    )
+    _verify_d6_clamp_contract(clamp_doc, d6_clamp, "rev-b-pinmux-delta.json")
     j36_fb = j36_doc.get("fb_divider", {})
     u51_r1 = float(j36_fb.get("r1_ohm", 0.0))
     u51_r2 = float(j36_fb.get("r2_ohm", 0.0))
@@ -2099,6 +2204,34 @@ def verify_silicon_bsdl_audit(audit: dict, intent: dict, delta: dict | None = No
             and audit.get("adr0010_m2_key_b_audit") == delta.get("m2_key_b_pinout_cross_check"),
             "silicon-bsdl-audit.json shared hardware blocks diverge from rev-b-pinmux-delta.json",
         )
+    # Opus R5 P2: Validate exti_irq_lines_existing ∪ exti_irq_lines_added == 9 unique lines, no overlap, PD2 absent!
+    exti_existing = u3a.get("exti_irq_lines_existing", {})
+    exti_added = u3a.get("exti_irq_lines_added", {})
+    require(
+        "PD2" not in exti_existing and "PD2" not in exti_added,
+        f"Opus R5 P2 violation: leftover PD2 must be absent from exti_irq_lines_existing/added: existing={exti_existing}, added={exti_added}",
+    )
+    ex_vals = set(exti_existing.values())
+    ad_vals = set(exti_added.values())
+    require(
+        ex_vals.isdisjoint(ad_vals) and len(ex_vals | ad_vals) == 9,
+        f"Opus R5 P2 violation: exti_irq_lines_existing ({sorted(ex_vals)}) and exti_irq_lines_added ({sorted(ad_vals)}) must be disjoint with union size 9",
+    )
+    require(
+        sorted(ex_vals | ad_vals) == u3a.get("ap_reset_sense_wiring", {}).get("all_unique_irq_exti_lines"),
+        "Opus R5 P2 violation: exti_irq_lines_existing ∪ added diverges from ap_reset_sense_wiring.all_unique_irq_exti_lines",
+    )
+    # Codex R5-2: Validate D6 clamp polarity & qualification status independently on audit copy as well
+    # (catches swapped pins even if both delta and audit JSON copies were mutated identically!).
+    d6_inst = next((i for i in intent.get("instances", []) if i.get("hierarchical_id") == "power.usb3_clamp.D6"), None)
+    audit_d6_clamp = (
+        audit.get("u47_usb3_iso_selection", {})
+        .get("phy_power_rails", {})
+        .get("J36_PCIE20_SATA30_USB30_2_AVDD_0V85", {})
+        .get("reverse_current_schottky_clamp", {})
+    )
+    _verify_d6_clamp_contract(audit_d6_clamp, d6_inst, "silicon-bsdl-audit.json")
+
     pins_64 = u3a.get("all_64_pins", [])
     by_p = {r.get("pin"): r for r in pins_64}
     require(
@@ -2656,7 +2789,7 @@ def verify_contract_negative_mutations(intent: dict, delta: dict, audit: dict) -
         "SN74LVC1G97DBVR",
     )
 
-    # 33. D13 / Codex R4-3: Restoring 0.06 ms J36->H34 gap, removing D6 BAT54 Schottky clamp
+    # 33. D13 / Codex R4-3 & D14 / Codex R5-2: Restoring 0.06 ms J36->H34 gap, missing D6, swapped D6 pins (matching copies), BAT54 + 0.30 V/CLOSED claim, vf_max_v=0.32
     mi_gap06 = copy.deepcopy(intent)
     for se in mi_gap06["sequencing_edges"]:
         if se["from_rail"] == "1V8_AON" and se["to_rail"] == "VDD_USB3_PHY_1V8":
@@ -2671,9 +2804,54 @@ def verify_contract_negative_mutations(intent: dict, delta: dict, audit: dict) -
     mi_nod6 = copy.deepcopy(intent)
     mi_nod6["instances"] = [i for i in mi_nod6["instances"] if i["hierarchical_id"] != "power.usb3_clamp.D6"]
     _assert_rejected(
-        "j36_missing_d6_bat54_clamp",
+        "j36_missing_d6_clamp",
         lambda: verify_m1_adr0010_and_reset_sense(mi_nod6, copy.deepcopy(delta)),
+        "power.usb3_clamp.D6",
+    )
+    md_swap, ma_swap = copy.deepcopy(delta), copy.deepcopy(audit)
+    for clamp_ref in (
+        md_swap["u47_usb3_iso_wiring"]["phy_power_rails"]["J36_PCIE20_SATA30_USB30_2_AVDD_0V85"]["reverse_current_schottky_clamp"],
+        ma_swap["u47_usb3_iso_selection"]["phy_power_rails"]["J36_PCIE20_SATA30_USB30_2_AVDD_0V85"]["reverse_current_schottky_clamp"],
+    ):
+        clamp_ref["anode"], clamp_ref["cathode"] = clamp_ref["cathode"], clamp_ref["anode"]
+    _assert_rejected(
+        "j36_d6_swapped_pins_delta_matching_copies",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_swap),
+        "polarity invalid/swapped",
+    )
+    _assert_rejected(
+        "j36_d6_swapped_pins_audit_matching_copies",
+        lambda: verify_silicon_bsdl_audit(ma_swap, copy.deepcopy(intent), md_swap),
+        "polarity invalid/swapped",
+    )
+    mi_bat54, md_bat54 = copy.deepcopy(intent), copy.deepcopy(delta)
+    for inst in mi_bat54["instances"]:
+        if inst["hierarchical_id"] == "power.usb3_clamp.D6":
+            inst["mpn"] = "BAT54"
+    c_bat54 = md_bat54["u47_usb3_iso_wiring"]["phy_power_rails"]["J36_PCIE20_SATA30_USB30_2_AVDD_0V85"]["reverse_current_schottky_clamp"]
+    c_bat54["mpn"] = "BAT54"
+    c_bat54["vf_max_v"] = 0.30
+    c_bat54["qualification_status"] = "CLOSED"
+    _assert_rejected(
+        "j36_d6_bat54_0v30_closed_claim",
+        lambda: verify_m1_adr0010_and_reset_sense(mi_bat54, md_bat54),
         "BAT54",
+    )
+    md_vf32 = copy.deepcopy(delta)
+    c_vf32 = md_vf32["u47_usb3_iso_wiring"]["phy_power_rails"]["J36_PCIE20_SATA30_USB30_2_AVDD_0V85"]["reverse_current_schottky_clamp"]
+    c_vf32["vf_max_v"] = 0.32
+    _assert_rejected(
+        "j36_d6_vf_max_0v32_exceeds_0v30",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_vf32),
+        "vf_max_v=0.320 V > 0.30 V",
+    )
+    md_closed = copy.deepcopy(delta)
+    c_closed = md_closed["u47_usb3_iso_wiring"]["phy_power_rails"]["J36_PCIE20_SATA30_USB30_2_AVDD_0V85"]["reverse_current_schottky_clamp"]
+    c_closed["qualification_status"] = "CLOSED"
+    _assert_rejected(
+        "j36_d6_unqualified_closed_claim",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_closed),
+        "OPEN_M2_POWERDOWN_CLAMP_QUAL_AND_SPICE_GATE",
     )
 
     # 34. D13 / Codex R4-4 & Opus P2: Incomplete 23 ns sum (omitting U18), wrong BL31 0x0C10 bit, missing ownership window
@@ -2764,6 +2942,48 @@ def verify_contract_negative_mutations(intent: dict, delta: dict, audit: dict) -
         "audit_stale_663_gnd_prose",
         lambda: verify_silicon_bsdl_audit(ma_663, copy.deepcopy(intent), copy.deepcopy(delta)),
         "Stale token `663 GND`",
+    )
+
+    # 37. D14 / Codex R5-1, Opus R5-1 & Opus R5 P2:
+    #     - Dropping updater-entry SR recovery (Codex R5-1)
+    #     - Removing ap_internal_reset_disposition on an ownership window (Opus R5-1)
+    #     - Claiming au34_trap_armed=True on a PB3=1 window (Opus R5-1)
+    #     - Disarming au34_trap_armed on PB3=0 window_3_runtime_userspace (Opus R5-1)
+    #     - Reinserting leftover PD2: 2 into exti_irq_lines_added (Opus R5 P2)
+    md_nosr = copy.deepcopy(delta)
+    md_nosr["ap_reset_sense_wiring"]["u24_wp_n_structural_lock"]["ota_mediation_updater_mode"]["updater_entry_sr_recovery_required"] = False
+    _assert_rejected(
+        "updater_0x0a_dropped_sr_recovery",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_nosr),
+        "Codex R5-1 violation",
+    )
+    md_nodisp = copy.deepcopy(delta)
+    md_nodisp["ap_reset_sense_wiring"]["runtime_u43_reclaim_and_fspi_cs0n_hardware_trap"]["u43_ownership_windows"]["window_2_updater_grant"].pop("ap_internal_reset_disposition", None)
+    _assert_rejected(
+        "window2_missing_ap_internal_reset_disposition",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_nodisp),
+        "ap_internal_reset_disposition",
+    )
+    md_armed_pb3_hi = copy.deepcopy(delta)
+    md_armed_pb3_hi["ap_reset_sense_wiring"]["runtime_u43_reclaim_and_fspi_cs0n_hardware_trap"]["u43_ownership_windows"]["window_2_updater_grant"]["au34_trap_armed"] = True
+    _assert_rejected(
+        "window2_pb3_high_claiming_au34_trap_armed",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_armed_pb3_hi),
+        "MUST have au34_trap_armed=False",
+    )
+    md_unarmed_pb3_lo = copy.deepcopy(delta)
+    md_unarmed_pb3_lo["ap_reset_sense_wiring"]["runtime_u43_reclaim_and_fspi_cs0n_hardware_trap"]["u43_ownership_windows"]["window_3_runtime_userspace"]["au34_trap_armed"] = False
+    _assert_rejected(
+        "window3_pb3_low_claiming_au34_trap_unarmed",
+        lambda: verify_m1_adr0010_and_reset_sense(copy.deepcopy(intent), md_unarmed_pb3_lo),
+        "MUST have au34_trap_armed=True",
+    )
+    ma_pd2 = copy.deepcopy(audit)
+    ma_pd2["u3_stm32u575rit6_ds13737_audit"]["exti_irq_lines_added"]["PD2"] = 2
+    _assert_rejected(
+        "audit_leftover_pd2_exti2",
+        lambda: verify_silicon_bsdl_audit(ma_pd2, copy.deepcopy(intent), copy.deepcopy(delta)),
+        "leftover PD2",
     )
 
     return neg_count
@@ -2882,11 +3102,11 @@ def main() -> int:
     print(
         f"[PASS] check_revb_dts_contract.py: schema+SHA OK, 5/5 checks closed, U1 balls={u1_count} unique/AF+allowlist verified, "
         f"U3 pins={u3_count} delta (64/64 DS13737 incl. VCAP=30, 9 EXTI, 0 conflicts), O2=W25Q256JWEIM+PC2+boot_entry_relock+ec_nor_write_env_meta+0x09_reclaim+U55/U56/U53/U18_FSPI_trap(34.5ns)+6x4_SND+BL31_0x0C10(11,6,0,1)+240s_Updater(tPP=5ms,0x0A_PB0), "
-        f"ADR0010=75/75 M.2(RedCap DNP 29/31/35/37)+U9.PG(U9.VCC 47k/100k)+U49(1G97)->U48(SLVSD76C 45/60R)&U54.MR_N(TPS3808G15 >=180ms)->U52(1G97)&U50(1G98,<=28.8ns)->U46(1G32)+U47+U10+U51(J36 TPS7A5201 Slot3 >=1.27ms lead + D6 BAT54)+U9(TPS552892 30-row <=7.2A, inhibit<3.265V, retry>=3.55V), "
+        f"ADR0010=75/75 M.2(RedCap DNP 29/31/35/37)+U9.PG(U9.VCC 47k/100k)+U49(1G97)->U48(SLVSD76C 45/60R)&U54.MR_N(TPS3808G15 >=180ms)->U52(1G97)&U50(1G98,<=28.8ns)->U46(1G32)+U47+U10+U51(J36 TPS7A5201 Slot3 >=1.27ms lead + D6 SCHOTTKY_CLAMP_TBD_M2_QUAL)+U9(TPS552892 30-row <=7.2A, inhibit<3.265V, retry>=3.55V), "
         f"U44=TXU0304PWR(3+1), U45=single-driver-per-net(SEL=0/1, S3B=A4Y_DOUT/S4B=A3_DIN), U43=A:EC/B:AP(4-ch), "
         f"INA232=0x48..0x4b, 1253-ball+FU-009(22/26+4 OPEN M2, 2/69 mapped) OK, fw-hil=exit 0 (dts={dts_sha[:12]}), overlay parity+sense-index OK "
         f"(ov={ov_sha_exp[:12]}), ee-verify=exit 0, sec-arch=exit 0, "
-        f"4/4 fw-hil + {contract_neg_count}/{contract_neg_count} B04/F21/M1-R5 negative mutations caught, "
+        f"4/4 fw-hil + {contract_neg_count}/{contract_neg_count} B04/F21/M1-R6 negative mutations caught, "
         f"remote_dtc={remote_note}"
     )
     return 0

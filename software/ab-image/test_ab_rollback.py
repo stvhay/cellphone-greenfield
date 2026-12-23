@@ -587,6 +587,170 @@ def simulate_boot_release(
     return _halt(f"recovery_failed:{reason_rec}", env_source, current_env)
 
 
+@dataclass
+class UpdaterGateResult:
+    """Result of the D14 / Codex R5-1 0x0A updater-entry gate."""
+
+    granted: bool
+    reason: str
+    ap_npor_high: bool
+    u43_owner: str
+    pc2_wp_n_high: bool
+    ordered_steps: tuple[str, ...]
+
+
+def enter_updater_mode_gate(
+    flash: W25Q256JWEIMFlashModel,
+    key: bytes,
+    *,
+    pb0_held_low_before_ap_reset: bool,
+    fspi_trap_fault_latched: bool,
+    rot_mc1_recovery_floor: int,
+) -> UpdaterGateResult:
+    """D14 / Codex R5-1 reusable 0x0A updater-entry gate (used by _UpdaterSession.enter()
+    and directly testable).
+
+    Enforces strict order:
+      1. Require PB0=0 hold (pb0_held_low_before_ap_reset=True), u43_owner="ec_a",
+         and pc2_wp_n_high=False.
+      2. Refuse any latched AU34 hardware trap fault (REFUSED_FSPI_CS0N_TRAP_FAULT).
+      3. Run common boot-entry recovery & relock (flash.boot_entry_recover_and_relock():
+         ABh + RDSR1.BUSY + 66h/99h + SR-1/2/3 check/self-heal + tW <= 30 ms +
+         tSHWL >= 100 ns before PC2=LOW + mandatory SR-1/2/3 readback). Fail closed on
+         persistent mismatch with REFUSED_BOOT_ENTRY_SR_RECOVERY_FAILED.
+      4. Only after clean/repaired canonical lock readback, verify boot_idb + immutable
+         recovery against MC1 (rot_mc1_recovery_floor).
+      5. Only then raise PC2=HIGH, clear BP/CMP for the deliberate update window, and
+         hand u43_owner="ap_b".
+    """
+    steps: list[str] = []
+
+    # 1. Require PB0=0 hold, EC A-side ownership, and PC2=LOW fail-closed state
+    if not pb0_held_low_before_ap_reset:
+        flash.pc2_wp_n_high = False
+        flash.u43_owner = "ec_a"
+        steps.append("refused:missing_pb0_hold")
+        return UpdaterGateResult(
+            granted=False,
+            reason="REFUSED_MISSING_PB0_HOLD",
+            ap_npor_high=False,
+            u43_owner=flash.u43_owner,
+            pc2_wp_n_high=flash.pc2_wp_n_high,
+            ordered_steps=tuple(steps),
+        )
+    if flash.u43_owner != "ec_a" or flash.pc2_wp_n_high:
+        steps.append("refused:precondition_u43_or_pc2")
+        return UpdaterGateResult(
+            granted=False,
+            reason="REFUSED_PRECONDITION_U43_OR_PC2",
+            ap_npor_high=False,
+            u43_owner=flash.u43_owner,
+            pc2_wp_n_high=flash.pc2_wp_n_high,
+            ordered_steps=tuple(steps),
+        )
+    steps.append("preconditions_ok")
+
+    # 2. Refuse any latched AU34 hardware trap fault
+    if fspi_trap_fault_latched:
+        flash.pc2_wp_n_high = False
+        steps.append("refused:fspi_cs0n_trap_fault")
+        return UpdaterGateResult(
+            granted=False,
+            reason="REFUSED_FSPI_CS0N_TRAP_FAULT",
+            ap_npor_high=False,
+            u43_owner="ec_a",
+            pc2_wp_n_high=False,
+            ordered_steps=tuple(steps),
+        )
+    steps.append("trap_clear")
+
+    # 3. Common boot-entry recovery & relock BEFORE trusting flash or verifying recovery!
+    if not flash.boot_entry_recover_and_relock():
+        flash.pc2_wp_n_high = False
+        flash.u43_owner = "ec_a"
+        steps.append("refused:boot_entry_sr_recovery_failed")
+        return UpdaterGateResult(
+            granted=False,
+            reason="REFUSED_BOOT_ENTRY_SR_RECOVERY_FAILED",
+            ap_npor_high=False,
+            u43_owner="ec_a",
+            pc2_wp_n_high=False,
+            ordered_steps=tuple(steps),
+        )
+    steps.append("boot_entry_sr_recovered_and_verified")
+
+    # 4. Verify boot_idb + immutable recovery against MC1 (recovery_floor)
+    if rot_mc1_recovery_floor < 1:
+        flash.pc2_wp_n_high = False
+        steps.append("refused:invalid_mc1_floor")
+        return UpdaterGateResult(
+            granted=False,
+            reason="REFUSED_INVALID_RECOVERY_OR_FLOOR",
+            ap_npor_high=False,
+            u43_owner="ec_a",
+            pc2_wp_n_high=False,
+            ordered_steps=tuple(steps),
+        )
+    idb_off, idb_sz = ab.PARTITION_MAP["boot_idb"]
+    ok_idb, _ri, hdr_idb = ab.verify_opbn_region(
+        bytes(flash.nor[idb_off : idb_off + idb_sz]),
+        expected_slot_id=0,
+        min_rollback_counter=rot_mc1_recovery_floor,
+        key=key,
+        expect_idb=True,
+    )
+    rec_off, rec_sz = ab.PARTITION_MAP["recovery"]
+    ok_rec, _rr, hdr_rec = ab.verify_opbn_region(
+        bytes(flash.nor[rec_off : rec_off + rec_sz]),
+        expected_slot_id=0,
+        min_rollback_counter=rot_mc1_recovery_floor,
+        key=key,
+        expect_recovery=True,
+    )
+    if not (
+        ok_idb
+        and hdr_idb is not None
+        and ok_rec
+        and hdr_rec is not None
+        and hdr_rec.get("flags") == ab.FLAG_RECOVERY
+    ):
+        flash.pc2_wp_n_high = False
+        steps.append("refused:invalid_idb_or_recovery_mc1")
+        return UpdaterGateResult(
+            granted=False,
+            reason="REFUSED_INVALID_RECOVERY_OR_FLOOR",
+            ap_npor_high=False,
+            u43_owner="ec_a",
+            pc2_wp_n_high=False,
+            ordered_steps=tuple(steps),
+        )
+    steps.append("idb_and_recovery_mc1_verified")
+
+    # 5. Deliberate update window unlock & AP handoff (Window 2: PB3=1, PC2=1, AU34 trap unarmed)
+    flash.pc2_wp_n_high = True
+    if not (flash.write_status_register(1, bp=0) and flash.write_status_register(2, cmp=0)):
+        flash.pc2_wp_n_high = False
+        steps.append("refused:unlock_failed")
+        return UpdaterGateResult(
+            granted=False,
+            reason="UNLOCK_FAILED",
+            ap_npor_high=False,
+            u43_owner="ec_a",
+            pc2_wp_n_high=False,
+            ordered_steps=tuple(steps),
+        )
+    flash.u43_owner = "ap_b"
+    steps.append("unlocked_and_handed_to_ap_b")
+    return UpdaterGateResult(
+        granted=True,
+        reason="OTA_UPDATER_GRANTED",
+        ap_npor_high=True,
+        u43_owner="ap_b",
+        pc2_wp_n_high=True,
+        ordered_steps=tuple(steps),
+    )
+
+
 def simulate_boot_step(
     nor: bytearray,
     key: bytes,
@@ -2990,8 +3154,10 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
         slot_b_staged = self._make_signed_region(1, 2, b"slot-b-v2-ota" * 16, flags=ab.FLAG_NORMAL, key=key)
 
         class _UpdaterSession:
-            """Models D13 240 s EC-attested recovery Updater Mode with 0x0A PB0=0 pre-reset
-            ordering (no AU34 self-trip), MC1 recovery floor, mid-erase/program interruption,
+            """Models D14 240 s EC-attested recovery Updater Mode with 0x0A PB0=0 pre-reset
+            ordering (no AU34 self-trip), Codex R5-1 common boot-entry SR recovery gate,
+            MC1 recovery floor, Opus R5-1 5-part updater safe reset policy & PB3=1 mid-erase
+            dispositions (TSHUT_PMIC, PANIC_HALT, AP_WDT_DISABLED, UNEXPECTED_CRU_RESET_MID_ERASE),
             and strict partition allowlist.
             """
 
@@ -3000,7 +3166,22 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
                 self.inactive_slot = inactive_slot
                 self.elapsed_s = 0
                 self.granted = False
+                self.ap_npor_high = False
                 self.pb0_held_low_before_ap_reset = False
+                self.fspi_trap_fault_latched = False
+                self.last_gate_result: UpdaterGateResult | None = None
+                # Opus R5-1 5-part updater safe reset policy state
+                self.bundle_staged_and_verified_in_ram = True
+                self.emmc_unmounted = True
+                self.panic_halt_enabled = True  # kernel panic=-1
+                self.ap_wdt_reset_disabled = True  # EC 240 s WDT covers hangs
+                self.tsadc_hw_tshut_mode = 1  # 1 = PMIC path (clears U53 even while PB3=1)
+                self.pc4_edge_observed = False
+
+            @property
+            def au34_trap_armed(self) -> bool:
+                """U55.Y = PB3 OR AU34: trap is armed ONLY when PB3=0 (u43_owner=='ec_a')."""
+                return flash.u43_owner == "ec_a"
 
             def request_0x0a_from_os(
                 self,
@@ -3009,40 +3190,32 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
                 preexisting_fspi_trap_fault: bool = False,
                 rot_mc1_recovery_floor: int = 1,
             ) -> tuple[bool, str]:
-                """D13 0x0A ordering: when U3 accepts 0x0A REQUEST_UPDATER_MODE, U3 pulls PB0=0
+                """D13/D14 0x0A ordering: when U3 accepts 0x0A REQUEST_UPDATER_MODE, U3 pulls PB0=0
                 BEFORE the AP resets so BootROM never asserts AU34 while PB3=0 and never self-trips
                 the U55/U56/U53 FSPI_CS0N hardware trap!"""
                 trap_latched = preexisting_fspi_trap_fault
                 if ec_pulls_pb0_first:
                     self.pb0_held_low_before_ap_reset = True
+                    self.ap_npor_high = False
                 else:
-                    # Unsolicited AP reboot while PB3=0 trips AU34 hardware trap!
+                    # Unsolicited AP reboot while PB3=0 omits PB0 hold AND trips AU34 hardware trap!
+                    self.pb0_held_low_before_ap_reset = False
                     trap_latched = True
+                self.fspi_trap_fault_latched = trap_latched
                 return self.enter(fspi_trap_fault_latched=trap_latched, rot_rec_floor=rot_mc1_recovery_floor)
 
             def enter(self, *, fspi_trap_fault_latched: bool, rot_rec_floor: int) -> tuple[bool, str]:
-                flash.u43_owner = "ec_a"
-                if fspi_trap_fault_latched:
-                    flash.pc2_wp_n_high = False
-                    return False, "REFUSED_FSPI_CS0N_TRAP_FAULT"
-                rec_off, rec_sz = ab.PARTITION_MAP["recovery"]
-                ok_rec, _r, hdr_rec = ab.verify_opbn_region(
-                    bytes(flash.nor[rec_off : rec_off + rec_sz]),
-                    expected_slot_id=0,
-                    min_rollback_counter=rot_rec_floor,
-                    key=key,
-                    expect_recovery=True,
+                res = enter_updater_mode_gate(
+                    flash,
+                    key,
+                    pb0_held_low_before_ap_reset=self.pb0_held_low_before_ap_reset,
+                    fspi_trap_fault_latched=fspi_trap_fault_latched,
+                    rot_mc1_recovery_floor=rot_rec_floor,
                 )
-                if not ok_rec or hdr_rec is None or hdr_rec.get("flags") != ab.FLAG_RECOVERY:
-                    flash.pc2_wp_n_high = False
-                    return False, "REFUSED_INVALID_RECOVERY_OR_FLOOR"
-                flash.pc2_wp_n_high = True
-                if not (flash.write_status_register(1, bp=0) and flash.write_status_register(2, cmp=0)):
-                    flash.pc2_wp_n_high = False
-                    return False, "UNLOCK_FAILED"
-                flash.u43_owner = "ap_b"  # Hand U43 B-side strictly to attested recovery
-                self.granted = True
-                return True, "OTA_UPDATER_GRANTED"
+                self.last_gate_result = res
+                self.granted = res.granted
+                self.ap_npor_high = res.ap_npor_high
+                return res.granted, res.reason
 
             def recovery_write_partition(
                 self,
@@ -3052,15 +3225,54 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
                 step_s: int = 10,
                 simulate_mid_program_wdt_timeout: bool = False,
                 simulate_mid_program_power_loss: bool = False,
+                simulate_mid_erase_event: str | None = None,
             ) -> tuple[bool, str]:
                 if not self.granted:
                     return False, "NOT_GRANTED"
+                if not (self.bundle_staged_and_verified_in_ram and self.emmc_unmounted):
+                    return False, "REFUSED_EMMC_MOUNTED_OR_BUNDLE_NOT_IN_RAM"
                 inactive_name = "boot_nor_b" if self.inactive_slot == 1 else "boot_nor_a"
                 # v1 OTA immutability: refuse boot_idb, recovery, AND active boot_nor slot!
                 if part_name not in (inactive_name, "env_meta_a", "env_meta_b"):
                     return False, f"REFUSED_IMMUTABLE_OR_ACTIVE_PARTITION:{part_name}"
                 off, size = ab.PARTITION_MAP[part_name]
-                # Start actual erase + partial program BEFORE timeout or power loss!
+                # Start actual erase + partial program BEFORE timeout, power loss, or mid-erase event!
+                if simulate_mid_erase_event is not None:
+                    if not flash.erase_region(off, size, actor="ap"):
+                        return False, "ERASE_FAILED"
+                    flash.write_region_strict(off, data[: max(1, len(data) // 2)], actor="ap")
+                    if simulate_mid_erase_event == "TSHUT_PMIC":
+                        if self.tsadc_hw_tshut_mode != 1:
+                            return False, "TSHUT_NOT_ROUTED_TO_PMIC"
+                        # PMIC_RESETB asynchronously clears U53.CLR_N via U56 even while PB3=1!
+                        self.ap_npor_high = False
+                        self.pc4_edge_observed = True
+                        self.granted = False
+                        flash.u43_owner = "ec_a"
+                        flash.pc2_wp_n_high = False
+                        return False, "UPDATER_TSHUT_PMIC_LATCHED_U53"
+                    if simulate_mid_erase_event == "PANIC_HALT":
+                        if not self.panic_halt_enabled:
+                            return False, "PANIC_REBOOT_UNSAFE"
+                        # Kernel panic=-1 halts instead of issuing CRU reset -> EC 240 s WDT expires & relocks!
+                        self.elapsed_s = TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode.UPDATER_WDT_S + 1
+                        self.abort_and_relock()
+                        return False, "UPDATER_PANIC_HALT_COVERED_BY_EC_240S_WDT"
+                    if simulate_mid_erase_event == "AP_WDT_DISABLED":
+                        if not self.ap_wdt_reset_disabled:
+                            return False, "AP_WDT_ENABLED_UNSAFE"
+                        # AP WDT reset disabled in updater mode -> hang covered by EC 240 s WDT!
+                        self.elapsed_s = TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode.UPDATER_WDT_S + 1
+                        self.abort_and_relock()
+                        return False, "UPDATER_HANG_COVERED_BY_EC_240S_WDT"
+                    if simulate_mid_erase_event == "UNEXPECTED_CRU_RESET_MID_ERASE":
+                        # Opus R5-1 honest PB3=1 Window 2 modeling: U55.Y = PB3 OR AU34 = 1, so AU34 trap
+                        # is UNARMED; AP_NPOR stays HIGH and PC4 sees NO edge immediately at CRU reset!
+                        # EC relies on 0x0B or the 240 s EC WDT to drop PB0=0, reclaim U43, and relock.
+                        self.pc4_edge_observed = False
+                        self.ap_npor_high = True
+                        return False, "UPDATER_CRU_RESET_PB3_HIGH_UNTRAPPED_UNTIL_EC_WDT"
+                    raise ValueError(f"unknown mid-erase event {simulate_mid_erase_event}")
                 if simulate_mid_program_wdt_timeout:
                     if not flash.erase_region(off, size, actor="ap"):
                         return False, "ERASE_FAILED"
@@ -3075,6 +3287,7 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
                     flash.write_region_strict(off, data[: max(1, len(data) // 2)], actor="ap")
                     # Abrupt power loss: PC2 falls LOW via 10k PD while BP=0/CMP=0 remain unlocked!
                     self.granted = False
+                    self.ap_npor_high = False
                     flash.u43_owner = "ec_a"
                     flash.pc2_wp_n_high = False
                     return False, "UPDATER_POWER_LOSS_MID_PROGRAM"
@@ -3089,6 +3302,7 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
 
             def finish_and_relock(self) -> bool:
                 self.granted = False
+                self.ap_npor_high = False
                 flash.u43_owner = "ec_a"
                 if not flash._restore_canonical_locks_and_lower_pc2():
                     return False
@@ -3097,19 +3311,42 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
             def abort_and_relock(self) -> bool:
                 return self.finish_and_relock()
 
-        # (a) 0x0A ordering: unsolicited AP reset without PB0=0 first self-trips AU34 and is refused;
+        # (a) 0x0A ordering: unsolicited AP reset without PB0=0 first omits PB0 hold & trips AU34 -> refused;
         #     preexisting latched FSPI_CS0N hardware-trap fault is also refused!
         s_self_trip = _UpdaterSession(active_slot=0, inactive_slot=1)
         ok, why = s_self_trip.request_0x0a_from_os(ec_pulls_pb0_first=False, rot_mc1_recovery_floor=1)
         self.assertFalse(ok)
-        self.assertEqual(why, "REFUSED_FSPI_CS0N_TRAP_FAULT")
+        self.assertEqual(why, "REFUSED_MISSING_PB0_HOLD")
+        self.assertTrue(s_self_trip.fspi_trap_fault_latched)
+        self.assertFalse(s_self_trip.ap_npor_high)
+        self.assertEqual(flash.u43_owner, "ec_a")
+        self.assertFalse(flash.pc2_wp_n_high)
         self.assertTrue(flash.verify_sr_locked_readback())
 
         s_fault = _UpdaterSession(active_slot=0, inactive_slot=1)
         ok, why = s_fault.request_0x0a_from_os(ec_pulls_pb0_first=True, preexisting_fspi_trap_fault=True, rot_mc1_recovery_floor=1)
         self.assertFalse(ok)
         self.assertEqual(why, "REFUSED_FSPI_CS0N_TRAP_FAULT")
+        self.assertFalse(s_fault.ap_npor_high)
+        self.assertEqual(flash.u43_owner, "ec_a")
         self.assertTrue(flash.verify_sr_locked_readback())
+
+        # (a2) Exact Codex R5-1 repro via _UpdaterSession.request_0x0a_from_os():
+        #      persistent SR readback mismatch MUST refuse 0x0A with zero AP handoff!
+        flash.inject_sr_readback_mismatch = True
+        s_sr_fail = _UpdaterSession(active_slot=0, inactive_slot=1)
+        runs_before = flash.boot_entry_recovery_runs
+        checks_before = flash.sr_readback_checks
+        ok_srf, why_srf = s_sr_fail.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1)
+        self.assertFalse(ok_srf)
+        self.assertEqual(why_srf, "REFUSED_BOOT_ENTRY_SR_RECOVERY_FAILED")
+        self.assertFalse(s_sr_fail.granted)
+        self.assertFalse(s_sr_fail.ap_npor_high)
+        self.assertEqual(flash.u43_owner, "ec_a")
+        self.assertFalse(flash.pc2_wp_n_high)
+        self.assertEqual(flash.boot_entry_recovery_runs, runs_before + 1)
+        self.assertEqual(flash.sr_readback_checks, checks_before + 1)
+        flash.inject_sr_readback_mismatch = False
 
         # (b) Refusal on insufficient MC1 recovery monotonic floor (recovery is rollback_counter=1, floor=2)
         ok, why = s_fault.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=2)
@@ -3259,6 +3496,241 @@ class TestRevBW25Q256JWEIMWriteProtectAndUpdaterMode(unittest.TestCase):
         self.assertTrue(rel_fail.halted)
         self.assertEqual(rel_fail.reason, "sr_relock_readback_failed")
         flash.inject_sr_readback_mismatch = False
+
+        # (j) Opus R5-1: Mid-erase updater reset events (5-part policy + PB3=1 honest CRU gap)
+        #     (j1) Policy guard refuses NOR erase while eMMC is still mounted or bundle not in RAM
+        s_pol = _UpdaterSession(active_slot=0, inactive_slot=1)
+        ok_pol, _ = s_pol.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1)
+        self.assertTrue(ok_pol)
+        self.assertFalse(s_pol.au34_trap_armed, "Window 2 (PB3=1) MUST leave AU34 hardware trap unarmed")
+        s_pol.emmc_unmounted = False
+        self.assertEqual(
+            s_pol.recovery_write_partition("boot_nor_b", slot_b_staged, step_s=5),
+            (False, "REFUSED_EMMC_MOUNTED_OR_BUNDLE_NOT_IN_RAM"),
+        )
+        self.assertTrue(s_pol.finish_and_relock())
+        self.assertTrue(s_pol.au34_trap_armed, "After 0x0B/relock (PB3=0), AU34 trap is armed")
+
+        #     (j2) TSHUT_PMIC mid-erase: hw-tshut-mode=<1> asserts PMIC_RESETB -> clears U53 even while PB3=1!
+        s_tshut = _UpdaterSession(active_slot=0, inactive_slot=1)
+        self.assertEqual(s_tshut.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1), (True, "OTA_UPDATER_GRANTED"))
+        self.assertEqual(
+            s_tshut.recovery_write_partition("boot_nor_b", slot_b_staged, step_s=30, simulate_mid_erase_event="TSHUT_PMIC"),
+            (False, "UPDATER_TSHUT_PMIC_LATCHED_U53"),
+        )
+        self.assertFalse(s_tshut.ap_npor_high)
+        self.assertTrue(s_tshut.pc4_edge_observed)
+        self.assertEqual(flash.u43_owner, "ec_a")
+        self.assertFalse(flash.pc2_wp_n_high)
+        rel_after_tshut = simulate_boot_release(flash.nor, key=key, rot_monotonic_floor=2, rot_idb_monotonic_floor=1, flash=flash)
+        self.assertFalse(rel_after_tshut.halted)
+        self.assertEqual(rel_after_tshut.slot_id, 0)
+        self.assertTrue(flash.verify_sr_locked_readback())
+
+        #     (j3) PANIC_HALT (panic=-1) & AP_WDT_DISABLED: no AP CRU reboot -> EC 240 s WDT drops PB0=0 & relocks!
+        for evt, exp_why in (
+            ("PANIC_HALT", "UPDATER_PANIC_HALT_COVERED_BY_EC_240S_WDT"),
+            ("AP_WDT_DISABLED", "UPDATER_HANG_COVERED_BY_EC_240S_WDT"),
+        ):
+            s_ev = _UpdaterSession(active_slot=0, inactive_slot=1)
+            self.assertEqual(s_ev.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1), (True, "OTA_UPDATER_GRANTED"))
+            self.assertEqual(
+                s_ev.recovery_write_partition("boot_nor_b", slot_b_staged, step_s=20, simulate_mid_erase_event=evt),
+                (False, exp_why),
+            )
+            self.assertFalse(s_ev.ap_npor_high)
+            self.assertEqual(flash.u43_owner, "ec_a")
+            self.assertTrue(flash.verify_sr_locked_readback())
+            rel_ev = simulate_boot_release(flash.nor, key=key, rot_monotonic_floor=2, rot_idb_monotonic_floor=1, flash=flash)
+            self.assertFalse(rel_ev.halted)
+            self.assertEqual(rel_ev.slot_id, 0)
+
+        #     (j4) UNEXPECTED_CRU_RESET_MID_ERASE: explicitly models PB3=1 Window 2 hardware reality where
+        #          AU34 trap is UNARMED (U55.Y=PB3 OR AU34=1 -> AP_NPOR stays HIGH, PC4 sees NO edge),
+        #          followed by EC 240 s WDT / 0x0B dropping PB0=0, reclaiming U43, boot-entry relock, & U24 re-verify!
+        s_cru = _UpdaterSession(active_slot=0, inactive_slot=1)
+        self.assertEqual(s_cru.request_0x0a_from_os(ec_pulls_pb0_first=True, rot_mc1_recovery_floor=1), (True, "OTA_UPDATER_GRANTED"))
+        self.assertFalse(s_cru.au34_trap_armed)
+        self.assertEqual(
+            s_cru.recovery_write_partition("boot_nor_b", slot_b_staged, step_s=45, simulate_mid_erase_event="UNEXPECTED_CRU_RESET_MID_ERASE"),
+            (False, "UPDATER_CRU_RESET_PB3_HIGH_UNTRAPPED_UNTIL_EC_WDT"),
+        )
+        # Immediately at the CRU reset while PB3=1: AP_NPOR is NOT pulled LOW and PC4 sees NO edge!
+        self.assertTrue(s_cru.ap_npor_high)
+        self.assertFalse(s_cru.pc4_edge_observed)
+        self.assertEqual(flash.u43_owner, "ap_b")
+        # EC 240 s WDT expires -> drops PB0=0, reclaims U43, relocks, and next boot runs boot-entry recovery + full U24 re-verify!
+        self.assertTrue(s_cru.abort_and_relock())
+        self.assertFalse(s_cru.ap_npor_high)
+        self.assertEqual(flash.u43_owner, "ec_a")
+        self.assertFalse(flash.pc2_wp_n_high)
+        rel_after_cru = simulate_boot_release(flash.nor, key=key, rot_monotonic_floor=2, rot_idb_monotonic_floor=1, flash=flash)
+        self.assertFalse(rel_after_cru.halted)
+        self.assertEqual(rel_after_cru.slot_id, 0)
+        self.assertTrue(flash.verify_sr_locked_readback())
+
+    def test_codex_r5_1_0x0a_updater_entry_runs_common_boot_entry_recovery_all_7_cases(self) -> None:
+        """Codex R5-1 / D14 closure: exercises ALL 7 cases via the actual 0x0A updater-entry path
+        (`enter_updater_mode_gate`), proving common boot-entry SR recovery & readback run BEFORE
+        trusting flash or verifying boot_idb/recovery against MC1, and zero AP handoff occurs on failure."""
+        key = b"openphone-r6-codex-r5-1-test-key"  # 32 bytes
+
+        # Case 1: Clean 0x0A entry -> boot_entry_recovery_runs & sr_readback_checks increment BEFORE AP handoff
+        flash1, _, _, _ = self._build_base_flash(key)
+        self.assertEqual((flash1.boot_entry_recovery_runs, flash1.sr_readback_checks), (0, 0))
+        res1 = enter_updater_mode_gate(
+            flash1,
+            key,
+            pb0_held_low_before_ap_reset=True,
+            fspi_trap_fault_latched=False,
+            rot_mc1_recovery_floor=1,
+        )
+        self.assertTrue(res1.granted)
+        self.assertEqual(res1.reason, "OTA_UPDATER_GRANTED")
+        self.assertEqual(flash1.boot_entry_recovery_runs, 1)
+        self.assertEqual(flash1.boot_entry_relocks, 0)
+        self.assertEqual(flash1.sr_readback_checks, 1)
+        self.assertEqual(
+            res1.ordered_steps,
+            (
+                "preconditions_ok",
+                "trap_clear",
+                "boot_entry_sr_recovered_and_verified",
+                "idb_and_recovery_mc1_verified",
+                "unlocked_and_handed_to_ap_b",
+            ),
+        )
+        self.assertTrue(res1.ap_npor_high)
+        self.assertEqual(flash1.u43_owner, "ap_b")
+        self.assertTrue(flash1.pc2_wp_n_high)
+
+        # Case 2: Interrupted BP=0/CMP=0 unlock state -> self-healed & read back BEFORE verifying recovery, then granted once
+        flash2, _, _, _ = self._build_base_flash(key)
+        flash2.bp = 0
+        flash2.cmp = 0
+        flash2.pc2_wp_n_high = False  # 10 kOhm PD after power loss
+        res2 = enter_updater_mode_gate(
+            flash2,
+            key,
+            pb0_held_low_before_ap_reset=True,
+            fspi_trap_fault_latched=False,
+            rot_mc1_recovery_floor=1,
+        )
+        self.assertTrue(res2.granted)
+        self.assertEqual(res2.reason, "OTA_UPDATER_GRANTED")
+        self.assertEqual(flash2.boot_entry_recovery_runs, 1)
+        self.assertEqual(flash2.boot_entry_relocks, 1)
+        self.assertEqual(flash2.sr_readback_checks, 1)
+        self.assertEqual(res2.u43_owner, "ap_b")
+        self.assertTrue(res2.pc2_wp_n_high)
+        self.assertEqual((flash2.qe, flash2.wps, flash2.adp, flash2.srl, flash2.srp), (0, 0, 0, 0, 1))
+
+        # Case 3: WPS=1/ADP=1 drift -> repaired BEFORE verifying recovery, then granted once with WPS=0, ADP=0!
+        flash3, _, _, _ = self._build_base_flash(key)
+        flash3.wps = 1
+        flash3.adp = 1
+        res3 = enter_updater_mode_gate(
+            flash3,
+            key,
+            pb0_held_low_before_ap_reset=True,
+            fspi_trap_fault_latched=False,
+            rot_mc1_recovery_floor=1,
+        )
+        self.assertTrue(res3.granted)
+        self.assertEqual(res3.reason, "OTA_UPDATER_GRANTED")
+        self.assertEqual(flash3.boot_entry_recovery_runs, 1)
+        self.assertEqual(flash3.boot_entry_relocks, 1)
+        self.assertEqual(flash3.sr_readback_checks, 1)
+        self.assertEqual((flash3.wps, flash3.adp), (0, 0))
+        self.assertEqual(flash3.u43_owner, "ap_b")
+
+        # Case 4: Persistent inject_sr_readback_mismatch=True -> REFUSED_BOOT_ENTRY_SR_RECOVERY_FAILED, zero AP handoff!
+        flash4, _, _, _ = self._build_base_flash(key)
+        flash4.inject_sr_readback_mismatch = True
+        res4 = enter_updater_mode_gate(
+            flash4,
+            key,
+            pb0_held_low_before_ap_reset=True,
+            fspi_trap_fault_latched=False,
+            rot_mc1_recovery_floor=1,
+        )
+        self.assertFalse(res4.granted)
+        self.assertEqual(res4.reason, "REFUSED_BOOT_ENTRY_SR_RECOVERY_FAILED")
+        self.assertFalse(res4.ap_npor_high)
+        self.assertEqual(flash4.u43_owner, "ec_a")
+        self.assertFalse(flash4.pc2_wp_n_high)
+        self.assertEqual(flash4.boot_entry_recovery_runs, 1)
+        self.assertEqual(flash4.sr_readback_checks, 1)
+        self.assertNotIn("idb_and_recovery_mc1_verified", res4.ordered_steps)
+
+        # Case 5: Missing PB0=0 hold -> refused with zero AP handoff and zero SR unlock
+        flash5, _, _, _ = self._build_base_flash(key)
+        res5 = enter_updater_mode_gate(
+            flash5,
+            key,
+            pb0_held_low_before_ap_reset=False,
+            fspi_trap_fault_latched=False,
+            rot_mc1_recovery_floor=1,
+        )
+        self.assertFalse(res5.granted)
+        self.assertEqual(res5.reason, "REFUSED_MISSING_PB0_HOLD")
+        self.assertFalse(res5.ap_npor_high)
+        self.assertEqual(flash5.u43_owner, "ec_a")
+        self.assertFalse(flash5.pc2_wp_n_high)
+        self.assertTrue(flash5.has_canonical_lock_bits())
+
+        # Case 6: Latched AU34 trap fault -> refused with REFUSED_FSPI_CS0N_TRAP_FAULT, zero AP handoff
+        flash6, _, _, _ = self._build_base_flash(key)
+        res6 = enter_updater_mode_gate(
+            flash6,
+            key,
+            pb0_held_low_before_ap_reset=True,
+            fspi_trap_fault_latched=True,
+            rot_mc1_recovery_floor=1,
+        )
+        self.assertFalse(res6.granted)
+        self.assertEqual(res6.reason, "REFUSED_FSPI_CS0N_TRAP_FAULT")
+        self.assertFalse(res6.ap_npor_high)
+        self.assertEqual(flash6.u43_owner, "ec_a")
+        self.assertFalse(flash6.pc2_wp_n_high)
+        self.assertEqual(flash6.boot_entry_recovery_runs, 0)
+
+        # Case 7: Bad MC1 floor (recovery=v1, floor=2) -> boot-entry recovery runs, then refused with locks intact & PC2=LOW!
+        flash7, _, _, _ = self._build_base_flash(key)
+        flash7.bp = 0
+        flash7.cmp = 0
+        res7 = enter_updater_mode_gate(
+            flash7,
+            key,
+            pb0_held_low_before_ap_reset=True,
+            fspi_trap_fault_latched=False,
+            rot_mc1_recovery_floor=2,
+        )
+        self.assertFalse(res7.granted)
+        self.assertEqual(res7.reason, "REFUSED_INVALID_RECOVERY_OR_FLOOR")
+        self.assertFalse(res7.ap_npor_high)
+        self.assertEqual(flash7.u43_owner, "ec_a")
+        self.assertFalse(flash7.pc2_wp_n_high)
+        self.assertEqual(flash7.boot_entry_recovery_runs, 1)
+        self.assertEqual(flash7.boot_entry_relocks, 1)
+        self.assertTrue(flash7.has_canonical_lock_bits(), "Refused bad MC1 floor MUST leave canonical SR locks intact!")
+
+        # Bonus check inside Case 7: tampered boot_idb is also refused by step 4 with locks intact!
+        idb_off, _ = ab.PARTITION_MAP["boot_idb"]
+        flash7.nor[idb_off + 200] ^= 0xFF
+        res7_idb = enter_updater_mode_gate(
+            flash7,
+            key,
+            pb0_held_low_before_ap_reset=True,
+            fspi_trap_fault_latched=False,
+            rot_mc1_recovery_floor=1,
+        )
+        self.assertFalse(res7_idb.granted)
+        self.assertEqual(res7_idb.reason, "REFUSED_INVALID_RECOVERY_OR_FLOOR")
+        self.assertFalse(res7_idb.ap_npor_high)
+        self.assertEqual(flash7.u43_owner, "ec_a")
+        self.assertFalse(flash7.pc2_wp_n_high)
+        self.assertTrue(flash7.has_canonical_lock_bits())
 
 
 class TestAArch64BootSelectionSmoke(unittest.TestCase):
