@@ -1,0 +1,143 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TPS3808G15DBVR",
+  "manufacturer": "Texas Instruments",
+  "role": "other",
+  "package": "SOT-23-6 DBV",
+  "part_record_sha256": "f1b8802affcfac3fe1fb51f593bc2fd3e907e13449a4c2a7877f756ed97612a1",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "notes": "DBV MR_N from U49.Y, SENSE on U48 output. CT via 100k to VDD, CT <= VDD+0.3 V. RESET_N open drain to switched pull-up. Delay 180..420 ms."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "RESET_N",
+      "direction": "open_drain",
+      "power_domain": "VDD_BB_1V8_SW",
+      "abs_max_v": 7,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83",
+        "page": 4,
+        "table_ref": "TI SBVS050N Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83",
+        "page": 4,
+        "table_ref": "TI SBVS050N Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "MR_N",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 7,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83",
+        "page": 4,
+        "table_ref": "TI SBVS050N Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "CT",
+      "direction": "input",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 2.1,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83",
+        "page": 4,
+        "table_ref": "TI SBVS050N Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "SENSE",
+      "direction": "input",
+      "power_domain": "VDD_BB_1V8_SW",
+      "abs_max_v": 7,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83",
+        "page": 4,
+        "table_ref": "TI SBVS050N Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "VDD",
+      "direction": "power_in",
+      "power_domain": "1V8_AON",
+      "abs_max_v": 7,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83",
+        "page": 4,
+        "table_ref": "TI SBVS050N Table 5-1 and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.7,
+      "v_max_v": 6.5,
+      "i_max_ma": 0.032
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 4,
+    "courtyard_y_mm": 4,
+    "max_height_mm": 1.6
+  },
+  "provenance": {
+    "source_tool": "phase4a-revb-stage-a",
+    "datasheet_sha256": "b25476cfb25be6ec75733b5a468123cc01a57996e4d75981cef11523876b0c83",
+    "revision": "TI SBVS050N",
+    "extracted_at_utc": "2026-12-22T00:00:00Z"
+  }
+}

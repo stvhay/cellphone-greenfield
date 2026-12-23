@@ -1,0 +1,32 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "SN74LVC1G74DCUR",
+  "manufacturer": "Texas Instruments",
+  "category": "Logic",
+  "package": {
+    "name": "VSSOP-8 DCU",
+    "pin_count": 8
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "f97119cb07610fb91fa34a987923441886f77f7edb0da7b55b5a96d0baca27c2",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-SN74LVC1G74DCUR",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.5
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. D and PRE_N high, CLK from PB9, CLR_N from U56. Driven outputs <= VCC+0.5 V."
+}

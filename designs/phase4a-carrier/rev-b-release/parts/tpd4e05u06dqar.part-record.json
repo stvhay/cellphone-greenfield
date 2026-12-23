@@ -1,0 +1,49 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "TPD4E05U06DQAR",
+  "manufacturer": "Texas Instruments",
+  "category": "ESD / TVS Protection",
+  "package": {
+    "name": "USON-10(1x2.5)",
+    "mounting": "smd",
+    "pin_count": 10
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C138714",
+      "in_stock_qty": 228786,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0836
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "3e8e77209a894b6689bfd394f951fba31e98a11fd41d79ac056ae102124f5b98",
+    "fetched_at_utc": "2026-10-16T08:37:10Z"
+  },
+  "description": "-40℃~+125℃ 0.5pF 10nA 14V 2.5A@8/20us 40W@8/20us 5.5V 6.5V ESD Four channels IEC 61000-4-2、IEC 61000-4-5、IEC 61000-4-4 Unidirectional USON-10(1x2.5) ESD and Surge Protection (TVS/ESD) ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://www.ti.com/cn/lit/gpn/tpd4e05u06"
+  }
+}

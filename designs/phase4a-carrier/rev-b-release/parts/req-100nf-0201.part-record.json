@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "REQ-100NF-0201",
+  "manufacturer": "TBD",
+  "category": "Capacitors",
+  "package": {
+    "name": "0201"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "1872ee5d04c2322659efc2239a02c91addfc6e57b47d91a1ff738c463a14c534",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-REQ-100NF-0201",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.03
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. 100 nF, DNP only on RedCap"
+}

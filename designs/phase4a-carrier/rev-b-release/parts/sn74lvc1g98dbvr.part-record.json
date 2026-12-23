@@ -1,0 +1,32 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "SN74LVC1G98DBVR",
+  "manufacturer": "Texas Instruments",
+  "category": "Logic",
+  "package": {
+    "name": "SOT-23-6 DBV",
+    "pin_count": 6
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "4d10f90b5bec81184577d166accc2d768517fae2778b3f8d245cbc28c4daa522",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-SN74LVC1G98DBVR",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.3
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. Schmitt NAND with B=GND. Driven Y <= VCC+0.5 V."
+}

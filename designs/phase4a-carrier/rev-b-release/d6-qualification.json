@@ -1,0 +1,30 @@
+{
+  "status": "OPEN_CONTROLLED_DISCHARGE_REQUIRED_NO_DIODE_QUALIFIED",
+  "anode": "U51.OUT",
+  "cathode": "U51.IN",
+  "limit_v": 0.3,
+  "temp_c": [
+    -40,
+    85
+  ],
+  "source": "TI SBVS295A §6.1 and §8.1.12 Fig.33, M1 SILICON-BSDL-AUDIT §5.2",
+  "bat54_vf_max_mv_at_25c": {
+    "1mA": 320,
+    "10mA": 400,
+    "30mA": 500
+  },
+  "fault_fall_us": 10,
+  "fault_start_v": 1.854,
+  "imposed_slew_v_per_s": 185400.0,
+  "tracking_current_a": [
+    4.635,
+    8.7138
+  ],
+  "preload_ma_at_0v86": 5.375,
+  "worst_rc_ms": 7.5952,
+  "hold_ms": 12,
+  "residual_v": 0.177148,
+  "release_threshold_v": 0.2,
+  "unbounded_fault_current": true,
+  "method": "C*dV/dt before subtracting VOUT/R. No finite bound without a slew limit. Keep EN low and VIN regulated until OUT <=0.20 V and 12 ms elapsed after sourcing stops. See spice/README.md for hardware interlock and fault requirements."
+}

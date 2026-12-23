@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "MWTC201610SR47MT",
+  "manufacturer": "sunlord",
+  "category": "Inductors",
+  "package": {
+    "name": "0806"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "693007940fa2a92a6c1e0050d4585a9b1ffbb5c23a7ad754804e684614463c95",
+    "fetched_at_utc": "2026-09-17T08:47:40Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C6807737",
+      "in_stock_qty": 9569,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.0763
+        }
+      ]
+    }
+  ]
+}

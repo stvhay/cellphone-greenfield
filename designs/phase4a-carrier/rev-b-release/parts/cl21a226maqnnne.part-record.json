@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "CL21A226MAQNNNE",
+  "manufacturer": "samsung_electro_mechanics",
+  "category": "Capacitors",
+  "package": {
+    "name": "0805"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "1ee8b249198f500bccc2c5833ffd0c564be33452bfb2dbc610982aaa1ee683f9",
+    "fetched_at_utc": "2026-10-15T08:27:06Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C45783",
+      "in_stock_qty": 3360923,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.2384
+        }
+      ]
+    }
+  ]
+}

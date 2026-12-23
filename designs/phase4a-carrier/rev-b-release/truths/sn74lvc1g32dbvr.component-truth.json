@@ -1,0 +1,127 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "SN74LVC1G32DBVR",
+  "manufacturer": "Texas Instruments",
+  "role": "other",
+  "package": "SOT-23-5 DBV",
+  "part_record_sha256": "3d32be152de2073903a22ce76d722e570f933a445c743efdb403c99ac91e3eb0",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "notes": "OR with Ioff. U46 gates wake, U55 gates FSPI trap. Driven output <= VCC+0.5 V."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "A",
+      "direction": "input",
+      "power_domain": "VCC",
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "58f445df950a01435493e62963d07d8d80813180c6da5b8ca5c853df364ebf93",
+        "page": 3,
+        "table_ref": "TI SCES219W Table 4-1 and §5.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "B",
+      "direction": "input",
+      "power_domain": "VCC",
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "58f445df950a01435493e62963d07d8d80813180c6da5b8ca5c853df364ebf93",
+        "page": 3,
+        "table_ref": "TI SCES219W Table 4-1 and §5.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "58f445df950a01435493e62963d07d8d80813180c6da5b8ca5c853df364ebf93",
+        "page": 3,
+        "table_ref": "TI SCES219W Table 4-1 and §5.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "Y",
+      "direction": "output",
+      "power_domain": "VCC",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "58f445df950a01435493e62963d07d8d80813180c6da5b8ca5c853df364ebf93",
+        "page": 3,
+        "table_ref": "TI SCES219W Table 4-1 and §5.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "VCC",
+      "direction": "power_in",
+      "power_domain": "VCC",
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "58f445df950a01435493e62963d07d8d80813180c6da5b8ca5c853df364ebf93",
+        "page": 3,
+        "table_ref": "TI SCES219W Table 4-1 and §5.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.65,
+      "v_max_v": 5.5,
+      "i_max_ma": 1
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 4,
+    "courtyard_y_mm": 4,
+    "max_height_mm": 1.6
+  },
+  "provenance": {
+    "source_tool": "phase4a-revb-stage-a",
+    "datasheet_sha256": "58f445df950a01435493e62963d07d8d80813180c6da5b8ca5c853df364ebf93",
+    "revision": "TI SCES219W",
+    "extracted_at_utc": "2026-12-22T00:00:00Z"
+  }
+}

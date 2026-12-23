@@ -1,0 +1,32 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "W25Q256JWEIM",
+  "manufacturer": "Winbond Electronics",
+  "category": "SPI NOR",
+  "package": {
+    "name": "WSON-8 E 8x6",
+    "pin_count": 8
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "595d1e7f5c9ef08f2f0ef373a2aa8e9e9f54f1c2d87ae225af66725ba5b2dba4",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-W25Q256JWEIM",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 7.0
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. §3.2, §8.1.1 p.25, §§10.6–10.7 pp.94–96. EP to GND per §10.2. IM factory QE=0, EFh 80h 19h. PC2 controls /WP. Read back QE on each boot. IO ceiling tracks VCC+0.4 V."
+}

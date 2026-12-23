@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "1054500101",
+  "manufacturer": "molex",
+  "category": "Connectors",
+  "package": {
+    "name": "SMD"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "67e30f2a4d0356e99c1be8bf73c2bf3b2f9c41867f1493a4b5b31d584f8df419",
+    "fetched_at_utc": "2026-10-16T08:23:04Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C134092",
+      "in_stock_qty": 177345,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.8442
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "SN74LVC1G74DCUR",
+  "manufacturer": "Texas Instruments",
+  "role": "other",
+  "package": "VSSOP-8 DCU",
+  "part_record_sha256": "bbf18a9310c096851113e744abcfc473f56495b75e447b1b26495acaf162402f",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "notes": "D and PRE_N high, CLK from PB9, CLR_N from U56. Driven outputs <= VCC+0.5 V."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "CLK",
+      "direction": "input",
+      "power_domain": "VCC",
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e46a5a867fec742290000dca5ed3b291535f3c4418ef2ae267acc4ab51b26d8a",
+        "page": 4,
+        "table_ref": "TI SCES794G §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "2",
+      "name": "D",
+      "direction": "input",
+      "power_domain": "VCC",
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e46a5a867fec742290000dca5ed3b291535f3c4418ef2ae267acc4ab51b26d8a",
+        "page": 4,
+        "table_ref": "TI SCES794G §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "Q_N",
+      "direction": "output",
+      "power_domain": "VCC",
+      "abs_max_v": 2.3,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "e46a5a867fec742290000dca5ed3b291535f3c4418ef2ae267acc4ab51b26d8a",
+        "page": 4,
+        "table_ref": "TI SCES794G §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e46a5a867fec742290000dca5ed3b291535f3c4418ef2ae267acc4ab51b26d8a",
+        "page": 4,
+        "table_ref": "TI SCES794G §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "Q",
+      "direction": "output",
+      "power_domain": "VCC",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e46a5a867fec742290000dca5ed3b291535f3c4418ef2ae267acc4ab51b26d8a",
+        "page": 4,
+        "table_ref": "TI SCES794G §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "CLR_N",
+      "direction": "input",
+      "power_domain": "VCC",
+      "abs_max_v": 6.5,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "e46a5a867fec742290000dca5ed3b291535f3c4418ef2ae267acc4ab51b26d8a",
+        "page": 4,
+        "table_ref": "TI SCES794G §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "7",
+      "name": "PRE_N",
+      "direction": "input",
+      "power_domain": "VCC",
+      "abs_max_v": 6.5,
+      "active_low": true,
+      "provenance": {
+        "source_sha256": "e46a5a867fec742290000dca5ed3b291535f3c4418ef2ae267acc4ab51b26d8a",
+        "page": 4,
+        "table_ref": "TI SCES794G §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "8",
+      "name": "VCC",
+      "direction": "power_in",
+      "power_domain": "VCC",
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "e46a5a867fec742290000dca5ed3b291535f3c4418ef2ae267acc4ab51b26d8a",
+        "page": 4,
+        "table_ref": "TI SCES794G §5 Pin Functions and §6.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.65,
+      "v_max_v": 5.5,
+      "i_max_ma": 1
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 4,
+    "courtyard_y_mm": 4,
+    "max_height_mm": 1.5
+  },
+  "provenance": {
+    "source_tool": "phase4a-revb-stage-a",
+    "datasheet_sha256": "e46a5a867fec742290000dca5ed3b291535f3c4418ef2ae267acc4ab51b26d8a",
+    "revision": "TI SCES794G",
+    "extracted_at_utc": "2026-12-22T00:00:00Z"
+  }
+}

@@ -1,0 +1,1880 @@
+{
+  "schema_version": "epf.bom.v1",
+  "project_name": "openphone-v1-phase4a-carrier",
+  "revision": "rev-b-stage-a",
+  "currency": "USD",
+  "default_build_quantities": [
+    5
+  ],
+  "lines": [
+    {
+      "refdes": [
+        "C1"
+      ],
+      "mpn": "CL10B474KA8NNNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0603",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "C12",
+        "C13"
+      ],
+      "mpn": "0402CG180J500NT",
+      "manufacturer": "fenghua",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "C14",
+        "C15"
+      ],
+      "mpn": "0402CG220J500NT",
+      "manufacturer": "fenghua",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25",
+        "C26",
+        "C27",
+        "C28",
+        "C29",
+        "C30",
+        "C31",
+        "C32",
+        "C33",
+        "C34",
+        "C35",
+        "C36",
+        "C37",
+        "C38",
+        "C39",
+        "C40",
+        "C41",
+        "C42",
+        "C43",
+        "C44",
+        "C45",
+        "C46",
+        "C47",
+        "C48",
+        "C49",
+        "C50",
+        "C51",
+        "C52",
+        "C53",
+        "C54",
+        "C55",
+        "C56",
+        "C57",
+        "C58",
+        "C59",
+        "C60",
+        "C61",
+        "C62",
+        "C63"
+      ],
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "C2",
+        "C3"
+      ],
+      "mpn": "CL21A226MAQNNNE",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0805",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "C4",
+        "C68",
+        "C69"
+      ],
+      "mpn": "CL10A106KP8NNNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0603",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "C5",
+        "C6"
+      ],
+      "mpn": "GRM1555C1H102JA01D",
+      "manufacturer": "murata",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "C64",
+        "C65",
+        "C67"
+      ],
+      "mpn": "CL05A105KA5NQNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "C7"
+      ],
+      "mpn": "CL10A225KO8NNNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0603",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "C70"
+      ],
+      "mpn": "CL10A475KO8NNNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0603",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "C71"
+      ],
+      "mpn": "CC0402KRX7R9BB473",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "C72"
+      ],
+      "mpn": "CL10A106MA8NRNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0603",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "D1",
+        "D2",
+        "D3",
+        "D4"
+      ],
+      "mpn": "TPD4E05U06DQAR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "USON-10(1x2.5)",
+      "category": "ESD / TVS Protection",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "J1"
+      ],
+      "mpn": "1054500101",
+      "manufacturer": "molex",
+      "package_code": "SMD",
+      "category": "Connectors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "J10",
+        "J11",
+        "J9"
+      ],
+      "mpn": "BWSMA-KE-Z001",
+      "manufacturer": "bat_wireless",
+      "package_code": "Through-Hole Edge",
+      "category": "Connectors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "J12"
+      ],
+      "mpn": "B3P-VH(LF)(SN)",
+      "manufacturer": "jst",
+      "package_code": "Through-Hole,P=3.96mm",
+      "category": "Connectors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "J2"
+      ],
+      "mpn": "SMN-303",
+      "manufacturer": "xunpu",
+      "package_code": "SMD",
+      "category": "Connectors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "J3"
+      ],
+      "mpn": "XF2M-3015-1A",
+      "manufacturer": "omron",
+      "package_code": "SMD,P=0.5mm",
+      "category": "Connectors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "J4"
+      ],
+      "mpn": "FH34SRJ-22S-0.5SH(50)",
+      "manufacturer": "hrs_hirose",
+      "package_code": "SMD,P=0.5mm",
+      "category": "Connectors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "J8"
+      ],
+      "mpn": "PJ-320D",
+      "manufacturer": "shou_han",
+      "package_code": "SMD",
+      "category": "Connectors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "L2"
+      ],
+      "mpn": "MWTC201610SR47MT",
+      "manufacturer": "sunlord",
+      "package_code": "0806",
+      "category": "Inductors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "L3"
+      ],
+      "mpn": "DFE201612E-2R2M=P2",
+      "manufacturer": "murata",
+      "package_code": "0806",
+      "category": "Inductors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "L4"
+      ],
+      "mpn": "FXL0420-1R0-M",
+      "manufacturer": "cjiang_changjiang_microelectronics_tech",
+      "package_code": "SMD,4.4x4.2mm",
+      "category": "Inductors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "R1"
+      ],
+      "mpn": "RE0402BRE07301KL",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "R10",
+        "R11",
+        "R12",
+        "R13",
+        "R14",
+        "R15",
+        "R16",
+        "R17",
+        "R18",
+        "R19",
+        "R20",
+        "R21",
+        "R22",
+        "R23",
+        "R24",
+        "R25",
+        "R26",
+        "R27",
+        "R28",
+        "R29",
+        "R30",
+        "R4",
+        "R5",
+        "R52",
+        "R53"
+      ],
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "R2"
+      ],
+      "mpn": "RT0402BRD0747KL",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "R3"
+      ],
+      "mpn": "RC0402FR-0749K9L",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "R31"
+      ],
+      "mpn": "0402WGF4643TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "R32",
+        "R34"
+      ],
+      "mpn": "0402WGF1003TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "R33"
+      ],
+      "mpn": "RC0402FR-07140KL",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "R35"
+      ],
+      "mpn": "FRC0402F5231TS",
+      "manufacturer": "fojan",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "R36"
+      ],
+      "mpn": "FRC0402F3012TS",
+      "manufacturer": "fojan",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "R37"
+      ],
+      "mpn": "0402WGF1200TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "R38",
+        "R39",
+        "R40",
+        "R41"
+      ],
+      "mpn": "RC0402FR-07240RL",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "R42",
+        "R43",
+        "R44",
+        "R45",
+        "R46",
+        "R47"
+      ],
+      "mpn": "0402WGF2201TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "R48",
+        "R49"
+      ],
+      "mpn": "0402WGF4701TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "R6",
+        "R9"
+      ],
+      "mpn": "0402WGF2002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "R7"
+      ],
+      "mpn": "RT0402BRD07130KL",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "R8"
+      ],
+      "mpn": "RT0402BRD0718KL",
+      "manufacturer": "yageo",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "RS1",
+        "RS2",
+        "RS3",
+        "RS4"
+      ],
+      "mpn": "RLM12FTCMR002",
+      "manufacturer": "ta_i_tech",
+      "package_code": "1206",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "SW1",
+        "SW2",
+        "SW3",
+        "SW4",
+        "SW5"
+      ],
+      "mpn": "MSK12C02",
+      "manufacturer": "shou_han",
+      "package_code": "SMD,8x2.8mm",
+      "category": "Other",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "SW6",
+        "SW7"
+      ],
+      "mpn": "B3U-3000P",
+      "manufacturer": "omron",
+      "package_code": "SMD,3x2.5mm",
+      "category": "Other",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "TP1",
+        "TP10",
+        "TP11",
+        "TP12",
+        "TP13",
+        "TP14",
+        "TP15",
+        "TP16",
+        "TP2",
+        "TP3",
+        "TP4",
+        "TP5",
+        "TP6",
+        "TP7",
+        "TP8",
+        "TP9"
+      ],
+      "mpn": "5001",
+      "manufacturer": "keystone",
+      "package_code": "Through-Board",
+      "category": "Other",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U1"
+      ],
+      "mpn": "RK3588S",
+      "manufacturer": "Rockchip",
+      "package_code": "FCCSP-1253L(17x17)",
+      "category": "Application Processors / SoCs",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U10"
+      ],
+      "mpn": "TS3USB221ARSER",
+      "manufacturer": "Texas Instruments",
+      "package_code": "UQFN-10(1.5x2)",
+      "category": "USB Switches / Bus Isolators",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U11",
+        "U20"
+      ],
+      "mpn": "TXU0304PWR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "TSSOP-14",
+      "category": "Voltage Level Translators",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U12",
+        "U19"
+      ],
+      "mpn": "TS5A3159ADBVR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "SOT-23-6",
+      "category": "Analog Switches",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U13",
+        "U14",
+        "U15",
+        "U17",
+        "U41"
+      ],
+      "mpn": "TPS22918DBVR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "SOT-23-6",
+      "category": "Load Switches",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U16"
+      ],
+      "mpn": "TPS22975DSGR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "WSON-8-EP(2x2)",
+      "category": "Load Switches",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U18",
+        "U42"
+      ],
+      "mpn": "SN74LVC1G08DBVR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "SOT-23-5",
+      "category": "Logic Gates (Single AND)",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U2"
+      ],
+      "mpn": "MIKROE-6559",
+      "manufacturer": "MikroElektronika",
+      "package_code": "Unspecified",
+      "category": "Development Boards, Kits, Programmers",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U21",
+        "U22"
+      ],
+      "mpn": "H9HCNNNCPMMLXR-NEE",
+      "manufacturer": "SK hynix",
+      "package_code": "BGA-200",
+      "category": "DRAM / LPDDR4X",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U23"
+      ],
+      "mpn": "FEMDNN064G-C9A61",
+      "manufacturer": "FORESEE",
+      "package_code": "FBGA-153(11.5x13)",
+      "category": "Storage / eMMC 5.1",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U25"
+      ],
+      "mpn": "LBEE5HY1MW-230",
+      "manufacturer": "Murata Electronics",
+      "package_code": "LGA-72(7.9x7.3)",
+      "category": "Wi-Fi / Bluetooth Modules",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U26"
+      ],
+      "mpn": "MAX-M10S-00B",
+      "manufacturer": "u-blox",
+      "package_code": "LCC-18(9.7x10.1)",
+      "category": "GNSS Receivers",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U27"
+      ],
+      "mpn": "INA232BIDDFR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "SOT-23-THIN-8",
+      "category": "Power Monitors / Current Sense",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U28"
+      ],
+      "mpn": "INA232BIDDFR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "SOT-23-THIN-8",
+      "category": "Power Monitors / Current Sense",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U29"
+      ],
+      "mpn": "TPS63802DLAR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "VSON-10(2x3)",
+      "category": "DC-DC Buck-Boost Regulators",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U3"
+      ],
+      "mpn": "STM32U575RIT6",
+      "manufacturer": "STMicroelectronics",
+      "package_code": "64-LQFP (10x10)",
+      "category": "Integrated Circuits (ICs)",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U30"
+      ],
+      "mpn": "INA232BIDDFR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "SOT-23-THIN-8",
+      "category": "Power Monitors / Current Sense",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U31"
+      ],
+      "mpn": "INA232BIDDFR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "SOT-23-THIN-8",
+      "category": "Power Monitors / Current Sense",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U32",
+        "U35"
+      ],
+      "mpn": "TXU0204PWR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "TSSOP-14",
+      "category": "Voltage Level Translators",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U33",
+        "U34"
+      ],
+      "mpn": "TMUX1574PWR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "TSSOP-16",
+      "category": "Signal Switches / Multiplexers",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U36"
+      ],
+      "mpn": "TPS3808G01DBVR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "SOT-23-6",
+      "category": "Voltage Supervisors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U37"
+      ],
+      "mpn": "TPS3808G18DBVR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "SOT-23-6",
+      "category": "Voltage Supervisors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U38",
+        "U39"
+      ],
+      "mpn": "SN74AUP2G14DCKR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "SC-70-6",
+      "category": "Logic Gates (Dual Schmitt Inverter)",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U40"
+      ],
+      "mpn": "TS3DV642A0RUAR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "WFQFN-42-EP(3.5x9)",
+      "category": "High-Speed Signal Switches",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U5"
+      ],
+      "mpn": "RK806S-5",
+      "manufacturer": "Rockchip",
+      "package_code": "QFN-68(7x7)",
+      "category": "Power Management ICs (PMIC)",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U6"
+      ],
+      "mpn": "BQ25890RTWR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "WQFN-24-EP(4x4)",
+      "category": "Battery Management / Chargers",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U7"
+      ],
+      "mpn": "FUSB302BMPX",
+      "manufacturer": "onsemi",
+      "package_code": "WFQFN-14(2.5x2.5)",
+      "category": "USB-C PD Controllers",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U8"
+      ],
+      "mpn": "ES8316",
+      "manufacturer": "Everest Semiconductor",
+      "package_code": "QFN-32-EP(4x4)",
+      "category": "Audio Codecs",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "Y1"
+      ],
+      "mpn": "X322524MOB4SI",
+      "manufacturer": "yxc_crystal_oscillators",
+      "package_code": "SMD3225-4P",
+      "category": "Oscillators",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "Y2"
+      ],
+      "mpn": "Q13FC13500004",
+      "manufacturer": "seiko_epson",
+      "package_code": "SMD3215-2P",
+      "category": "Oscillators",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Rev A.2 carryover"
+    },
+    {
+      "refdes": [
+        "U4"
+      ],
+      "mpn": "RM520N-GL",
+      "manufacturer": "Quectel",
+      "package_code": "M.2 Key-B 3052 (-AA)",
+      "category": "Cellular Modules",
+      "group": "revb",
+      "dnp": false,
+      "notes": "-AA USB/PCIe variant. USB only behind SW1, U10/U47. Leave PCIe NC. See u4-pinout.json for all 75 positions including analog lanes. Table 43 only rates VCC and digital pins. Use 1.8 V logic, confirm USIM and interface exceptions before layout. 4 A is board budget."
+    },
+    {
+      "refdes": [
+        "U9"
+      ],
+      "mpn": "TPS552892RYQR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "VQFN-HR-21 RYQ",
+      "category": "Buck-Boost Converters",
+      "group": "revb",
+      "dnp": false,
+      "notes": "MODE low, ISP=ISN=VOUT, EXTVCC and CDC open. PG pulled up from VCC only. Control maximum is min(6 V,VCC+0.3 V) except EN. BOOT values relative to matching SW. Confirm loop compensation, low-VIN ILIM and bootstrap refresh before release."
+    },
+    {
+      "refdes": [
+        "U24"
+      ],
+      "mpn": "W25Q256JWEIM",
+      "manufacturer": "Winbond Electronics",
+      "package_code": "WSON-8 E 8x6",
+      "category": "SPI NOR",
+      "group": "revb",
+      "dnp": false,
+      "notes": "§3.2, §8.1.1 p.25, §§10.6–10.7 pp.94–96. EP to GND per §10.2. IM factory QE=0, EFh 80h 19h. PC2 controls /WP. Read back QE on each boot. IO ceiling tracks VCC+0.4 V."
+    },
+    {
+      "refdes": [
+        "U46",
+        "U55"
+      ],
+      "mpn": "SN74LVC1G32DBVR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "SOT-23-5 DBV",
+      "category": "Logic",
+      "group": "revb",
+      "dnp": false,
+      "notes": "OR with Ioff. U46 gates wake, U55 gates FSPI trap. Driven output <= VCC+0.5 V."
+    },
+    {
+      "refdes": [
+        "U47"
+      ],
+      "mpn": "TMUXHS4212IRKSR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "VQFN-20 RKS",
+      "category": "USB Switches",
+      "group": "revb",
+      "dnp": false,
+      "notes": "EP to GND per §9.2.1.2. RSVD1/2 to VCC. SEL low selects B. OEn high isolates. Control limit VCC+0.4 V."
+    },
+    {
+      "refdes": [
+        "U49",
+        "U52"
+      ],
+      "mpn": "SN74LVC1G97DBVR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "SOT-23-6 DBV",
+      "category": "Logic",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Schmitt AND with B=GND. U49 on 1V8_AON, U52 on VDD_BB_1V8_SW. A is input per function table despite type G typo. Driven Y <= VCC+0.5 V."
+    },
+    {
+      "refdes": [
+        "U50"
+      ],
+      "mpn": "SN74LVC1G98DBVR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "SOT-23-6 DBV",
+      "category": "Logic",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Schmitt NAND with B=GND. Driven Y <= VCC+0.5 V."
+    },
+    {
+      "refdes": [
+        "U51"
+      ],
+      "mpn": "TPS7A5201RPSR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "VQFN-12 RPS",
+      "category": "LDO Regulators",
+      "group": "revb",
+      "dnp": false,
+      "notes": "IN on 1V8_AON. EN tie requires controlled shutdown redesign. Thermal pad to ground. BIAS open. NR/SS and CFF DNP. Kelvin FB at J36. OUT <= min(instantaneous VIN+0.30 V, 7 V)."
+    },
+    {
+      "refdes": [
+        "U53"
+      ],
+      "mpn": "SN74LVC1G74DCUR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "VSSOP-8 DCU",
+      "category": "Logic",
+      "group": "revb",
+      "dnp": false,
+      "notes": "D and PRE_N high, CLK from PB9, CLR_N from U56. Driven outputs <= VCC+0.5 V."
+    },
+    {
+      "refdes": [
+        "U54"
+      ],
+      "mpn": "TPS3808G15DBVR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "SOT-23-6 DBV",
+      "category": "Supervisors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "DBV MR_N from U49.Y, SENSE on U48 output. CT via 100k to VDD, CT <= VDD+0.3 V. RESET_N open drain to switched pull-up. Delay 180..420 ms."
+    },
+    {
+      "refdes": [
+        "U43"
+      ],
+      "mpn": "TMUX1574PWR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "TSSOP-16",
+      "category": "Signal Switches / Multiplexers",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Reuse qualified package from cached BOM"
+    },
+    {
+      "refdes": [
+        "U44"
+      ],
+      "mpn": "TXU0304PWR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "TSSOP-14",
+      "category": "Voltage Level Translators",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Reuse qualified package from cached BOM"
+    },
+    {
+      "refdes": [
+        "U45"
+      ],
+      "mpn": "TMUX1574PWR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "TSSOP-16",
+      "category": "Signal Switches / Multiplexers",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Reuse qualified package from cached BOM"
+    },
+    {
+      "refdes": [
+        "U48"
+      ],
+      "mpn": "TPS22918DBVR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "SOT-23-6",
+      "category": "Load Switches",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Reuse qualified package from cached BOM"
+    },
+    {
+      "refdes": [
+        "U56"
+      ],
+      "mpn": "SN74LVC1G08DBVR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "SOT-23-5",
+      "category": "Logic Gates (Single AND)",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Reuse qualified package from cached BOM"
+    },
+    {
+      "refdes": [
+        "D5"
+      ],
+      "mpn": "TPD4E05U06DQAR",
+      "manufacturer": "Texas Instruments",
+      "package_code": "USON-10(1x2.5)",
+      "category": "ESD / TVS Protection",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Reuse qualified package from cached BOM"
+    },
+    {
+      "refdes": [
+        "J13"
+      ],
+      "mpn": "REQ-USB2-OTG0",
+      "manufacturer": "TBD",
+      "package_code": "TBD",
+      "category": "Connectors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "MaskROM recovery connector, VBUS detect and D5"
+    },
+    {
+      "refdes": [
+        "J14"
+      ],
+      "mpn": "REQ-UART2-M0",
+      "manufacturer": "TBD",
+      "package_code": "TBD",
+      "category": "Connectors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "1.8 V AP console header"
+    },
+    {
+      "refdes": [
+        "J_M2"
+      ],
+      "mpn": "REQ-M2-KEY-B-3052",
+      "manufacturer": "TBD",
+      "package_code": "M.2",
+      "category": "Connectors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Socket for U4, verify key, height and retention"
+    },
+    {
+      "refdes": [
+        "Y3"
+      ],
+      "mpn": "OSC-12.288MHZ-1V8",
+      "manufacturer": "TBD",
+      "package_code": "TBD",
+      "category": "Oscillators",
+      "group": "revb",
+      "dnp": false,
+      "notes": "12.288 MHz 1.8 V OE from PB8"
+    },
+    {
+      "refdes": [
+        "D6"
+      ],
+      "mpn": "SCHOTTKY_CLAMP_TBD_M2_QUAL",
+      "manufacturer": "TBD",
+      "package_code": "TBD",
+      "category": "Diodes",
+      "group": "revb",
+      "dnp": true,
+      "notes": "DNP, release blocked pending controlled shutdown"
+    },
+    {
+      "refdes": [
+        "R_PCM_CLK",
+        "R_PCM_DIN",
+        "R_PCM_DOUT",
+        "R_PCM_SYNC"
+      ],
+      "mpn": "REQ-0R",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": true,
+      "notes": "DNP on both default SKUs"
+    },
+    {
+      "refdes": [
+        "R_BB_SS_RX_P",
+        "R_BB_SS_RX_N"
+      ],
+      "mpn": "REQ-0R-0201",
+      "manufacturer": "TBD",
+      "package_code": "0201",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "0 ohm, DNP only on RedCap"
+    },
+    {
+      "refdes": [
+        "C_BB_SS_TX_P",
+        "C_BB_SS_TX_N"
+      ],
+      "mpn": "REQ-100NF-0201",
+      "manufacturer": "TBD",
+      "package_code": "0201",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "100 nF, DNP only on RedCap"
+    },
+    {
+      "refdes": [
+        "Q_UV_P"
+      ],
+      "mpn": "DMG2301L",
+      "manufacturer": "Diodes Incorporated",
+      "package_code": "SOT-23",
+      "category": "Transistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "SW1 gated VSYS source"
+    },
+    {
+      "refdes": [
+        "Q_UV_N",
+        "Q_BB_DISCHG",
+        "Q_BB_RESET",
+        "Q_BB_WDIS"
+      ],
+      "mpn": "DMN2058U",
+      "manufacturer": "Diodes Incorporated",
+      "package_code": "SOT-23",
+      "category": "Transistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Verify drive at 1.746 V"
+    },
+    {
+      "refdes": [
+        "R_BB_DISCHG"
+      ],
+      "mpn": "REQ-100R-250MW",
+      "manufacturer": "TBD",
+      "package_code": "1206",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "100 ohm 0.25 W, check hot derating"
+    },
+    {
+      "refdes": [
+        "R_FB_UP"
+      ],
+      "mpn": "REQ-100K-0P1",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "100k 0.1% U9"
+    },
+    {
+      "refdes": [
+        "R_FB_BT"
+      ],
+      "mpn": "REQ-46K4-0P1",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "46.4k 0.1% U9"
+    },
+    {
+      "refdes": [
+        "R_UV1"
+      ],
+      "mpn": "REQ-24K9-0P1",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "24.9k 0.1% U9"
+    },
+    {
+      "refdes": [
+        "R_UV2",
+        "R_U51_FB_BT"
+      ],
+      "mpn": "REQ-15K-0P1",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "15.0k 0.1%"
+    },
+    {
+      "refdes": [
+        "R_U51_FB_UP"
+      ],
+      "mpn": "REQ-1K-0P1",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "1.00k 0.1% Kelvin sense at J36"
+    },
+    {
+      "refdes": [
+        "R_PRELOAD"
+      ],
+      "mpn": "REQ-160R-1",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "160 ohm 1% U51 OUT to GND"
+    },
+    {
+      "refdes": [
+        "R_PG_PU"
+      ],
+      "mpn": "REQ-47K",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "47k to U9.VCC only"
+    },
+    {
+      "refdes": [
+        "R_UV_P_GS",
+        "R_PG_PD",
+        "R_U54_CT",
+        "R_U54_RESET",
+        "R_PA1_PD",
+        "R_PB10_PD",
+        "R_PB15_PD",
+        "R_AW15_UP"
+      ],
+      "mpn": "REQ-100K",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "100k 1%, U54 CT to AON, RESET to switched rail"
+    },
+    {
+      "refdes": [
+        "R_AW15_DN"
+      ],
+      "mpn": "REQ-499K",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "499k 1% LEVEL6"
+    },
+    {
+      "refdes": [
+        "R_FSW"
+      ],
+      "mpn": "REQ-49K9",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "49.9k 1% U9"
+    },
+    {
+      "refdes": [
+        "R_AU7"
+      ],
+      "mpn": "REQ-200R",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "200 ohm 1% USB REXT"
+    },
+    {
+      "refdes": [
+        "R_ODT_21A",
+        "R_ODT_21B",
+        "R_ODT_22A",
+        "R_ODT_22B"
+      ],
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "10k to VDD_DDR_VDD2_1V1 separately per ODT_CA, 5% or better"
+    },
+    {
+      "refdes": [
+        "R_PC2_PD",
+        "R_PC4_PD",
+        "R_PB3_PD",
+        "R_PB4_PU",
+        "R_PB5_PD",
+        "R_PB8_PD",
+        "R_PB9_PD",
+        "R_U44_OE_PD",
+        "R_WAKE_PU",
+        "R_WDIS_PU"
+      ],
+      "mpn": "0402WGF1002TCE",
+      "manufacturer": "uniroyal",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "10k, WAKE and WDIS pull up to VDD_BB_1V8_SW only"
+    },
+    {
+      "refdes": [
+        "L1"
+      ],
+      "mpn": "REQ-2U2-12A",
+      "manufacturer": "TBD",
+      "package_code": "TBD",
+      "category": "Inductors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "2.2 uH Isat >=12 A DCR <=15 milliohm U9 SW1 to SW2. BLOCKED by TI SLVSH28A §8.2.2.7 at 400 kHz"
+    },
+    {
+      "refdes": [
+        "C_U9_IN1",
+        "C_U9_IN2"
+      ],
+      "mpn": "CL21A226MAQNNNE",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0805",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "22 uF each, target >=20 uF effective combined"
+    },
+    {
+      "refdes": [
+        "C_U9_IN_HF",
+        "C_U4_PMU_HF",
+        "C_U4_APT_HF"
+      ],
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "100 nF close to supply pins"
+    },
+    {
+      "refdes": [
+        "C_U4_PMU_6N8"
+      ],
+      "mpn": "REQ-6N8",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "6.8 nF RM520N-GL Fig 6"
+    },
+    {
+      "refdes": [
+        "C_U4_PMU_220P",
+        "C_U4_APT_220P"
+      ],
+      "mpn": "REQ-220PF",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "220 pF RM520N-GL Fig 6"
+    },
+    {
+      "refdes": [
+        "C_U4_PMU_68P",
+        "C_U4_APT_68P"
+      ],
+      "mpn": "REQ-68PF",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "68 pF RM520N-GL Fig 6"
+    },
+    {
+      "refdes": [
+        "C_U4_APT_15P"
+      ],
+      "mpn": "REQ-15PF",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "15 pF RM520N-GL Fig 6"
+    },
+    {
+      "refdes": [
+        "C_U4_APT_9P1"
+      ],
+      "mpn": "REQ-9P1",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "9.1 pF RM520N-GL Fig 6"
+    },
+    {
+      "refdes": [
+        "C_U4_APT_4P7"
+      ],
+      "mpn": "REQ-4P7",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "4.7 pF RM520N-GL Fig 6"
+    },
+    {
+      "refdes": [
+        "R_U9_COMP"
+      ],
+      "mpn": "REQ-COMP-RC",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Resistors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Value pending SLVSH28A Eq 24"
+    },
+    {
+      "refdes": [
+        "C_U9_COMP"
+      ],
+      "mpn": "REQ-COMP-CC",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Value pending SLVSH28A Eq 25"
+    },
+    {
+      "refdes": [
+        "C_U9_POLE"
+      ],
+      "mpn": "REQ-COMP-CP",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "Value and stuffing pending SLVSH28A Eq 26"
+    },
+    {
+      "refdes": [
+        "C_BB_BULK1",
+        "C_BB_BULK2"
+      ],
+      "mpn": "REQ-220UF-POLY",
+      "manufacturer": "TBD",
+      "package_code": "TBD",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "220 uF low ESR polymer"
+    },
+    {
+      "refdes": [
+        "C_BB_OUT1",
+        "C_BB_OUT2",
+        "C_BB_OUT3",
+        "C_U51_IN"
+      ],
+      "mpn": "CL21A226MAQNNNE",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0805",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "22 uF X5R"
+    },
+    {
+      "refdes": [
+        "D_BB_TVS"
+      ],
+      "mpn": "REQ-5V-TVS",
+      "manufacturer": "TBD",
+      "package_code": "TBD",
+      "category": "Diodes",
+      "group": "revb",
+      "dnp": false,
+      "notes": "5 V TVS, check clamping and leakage"
+    },
+    {
+      "refdes": [
+        "C_U9_VCC1",
+        "C_U9_VCC2"
+      ],
+      "mpn": "CL10A106KP8NNNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0603",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "10 uF X5R 10 V, pair >=10 uF effective"
+    },
+    {
+      "refdes": [
+        "C_U9_BOOT1",
+        "C_U9_BOOT2"
+      ],
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "100 nF X7R to matching SW"
+    },
+    {
+      "refdes": [
+        "C_U51_OUT"
+      ],
+      "mpn": "CL21A476MQYNNNE",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0805",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "47 uF, require 25..47 uF effective total for model"
+    },
+    {
+      "refdes": [
+        "C_U51_NR",
+        "C_U51_FF"
+      ],
+      "mpn": "REQ-10NF",
+      "manufacturer": "TBD",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": true,
+      "notes": "DNP NR/SS and feedforward"
+    },
+    {
+      "refdes": [
+        "FB_H34",
+        "FB_J36"
+      ],
+      "mpn": "REQ-120R-FERRITE",
+      "manufacturer": "TBD",
+      "package_code": "TBD",
+      "category": "Ferrites",
+      "group": "revb",
+      "dnp": false,
+      "notes": "120 ohm, check DCR and FB stability"
+    },
+    {
+      "refdes": [
+        "C_H34_4U7"
+      ],
+      "mpn": "CL10A475KO8NNNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0603",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "4.7 uF"
+    },
+    {
+      "refdes": [
+        "C_H34_1U",
+        "C_U48_IN",
+        "C_U48_OUT"
+      ],
+      "mpn": "CL05A105KA5NQNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "1 uF"
+    },
+    {
+      "refdes": [
+        "C_H34_100N",
+        "C_J36_100N",
+        "C_Y3",
+        "C_U43_BYP",
+        "C_U44_BYP",
+        "C_U45_BYP",
+        "C_U46_BYP",
+        "C_U47_BYP",
+        "C_U49_BYP",
+        "C_U50_BYP",
+        "C_U52_BYP",
+        "C_U53_BYP",
+        "C_U54_BYP",
+        "C_U55_BYP",
+        "C_U56_BYP"
+      ],
+      "mpn": "CL05B104KB54PNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0402",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "100 nF local bypass"
+    },
+    {
+      "refdes": [
+        "C_U3_VCAP"
+      ],
+      "mpn": "REQ-4U7-10V-LOWESR",
+      "manufacturer": "TBD",
+      "package_code": "0603",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "4.7 uF 10 V ESR <20 milliohm pin 30"
+    },
+    {
+      "refdes": [
+        "C_U6_BAT"
+      ],
+      "mpn": "CL10A106KP8NNNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0603",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "10 uF BAT pins 13/14 to PGND"
+    },
+    {
+      "refdes": [
+        "C_U6_SYS1",
+        "C_U6_SYS2"
+      ],
+      "mpn": "CL10A106KP8NNNC",
+      "manufacturer": "samsung_electro_mechanics",
+      "package_code": "0603",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "2x 10 uF SYS pins 15/16 to PGND before shunt"
+    },
+    {
+      "refdes": [
+        "C_U6_REGN"
+      ],
+      "mpn": "REQ-4U7-10V",
+      "manufacturer": "TBD",
+      "package_code": "0603",
+      "category": "Capacitors",
+      "group": "revb",
+      "dnp": false,
+      "notes": "4.7 uF 10 V REGN pin 22 to analog GND"
+    }
+  ]
+}

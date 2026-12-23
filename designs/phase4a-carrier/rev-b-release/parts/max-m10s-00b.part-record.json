@@ -1,0 +1,56 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "MAX-M10S-00B",
+  "manufacturer": "u-blox",
+  "category": "GNSS Receivers",
+  "package": {
+    "name": "LCC-18(9.7x10.1)",
+    "mounting": "module",
+    "pin_count": 18,
+    "pitch_mm": 1.1,
+    "body_mm": [
+      10.1,
+      9.7,
+      2.5
+    ]
+  },
+  "lifecycle": "active",
+  "offers": [
+    {
+      "distributor": "digikey",
+      "sku": "672-MAX-M10S-00BCT-ND",
+      "in_stock_qty": 16776,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 11.15
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "c0eb57573dc69ffdd90e6abe05682cf14a063403d420eab0eb7edb0de717690c",
+    "fetched_at_utc": "2026-12-21T19:30:22Z"
+  },
+  "description": "LCC-18(9.7x10.1) GNSS Modules ROHS",
+  "compliance": {
+    "rohs": "compliant",
+    "reach": "unaffected"
+  },
+  "assets": {
+    "datasheet_url": "https://content.u-blox.com/sites/default/files/MAX-M10S_DataSheet_UBX-20035208.pdf"
+  }
+}

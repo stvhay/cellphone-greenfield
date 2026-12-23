@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "XF2M-3015-1A",
+  "manufacturer": "omron",
+  "category": "Connectors",
+  "package": {
+    "name": "SMD,P=0.5mm"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "44dbea5089fc3aaf5f38210f4b7dd0af8edb080494bfd316cb462929e6cb1a5a",
+    "fetched_at_utc": "2026-10-17T07:45:31Z"
+  },
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C231418",
+      "in_stock_qty": 16409,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 1.1064
+        }
+      ]
+    }
+  ]
+}

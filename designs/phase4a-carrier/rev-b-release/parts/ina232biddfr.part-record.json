@@ -1,0 +1,55 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "INA232BIDDFR",
+  "manufacturer": "Texas Instruments",
+  "category": "Power Monitors / Current Sense",
+  "package": {
+    "name": "SOT-23-THIN-8",
+    "mounting": "smd",
+    "pin_count": 8,
+    "pitch_mm": 0.65,
+    "body_mm": [
+      2.9,
+      1.6,
+      1.1
+    ]
+  },
+  "lifecycle": "unknown",
+  "offers": [
+    {
+      "distributor": "lcsc",
+      "sku": "C19189918",
+      "in_stock_qty": 2848,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 1.5441
+        }
+      ]
+    }
+  ],
+  "parametric_specs": [
+    {
+      "key": "offline_mirror_stale",
+      "value": true
+    },
+    {
+      "key": "jlcpcb_pcba_tier",
+      "value": "extended"
+    }
+  ],
+  "provenance": {
+    "source_tool": "Rev A.2 cached bom.lock.json build 5 allocation",
+    "snapshot_sha256": "f653570f822711364723fcb318c247b8b82f77f051addef447cf414a296cd981",
+    "fetched_at_utc": "2026-09-29T23:25:02Z"
+  },
+  "description": "-300mV~48V -40℃~+125℃ 0.1uV/℃ 1 1.7V~5.5V 100pA 120dB 300uA 50uV ±26V SOT-23-THIN-8 Current Sense Amplifiers ROHS",
+  "compliance": {
+    "rohs": "compliant"
+  },
+  "assets": {
+    "datasheet_url": "https://www.ti.com/lit/ds/symlink/ina232.pdf"
+  }
+}

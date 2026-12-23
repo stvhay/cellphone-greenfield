@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "DMG2301L",
+  "manufacturer": "Diodes Incorporated",
+  "category": "Transistors",
+  "package": {
+    "name": "SOT-23"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "1e64119741d1f210ed7e66852fc040ad142a659e81eb54fc9cacb4fbc060834e",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-DMG2301L",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 0.2
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. SW1 gated VSYS source"
+}

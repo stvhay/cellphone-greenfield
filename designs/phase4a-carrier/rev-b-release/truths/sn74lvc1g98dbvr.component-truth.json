@@ -1,0 +1,144 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "SN74LVC1G98DBVR",
+  "manufacturer": "Texas Instruments",
+  "role": "other",
+  "package": "SOT-23-6 DBV",
+  "part_record_sha256": "3bd78d5b6cdd0f610ed3d056d0e2501daf183f6d4c5d3f0e51b5cd5d21eeef36",
+  "openness": {
+    "tier": "O1",
+    "nda_required": false,
+    "blobs": []
+  },
+  "drivers": {
+    "linux_mainline": {
+      "status": "not_applicable"
+    },
+    "uboot_mainline": {
+      "status": "not_applicable"
+    },
+    "zephyr_mainline": {
+      "status": "not_applicable"
+    },
+    "notes": "Schmitt NAND with B=GND. Driven Y <= VCC+0.5 V."
+  },
+  "pins": [
+    {
+      "pin_id": "1",
+      "name": "B",
+      "direction": "input",
+      "power_domain": "VCC",
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c9074be7d6d38856e53c11dd80f1bb53320324aac02ecbdead5b24f95c254ee6",
+        "page": 3,
+        "table_ref": "TI SCES417M Table 4-1 and §5.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      },
+      "strapping_role": "GND"
+    },
+    {
+      "pin_id": "2",
+      "name": "GND",
+      "direction": "ground",
+      "power_domain": "GND",
+      "abs_max_v": 0,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c9074be7d6d38856e53c11dd80f1bb53320324aac02ecbdead5b24f95c254ee6",
+        "page": 3,
+        "table_ref": "TI SCES417M Table 4-1 and §5.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "3",
+      "name": "A",
+      "direction": "input",
+      "power_domain": "VCC",
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c9074be7d6d38856e53c11dd80f1bb53320324aac02ecbdead5b24f95c254ee6",
+        "page": 3,
+        "table_ref": "TI SCES417M Table 4-1 and §5.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "4",
+      "name": "Y",
+      "direction": "output",
+      "power_domain": "VCC",
+      "abs_max_v": 2.3,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c9074be7d6d38856e53c11dd80f1bb53320324aac02ecbdead5b24f95c254ee6",
+        "page": 3,
+        "table_ref": "TI SCES417M Table 4-1 and §5.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "5",
+      "name": "VCC",
+      "direction": "power_in",
+      "power_domain": "VCC",
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c9074be7d6d38856e53c11dd80f1bb53320324aac02ecbdead5b24f95c254ee6",
+        "page": 3,
+        "table_ref": "TI SCES417M Table 4-1 and §5.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    },
+    {
+      "pin_id": "6",
+      "name": "C",
+      "direction": "input",
+      "power_domain": "VCC",
+      "abs_max_v": 6.5,
+      "active_low": false,
+      "provenance": {
+        "source_sha256": "c9074be7d6d38856e53c11dd80f1bb53320324aac02ecbdead5b24f95c254ee6",
+        "page": 3,
+        "table_ref": "TI SCES417M Table 4-1 and §5.1",
+        "cross_checked_via": [
+          "datasheet_pdf"
+        ]
+      }
+    }
+  ],
+  "power_rails": [
+    {
+      "name": "1V8_AON",
+      "v_nom_v": 1.8,
+      "v_min_v": 1.65,
+      "v_max_v": 5.5,
+      "i_max_ma": 1
+    }
+  ],
+  "body_bounds_mm": {
+    "courtyard_x_mm": 4,
+    "courtyard_y_mm": 4,
+    "max_height_mm": 1.6
+  },
+  "provenance": {
+    "source_tool": "phase4a-revb-stage-a",
+    "datasheet_sha256": "c9074be7d6d38856e53c11dd80f1bb53320324aac02ecbdead5b24f95c254ee6",
+    "revision": "TI SCES417M",
+    "extracted_at_utc": "2026-12-22T00:00:00Z"
+  }
+}

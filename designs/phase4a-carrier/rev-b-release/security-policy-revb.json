@@ -1,0 +1,54 @@
+{
+  "max_openness_tier": {
+    "application_processor": "O1",
+    "root_of_trust": "O0",
+    "embedded_controller": "O1",
+    "cellular_baseband": "O2",
+    "wifi_bt_radio": "O2"
+  },
+  "require_baseband_isolation": true,
+  "required_kill_switches": [
+    "cellular",
+    "wifi_bt",
+    "microphone",
+    "camera",
+    "gnss"
+  ],
+  "max_killswitch_leak_ua": 50.0,
+  "require_discrete_open_rot": true,
+  "require_production_debug_lock": false,
+  "allowed_blob_exceptions": [
+    {
+      "role": "application_processor",
+      "blob_name_pattern": "rk3588_ddr_*",
+      "max_severity": "B1",
+      "allow_non_redistributable_eula": false,
+      "adr_ref": "ADR-0007",
+      "justification": "Static boot-only Rockchip RK3588S DDR TPL initialization binary executed once in SPL before TF-A/U-Boot (dma_capable=false, zero runtime OS presence)."
+    },
+    {
+      "role": "application_processor",
+      "blob_name_pattern": "mali_csffw*",
+      "max_severity": "B2",
+      "allow_non_redistributable_eula": false,
+      "adr_ref": "ADR-0007",
+      "justification": "Redistributable signed Mali-G610 CSF MCU firmware (linux-firmware/WHENCE LicenseRef-LICENCE.mali-csffw-vpu) executed on isolated GPU coprocessor behind GPU MMU under mainline panthor (dma_capable=false)."
+    },
+    {
+      "role": "cellular_baseband",
+      "blob_name_pattern": "RM520N-GL factory modem firmware",
+      "max_severity": "B2",
+      "allow_non_redistributable_eula": true,
+      "adr_ref": "ADR-0010",
+      "justification": "Factory-only RM520N-GL -AA firmware inside SW1-isolated O2 module. USB2/3 via U10/U47 only, no routed PCIe or AP DMA. No redistribution."
+    },
+    {
+      "role": "wifi_bt_radio",
+      "blob_name_pattern": "brcmfmac43455*",
+      "max_severity": "B2",
+      "allow_non_redistributable_eula": false,
+      "adr_ref": "ADR-0008",
+      "justification": "Redistributable CYW43455 WLAN/BT coprocessor firmware (linux-firmware WHENCE[89] brcmfmac43455-sdio.bin + Murata/Infineon NVRAM/BT .hcd) strictly isolated over zero-DMA SDIO 3.0 + HCI UART behind hardware kill switch SW2 (U29/U36/U37/U38/U13/U33/U34/U35)."
+    }
+  ]
+}

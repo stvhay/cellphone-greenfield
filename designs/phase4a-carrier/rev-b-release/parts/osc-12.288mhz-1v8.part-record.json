@@ -1,0 +1,31 @@
+{
+  "schema_version": "0.1.0",
+  "mpn": "OSC-12.288MHZ-1V8",
+  "manufacturer": "TBD",
+  "category": "Oscillators",
+  "package": {
+    "name": "TBD"
+  },
+  "lifecycle": "unknown",
+  "provenance": {
+    "source_tool": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023",
+    "snapshot_sha256": "efb17bd950addb21418aaeed246954aea7072b31d42ee5a6efe6a4733289e80c",
+    "fetched_at_utc": "1970-01-01T00:00:00Z"
+  },
+  "offers": [
+    {
+      "distributor": "OFFLINE",
+      "sku": "UNQUOTED-OSC-12.288MHZ-1V8",
+      "in_stock_qty": 0,
+      "moq": 1,
+      "currency": "USD",
+      "price_breaks": [
+        {
+          "qty": 5,
+          "unit_price_usd": 2.0
+        }
+      ]
+    }
+  ],
+  "description": "OFFLINE_ESTIMATE_PENDING_LIVE_PRE_PO_QUOTE FU-023. No stock observation or orderable offer. 12.288 MHz 1.8 V OE from PB8"
+}
