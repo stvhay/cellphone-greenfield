@@ -2947,6 +2947,29 @@ def build_routing_and_zones(
     dedup_segments = [
         piece for seg in sorted(dedup_segments, key=lambda s: -math.dist(s["p1"], s["p2"])) for piece in tune(seg)
     ]
+
+    # Tie the U1 north escape directly to RS3 through the western B.Cu pour.
+    # Two In6.Cu crossovers pass under the backside DRAM, Wi-Fi and DSI
+    # tracks that divide the CPU pour when KiCad fills the board.
+    cpu_big = "VDD_CPU_BIG_0V85"
+    east_crossing = ((93.95, 65.30), (90.50, 65.30))
+    west_crossing = ((89.50, 63.20), (87.60, 65.50))
+    for vx, vy in (*east_crossing, *west_crossing):
+        vias.append(
+            dict(kind="micro", kx=vx, ky=vy, size=0.20, drill=0.10, l1="In6.Cu", l2="B.Cu", net=cpu_big, bridge=True)
+        )
+    for layer, width, path in (
+        ("B.Cu", 0.35, ((98.00, 65.80), east_crossing[0])),
+        ("In6.Cu", 0.30, east_crossing),
+        ("B.Cu", 0.30, (east_crossing[1], (90.30, 65.10), (90.30, 64.00), west_crossing[0])),
+        ("In6.Cu", 0.50, (west_crossing[0], (89.05, 63.25), (87.65, 64.70), (87.60, 65.20), west_crossing[1])),
+        ("B.Cu", 0.30, (west_crossing[1], (86.80, 66.30))),
+        ("B.Cu", 0.50, ((86.80, 66.30), (86.80, 86.40), (87.40, 87.00), (88.40, 87.00))),
+    ):
+        for start, end in zip(path, path[1:]):
+            a, b = sorted((start, end))
+            dedup_segments.append(dict(layer=layer, net=cpu_big, w=width, p1=a, p2=b, bridge=True))
+
     # Fixed straps and off-grid fanouts can bypass the routing grids. Check the
     # final copper geometry so neither can silently encroach on a mechanical drill.
     for hx, hy, radius in npth_obstacles:
@@ -2986,8 +3009,10 @@ def build_routing_and_zones(
                     (-0.3, -13.4),
                     (-0.3, 5.0),
                     (1.85, 5.0),
-                    (1.85, 9.35),
-                    (-22.5, 9.35),
+                    (1.85, 9.25),
+                    (-1.30, 9.25),
+                    (-1.30, 12.0),
+                    (-22.5, 12.0),
                 ]
             ]
         elif znet == "VDD_LOGIC_0V75":
@@ -3081,7 +3106,9 @@ def build_routing_and_zones(
                     (-2.5, 4.5),
                     (1.85, 4.5),
                     (1.85, 9.45),
-                    (-22.5, 9.45),
+                    (-1.30, 9.45),
+                    (-1.30, 12.0),
+                    (-22.5, 12.0),
                 ]
             ]
         elif znet == "VDD_LOGIC_0V75_PRE":
@@ -3293,8 +3320,11 @@ def render_pcb(
             )
     lines.extend(fp_blocks)
 
-    # Emit segments deterministically
-    for idx, s in enumerate(sorted(segments, key=lambda x: (x["layer"], x["net"], x["p1"], x["p2"]))):
+    # Append the CPU bridge after the original ordering to preserve existing
+    # position-derived UUIDs for both tracks and vias.
+    for idx, s in enumerate(
+        sorted(segments, key=lambda x: (x.get("bridge", False), x["layer"], x["net"], x["p1"], x["p2"]))
+    ):
         nid = net_ids[s["net"]]
         lines.append(
             f"\t(segment (start {fmt(s['p1'][0])} {fmt(s['p1'][1])}) (end {fmt(s['p2'][0])} {fmt(s['p2'][1])}) "
@@ -3302,8 +3332,9 @@ def render_pcb(
             f'(uuid "{det_uuid(f"pcb:seg:{idx}:{s["layer"]}:{s["net"]}:{s["p1"]}:{s["p2"]}")}"))'
         )
 
-    # Emit vias deterministically
-    for idx, v in enumerate(sorted(vias, key=lambda x: (x["kind"], x["net"], round(x["kx"], 4), round(x["ky"], 4)))):
+    for idx, v in enumerate(
+        sorted(vias, key=lambda x: (x.get("bridge", False), x["kind"], x["net"], round(x["kx"], 4), round(x["ky"], 4)))
+    ):
         nid = net_ids[v["net"]]
         kind_tok = " micro" if v["kind"] == "micro" else (" blind" if v["kind"] == "blind" else "")
         lines.append(

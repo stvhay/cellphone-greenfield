@@ -115,25 +115,25 @@
       },
       "leg_post": {
         "net": "VDD_CPU_BIG_0V85",
-        "r_mohm": 1.139,
+        "r_mohm": 1.078,
         "span_mm": 20.102,
         "zone_layers": [
           "B.Cu",
           "In5.Cu"
         ],
-        "mesh_cells": 1856,
+        "mesh_cells": 2321,
         "via_layer_pairs": {
           "F.Cu<->B.Cu": 8,
           "F.Cu<->In1.Cu": 6,
           "In1.Cu<->In6.Cu": 16,
-          "In6.Cu<->B.Cu": 11
+          "In6.Cu<->B.Cu": 15
         }
       },
       "r_gnd_return_mohm": 0.393,
-      "r_pcb_total_mohm": 3.404,
-      "r_total_incl_shunt_mohm": 5.404,
-      "v_drop_mv": 16.21,
-      "v_drop_pct": 1.907,
+      "r_pcb_total_mohm": 3.343,
+      "r_total_incl_shunt_mohm": 5.343,
+      "v_drop_mv": 16.03,
+      "v_drop_pct": 1.886,
       "pass": true
     },
     {
@@ -299,5 +299,5 @@
   "all_pass": true,
   "zone_geometry": "Offline estimate from unfilled zone outlines. Excludes antipads and fill clearances.",
   "project": "openphone-v1-phase4a-revb",
-  "source_pcb_sha256": "7f695f23c5d021a3f1b1c6ee96295df24c67a23a441f92cf3ba94209a01888b2"
+  "source_pcb_sha256": "6b966b58e13c467cdd177e077412295dc41173554a028e3118c4f329d3d9b16c"
 }
